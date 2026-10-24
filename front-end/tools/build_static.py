@@ -9,7 +9,7 @@ DIST = ROOT / "dist"
 if DIST.exists():
     shutil.rmtree(DIST)
 DIST.mkdir(parents=True)
-for name in ("index.html", "app.js", "styles.css"):
+for name in ("index.html", "app.js", "auth.js", "styles.css"):
     shutil.copy2(ROOT / name, DIST / name)
 (DIST / "data").mkdir()
 shutil.copy2(ROOT / "data" / "questions.json", DIST / "data" / "questions.json")
