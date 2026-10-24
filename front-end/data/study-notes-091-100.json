@@ -1,0 +1,1148 @@
+{
+  "91": {
+    "stemTh": "บริษัทประกอบด้วยหรือสองหน่วยธุรกิจที่แยกจากกัน แต่ละหน่วยธุรกิจจะมี AWS ของตัวเอง\nบัญชีภายในองค์กรเดียวใน AWS Organizations หน่วยธุรกิจแบ่งปันอย่างสม่ำเสมอ\nเอกสารที่ละเอียดอ่อนซึ่งกันและกัน เพื่ออำนวยความสะดวกในการแบ่งปัน บริษัทจึงสร้าง Amazon S3\nที่เก็บข้อมูลในแต่ละบัญชีและกำหนดค่าการจำลองแบบทางต่ำระหว่าง S3 buckets S3\nถังมีวัตถุนับล้าน\nเมื่อเร็วๆ นี้ การตรวจสอบความปลอดภัยระบุว่าทั้ง S3 bucket ไม่ได้เปิดใช้งานการเข้ารหัสที่ rest\nนโยบายของบริษัทกำหนดให้เอกสารทั้งหมดต้องถูกจัดเก็บด้วยการเข้ารหัสที่ rest ที่\nบริษัทต้องการใช้การเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์การเข้ารหัสที่ได้รับการจัดการ Amazon S3\n(SSE-S3).\nโซลูชันที่มีประสิทธิภาพในการดำเนินงานมากที่สุดที่ตรงตามข้อกำหนดเหล่านี้คืออะไร?",
+    "optionsTh": {
+      "A": "เปิด SSE-S3 บน S3 buckets ทั้งสอง ใช้ S3 Batch Operations เพื่อคัดลอก\nและเข้ารหัสออบเจ็กต์ในตำแหน่งเดียวกัน",
+      "B": "สร้างคีย์ AWS Key Management Service (AWS KMS) ในแต่ละบัญชี เปิดเครื่อง\nการเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์ AWS KMS (SSE-KMS) บน S3 bucket แต่ละตัวโดยใช้\nคีย์ KMS ที่สอดคล้องกันในบัญชี AWS นั้น เข้ารหัสวัตถุที่มีอยู่โดยใช้\nคำสั่งคัดลอก S3 ใน AWS CLI.",
+      "C": "Turn บน SSE-S3 บน S3 buckets ทั้งสอง เข้ารหัสอ็อบเจ็กต์ที่มีอยู่โดยใช้สำเนา S3\nคำสั่งใน AWS CLI.",
+      "D": "สร้างคีย์ AWS Key Management Service (AWS KMS) ในแต่ละบัญชี เปิดเครื่อง\nการเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์ AWS KMS (SSE-KMS) บน S3 bucket แต่ละตัวโดยใช้\nคีย์ KMS ที่สอดคล้องกันในบัญชี AWS นั้น ใช้ S3 Batch Operations เพื่อคัดลอก\nวัตถุให้อยู่ในตำแหน่งเดียวกัน"
+    },
+    "answerTh": "คำตอบ A ใช้ SSE-S3 default encryption กับ buckets ทั้งคู่ แล้ว S3 Batch Operations ทำ copy objects จำนวนหลายล้านกลับไปยัง location เดิมเพื่อให้ object versions ใหม่ถูกเข้ารหัสอัตโนมัติ Batch Operations สร้าง manifest/report และจัดการ scale โดยไม่ต้องเขียน loop/parallel copy เอง",
+    "distractorsTh": {
+      "B": "เลือก SSE-KMS เกิน requirement ที่ขอ SSE-S3 และการใช้ CLI copy ทีละรายการเพิ่มงานและยากต่อการ retry/ติดตามจำนวนมาก",
+      "C": "S3 CLI copy เหมาะกับงานเล็ก แต่หลายล้าน objects ต้องดูแล concurrency, retries และ reporting เอง; Batch Operations มีเครื่องมือสำหรับ bulk operation",
+      "D": "ใช้ KMS แทน SSE-S3 ซึ่งเพิ่ม key management/KMS cost และไม่ได้เลือกวิธีที่ตรงนโยบายที่สุด"
+    },
+    "shortNoteTh": "• SSE-S3: server-side encryption ด้วย keys ที่ S3 จัดการ\n• Default bucket encryption: เข้ารหัส uploads ใหม่; ไม่เปลี่ยน encryption ของ objects เก่า\n• S3 Batch Operations: รัน Copy operation กับ manifest objects จำนวนมาก พร้อม completion report\n• Copy in place: copy object key เดิมไป bucket เดิม; unversioned bucket เขียนทับ object, versioned bucket สร้าง version ใหม่\n• Two-way replication: replication configuration สองทิศทาง; object ต้องผ่านเงื่อนไข replication/versioning ของ bucket\n• S3 Inventory/manifest: ใช้สร้างรายชื่อ objects เพื่อ bulk operation\n• Cost/metadata: copy อาจ reset object creation date และต้องคง metadata/tags/storage class ตามต้องการ",
+    "overviewTh": "เปิด default SSE-S3 ที่ทั้งสอง buckets → สร้าง manifest ของ legacy objects → Batch Operations Copy แต่ละ object กลับ key เดิม → ตรวจ completion report และ encryption status → พิจารณา replication behavior ของ objects ที่ถูกเขียนใหม่",
+    "overviewFlow": [
+      "Enable SSE-S3 on both buckets",
+      "Manifest millions of existing objects",
+      "S3 Batch Operations copy in place",
+      "Verify encryption + replication results"
+    ],
+    "memoryTipTh": "ต้องเข้ารหัส objects เดิมเป็น SSE-S3 จำนวนมาก = ตั้ง default encryption สำหรับของใหม่ + Batch Operations copy สำหรับของเก่า",
+    "sourceCaveatTh": "S3 เข้ารหัส uploads ใหม่ด้วย SSE-S3 เป็นค่าเริ่มต้นในปัจจุบัน แต่ objects เดิมที่เคย unencrypted ยังต้อง update/copy แยก และการ copy ใน buckets ที่เปิด versioning จะสร้าง versions ใหม่พร้อมค่าเก็บของ old versions",
+    "references": [
+      {
+        "label": "S3 Batch Operations copy",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html"
+      },
+      {
+        "label": "S3 Batch Operations encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-update.html"
+      },
+      {
+        "label": "S3 default encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Batch Operations",
+      "AWS Organizations",
+      "Organizations",
+      "S3 buckets",
+      "Amazon S3",
+      "S3 bucket",
+      "AWS KMS",
+      "KMS key",
+      "SSE-KMS",
+      "Amazon",
+      "SSE-S3",
+      "MOST",
+      "REST",
+      "AWS",
+      "aws",
+      "CLI",
+      "KMS",
+      "SSE",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Batch Operations",
+        "meaning": "รัน Copy operation กับ manifest objects จำนวนมาก พร้อม completion report"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "S3 buckets",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "KMS key",
+        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
+      },
+      {
+        "term": "SSE-KMS",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดยใช้ AWS KMS key จัดการกุญแจ"
+      },
+      {
+        "term": "SSE-S3",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดย AWS จัดการ encryption keys ให้"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      },
+      {
+        "term": "SSE",
+        "meaning": "Server-Side Encryption คือการเข้ารหัสข้อมูลโดยบริการปลายทาง เช่น S3"
+      }
+    ]
+  },
+  "92": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชันใน AWS Cloud แอปพลิเคชันรวบรวมและจัดเก็บ\nข้อมูลที่ไม่มีโครงสร้างจำนวนมากในที่เก็บข้อมูล Amazon S3 S3 bucket มีหลายรายการ\nข้อมูลเทราไบต์และใช้คลาสพื้นที่จัดเก็บข้อมูลมาตรฐาน S3 ข้อมูลมีขนาดเพิ่มขึ้นหลายเท่า\nกิกะไบต์ทุกวัน\nบริษัทจำเป็นต้องสืบค้นและวิเคราะห์ข้อมูล บริษัทไม่สามารถเข้าถึงข้อมูลดังกล่าวได้\nอายุมากกว่า 1 ปี อย่างไรก็ตาม บริษัทจะต้องนำข้อมูลทั้งหมด retain ไปใช้อย่างไม่มีกำหนดเพื่อให้เป็นไปตามข้อกำหนด\nเหตุผล\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ S3 Select เพื่อสืบค้นข้อมูล สร้างนโยบาย S3 Lifecycle เพื่อเปลี่ยนข้อมูลที่เป็นอยู่\nอายุมากกว่า 1 ปีถึง S3 Glacier Deep Archive.",
+      "B": "ใช้ Amazon Redshift Spectrum เพื่อสืบค้นข้อมูล สร้างนโยบาย S3 Lifecycle เพื่อ\nข้อมูลการเปลี่ยนแปลงที่มีอายุมากกว่า 1 ปี 10 S3 Glacier Deep Archive.",
+      "C": "ใช้ AWS Glue Data Catalog และ Amazon Athena เพื่อสืบค้นข้อมูล\nสร้างนโยบาย S3 Lifecycle เพื่อเปลี่ยนข้อมูลที่นานกว่า 1 ปี\nเก่าเป็น S3 Glacier Deep Archive.",
+      "D": "ใช้ Amazon Redshift Spectrum เพื่อสืบค้นข้อมูล สร้างนโยบาย S3 Lifecycle เพื่อ\nข้อมูลการเปลี่ยนแปลงที่มีอายุมากกว่า 1 ปีเป็น S3 Intelligent-Tiering"
+    },
+    "answerTh": "คำตอบ C ใช้ Athena query ข้อมูลใน S3 โดยไม่ต้อง provision cluster และ Glue Data Catalog เก็บ schema/table metadata ให้ query ได้ จากนั้น Lifecycle ย้ายข้อมูลที่ไม่มีการอ่านหลังครบหนึ่งปีไป Glacier Deep Archive ซึ่งมี storage cost ต่ำมากแต่ยังเก็บเพื่อ compliance ได้",
+    "distractorsTh": {
+      "A": "S3 Select อ่านบางส่วนของ object เดี่ยว ไม่ใช่ engine สำหรับ SQL analytics ข้าม dataset/หลาย files",
+      "B": "Redshift Spectrum ทำงานได้แต่เพิ่มการพึ่งพา Redshift cluster/data warehouse ซึ่งมีค่าใช้จ่ายสูงกว่า Athena สำหรับ query เป็นครั้งคราว",
+      "D": "Intelligent-Tiering ยังเก็บข้อมูลใน access tiers ที่แพงกว่า Deep Archive สำหรับข้อมูลที่ไม่ถูกใช้เลยหลังหนึ่งปี"
+    },
+    "shortNoteTh": "• AWS Glue Data Catalog: metadata catalog สำหรับ tables, schemas, partitions ของ data lake\n• Amazon Athena: serverless SQL query engine ที่อ่านข้อมูลจาก S3\n• S3 Glacier Deep Archive: archival storage ระยะยาว ราคาต่ำ ต้อง restore ก่อน retrieval\n• S3 Lifecycle: เปลี่ยน storage class ตาม object age/prefix/tags\n• Redshift Spectrum: query S3 data ผ่าน Amazon Redshift cluster\n• S3 Select: filter บางส่วนภายใน object ไม่ใช่ distributed query engine\n• Compliance retention: lifecycle transition เปลี่ยน storage class แต่ไม่ลบข้อมูล",
+    "overviewTh": "Crawler/schema ใน Glue Catalog → Athena query data ใน S3 Standard ช่วง 1 ปีล่าสุด → Lifecycle transition objects เก่ากว่า 1 ปีไป Glacier Deep Archive → เก็บรักษาไว้และ restore เฉพาะเมื่อ compliance/audit ต้องใช้",
+    "overviewFlow": [
+      "S3 data lake",
+      "Glue Data Catalog",
+      "Athena SQL analysis",
+      "After 1 year → Glacier Deep Archive, retain indefinitely"
+    ],
+    "memoryTipTh": "อยาก query data lake แบบ serverless และ archive เกินช่วงใช้งาน = Glue Catalog + Athena + S3 Lifecycle ไป Deep Archive",
+    "sourceCaveatTh": "ข้อมูลใน Deep Archive จะ query ตรงด้วย Athena ไม่ได้จนกว่าจะ restore กลับ storage class ที่รองรับ; requirement ระบุว่าไม่อ่านข้อมูลเกินหนึ่งปีจึงยอมรับขั้นตอน restore ได้",
+    "references": [
+      {
+        "label": "Query S3 data with Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+      },
+      {
+        "label": "S3 Glacier storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+      },
+      {
+        "label": "S3 Lifecycle transitions",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Glacier Deep Archive",
+      "S3 Intelligent-Tiering",
+      "AWS Glue Data Catalog",
+      "Glacier Deep Archive",
+      "Intelligent-Tiering",
+      "Redshift Spectrum",
+      "Amazon Redshift",
+      "Amazon Athena",
+      "S3 Lifecycle",
+      "S3 Glacier",
+      "Amazon S3",
+      "S3 bucket",
+      "S3 Select",
+      "AWS Glue",
+      "Redshift",
+      "Glacier",
+      "Amazon",
+      "Athena",
+      "Retain",
+      "Glue",
+      "MOST",
+      "AWS",
+      "aws",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "S3 Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "AWS Glue Data Catalog",
+        "meaning": "metadata catalog สำหรับ tables, schemas, partitions ของ data lake"
+      },
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+      },
+      {
+        "term": "Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "Redshift Spectrum",
+        "meaning": "query S3 data ผ่าน Amazon Redshift cluster"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "S3 Glacier",
+        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "S3 Select",
+        "meaning": "ดึงบางส่วนจาก object เดี่ยว ไม่ใช่ query engine สำหรับ discovery dataset ทั้งชุด"
+      },
+      {
+        "term": "AWS Glue",
+        "meaning": "บริการ integration แบบ serverless สำหรับค้นหา เตรียม และแปลงข้อมูล"
+      },
+      {
+        "term": "Glacier",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "93": {
+    "stemTh": "บริษัทประมวลผลวิดีโอต้องการสร้างแบบจำลองการเรียนรู้ของเครื่อง (ML) โดยใช้ 600 TB ของ\nข้อมูลบีบอัดที่จัดเก็บเป็นไฟล์หลายพันไฟล์ในเครือข่าย on-premises ของบริษัท\nระบบจัดเก็บข้อมูลที่แนบมา บริษัทไม่มีทรัพยากรคอมพิวเตอร์ที่จำเป็น\nสถานที่สำหรับการทดลอง ML และต้องการใช้ AWS\nบริษัทจำเป็นต้องถ่ายโอนข้อมูลไปยัง AWS ให้เสร็จสิ้นภายใน 3 สัปดาห์ การถ่ายโอนข้อมูลจะ\nเป็นการโอนเงินครั้งเดียว ข้อมูลจะต้องได้รับการเข้ารหัสระหว่างการส่ง ความเร็วในการอัพโหลดที่วัดได้ของ\nอินเตอร์เน็ตของบริษัทอยู่ที่ 100 Mbps. และหลายแผนกก็แบ่งปัน\nการเชื่อมต่อ\nโซลูชันใดที่จะตอบสนองความต้องการเหล่านี้ได้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "สั่งซื้ออุปกรณ์ AWS Snowball Edge Storage Optimized หลายเครื่องโดยใช้\nคอนโซลการจัดการ AWS กำหนดค่าอุปกรณ์ด้วย\nปลายทาง S3 bucket. คัดลอกข้อมูลไปยังอุปกรณ์ จัดส่งอุปกรณ์\nกลับไปที่ AWS.",
+      "B": "ตั้งค่าการเชื่อมต่อ 10 Gbps AWS Direct Connect ระหว่างที่ตั้งบริษัทและ\nAWS Region ที่ใกล้ที่สุด ถ่ายโอนข้อมูลผ่านการเชื่อมต่อ VPN ไปยัง Region ไปที่\nเก็บข้อมูลไว้ใน Amazon S3.",
+      "C": "สร้างการเชื่อมต่อ VPN ระหว่างที่เก็บข้อมูลที่แนบเครือข่าย on-premises และ\nAWS ที่ใกล้ที่สุด Region ถ่ายโอนข้อมูลผ่านการเชื่อมต่อ VPN",
+      "D": "ปรับใช้ AWS Storage Gateway file gateway ภายในองค์กร กำหนดค่า file gateway\nโดยมีปลายทาง S3 bucket คัดลอกข้อมูลไปยัง file gateway"
+    },
+    "answerTh": "คำตอบ A ใช้ Snowball Edge สำหรับ one-time offline data transfer เพราะ 600 TB เกิน throughput ที่ Internet 100 Mbps จะส่งได้ภายในสามสัปดาห์อย่างมาก และ shared connection ยังมี bandwidth contention อุปกรณ์เข้ารหัสข้อมูลที่เก็บบน device และส่ง physical device กลับ AWS ให้นำเข้า S3",
+    "distractorsTh": {
+      "B": "Direct Connect 10 Gbps มีค่าใช้จ่ายและเวลา provisioning สูงเกินการโอนครั้งเดียว; VPN บน Direct Connect ก็เพิ่มขั้นตอนโดยไม่จำเป็น",
+      "C": "100 Mbps ต่อเนื่องสามสัปดาห์ส่งข้อมูลได้เพียงเศษส่วนของ 600 TB และยังใช้ bandwidth ร่วมกับงานอื่น",
+      "D": "File Gateway ใช้ cache/access S3 สำหรับ workload ต่อเนื่อง แต่การ seed 600 TB ผ่าน 100 Mbps ยังติด bottleneck Internet และไม่เหมาะกับ bulk offline transfer"
+    },
+    "shortNoteTh": "• AWS Snowball Edge: physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS\n• Snowball device: data ถูกเข้ารหัสขณะเก็บบนเครื่อง; ใช้ client/manifest และกำหนด S3 destination\n• Bandwidth math: 100 Mbps มี theoretical throughput ราว 1.08 TB/วันก่อน overhead; shared traffic ลดลงอีก\n• AWS Direct Connect: dedicated network link เหมาะกับ sustained hybrid connectivity ไม่ใช่คุ้มสำหรับ one-off migration ทุกกรณี\n• File Gateway: local file protocol interface กับ S3 พร้อม cache\n• Data transfer in transit: device shipment ไม่วิ่งผ่าน public Internet; ปฏิบัติตาม chain-of-custody และ encryption configuration\n• Snowball capacity: จำนวน devices เลือกตาม usable capacity/Region/service availability",
+    "overviewTh": "คัดลอก NAS dataset ลง Snowball Edge devices หลายเครื่องผ่าน Local Client → device เข้ารหัสข้อมูล → ส่งคืน AWS → import jobs เขียนลง S3 bucket → ตรวจ inventory/checksum ก่อนเริ่ม ML workloads",
+    "overviewFlow": [
+      "On-prem NAS 600 TB",
+      "Multiple Snowball Edge devices",
+      "Encrypted physical shipment",
+      "AWS import to S3 → ML environment"
+    ],
+    "memoryTipTh": "หลายร้อย TB, one-time, WAN ช้า และมี deadline สั้น = Snowball; Direct Connect ใช้กับ connectivity ต่อเนื่อง",
+    "references": [
+      {
+        "label": "AWS Snowball Edge overview",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+      },
+      {
+        "label": "Snowball Edge security",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/security.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Storage Gateway File Gateway",
+      "AWS Direct Connect",
+      "AWS Snowball Edge",
+      "Direct Connect",
+      "File Gateway",
+      "on-premises",
+      "Amazon S3",
+      "S3 bucket",
+      "Amazon",
+      "Region",
+      "build",
+      "GBps",
+      "MOST",
+      "AWS",
+      "aws",
+      "VPN",
+      "ML",
+      "S3",
+      "TB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Storage Gateway File Gateway",
+        "meaning": "ให้ file interface ไปยัง object storage พร้อม local cache"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
+      },
+      {
+        "term": "File Gateway",
+        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "build",
+        "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
+      },
+      {
+        "term": "GBps",
+        "meaning": "กิกะไบต์ต่อวินาที เป็นหน่วยอัตราการรับส่งข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "ML",
+        "meaning": "Machine Learning คือวิธีสร้างแบบจำลองให้เรียนรู้รูปแบบจากข้อมูล"
+      },
+      {
+        "term": "TB",
+        "meaning": "เทราไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุที่ใหญ่กว่า GB"
+      }
+    ]
+  },
+  "94": {
+    "stemTh": "บริษัทแห่งหนึ่งได้ย้ายแอปพลิเคชันการประมวลผลแบบฟอร์มไปยัง AWS เมื่อผู้ใช้โต้ตอบกับ\nแอปพลิเคชันจะอัปโหลดแบบฟอร์มที่สแกนเป็นไฟล์ผ่านแอปพลิเคชันบนเว็บ ฐานข้อมูลจัดเก็บ\nผู้ใช้ metadata และการอ้างอิงไปยังไฟล์ที่จัดเก็บไว้ใน Amazon S3 เว็บแอปพลิเคชันทำงานอยู่\nอินสแตนซ์ Amazon EC2 และ Amazon RDS สำหรับฐานข้อมูล PostgreSQL\nเมื่ออัปโหลดแบบฟอร์ม แอปพลิเคชันจะส่งการแจ้งเตือนไปยังทีมผ่าน Amazon Simple\nบริการแจ้งเตือน (Amazon SNS) สมาชิกในทีมจะเข้าสู่ระบบและประมวลผลแต่ละแบบฟอร์ม ที่\nสมาชิกในทีมทำการตรวจสอบข้อมูลในแบบฟอร์มและดึงข้อมูลที่เกี่ยวข้องก่อนเข้า\nข้อมูลเข้าสู่ระบบอื่นที่ใช้ API\nสถาปนิกโซลูชันจำเป็นต้องดำเนินการประมวลผลแบบฟอร์มด้วยตนเองโดยอัตโนมัติ การแก้ปัญหาจะต้อง\nให้การสกัดแบบฟอร์มที่แม่นยำ ลดเวลาในการทำตลาดและลดการดำเนินงานระยะยาวให้เหลือน้อยที่สุด\nค่าใช้จ่าย\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "พัฒนาไลบรารีแบบกำหนดเองเพื่อดำเนินการรู้จำอักขระด้วยแสง (OCR) บนแบบฟอร์ม\nปรับใช้ไลบรารีกับคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) เป็น\nระดับแอปพลิเคชัน ใช้ระดับนี้เพื่อประมวลผลแบบฟอร์มเมื่อมีการอัปโหลดแบบฟอร์ม ร้านค้า\nเอาต์พุตใน Amazon S3 แยกวิเคราะห์เอาต์พุตนี้โดยแตกข้อมูลลงใน Amazon\nตาราง DynamoDB ส่งข้อมูลไปยัง APL ของระบบเป้าหมาย เป็นเจ้าภาพใหม่\nระดับแอปพลิเคชันบนอินสแตนซ์ EC2",
+      "B": "ขยายระบบด้วยระดับแอปพลิเคชันที่ใช้ AWS Step Functions และ AWS\nLambda. กำหนดค่าระดับนี้เพื่อใช้ปัญญาประดิษฐ์และการเรียนรู้ของเครื่อง (AI/ML)\nโมเดลที่ได้รับการฝึกอบรมและโฮสต์บนอินสแตนซ์ EC2 เพื่อดำเนินการอักขระแบบออปติคอล\nการจดจำ (OCR) บนแบบฟอร์มเมื่อมีการอัปโหลดแบบฟอร์ม เก็บเอาต์พุตไว้ใน Amazon\nS3. แยกวิเคราะห์เอาต์พุตนี้โดยแยกข้อมูลที่จำเป็นภายในระดับแอปพลิเคชัน\nส่งข้อมูลไปยัง API.",
+      "C": "Host ระดับแอปพลิเคชันใหม่บนอินสแตนซ์ EC2 ของระบบเป้าหมาย ใช้ระดับนี้เพื่อเรียกปลายทางที่โฮสต์\nโมเดลปัญญาประดิษฐ์และการจับคู่เครื่องจักร (AI/ML) ที่ได้รับการฝึกอบรมและโฮสต์\nใน Amazon SageMaker เพื่อดำเนินการรู้จำอักขระด้วยแสง (OCR) บนแบบฟอร์ม\nเก็บเอาต์พุตไว้ใน Amazon ElastiCache แยกวิเคราะห์ผลลัพธ์นี้โดยการดึงข้อมูลนั้น\nจำเป็นภายในระดับแอปพลิเคชัน ส่งข้อมูลไปยัง API.",
+      "D": "ของระบบเป้าหมายขยายระบบด้วย Application Tier ที่ใช้ขั้นตอน AWS\nฟังก์ชั่นและ AWS Lambda กำหนดค่าระดับนี้เพื่อใช้ Amazon\nข้อความและ Amazon Comprehend เพื่อแสดงอักขระออปติคอล\n\nการจดจำ (OCR) บนแบบฟอร์มเมื่อมีการอัปโหลดแบบฟอร์ม เก็บของ\nเอาต์พุตใน Amazon S3 แยกวิเคราะห์ผลลัพธ์นี้โดยการดึงข้อมูลที่เป็นอยู่\nจำเป็นภายในระดับแอปพลิเคชัน ส่งข้อมูลไปยังเป้าหมาย\nAPI ของระบบ"
+    },
+    "answerTh": "คำตอบ D ใช้ Textract ตรวจข้อความ/ฟอร์มและดึง key-value pairs จาก scanned documents ส่วน Comprehend วิเคราะห์ข้อความ/หา entities ตามต้องการ Step Functions จัดลำดับงานและ Lambda ทำ validation/API integration จึงใช้ managed AI services ลดเวลาฝึกโมเดลและดูแล infrastructure",
+    "distractorsTh": {
+      "A": "สร้าง OCR เองบน EKS/EC2 ใช้เวลาพัฒนาและดูแลสูง เพิ่ม model accuracy/scale challenges",
+      "B": "ต้องฝึกและ host ML models เองบน EC2 เพิ่ม infrastructure management และ time to market",
+      "C": "SageMaker endpoint/EC2 เพิ่ม serving operation และ ElastiCache ไม่ใช่ durable document output store; ไม่ตรง low overhead"
+    },
+    "shortNoteTh": "• Amazon Textract: ดึง text, forms/key-value pairs, tables และ signatures จากเอกสารสแกน\n• Amazon Comprehend: NLP วิเคราะห์ข้อความ เช่น entity recognition/classification; ไม่ใช่ OCR หลัก\n• AWS Step Functions: orchestration state machine สำหรับ workflow หลายขั้น/async tasks\n• AWS Lambda: serverless glue/validation/target API calls\n• Amazon S3: durable store สำหรับ scanned originals และ extraction outputs\n• Human-in-the-loop: ส่งเอกสารที่ confidence ต่ำให้คนตรวจแทน auto-submit\n• OCR accuracy: ต้องกำหนด confidence threshold, validation และ exception workflow",
+    "overviewTh": "S3 object-created → Step Functions เริ่ม workflow → Textract AnalyzeDocument ดึง text/forms → Comprehend วิเคราะห์ entities เมื่อจำเป็น → Lambda ตรวจ confidence/แปลง schema → ส่ง API ของระบบปลายทาง; เก็บ original/result ใน S3 และส่ง low-confidence cases ให้ reviewer",
+    "overviewFlow": [
+      "Scanned form in S3",
+      "Step Functions orchestration",
+      "Textract extraction + Comprehend analysis",
+      "Lambda validation → target API"
+    ],
+    "memoryTipTh": "สแกนฟอร์ม = Textract; วิเคราะห์ความหมาย/entities = Comprehend; หลายขั้นตอนและ exception = Step Functions/Lambda",
+    "references": [
+      {
+        "label": "Textract AnalyzeDocument",
+        "url": "https://docs.aws.amazon.com/textract/latest/APIReference/API_AnalyzeDocument.html"
+      },
+      {
+        "label": "Send Textract output to Comprehend",
+        "url": "https://docs.aws.amazon.com/textract/latest/dg/textract-to-comprehend.html"
+      },
+      {
+        "label": "Step Functions with Lambda",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-lambda.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon ElastiCache",
+      "AWS Step Functions",
+      "Amazon Comprehend",
+      "Step Functions",
+      "ElastiCache",
+      "Amazon EC2",
+      "Amazon EKS",
+      "Amazon RDS",
+      "Amazon SNS",
+      "AWS Lambda",
+      "PostgreSQL",
+      "Amazon S3",
+      "SageMaker",
+      "DynamoDB",
+      "Metadata",
+      "Amazon",
+      "Lambda",
+      "API",
+      "APL",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "EKS",
+      "OCR",
+      "RDS",
+      "SNS",
+      "AI",
+      "ML",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "Amazon Comprehend",
+        "meaning": "NLP วิเคราะห์ข้อความ เช่น entity recognition/classification; ไม่ใช่ OCR หลัก"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "SageMaker",
+        "meaning": "บริการสร้าง ฝึก และ deploy machine-learning models"
+      },
+      {
+        "term": "DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ของ AWS"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OCR",
+        "meaning": "Optical Character Recognition คือการแปลงภาพตัวอักษรเป็นข้อความที่ค้นหา/ประมวลผลได้"
+      },
+      {
+        "term": "AI",
+        "meaning": "Artificial Intelligence คือเทคนิคให้ระบบทำงานที่ต้องอาศัยการจำแนก คาดการณ์ หรือสร้างผลลัพธ์คล้ายการใช้ความรู้"
+      },
+      {
+        "term": "ML",
+        "meaning": "Machine Learning คือวิธีสร้างแบบจำลองให้เรียนรู้รูปแบบจากข้อมูล"
+      }
+    ]
+  },
+  "95": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังปรับโครงสร้างแพลตฟอร์มประมวลผลคำสั่งซื้อ on-premises ใน AWS Cloud ใหม่ ที่\nแพลตฟอร์มประกอบด้วยส่วนหน้าของเว็บที่โฮสต์บนกลุ่ม VM, RabbitMQ เพื่อเชื่อมต่อ\nส่วนหน้าไปจนถึงส่วนหลัง และคลัสเตอร์ Kubernetes เพื่อเรียกใช้ระบบแบ็กเอนด์แบบคอนเทนเนอร์\nประมวลผลคำสั่งซื้อ บริษัทไม่ต้องการเปลี่ยนแปลงที่สำคัญใดๆ กับแอปพลิเคชัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้าง AMI ของ VM เว็บเซิร์ฟเวอร์ สร้าง Amazon EC2 อัตโนมัติ\nกลุ่มมาตราส่วนที่ใช้ AMI และ Application Load Balancer ชุด\nขึ้น Amazon MQ เพื่อแทนที่การส่งข้อความ on-premises queue\nกำหนดค่า Amazon Elastic Kubernetes Service (Amazon EKS) ให้กับโฮสต์\nแบ็กเอนด์การประมวลผลคำสั่งซื้อ",
+      "B": "สร้างรันไทม์ AWS Lambda แบบกำหนดเองเพื่อเลียนแบบสภาพแวดล้อมของเว็บเซิร์ฟเวอร์ สร้าง\nAmazon API Gateway API เพื่อแทนที่เว็บเซิร์ฟเวอร์ส่วนหน้า ตั้งค่า Amazon MQ\nเพื่อแทนที่การส่งข้อความ on-premises queue กำหนดค่า Amazon Elastic Kubernetes\nบริการ (Amazon EKS) เพื่อโฮสต์แบ็กเอนด์การประมวลผลคำสั่งซื้อ",
+      "C": "สร้าง AMI ของเว็บเซิร์ฟเวอร์ VM สร้าง Amazon EC2 Auto Scaling group นั้น\nใช้ AMI และ Application Load Balancer ตั้งค่า Amazon MQ เพื่อแทนที่ on-\nการส่งข้อความสถานที่ queue ติดตั้ง Kubernetes บนฟลีตของอินสแตนซ์ EC2 ที่แตกต่างกัน\nโฮสต์แบ็กเอนด์การประมวลผลคำสั่ง",
+      "D": "สร้าง AMI ของ VM เว็บเซิร์ฟเวอร์ สร้าง Amazon EC2 Auto Scaling group นั้น\nใช้ AMI และ Application Load Balancer ตั้งค่า Amazon แบบง่าย Queue\nบริการ (Amazon SQS) queue เพื่อแทนที่การส่งข้อความ on-premises queue กำหนดค่า\nAmazon Elastic Kubernetes Service (Amazon EKS) เพื่อโฮสต์การประมวลผลคำสั่งซื้อ\nแบ็กเอนด์"
+    },
+    "answerTh": "คำตอบ A ย้าย web VM เดิมด้วย AMI ลดการเปลี่ยน application, ใช้ Amazon MQ ที่รองรับ RabbitMQ เพื่อคง protocol/semantics และใช้ EKS managed control plane แทนดูแล Kubernetes control plane เอง ขณะที่ยังคง containerized backend design",
+    "distractorsTh": {
+      "B": "เขียน custom Lambda runtime และแทน web server ด้วย API Gateway เป็น major application redesign ขัดกับเงื่อนไขไม่เปลี่ยนแอปมาก",
+      "C": "ติดตั้ง Kubernetes เองบน EC2 เพิ่มงาน control plane, upgrades, etcd/HA และ patching เมื่อเทียบกับ EKS",
+      "D": "เปลี่ยน RabbitMQ protocol/behavior ไป SQS อาจต้องแก้ application integration และ message patterns มากกว่า Amazon MQ"
+    },
+    "shortNoteTh": "• AMI: image สำหรับสร้าง EC2 instances จาก web server VM เดิม\n• EC2 Auto Scaling group + ALB: scale และกระจาย HTTP traffic\n• Amazon MQ: managed message broker ที่รองรับ RabbitMQ/ActiveMQ use cases\n• Amazon EKS: managed Kubernetes control plane; worker nodes/capacity ยังต้องเลือกดูแลหรือใช้ Fargate\n• SQS: managed queue แต่เป็น AWS-native API ไม่ใช่ drop-in RabbitMQ broker ในทุกกรณี\n• Lift-and-shift: คง application/runtime ไว้และเปลี่ยน infrastructure รอบนอก\n• Operational overhead: managed broker/control plane ลด patching/availability tasks",
+    "overviewTh": "Web VM AMI → EC2 Auto Scaling + ALB → publish/consume ผ่าน Amazon MQ RabbitMQ-compatible broker → Kubernetes backend บน EKS; ลดงานดูแล broker/control plane โดยคง integration เดิมให้มากที่สุด",
+    "overviewFlow": [
+      "Web tier: AMI → EC2 ASG + ALB",
+      "RabbitMQ protocol → Amazon MQ",
+      "Container backend",
+      "Amazon EKS managed Kubernetes control plane"
+    ],
+    "memoryTipTh": "ไม่อยากเปลี่ยน app protocol และอยาก managed = Amazon MQ สำหรับ RabbitMQ + EKS สำหรับ Kubernetes; อย่าติดตั้ง K8s control plane เอง",
+    "references": [
+      {
+        "label": "Amazon MQ for RabbitMQ",
+        "url": "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/rabbitmq.html"
+      },
+      {
+        "label": "Amazon EKS overview",
+        "url": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+      },
+      {
+        "label": "Migrate VMware workloads to EC2",
+        "url": "https://docs.aws.amazon.com/vm-import/latest/userguide/what-is-vmimport.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Application Load Balancer",
+      "EC2 Auto Scaling group",
+      "Operational overhead",
+      "Amazon API Gateway",
+      "Auto Scaling group",
+      "EC2 Auto Scaling",
+      "Auto scaling",
+      "Auto Scaling",
+      "API Gateway",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon EKS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "Amazon MQ",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "queue",
+      "AMI",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "EKS",
+      "SQS",
+      "VMS",
+      "MQ",
+      "VM"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "EC2 Auto Scaling group",
+        "meaning": "ปรับจำนวน EC2 ตาม demand และกระจายในหลาย AZ"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon MQ",
+        "meaning": "บริการ message broker แบบ managed ที่รองรับ broker engines และ protocols ที่นิยมใช้"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VMS",
+        "meaning": "ระบบหรือกลุ่ม Virtual Machines ที่จัดการและรัน workload เสมือน"
+      },
+      {
+        "term": "VM",
+        "meaning": "Virtual Machine คือเครื่องคอมพิวเตอร์จำลองที่รันระบบปฏิบัติการและ workload แยกจากเครื่องจริง"
+      }
+    ]
+  },
+  "96": {
+    "stemTh": "สถาปนิกโซลูชันจำเป็นต้องใช้กลไก client-side encryption สำหรับอ็อบเจ็กต์นั้น\nจะถูกจัดเก็บไว้ในบัคเก็ต Amazon S3 ใหม่ สถาปนิกโซลูชันสร้าง CMK ที่เก็บไว้\nใน AWS Key Management Service (AWS KMS) เพื่อจุดประสงค์นี้\nสถาปนิกโซลูชันสร้าง IAM policy ต่อไปนี้และแนบเข้ากับ IAM role:\nในระหว่างการทดสอบ สถาปนิกโซลูชันสามารถรับออบเจ็กต์ทดสอบที่มีอยู่ใน S3 ได้สำเร็จ\nถัง อย่างไรก็ตาม ความพยายามที่จะอัปโหลดออบเจ็กต์ใหม่ส่งผลให้เกิดข้อความแสดงข้อผิดพลาด ข้อผิดพลาด\nข้อความระบุว่าการกระทำดังกล่าวเป็นสิ่งต้องห้าม\nการดำเนินการใดที่สถาปนิกโซลูชันต้องเพิ่มใน IAM policy เพื่อให้ตรงตามความต้องการทั้งหมด ข้อกำหนด?",
+    "optionsTh": {
+      "A": "kms:GenerateDataKey",
+      "B": "kms:GetKeyPolicy",
+      "C": "kms:GetPublicKey",
+      "D": "kms:ลงชื่อ"
+    },
+    "answerTh": "คำตอบ A เพิ่ม `kms:GenerateDataKey` เพื่อให้ client-side encryption SDK เรียก KMS สร้าง data key สำหรับเข้ารหัส object ก่อน upload ส่วนการอ่าน object ที่เข้ารหัสไว้แล้วใช้ `kms:Decrypt` ซึ่ง policy มีอยู่แล้ว จึงอธิบายได้ว่าทำไม GET ผ่านแต่ PUT ล้มเหลว",
+    "distractorsTh": {
+      "B": "GetKeyPolicy อ่าน key policy configuration ไม่ได้สร้าง symmetric data key เพื่อเข้ารหัส object",
+      "C": "GetPublicKey ใช้กับ asymmetric KMS key workflows ไม่ใช่ symmetric envelope encryption ของ S3 object",
+      "D": "Sign ใช้ signing operations กับ asymmetric keys ไม่ใช่ generate data key สำหรับ encryption"
+    },
+    "shortNoteTh": "• Client-side encryption: encrypt data ใน client ก่อนส่งไป S3; S3 เก็บ ciphertext\n• AWS Encryption SDK/S3 Encryption Client: ใช้ envelope encryption และ KMS data keys\n• `kms:GenerateDataKey`: ขอ plaintext/ciphertext data key เพื่อ encrypt payload\n• `kms:Decrypt`: ถอดรหัส encrypted data key เพื่อ decrypt object เมื่ออ่าน\n• Customer managed KMS key: key ที่ customer กำหนด policy/grants/audit\n• IAM policy และ KMS key policy: ทั้งสองชั้นต้องอนุญาต principal/action\n• Least privilege: จำกัด KMS permission เฉพาะ key ARN และ encryption context ที่ใช้",
+    "overviewTh": "Upload: client เรียก GenerateDataKey → ใช้ plaintext data key encrypt content → เก็บ encrypted data key กับ ciphertext ลง S3. Download: client เรียก Decrypt บน encrypted data key → decrypt content",
+    "overviewFlow": [
+      "Client requests data key from KMS",
+      "Encrypt object client-side",
+      "Upload ciphertext to S3",
+      "Download → KMS Decrypt → decrypt locally"
+    ],
+    "memoryTipTh": "client-side encrypt ก่อน upload ต้อง GenerateDataKey; อ่าน object ต้อง Decrypt",
+    "references": [
+      {
+        "label": "AWS KMS GenerateDataKey",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKey.html"
+      },
+      {
+        "label": "Envelope encryption",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html#enveloping"
+      }
+    ],
+    "sourceTermsEn": [
+      "Client-side encryption",
+      "GenerateDataKey",
+      "GetKeyPolicy",
+      "GetPublicKey",
+      "IAM policy",
+      "Amazon S3",
+      "S3 bucket",
+      "IAM role",
+      "AWS KMS",
+      "Amazon",
+      "AWS",
+      "aws",
+      "CMK",
+      "IAM",
+      "iam",
+      "KMS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Client-side encryption",
+        "meaning": "encrypt data ใน client ก่อนส่งไป S3; S3 เก็บ ciphertext"
+      },
+      {
+        "term": "GenerateDataKey",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "GetKeyPolicy",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "GetPublicKey",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CMK",
+        "meaning": "Customer-managed key คือ KMS key ที่ลูกค้าสร้างและควบคุม policy/lifecycle เอง"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      }
+    ]
+  },
+  "97": {
+    "stemTh": "บริษัทแห่งหนึ่งได้พัฒนาเว็บแอพพลิเคชั่น บริษัทกำลังโฮสต์แอปพลิเคชันในกลุ่ม\nของอินสแตนซ์ Amazon EC2 ที่อยู่ด้านหลัง Application Load Balancer บริษัทต้องการที่จะปรับปรุง\nมาตรการรักษาความปลอดภัยของแอปพลิเคชันและแผนที่จะใช้ ACL เว็บ AWS WAF การแก้ปัญหาจะต้อง\nไม่ส่งผลเสียต่อการรับส่งข้อมูลที่ถูกกฎหมายไปยังแอปพลิเคชัน\nสถาปนิกโซลูชันควรกำหนดค่า ACL ของเว็บให้ตรงตามข้อกำหนดเหล่านี้อย่างไร",
+    "optionsTh": {
+      "A": "ตั้งค่าการดำเนินการของกฎ ACL ของเว็บเป็น Count เปิดใช้งาน AWS WAF\nการบันทึก วิเคราะห์คำขอผลบวกลวง แก้ไขกฎเกณฑ์เป็น\nหลีกเลี่ยง false positive ใด ๆ เมื่อเวลาผ่านไป ให้เปลี่ยนการกระทำของ ACL ของเว็บ\nกฎตั้งแต่นับจนถึงบล็อก",
+      "B": "ใช้เฉพาะกฎที่อิงตามอัตราใน ACL ของเว็บ และตั้งค่าขีดจำกัดคันเร่งให้สูงที่สุด\nเป็นไปได้ บล็อกคำขอทั้งหมดที่เกินขีดจำกัดชั่วคราว กำหนดกฎที่ซ้อนกันเป็น\nจำกัดขอบเขตของการติดตามอัตราให้แคบลง",
+      "C": "ตั้งค่าการทำงานของกฎ ACL ของเว็บเป็นบล็อก ใช้เฉพาะ AWS managed rule groups ใน\nACL ของเว็บ ประเมินกลุ่มกฎโดยใช้เมทริก Amazon CloudWatch กับ\nคำขอตัวอย่าง AWS WAF หรือบันทึก AWS WAF",
+      "D": "ใช้เฉพาะกลุ่มกฎที่กำหนดเองใน ACL ของเว็บ และตั้งค่าการดำเนินการเป็นอนุญาต เปิดใช้งาน AWS\nWAF logging. วิเคราะห์คำขอผลบวกลวง ปรับเปลี่ยนกฎเกณฑ์เพื่อหลีกเลี่ยงใดๆ\nfalse positive. เมื่อเวลาผ่านไป ให้เปลี่ยนการกระทำของกฎ ACL ของเว็บจากอนุญาตเป็นบล็อก"
+    },
+    "answerTh": "คำตอบ A ใช้ Count mode เป็นช่วง monitor เพื่อดูว่า rules จะ match traffic ใดโดยยังไม่ block จากนั้นวิเคราะห์ logs/sampled requests แก้ false positives และค่อยเปลี่ยนเป็น Block เมื่อยืนยันผลแล้ว จึงเพิ่ม security โดยไม่ทำให้ผู้ใช้จริงถูกปฏิเสธทันที",
+    "distractorsTh": {
+      "B": "Rate-based rules ช่วยจำกัด request floods แต่ไม่ครอบคลุมรูปแบบโจมตีอื่นและการตั้ง limit สูงสุดไม่ได้ป้องกัน false positives ของ managed rules",
+      "C": "Block ทันทีโดยยังไม่ประเมิน false positives เสี่ยงตัด legitimate traffic ตามที่โจทย์ห้าม",
+      "D": "Allow rule ที่ match อาจ terminate evaluation และข้าม managed protections; Count เป็น action ที่ออกแบบสำหรับ monitor rules โดยไม่ block"
+    },
+    "shortNoteTh": "• AWS WAF web ACL: ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests\n• Count action: นับ/match request โดยไม่ block เพื่อทดสอบผลกระทบ\n• Block action: ปฏิเสธ request ที่ match rule\n• False positive: legitimate request ถูกตรวจว่าเป็น threat\n• WAF logging: ส่ง request details ไป destination ที่กำหนดเพื่อวิเคราะห์\n• Sampled requests/CloudWatch metrics: ดูตัวอย่างและ count ของ matching rules\n• Managed rule groups: rules ที่ AWS/ผู้ขายดูแล; ควร monitor ก่อน enforce ใน production",
+    "overviewTh": "แนบ WAF web ACL ใน Count mode → เปิด logging/metrics → ตรวจ matched requests และ exclusions → tune rule scope → เปลี่ยน rules ที่ผ่าน validation เป็น Block ทีละชุด พร้อมติดตาม false positives",
+    "overviewFlow": [
+      "Deploy WAF rules in Count",
+      "Log/sample matching requests",
+      "Tune exclusions and scope",
+      "Promote validated rules to Block"
+    ],
+    "memoryTipTh": "security เพิ่มโดยไม่ตัดลูกค้าจริง = Count ก่อน, log/tune, แล้วค่อย Block",
+    "references": [
+      {
+        "label": "Testing and tuning AWS WAF protections",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html"
+      },
+      {
+        "label": "AWS WAF rule actions",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-action.html"
+      },
+      {
+        "label": "AWS WAF logging",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Managed rule groups",
+      "Amazon CloudWatch",
+      "AWS WAF web ACL",
+      "False positive",
+      "WAF logging",
+      "Amazon EC2",
+      "CloudWatch",
+      "AWS WAF",
+      "web ACL",
+      "Amazon",
+      "ACL",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "WAF"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Managed rule groups",
+        "meaning": "rules ที่ AWS/ผู้ขายดูแล; ควร monitor ก่อน enforce ใน production"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
+      },
+      {
+        "term": "False positive",
+        "meaning": "legitimate request ถูกตรวจว่าเป็น threat"
+      },
+      {
+        "term": "WAF logging",
+        "meaning": "ส่ง request details ไป destination ที่กำหนดเพื่อวิเคราะห์"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "98": {
+    "stemTh": "บริษัทมีองค์กรที่มีบัญชี AWS จำนวนมากใน AWS Organizations โซลูชั่น\nสถาปนิกต้องปรับปรุงวิธีที่บริษัทจัดการกฎทั่วไปของ security group สำหรับ AWS\nบัญชีในองค์กร\nบริษัทมีชุดทั่วไปของช่วง CIDR ของ IP ใน allow list ในแต่ละบัญชี AWS เพื่ออนุญาต\nเข้าถึงและจากเครือข่าย on-premises ของบริษัท นักพัฒนาในแต่ละบัญชีได้แก่\nรับผิดชอบในการเพิ่มช่วง CIDR ของ IP ใหม่ให้กับ security groups ทีมงานรักษาความปลอดภัยก็มี.\nเป็นเจ้าของบัญชี AWS ขณะนี้ทีมรักษาความปลอดภัยจะแจ้งให้เจ้าของบัญชี AWS อื่นทราบ\nเมื่อมีการเปลี่ยนแปลงกับ allow list\nสถาปนิกโซลูชันต้องออกแบบโซลูชันที่กระจายชุดทั่วไปของช่วง CIDR\nในทุกบัญชี\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้ด้วยจำนวน operational overhead ที่น้อยที่สุด?",
+    "optionsTh": {
+      "A": "ตั้งค่าหัวข้อ Amazon Simple Notification Service (Amazon SNS) ในการรักษาความปลอดภัย\nบัญชี AWS ของทีม ปรับใช้ฟังก์ชัน AWS Lambda ในแต่ละบัญชี AWS\nกำหนดค่าฟังก์ชัน Lambda ให้ทำงานทุกครั้งที่ SNS topic ได้รับข้อความ\nกำหนดค่าฟังก์ชัน Lambda เพื่อรับที่อยู่ IP เป็นอินพุตและเพิ่มลงในรายการ\nsecurity groups ในบัญชี สั่งให้ทีมรักษาความปลอดภัยแจกจ่ายการเปลี่ยนแปลงโดย\nเผยแพร่ข้อความไปยัง SNS topic.",
+      "B": "สร้างรายการคำนำหน้าที่จัดการโดยลูกค้าใหม่ในแต่ละบัญชี AWS ภายใน\nองค์กร เติมรายการคำนำหน้าในแต่ละบัญชีด้วยช่วง CIDR ภายในทั้งหมด\nแจ้งเจ้าของบัญชี AWS แต่ละบัญชีเพื่ออนุญาต customer-managed prefix list ใหม่\nรหัสในบัญชีใน security groups สั่งให้ทีมรักษาความปลอดภัยแบ่งปัน\nอัปเดตกับเจ้าของบัญชี AWS แต่ละคน",
+      "C": "สร้าง customer-managed prefix list ใหม่ใน AWS ของทีมรักษาความปลอดภัย\nบัญชี เติม customer-managed prefix list ด้วยภายในทั้งหมด\nช่วง CIDR แบ่งปัน customer-managed prefix list กับ\nองค์กรโดยใช้ AWS Resource Access Manager แจ้งที่\nเจ้าของบัญชี AWS แต่ละบัญชีเพื่ออนุญาตให้ลูกค้าใหม่จัดการ\nprefix list ID ใน security groups.",
+      "D": "สร้าง IAM role ในแต่ละบัญชีในองค์กร ให้สิทธิ์ในการอัปเดต\nsecurity groups. ปรับใช้ฟังก์ชัน AWS Lambda ในบัญชี AWS ของทีมรักษาความปลอดภัย\nกำหนดค่าฟังก์ชัน Lambda เพื่อรับรายการที่อยู่ IP ภายในเป็นอินพุต สมมติว่า\n\nบทบาทในแต่ละบัญชีองค์กร และเพิ่มรายการที่อยู่ IP ลงในการรักษาความปลอดภัย\nกลุ่มในแต่ละบัญชี"
+    },
+    "answerTh": "คำตอบ C สร้าง customer-managed prefix list เป็น source of truth กลางแล้วแชร์ผ่าน RAM ให้ member accounts developers อ้างอิง prefix list ID ใน SG rules ได้ เมื่อ CIDR เปลี่ยน security team แก้รายการกลางครั้งเดียวและทุก consumer ใช้ shared resource เดียวกัน",
+    "distractorsTh": {
+      "A": "ต้อง deploy Lambda, SNS integration, permissions และ retry/error handling ในทุก account; ยังคงเขียน CIDR ซ้ำลงหลาย SG",
+      "B": "สร้าง prefix list แยกทุก account ยังต้องแจ้งและทำ update ซ้ำ ทำให้เกิด configuration drift",
+      "D": "Lambda assume role แล้วแก้ SG ทั้งหมดเป็น automation ที่ซับซ้อนและเปราะบางกว่าการแชร์ reference list ผ่าน RAM"
+    },
+    "shortNoteTh": "• Customer-managed prefix list: รายการ CIDRs ที่องค์กรกำหนดและแก้ version ได้\n• AWS RAM: แชร์ prefix list ข้าม account/OU/Organizations\n• Security group rule: อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ\n• Source of truth: รายการ authoritative กลาง ลด drift และ duplicated updates\n• Shared prefix list consumer: account ต้องเพิ่ม prefix list reference เข้า SG rule เองตามการใช้งาน\n• Capacity/weight: prefix list entries มี weight และ SG quotas ต้องพิจารณาตอนเพิ่ม rules\n• SNS/Lambda fan-out: เหมาะเมื่อจำเป็นต้องแก้ resource อัตโนมัติ ไม่ใช่แค่แชร์ CIDR reference",
+    "overviewTh": "Security account แก้ CIDRs ใน prefix list กลาง → RAM share ให้ Organizations → account consumers เพิ่ม shared prefix list เข้า inbound/outbound SG rules → updates ที่ list กลางส่งผลต่อ rules ที่อ้างอิงโดยไม่ต้อง redeploy Lambda",
+    "overviewFlow": [
+      "Security account maintains prefix list",
+      "AWS RAM shares it to organization",
+      "Member accounts reference list in SG rules",
+      "Central updates propagate to consumers"
+    ],
+    "memoryTipTh": "รายการ CIDR เดียวกันหลาย account = prefix list กลาง + RAM; อย่า copy CIDR เขียนซ้ำทุก SG",
+    "references": [
+      {
+        "label": "Share managed prefix lists with AWS RAM",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/sharing-managed-prefix-lists.html"
+      },
+      {
+        "label": "Customer-managed prefix lists",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Customer-managed prefix list",
+      "Operational overhead",
+      "Security group rule",
+      "AWS Organizations",
+      "Security Groups",
+      "Security group",
+      "Organizations",
+      "on-premises",
+      "Prefix list",
+      "Allow list",
+      "Amazon SNS",
+      "AWS Lambda",
+      "SNS topic",
+      "IAM role",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "CIDR",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "SNS",
+      "ID",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Customer-managed prefix list",
+        "meaning": "เจ้าของกำหนด CIDR/version/capacity ได้"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Security group rule",
+        "meaning": "อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Security Groups",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Prefix list",
+        "meaning": "ชุดรายการ CIDR สำหรับเขียนกฎเครือข่ายให้อ่านง่าย"
+      },
+      {
+        "term": "Allow list",
+        "meaning": "ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "SNS topic",
+        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "CIDR",
+        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "99": {
+    "stemTh": "บริษัทแห่งหนึ่งได้นำเสนอนโยบายใหม่ที่อนุญาตให้พนักงานทำงานจากระยะไกลได้\nบ้านหากเชื่อมต่อโดยใช้ VPN บริษัทกำลังโฮสต์แอปพลิเคชันภายในด้วย VPCs\nในบัญชี AWS หลายบัญชี ปัจจุบันสามารถเข้าใช้งานแอปพลิเคชันได้จากทางบริษัทที่-\nเครือข่ายสำนักงานในสถานที่ผ่านการเชื่อมต่อ AWS Site-to-Site VPN VPC ใน\nบัญชี AWS หลักของบริษัทมีการเชื่อมต่อแบบเพียร์ที่สร้างกับ VPCs ใน AWS อื่นๆ\nบัญชี\nสถาปนิกโซลูชันจะต้องออกแบบโซลูชันที่คุ้มค่าที่สุดที่ตรงตามข้อกำหนดเหล่านี้\nข้อกำหนด?",
+    "optionsTh": {
+      "A": "สร้างปลายทาง Client VPN ในแต่ละบัญชี AWS กำหนดเส้นทางที่จำเป็นนั้น\nอนุญาตให้เข้าถึงแอปพลิเคชันภายใน",
+      "B": "สร้างจุดสิ้นสุด Client VPN ในบัญชี AWS หลัก กำหนดค่า\nการกำหนดเส้นทางที่จำเป็นที่อนุญาตการเข้าถึงแอปพลิเคชันภายใน",
+      "C": "สร้างจุดสิ้นสุด Client VPN ในบัญชี AWS หลัก จัดเตรียม transit gateway\nที่เชื่อมต่อกับบัญชี AWS แต่ละบัญชี กำหนดค่าเส้นทางที่จำเป็นซึ่งอนุญาตการเข้าถึง\nไปยังแอปพลิเคชันภายใน",
+      "D": "สร้างตำแหน่งข้อมูล Client VPN ในบัญชี AWS หลัก สร้างการเชื่อมต่อ\nระหว่างตำแหน่งข้อมูล Client VPN และ AWS Site-to-Site VPN"
+    },
+    "answerTh": "คำตอบ B ใช้ Client VPN endpoint จุดเดียวใน main account และใช้ VPC peering ที่มีอยู่แล้วเพื่อเข้าถึง VPCs อื่น เพิ่ม Client VPN routes สำหรับ CIDR ของ peer VPCs และ authorization rules ให้กลุ่มพนักงานที่ได้รับสิทธิ์ วิธีนี้หลีกเลี่ยงค่า Client VPN endpoints ซ้ำและ Transit Gateway เพิ่มเติม",
+    "distractorsTh": {
+      "A": "สร้าง endpoint ทุก account เพิ่มค่า endpoint/hourly connection และการดูแล certificate/authentication ซ้ำ",
+      "C": "Transit Gateway รองรับ hub-and-spoke แต่มีค่าใช้จ่ายและไม่จำเป็นเมื่อ peering มีอยู่และจำนวน network ยังใช้งานได้",
+      "D": "Client VPN endpoint ไม่ได้เชื่อมตรงเป็น Site-to-Site VPN; Client VPN ทำ route จาก clients เข้าสู่ VPC แล้วใช้ VPC routing/peering ต่อ"
+    },
+    "shortNoteTh": "• AWS Client VPN: managed remote-access VPN สำหรับ laptops/users เข้า VPC\n• Client VPN endpoint route table: ต้องมี route ไป destination networks เช่น peered VPCs\n• Authorization rule: กำหนดกลุ่มผู้ใช้ที่เข้าถึง destination CIDR ได้\n• VPC peering: point-to-point routing; Client VPN clients เข้า peer VPC ได้เมื่อกำหนด routes/authorization และ VPC routes กลับ client CIDR\n• Split tunnel: ต้อง push/เพิ่ม route ฝั่ง client; full tunnel ส่ง traffic ผ่าน endpoint ตาม route config\n• Transit Gateway: network hub สำหรับหลาย VPC/VPN แต่มีค่าใช้จ่ายเพิ่ม\n• High availability: Client VPN associations หลาย subnets/AZ และ duplicate routes ตาม configuration",
+    "overviewTh": "Remote user → Client VPN endpoint ใน main VPC → Client VPN route/authorization สำหรับ peer CIDRs → VPC peering → application VPC; route tables ของ VPC ปลายทางต้องส่ง return traffic กลับ client CIDR ผ่าน peering/main path",
+    "overviewFlow": [
+      "Remote employee",
+      "Central Client VPN endpoint",
+      "Client VPN routes + authorization",
+      "VPC peering → app VPCs"
+    ],
+    "memoryTipTh": "มี VPC peering อยู่แล้วและต้องการ remote access คุ้มค่า = Client VPN กลาง + routes/authorization ไป peer CIDRs; TGW ใช้เมื่อ scale network hub คุ้มกว่า",
+    "references": [
+      {
+        "label": "Client VPN access to a peered VPC",
+        "url": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/how-it-works.html"
+      },
+      {
+        "label": "Client VPN routes",
+        "url": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/cvpn-working-routes.html"
+      },
+      {
+        "label": "Create a Client VPN route",
+        "url": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/cvpn-working-routes-create.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Site-to-Site VPN",
+      "Transit Gateway",
+      "Client VPN",
+      "MOST",
+      "VPCs",
+      "aws",
+      "AWS",
+      "VPC",
+      "VPN"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "Client VPN",
+        "meaning": "remote users เข้า VPC ผ่าน VPN"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      }
+    ]
+  },
+  "100": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชันใน AWS Cloud แสดงการวัดแอปพลิเคชันล่าสุด\nเวลาตอบสนองที่ไม่สอดคล้องกันและอัตราข้อผิดพลาดเพิ่มขึ้นอย่างมาก โทรไปยังบุคคลที่สาม\nบริการทำให้เกิดความล่าช้า ปัจจุบันแอปพลิเคชันเรียกใช้บริการของบุคคลที่สาม\nพร้อมกันโดยการเรียกใช้ฟังก์ชัน AWS Lambda โดยตรง\nสถาปนิกโซลูชันจำเป็นต้องแยกการเรียกบริการของบุคคลที่สามและตรวจสอบให้แน่ใจว่าการโทรทั้งหมด\nเสร็จสมบูรณ์ในที่สุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้ Amazon Simple Queue Service (Amazon SQS) queue เพื่อจัดเก็บ\nเหตุการณ์และเรียกใช้ฟังก์ชัน Lambda",
+      "B": "ใช้เครื่องสถานะ AWS Step Functions เพื่อส่งผ่านเหตุการณ์ไปยังฟังก์ชัน Lambda",
+      "C": "ใช้กฎ Amazon EventBridge เพื่อส่งผ่านเหตุการณ์ไปยัง Lambda function.",
+      "D": "ใช้หัวข้อ Amazon Simple Notification Service (Amazon SNS) เพื่อจัดเก็บกิจกรรมและ\nเรียกใช้ฟังก์ชัน Lambda"
+    },
+    "answerTh": "คำตอบ A ใช้ SQS เป็น durable buffer แยก request path ของแอปออกจาก latency/availability ของ third party Lambda consumer ค่อยรับ messages และเรียกปลายทาง พร้อม retry ตาม policy; ตั้ง DLQ และ alarm สำหรับ messages ที่ยังล้มเหลวเพื่อให้ไม่สูญหายและตรวจแก้ได้",
+    "distractorsTh": {
+      "B": "Step Functions ใช้ orchestrate workflow ได้ แต่ไม่ได้ทำหน้าที่เป็น durable queue/buffer แบบที่รองรับ burst และ decoupling message workload โดยตรง",
+      "C": "EventBridge ส่ง events ไป targets ได้ แต่ SQS เหมาะกว่าเมื่อจำเป็นต้อง buffer, control consumer backlog และรับ messages จน consumer พร้อม",
+      "D": "SNS เป็น pub/sub notification fan-out ไม่ใช่ queue durable สำหรับ consumer backlog; ถ้า consumer ช้า/ล้มควรมี SQS subscription queue"
+    },
+    "shortNoteTh": "• Amazon SQS: managed durable queue เก็บ messages จน consumer ประมวลผลหรือลบ\n• Decoupling: producer ไม่รอ third-party response จึงลด response-time coupling\n• Lambda event source mapping: poll SQS และ invoke function เป็น batches\n• Visibility timeout: ซ่อน message ชั่วคราวระหว่าง processing; ตั้งให้เหมาะกับ Lambda timeout\n• Retry: เมื่อ Lambda batch ล้มเหลว message อาจถูกส่งซ้ำ; handler ควร idempotent\n• Dead-letter queue (DLQ): เก็บ messages ที่ retry ครบแล้วเพื่อ debug/replay\n• SNS: pub/sub fan-out; มักจับคู่ SNS → SQS หากต้อง broadcast พร้อม durable buffering",
+    "overviewTh": "แอปบันทึก event ลง SQS แล้วตอบผู้ใช้ → Lambda event source mapping อ่าน queue และเรียก third party → success ลบ message; failure ปล่อย retry หลัง visibility timeout → retries ครบส่ง DLQ และแจ้งเตือน",
+    "overviewFlow": [
+      "Application event",
+      "SQS durable queue",
+      "Lambda consumer → third-party service",
+      "Retry → success/delete or DLQ"
+    ],
+    "memoryTipTh": "ต้อง decouple และมั่นใจว่างานไม่หายเมื่อปลายทางช้า = SQS buffer + retry + DLQ; SNS ใช้ fan-out",
+    "references": [
+      {
+        "label": "Using Lambda with SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "label": "SQS visibility timeout",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Step Functions",
+      "Step Functions",
+      "EventBridge",
+      "Amazon SNS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "AWS",
+      "aws",
+      "SNS",
+      "SQS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  }
+}

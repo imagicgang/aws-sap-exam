@@ -1,0 +1,1243 @@
+{
+  "41": {
+    "stemTh": "บริษัทแห่งหนึ่งเพิ่งปรับใช้แอปพลิเคชันบน AWS แอปพลิเคชันใช้ Amazon DynamoDB\nบริษัทตรวจวัดโหลดแอปพลิเคชันและกำหนดค่า RCU และ WCU บน\nตาราง DynamoDB เพื่อให้ตรงกับโหลดสูงสุดที่คาดไว้ โหลดสูงสุดเกิดขึ้นสัปดาห์ละครั้งเป็นเวลา 4-\nชั่วโมงและเป็นสองเท่าของโหลดเฉลี่ย โหลดแอปพลิเคชันใกล้เคียงกับโหลดเฉลี่ยสำหรับ\nrest ประจำสัปดาห์ รูปแบบการเข้าถึงมีการเขียนลงในตารางมากกว่าการอ่าน\nตาราง\nสถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันเพื่อลดต้นทุนของตารางให้เหลือน้อยที่สุด\nโซลูชันใดที่จะตอบสนองความต้องการเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้ AWS Application Auto Scaling เพื่อเพิ่มความจุในระหว่าง\nช่วงพีค ซื้อ RCU และ WCU ที่สงวนไว้เพื่อให้ตรงกับ\nโหลดเฉลี่ย",
+      "B": "กำหนดค่าโหมดความจุ on-demand สำหรับตาราง",
+      "C": "กำหนดค่าตัวเร่งความเร็ว DynamoDB (DAX) ที่ด้านหน้าโต๊ะ ลดการจัดสรร\nความสามารถในการอ่านเพื่อให้ตรงกับยอดโหลดใหม่บนโต๊ะ",
+      "D": "กำหนดค่าตัวเร่งความเร็ว DynamoDB (DAX) ที่ด้านหน้าโต๊ะ กำหนดค่า on-demand\nโหมดความจุสำหรับตาราง"
+    },
+    "answerTh": "คำตอบ A: Provisioned capacity ที่ตั้งฐานใกล้ average แล้วให้ Application Auto Scaling เพิ่ม capacity ตอนโหลดสูงเหมาะกับรูปแบบที่คาดการณ์ได้และมี peak เป็นช่วงสั้น ๆ การซื้อ DynamoDB reserved capacity ลดราคา provisioned throughput ที่ใช้อย่างสม่ำเสมอ แต่เป็น commitment จึงควรซื้อเฉพาะฐานที่มั่นใจว่าจะใช้",
+    "distractorsTh": {
+      "B": "On-demand สะดวกเมื่อโหลดคาดเดายากหรือเปลี่ยนแปลงสูง แต่สำหรับโหลดส่วนใหญ่คงที่และมี peak ที่รู้เวลา อาจแพงกว่าการ provision และ autoscale",
+      "C": "DAX เป็น in-memory cache สำหรับ reads ไม่ลด write capacity ที่เป็นโหลดส่วนใหญ่ และตัวเลือกกล่าวถึงลด read capacity ทั้งที่ปัญหาคือ writes มาก",
+      "D": "DAX ไม่ช่วยลดต้นทุน write-heavy workload และ on-demand ยังมีค่า request สูงกว่า provisioned สำหรับงานต่อเนื่องบางรูปแบบ"
+    },
+    "shortNoteTh": "• RCU/WCU: throughput units สำหรับอ่าน/เขียนใน DynamoDB provisioned mode\n• Provisioned capacity: จ่ายตาม throughput ที่จองไว้ ไม่ใช่ตามที่ใช้จริง\n• Application Auto Scaling: ปรับ provisioned capacity ตาม target utilization หรือ schedule\n• DynamoDB reserved capacity: commitment 1/3 ปีเพื่อได้ส่วนลด provisioned throughput; ใช้ไม่ได้กับ on-demand\n• DAX: in-memory cache ที่ลด latency และจำนวน read requests ที่ไปถึง DynamoDB\n• On-demand mode: จ่ายตาม request ไม่ต้องกำหนด capacity ล่วงหน้า\n• Peak/average load: ถ้ามี baseline คงที่และ spike ที่คาดการณ์ได้ ให้เทียบ provisioned + scaling กับ on-demand",
+    "overviewTh": "กำหนด provisioned throughput ขั้นต่ำใกล้ average → ใช้ reserved capacity ลดต้นทุนฐานที่ใช้ต่อเนื่อง → Application Auto Scaling เพิ่ม RCUs/WCUs ตาม peak schedule/target utilization → ลดกลับเมื่อโหลดลดลง",
+    "overviewFlow": [
+      "Average workload → provisioned baseline",
+      "Reserved capacity discount on baseline",
+      "Known weekly peak → auto scale up",
+      "Off peak → scale down"
+    ],
+    "memoryTipTh": "โหลดฐานคงที่ + peak สั้นและคาดเดาได้ = provisioned capacity + auto scaling; reserved capacity ใช้ลดราคาฐานที่มั่นใจว่าจะใช้ ส่วน DAX ช่วย read-heavy เท่านั้น",
+    "sourceCaveatTh": "DynamoDB reserved capacity เป็น commitment ระยะ 1 ปีหรือมากกว่า ไม่เหมาะหากองค์กรห้าม commitment; ข้อนี้ไม่ได้ระบุข้อห้ามดังกล่าว และการซื้อ capacity ควรคิดรวม usage ทุกตารางใน Region เดียวกัน",
+    "references": [
+      {
+        "label": "DynamoDB provisioned capacity and auto scaling",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
+      },
+      {
+        "label": "DynamoDB reserved capacity",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/reserved-capacity.html"
+      },
+      {
+        "label": "DynamoDB Accelerator (DAX)",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Auto Scaling",
+      "Amazon DynamoDB",
+      "Auto scaling",
+      "Auto Scaling",
+      "On-Demand",
+      "DynamoDB",
+      "Amazon",
+      "REST",
+      "AWS",
+      "aws",
+      "DAX"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Auto Scaling",
+        "meaning": "ปรับ provisioned capacity ตาม target utilization หรือ schedule"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DAX",
+        "meaning": "in-memory cache ที่ลด latency และจำนวน read requests ที่ไปถึง DynamoDB"
+      }
+    ]
+  },
+  "42": {
+    "stemTh": "สถาปนิกโซลูชันจำเป็นต้องแนะนำบริษัทเกี่ยวกับวิธีการย้ายข้อมูล on-premises\nกำลังประมวลผลแอปพลิเคชันไปยัง AWS Cloud ขณะนี้ผู้ใช้อัปโหลดไฟล์อินพุตผ่านเว็บ\nพอร์ทัล จากนั้นเว็บเซิร์ฟเวอร์จะจัดเก็บไฟล์ที่อัปโหลดไว้ใน NAS และส่งข้อความถึงการประมวลผล\nเซิร์ฟเวอร์ผ่านข้อความ queue ไฟล์สื่อแต่ละไฟล์อาจใช้เวลาดำเนินการสูงสุด 1 ชั่วโมง บริษัท\nได้พิจารณาแล้วว่าจำนวนไฟล์มีเดียที่รอการประมวลผลนั้นสูงขึ้นอย่างมากในระหว่างนั้น\nเวลาทำการ โดยจำนวนไฟล์ลดลงอย่างรวดเร็วหลังเวลาทำการ\nคำแนะนำการย้ายข้อมูลที่คุ้มค่าที่สุดคืออะไร?",
+    "optionsTh": {
+      "A": "สร้าง queue โดยใช้ Amazon SQS กำหนดค่าเว็บเซิร์ฟเวอร์ที่มีอยู่เพื่อเผยแพร่ไปยัง\nใหม่ queue เมื่อมีข้อความใน queue ให้เรียกใช้ฟังก์ชัน AWS Lambda\nเพื่อดึงคำขอจาก queue และประมวลผลไฟล์ เก็บไฟล์ที่ประมวลผลไว้ในไฟล์\nที่ฝากข้อมูล Amazon S3",
+      "B": "สร้าง queue โดยใช้ Amazon MQ กำหนดค่าเว็บเซิร์ฟเวอร์ที่มีอยู่เพื่อเผยแพร่ไปยัง\nใหม่ queue เมื่อมีข้อความใน queue ให้สร้าง Amazon EC2 ใหม่\nอินสแตนซ์เพื่อดึงคำขอจาก queue และประมวลผลไฟล์ เก็บของที่แปรรูปแล้ว\nไฟล์ใน Amazon EFS. ปิดอินสแตนซ์ EC2 หลังจากงานเสร็จสมบูรณ์",
+      "C": "สร้าง queue โดยใช้ Amazon MQ กำหนดค่าเว็บเซิร์ฟเวอร์ที่มีอยู่เพื่อเผยแพร่ไปยัง\nใหม่ queue เมื่อมีข้อความใน queue ให้เรียกใช้ฟังก์ชัน AWS Lambda\nเพื่อดึงคำขอจาก queue และประมวลผลไฟล์ เก็บไฟล์ที่ประมวลผลไว้ใน\nAmazon EFS.",
+      "D": "สร้าง queue โดยใช้ Amazon SQS กำหนดค่าเว็บเซิร์ฟเวอร์ที่มีอยู่\nเพื่อเผยแพร่ไปยัง queue ใหม่ ใช้อินสแตนซ์ Amazon EC2 ใน EC2\nAuto Scaling group เพื่อดึงคำร้องขอจาก queue และประมวลผล\nไฟล์. ปรับขนาดอินสแตนซ์ EC2 ตามความยาว SQS queue ร้านค้า\nไฟล์ที่ประมวลผลในที่เก็บข้อมูล Amazon S3"
+    },
+    "answerTh": "คำตอบ D ใช้ SQS แยก web tier ออกจาก processing tier และใช้ EC2 Auto Scaling worker pool ปรับตามจำนวนงานค้าง ช่วง business hours เพิ่มเครื่องเพื่อไล่งาน ส่วนกลางคืน scale in เพื่อลดค่าใช้จ่าย งานที่ยาวได้ถึงหนึ่งชั่วโมงเหมาะกับ EC2 workers มากกว่า Lambda ที่มี execution time limit",
+    "distractorsTh": {
+      "A": "Lambda มีเวลาทำงานสูงสุด 15 นาทีต่อ invocation จึงประมวลผลไฟล์ที่ใช้ถึงหนึ่งชั่วโมงไม่ได้โดยตรง; S3 เป็นปลายทางเก็บผลที่เหมาะ แต่ compute ไม่เหมาะ",
+      "B": "Amazon MQ อาจเหมาะเมื่อจำเป็นต้องคง API/โปรโตคอล message broker เดิม แต่ EC2 แบบเปิดปิดต่อ message เพิ่ม orchestration และ startup overhead แทน worker pool ที่ scale ตาม queue depth",
+      "C": "Lambda มีข้อจำกัดเวลาเดียวกันและ Amazon MQ/EFS เพิ่ม service overhead ที่ไม่จำเป็นสำหรับ queue + object storage workflow"
+    },
+    "shortNoteTh": "• Amazon SQS: managed message queue ช่วย buffer งานและแยก producer/consumer\n• EC2 Auto Scaling: ปรับจำนวน workers ตาม metric เช่น ApproximateNumberOfMessagesVisible\n• Queue depth: จำนวนงานค้าง ใช้เป็นสัญญาณเพิ่ม/ลด worker capacity\n• Lambda: serverless compute แต่หนึ่ง invocation มี execution time limit; งานนี้ยาวถึง 1 ชั่วโมง\n• Amazon MQ: managed ActiveMQ/RabbitMQ เมื่อจำเป็นต้องใช้ broker/protocol เดิม\n• Amazon S3: object storage คุ้มค่าสำหรับไฟล์ input/output\n• NAS: network-attached storage ที่แชร์ไฟล์ในระบบเดิม",
+    "overviewTh": "Web server รับไฟล์และวางใน S3 → ส่ง pointer/message เข้า SQS → EC2 workers ใน Auto Scaling group รับงานจาก queue และประมวลผลได้นาน → เขียน output กลับ S3 → scaling ตาม queue backlog",
+    "overviewFlow": [
+      "Web portal → input in S3",
+      "SQS message",
+      "EC2 Auto Scaling workers",
+      "Processed output in S3"
+    ],
+    "memoryTipTh": "งานยาวเกิน 15 นาทีและ backlog ขึ้นลงตามเวลา = SQS + EC2 Auto Scaling workers ตาม queue depth; Lambda ไม่เหมาะกับงานหนึ่งชั่วโมง",
+    "references": [
+      {
+        "label": "Lambda function timeout",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
+      },
+      {
+        "label": "Scale EC2 Auto Scaling with SQS",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+      },
+      {
+        "label": "Amazon SQS overview",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Auto scaling",
+      "Auto Scaling",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon EFS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "Amazon MQ",
+      "Amazon S3",
+      "S3 bucket",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "MOST",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "EFS",
+      "NAS",
+      "SQS",
+      "MQ",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon MQ",
+        "meaning": "บริการ message broker แบบ managed ที่รองรับ broker engines และ protocols ที่นิยมใช้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAS",
+        "meaning": "network-attached storage ที่แชร์ไฟล์ในระบบเดิม"
+      }
+    ]
+  },
+  "43": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้บริการ Amazon OpenSearch เพื่อวิเคราะห์ข้อมูล บริษัทโหลดข้อมูลเข้า\nคลัสเตอร์บริการ OpenSearch ที่มีโหนดข้อมูล 10 โหนดจากที่เก็บข้อมูล Amazon S3 ที่ใช้ S3\nพื้นที่เก็บข้อมูลมาตรฐาน ข้อมูลจะอยู่ในคลัสเตอร์เป็นเวลา 1 เดือนสำหรับการวิเคราะห์แบบอ่านอย่างเดียว หลัง 1\nเดือนบริษัทจะลบดัชนีที่มีข้อมูลออกจากคลัสเตอร์ เพื่อการปฏิบัติตาม\nวัตถุประสงค์ บริษัท จะต้อง retain สำเนาข้อมูลอินพุตทั้งหมด\nบริษัทมีความกังวลเกี่ยวกับต้นทุนที่เกิดขึ้นอย่างต่อเนื่อง และขอให้สถาปนิกโซลูชันแนะนำ\nโซลูชั่นใหม่\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "แทนที่โหนดข้อมูลทั้งหมดด้วยโหนด UltraWarm เพื่อรองรับความจุที่คาดหวัง\nเปลี่ยนข้อมูลอินพุตจาก S3 Standard เป็น S3 Glacier Deep Archive เมื่อ\nบริษัทโหลดข้อมูลเข้าคลัสเตอร์",
+      "B": "ลดจำนวนโหนดข้อมูลในคลัสเตอร์เป็น 2 เพิ่ม UltraWarm\nโหนดเพื่อรองรับความจุที่คาดหวัง กำหนดค่าดัชนีเป็น\nเปลี่ยนเป็น UltraWarm เมื่อ OpenSearch Service นำเข้าข้อมูล\nเปลี่ยนข้อมูลอินพุตเป็น S3 Glacier Deep Archive หลังจากผ่านไป 1 เดือนภายใน\nโดยใช้นโยบาย S3 Lifecycle",
+      "C": "ลดจำนวนโหนดข้อมูลในคลัสเตอร์เป็น 2 เพิ่มโหนด UltraWarm ที่จะจัดการ\nความจุที่คาดหวัง กำหนดค่าดัชนีเพื่อเปลี่ยนไปใช้ UltraWarm เมื่อใด\nบริการ OpenSearch นำเข้าข้อมูล เพิ่มโหนด cold storage ไปยังคลัสเตอร์ Transition\nดัชนีตั้งแต่ UltraWarm ถึง cold storage ลบข้อมูลอินพุตออกจาก S3 bucket\nหลังจาก 1 เดือนโดยใช้นโยบาย S3 Lifecycle",
+      "D": "ลดจำนวนโหนดข้อมูลในคลัสเตอร์เป็น 2 เพิ่มโหนดข้อมูลที่สนับสนุนอินสแตนซ์\nเพื่อรองรับความจุที่คาดหวัง การเปลี่ยนข้อมูลอินพุตจาก S3 Standard เป็น S3\nGlacier Deep Archive เมื่อบริษัทโหลดข้อมูลเข้าคลัสเตอร์"
+    },
+    "answerTh": "คำตอบ B: ลด hot data nodes ที่ใช้ประมวลผล index และใช้ UltraWarm เก็บ index แบบ read-only ซึ่งเหมาะกับข้อมูลวิเคราะห์ที่ยังต้อง query แต่ไม่ต้องการประสิทธิภาพ hot storage หลังจากครบเดือน ย้าย input data ใน S3 ไป Glacier Deep Archive ด้วย Lifecycle เพื่อคงสำเนาระยะยาวด้วยค่า storage ต่ำ",
+    "distractorsTh": {
+      "A": "UltraWarm ไม่ได้แทน data nodes ทั้งหมดสำหรับ ingestion/การทำงานของ cluster; Glacier Deep Archive ต้อง restore ก่อนอ่านและไม่ควรย้าย input ไปก่อนช่วงที่ต้องใช้",
+      "C": "ลบ input จาก S3 หลังหนึ่งเดือนขัดกับ compliance ที่ต้องเก็บสำเนาข้อมูลทั้งหมด; cold storage เพิ่มขั้นตอนและไม่จำเป็นถ้า index ถูกลบหลัง 1 เดือน",
+      "D": "เพิ่ม instance-backed nodes ไม่ลดต้นทุนแบบตั้งใจ และ Deep Archive ก่อน ingest/ใช้ข้อมูลอาจทำให้ต้อง restore และรอ retrieval"
+    },
+    "shortNoteTh": "• OpenSearch data node: compute/storage สำหรับ ingest และ query indexes\n• UltraWarm: storage tier ต้นทุนต่ำสำหรับ index แบบ read-only ที่ยังต้อง query ได้\n• Cold storage: เก็บ index ต้นทุนต่ำมากพร้อมขั้นตอนย้าย/กลับเข้าใช้งานเพิ่ม\n• Amazon S3 Lifecycle: เปลี่ยน storage class หรือ expire objects ตามอายุ\n• S3 Glacier Deep Archive: archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน\n• Hot vs warm index: index ใหม่/เขียนบ่อยใช้ hot tier; read-only เก็บนานใช้ warm tier\n• Compliance retention: ต้องรักษา source data ตามระยะเวลาที่กำหนด แม้ลบ working index แล้ว",
+    "overviewTh": "S3 Standard เก็บ input ระหว่าง ingest/วิเคราะห์ → OpenSearch hot nodes รับการเขียน → ย้าย index ไป UltraWarm เมื่อ read-only → ครบ 1 เดือนลบ index ตาม lifecycle ของ workload → S3 Lifecycle ย้าย source objects ไป Glacier Deep Archive สำหรับ compliance retention",
+    "overviewFlow": [
+      "Input retained in S3 Standard",
+      "Ingest to OpenSearch hot tier",
+      "Read-only index → UltraWarm",
+      "After 1 month: S3 lifecycle to Deep Archive"
+    ],
+    "memoryTipTh": "OpenSearch index ที่ read-only ใช้ UltraWarm; source data ที่ต้องเก็บ compliance ใช้ S3 Lifecycle ไป Deep Archive หลังหมดช่วงใช้งาน",
+    "references": [
+      {
+        "label": "UltraWarm storage for OpenSearch Service",
+        "url": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/ UltraWarm.html"
+      },
+      {
+        "label": "S3 Glacier storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+      },
+      {
+        "label": "S3 Lifecycle transitions",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Glacier Deep Archive",
+      "Glacier Deep Archive",
+      "Amazon OpenSearch",
+      "Cold storage",
+      "S3 Lifecycle",
+      "OpenSearch",
+      "S3 Glacier",
+      "Amazon S3",
+      "S3 bucket",
+      "UltraWarm",
+      "Glacier",
+      "Amazon",
+      "Retain",
+      "MOST",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+      },
+      {
+        "term": "Amazon OpenSearch",
+        "meaning": "บริการค้นหาและวิเคราะห์ข้อมูล เช่น log, metrics และข้อความ"
+      },
+      {
+        "term": "Cold storage",
+        "meaning": "เก็บ index ต้นทุนต่ำมากพร้อมขั้นตอนย้าย/กลับเข้าใช้งานเพิ่ม"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "S3 Glacier",
+        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "UltraWarm",
+        "meaning": "storage tier ต้นทุนต่ำสำหรับ index แบบ read-only ที่ยังต้อง query ได้"
+      },
+      {
+        "term": "Glacier",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      }
+    ]
+  },
+  "44": {
+    "stemTh": "บริษัทมีบัญชี 10 บัญชีที่เป็นส่วนหนึ่งขององค์กรใน AWS Organizations AWS Config\nได้รับการกำหนดค่าในแต่ละบัญชี บัญชีทั้งหมดเป็นของ Prod OU หรือ NonProd OU\nบริษัทได้ตั้งค่ากฎ Amazon EventBridge ในแต่ละบัญชี AWS เพื่อแจ้งเตือน Amazon\nหัวข้อบริการแจ้งเตือนอย่างง่าย (Amazon SNS) เมื่อ Amazon EC2 security group ขาเข้า\nกฎถูกสร้างขึ้นโดยมี 0.0.0.0/0 เป็นแหล่งที่มา ทีมงานรักษาความปลอดภัยของบริษัทสมัครเป็นสมาชิกของ\nSNS topic.\nสำหรับบัญชีทั้งหมดใน NonProd OU ทีมรักษาความปลอดภัยจำเป็นต้องลบความสามารถในการสร้าง\nsecurity group inbound rule ที่มี 0.0.0.0/0 เป็นแหล่งที่มา\nโซลูชันใดจะตรงตามข้อกำหนดนี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "แก้ไขกฎ EventBridge เพื่อเรียกใช้ฟังก์ชัน AWS Lambda เพื่อลบการรักษาความปลอดภัย\nกลุ่ม inbound rule และเพื่อเผยแพร่ไปยัง SNS topic ปรับใช้กฎที่อัปเดตกับ\nNonProd OU.",
+      "B": "เพิ่ม vpc-sg-open-only-to-authorized-ports AWS Config managed rule ไปยัง\nNonProd OU.",
+      "C": "กำหนดค่า SCP เพื่ออนุญาตการดำเนินการ ec2:AuthorizeSecurityGroupIngress เมื่อ\nค่าของคีย์เงื่อนไข aws:SourceIp ไม่ใช่ 0.0.0.0/0 ใช้ SCP กับ NonProd\nOU.",
+      "D": "กำหนดค่า SCP เพื่อปฏิเสธ ec2:AuthorizeSecurityGroupIngress\nการดำเนินการเมื่อค่าของคีย์เงื่อนไข aws:SourceIp คือ 0.0.0.0/0\nใช้ SCP กับ NonProd OU"
+    },
+    "answerTh": "เฉลยตาม answer key คือ D เพราะ SCP ที่ NonProd OU เป็น preventive guardrail และไม่ต้องรอ Config/EventBridge ตรวจพบแล้วค่อยลบ อย่างไรก็ตาม condition key ในตัวเลือกมีปัญหา: aws:SourceIp หมายถึง public IP ของผู้เรียก API ไม่ใช่ CIDR ที่กำหนดเป็น ingress source ใน security group",
+    "distractorsTh": {
+      "A": "เป็น reactive remediation หลังสร้าง rule แล้ว และต้องเขียน/ดูแล Lambda เพิ่ม; ไม่ได้ป้องกันการสร้างตั้งแต่ต้น",
+      "B": "AWS Config managed rule ตรวจ compliance และแจ้ง noncompliance ไม่ได้ปฏิเสธ API request ที่กำลังสร้าง rule",
+      "C": "เป็น SCP แบบ Allow ที่ใช้ condition key ผิดความหมาย และ allow-list ไม่ใช่รูปแบบตรงไปตรงมาสำหรับป้องกัน CIDR ในกฎ ingress ตามโจทย์"
+    },
+    "shortNoteTh": "• SCP: preventive permission guardrail ที่แนบกับ OU/account; ต้องมี IAM Allow ด้วยและ SCP ไม่ grant permission\n• ec2:AuthorizeSecurityGroupIngress: EC2 API action สำหรับเพิ่ม inbound security group rule\n• aws:SourceIp: global condition key ที่ตรวจ source public IP ของ API caller ไม่ใช่ source CIDR ที่ request ต้องการเพิ่มเป็น rule\n• AWS Config managed rule: ประเมิน configuration/compliance หลัง resource เปลี่ยน\n• EventBridge + Lambda remediation: ตรวจ event แล้วแก้ resource หลังเกิดเหตุ\n• 0.0.0.0/0: IPv4 CIDR ครอบคลุมทุก address; ใช้เป็น ingress source เปิดกว้างมาก\n• Condition key ที่ตรวจ request parameters ต้องอ้างอิง EC2-specific keys ที่รองรับ และทดสอบกับ API request จริง",
+    "overviewTh": "แนวคิดที่ข้อสอบต้องการคือ preventive control ระดับ Organizations เพื่อปิด API action ใน NonProd OU ก่อนสร้าง rule; แต่ policy ที่ใช้จริงต้องตรวจ request parameter ของ IpRanges ด้วย EC2 condition key ที่รองรับ ไม่ควรใช้ aws:SourceIp ซึ่งตรวจ IP ของผู้เรียก",
+    "overviewFlow": [
+      "NonProd OU",
+      "Organizations SCP guardrail",
+      "Validate request CIDR with supported EC2 condition key",
+      "Reject prohibited ingress rule at API authorization"
+    ],
+    "memoryTipTh": "ต้องห้ามก่อนสร้าง = SCP; ตรวจแล้วค่อยแจ้ง/แก้ = Config + EventBridge. ระวัง aws:SourceIp เป็น IP ของคนเรียก ไม่ใช่ CIDR ใน security group rule",
+    "sourceCaveatTh": "คำตอบ D ตาม answer key ใช้ aws:SourceIp เทียบกับ 0.0.0.0/0 ซึ่งไม่ได้ตรวจค่า ingress CIDR ที่ผู้เรียกกำลังใส่ จึงไม่สามารถรับประกันการบล็อก rule ดังกล่าวตามที่โจทย์ต้องการ ตัวเลือกไม่มี policy condition ที่ถูกต้องครบถ้วน",
+    "references": [
+      {
+        "label": "AWS global condition context keys",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-sourceip"
+      },
+      {
+        "label": "EC2 IAM condition keys",
+        "url": "https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonec2.html"
+      },
+      {
+        "label": "AWS Config managed rule for security groups",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/vpc-sg-open-only-to-authorized-ports.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AuthorizeSecurityGroupIngress",
+      "Least operational overhead",
+      "AWS Config managed rule",
+      "Operational overhead",
+      "AWS Organizations",
+      "Security group",
+      "Organizations",
+      "Inbound rule",
+      "EventBridge",
+      "Amazon EC2",
+      "Amazon SNS",
+      "AWS Config",
+      "AWS Lambda",
+      "0.0.0.0/0",
+      "SNS topic",
+      "SourceIp",
+      "NonProd",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "SCP",
+      "SNS",
+      "VPC",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AuthorizeSecurityGroupIngress",
+        "meaning": "stateful firewall rules สำหรับ network interface"
+      },
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "AWS Config managed rule",
+        "meaning": "ประเมิน configuration/compliance หลัง resource เปลี่ยน"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Security group",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "Inbound rule",
+        "meaning": "traffic ที่เข้ามายัง resource ของ security group"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "0.0.0.0/0",
+        "meaning": "IPv4 CIDR ครอบคลุมทุก address; ใช้เป็น ingress source เปิดกว้างมาก"
+      },
+      {
+        "term": "SNS topic",
+        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+      },
+      {
+        "term": "SourceIp",
+        "meaning": "IAM condition key ที่ใช้ตรวจ source IP address ของคำขอที่เข้าถึง AWS service"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "45": {
+    "stemTh": "บริษัทแห่งหนึ่งโฮสต์พื้นที่เก็บข้อมูล Git ในศูนย์ข้อมูล on-premises บริษัทใช้เว็บฮุค\nเพื่อเรียกใช้ฟังก์ชันการทำงานที่ทำงานใน AWS Cloud บริษัทโฮสต์ตรรกะ webhook บน\nชุดของอินสแตนซ์ Amazon EC2 ใน Auto Scaling group ที่บริษัทตั้งเป็นเป้าหมายสำหรับ\nApplication Load Balancer (ALB) เซิร์ฟเวอร์ Git เรียก ALB สำหรับ webhooks ที่กำหนดค่าไว้ ที่\nบริษัทต้องการย้ายโซลูชันไปยังสถาปัตยกรรม serverless\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สำหรับ webhook แต่ละตัว ให้สร้างและกำหนดค่า AWS Lambda function URL อัพเดต\nเซิร์ฟเวอร์ Git เพื่อเรียกใช้ URL ฟังก์ชัน Lambda แต่ละรายการ",
+      "B": "สร้าง Amazon API Gateway HTTP API ใช้แต่ละ webhook\nตรรกะในฟังก์ชัน AWS Lambda ที่แยกต่างหาก อัปเดตเซิร์ฟเวอร์ Git เป็น\nเรียก API Gateway endpoint.",
+      "C": "ปรับใช้ตรรกะ webhook กับ AWS App Runner สร้าง ALB และตั้งค่า App Runner เป็น\nเป้าหมาย อัปเดตเซิร์ฟเวอร์ Git เพื่อเรียกใช้ตำแหน่งข้อมูล ALB",
+      "D": "Containerize ตรรกะ webhook สร้างบริการคอนเทนเนอร์แบบยืดหยุ่น Amazon (Amazon\nECS) และรันตรรกะ webhook ใน AWS Fargate สร้าง Amazon API\nเกตเวย์ REST API และตั้งค่า Fargate เป็นเป้าหมาย อัปเดตเซิร์ฟเวอร์ Git เพื่อเรียกใช้\nAPI Gateway endpoint."
+    },
+    "answerTh": "คำตอบ B ใช้ API Gateway HTTP API เป็น public entry point กลางและ Lambda แยกตาม webhook logic ตัวบริการจัดการ scaling และ infrastructure ให้ จัดการ routes, authentication, throttling และ integrations จากจุดเดียวได้ โดยไม่ต้องดูแล EC2 หรือ container cluster",
+    "distractorsTh": {
+      "A": "Function URLs ใช้งานง่าย แต่หลาย URL กระจาย configuration และไม่มี API Gateway layer สำหรับรวม routes/policies/controls ของ webhook ทั้งหมด",
+      "C": "App Runner จัดการ container deployment แต่เพิ่ม service architecture และ ALB ที่ไม่จำเป็น; App Runner ไม่ใช่ ALB target ตามรูปแบบที่ระบุ",
+      "D": "API Gateway ไม่ได้ตั้ง ECS/Fargate service เป็น target โดยตรงตามที่เขียน; ต้องมี integration เช่น ALB/VPC Link และเพิ่ม components มากกว่า Lambda"
+    },
+    "shortNoteTh": "• Webhook: HTTP callback ที่ Git server เรียกเมื่อเกิด event เช่น push/merge\n• API Gateway HTTP API: managed HTTP front door พร้อม routes/integrations และ scaling\n• Lambda: serverless function สำหรับ webhook handler\n• Lambda Function URL: HTTPS endpoint ตรงของ Lambda; ไม่มี API Gateway feature set\n• App Runner: managed service สำหรับ build/deploy web applications และ containers\n• ECS/Fargate: container orchestration/compute โดยไม่จัดการ EC2 hosts แต่ยังต้องดูแล task/service configuration\n• Least operational overhead: ลด server/cluster, ใช้ managed service ที่ตรง use case",
+    "overviewTh": "Git webhook event → API Gateway HTTP API route → Lambda handler สำหรับ event นั้น → ตอบ status กลับ Git server; เพิ่ม webhook ใหม่โดยเพิ่ม route/function โดยไม่ต้องเปิด server fleet",
+    "overviewFlow": [
+      "On-prem Git webhook",
+      "API Gateway HTTP API",
+      "Dedicated Lambda handler",
+      "Webhook response"
+    ],
+    "memoryTipTh": "ต้องการ webhook serverless หลาย route และจุดรับกลาง = API Gateway HTTP API + Lambda; Function URL เหมาะกับ endpoint เดี่ยวที่ต้องการความง่าย",
+    "references": [
+      {
+        "label": "API Gateway HTTP API integrations",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations.html"
+      },
+      {
+        "label": "Lambda function URLs",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Application Load Balancer",
+      "API Gateway HTTP API",
+      "Operational overhead",
+      "Lambda Function URL",
+      "Amazon API Gateway",
+      "Auto Scaling group",
+      "Gateway endpoint",
+      "Auto scaling",
+      "Auto Scaling",
+      "API Gateway",
+      "AWS Fargate",
+      "on-premises",
+      "Amazon EC2",
+      "App Runner",
+      "AWS Lambda",
+      "repository",
+      "serverless",
+      "Serverless",
+      "container",
+      "REST API",
+      "Fargate",
+      "webhook",
+      "Webhook",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "HTTP",
+      "REST",
+      "ALB",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "URL"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "API Gateway HTTP API",
+        "meaning": "ชนิด API Gateway ที่เน้น HTTP proxy/integration และมี feature set เรียบง่ายกว่า REST API"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Lambda Function URL",
+        "meaning": "HTTPS endpoint ตรงของ Lambda; ไม่มี API Gateway feature set"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Gateway endpoint",
+        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "App Runner",
+        "meaning": "managed service สำหรับ build/deploy web applications และ containers"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "repository",
+        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "REST API",
+        "meaning": "API ที่ใช้ HTTP methods/resources"
+      },
+      {
+        "term": "webhook",
+        "meaning": "HTTP callback ที่ส่ง event เช่น push commit ไปยัง URL ของระบบปลายทาง"
+      },
+      {
+        "term": "HTTP",
+        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS (Elastic Container Service)"
+      },
+      {
+        "term": "URL",
+        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+      }
+    ]
+  },
+  "46": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังวางแผนที่จะย้ายเซิร์ฟเวอร์ on-premises จำนวน 1,000 เครื่องไปยัง AWS เซิร์ฟเวอร์ทำงานบนหลายเซิร์ฟเวอร์\nคลัสเตอร์ VMware ในศูนย์ข้อมูลของบริษัท เป็นส่วนหนึ่งของแผนการโยกย้ายบริษัท\nต้องการรวบรวมตัวชี้วัดเซิร์ฟเวอร์ เช่น รายละเอียด CPU, การใช้งาน RAM, ข้อมูลระบบปฏิบัติการ,\nและกระบวนการที่กำลังดำเนินอยู่ บริษัทจึงต้องการค้นหาและวิเคราะห์ข้อมูล\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ปรับใช้และกำหนดค่าอุปกรณ์เสมือน AWS Agentless Discovery Connector บน\nโฮสต์ on-premises กำหนดค่าการสำรวจข้อมูลใน AWS Migration Hub ใช้ AWS Glue\nเพื่อดำเนินงาน ETL กับข้อมูล สืบค้นข้อมูลโดยใช้ Amazon S3 Select.",
+      "B": "ส่งออกเฉพาะข้อมูลประสิทธิภาพ VM จากโฮสต์ on-premises โดยตรง\nนำเข้าข้อมูลที่จำเป็นไปยัง AWS Migration Hub อัพเดทข้อมูลที่ขาดหายไปใน\nMigration Hub. สืบค้นข้อมูลโดยใช้ Amazon QuickSight.",
+      "C": "สร้างสคริปต์เพื่อรวบรวมข้อมูลเซิร์ฟเวอร์จาก on-premises โดยอัตโนมัติ\nเจ้าภาพ ใช้ AWS CLI เพื่อรันคำสั่ง put-resource-attributes เพื่อจัดเก็บ\nข้อมูลเซิร์ฟเวอร์โดยละเอียดใน AWS Migration Hub สืบค้นข้อมูลโดยตรงในการโยกย้าย\nคอนโซลฮับ",
+      "D": "ปรับใช้ AWS Application Discovery Agent ให้กับแต่ละ on-premises\nเซิร์ฟเวอร์ กำหนดค่าการสำรวจข้อมูลใน AWS Migration Hub ใช้ Amazon\nAthena เพื่อรันเคียวรีที่กำหนดไว้ล่วงหน้ากับข้อมูลใน Amazon S3"
+    },
+    "answerTh": "คำตอบ D: Application Discovery Agent เก็บข้อมูลละเอียดจากแต่ละ server รวมถึง performance และ running processes; Data Exploration นำข้อมูลเข้า S3 และเปิดให้วิเคราะห์ด้วย Athena ผ่าน predefined queries จึงรองรับทั้งการเก็บ metrics จำนวนมากและการ query",
+    "distractorsTh": {
+      "A": "Agentless connector ใช้เก็บข้อมูล inventory บางประเภทจาก VMware แต่ไม่เก็บ process/network-level details เท่า agent; S3 Select ไม่ใช่เครื่องมือ query dataset ที่ Migration Hub Data Exploration เตรียมให้",
+      "B": "เก็บเฉพาะ VM performance ไม่ครอบคลุม OS/process details และการ import แบบ manual ไม่ตอบโจทย์ fleet 1,000 เครื่อง",
+      "C": "Migration Hub resource attributes เป็น metadata ของ migration resources ไม่ใช่ data lake สำหรับเก็บ/วิเคราะห์ metric series ละเอียด และ console ไม่ใช่ query engine"
+    },
+    "shortNoteTh": "• Application Discovery Agent: software agent บน physical/virtual servers เพื่อรวบรวม configuration, utilization, processes และ network connections\n• Agentless Discovery Connector: virtual appliance สำหรับดึง inventory จาก VMware vCenter แบบไม่ติด agent\n• Migration Hub Data Exploration: เตรียม discovery data สำหรับ query/analysis\n• Amazon S3: เก็บ discovery datasets\n• Amazon Athena: query data ใน S3 ด้วย SQL\n• AWS Glue: catalog/ETL service; ไม่ได้แทน Discovery Agent\n• S3 Select: ดึงบางส่วนจาก object เดี่ยว ไม่ใช่ query engine สำหรับ discovery dataset ทั้งชุด",
+    "overviewTh": "ติด Discovery Agent บน server → ส่งข้อมูล configuration, performance และ process ไป Migration Hub/Data Exploration → datasets อยู่บน S3 → ใช้ Athena รัน query สำเร็จรูปหรือสร้าง query วิเคราะห์ fleet",
+    "overviewFlow": [
+      "1,000 on-prem VMware guests",
+      "Application Discovery Agents",
+      "Migration Hub Data Exploration → S3",
+      "Athena queries"
+    ],
+    "memoryTipTh": "ต้องการ metrics ลึกถึง process ของ server จำนวนมาก = Discovery Agent; อยาก query data lake = Migration Hub Data Exploration + Athena",
+    "references": [
+      {
+        "label": "Application Discovery Agent",
+        "url": "https://docs.aws.amazon.com/application-discovery/latest/userguide/discovery-agent.html"
+      },
+      {
+        "label": "Migration Hub Data Exploration",
+        "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/data-exploration.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Agentless Discovery Connector",
+      "Application Discovery Agent",
+      "Amazon QuickSight",
+      "AWS Migration Hub",
+      "Discovery Agent",
+      "Migration Hub",
+      "on-premises",
+      "QuickSight",
+      "Amazon S3",
+      "S3 Select",
+      "AWS Glue",
+      "Amazon",
+      "Athena",
+      "Glue",
+      "AWS",
+      "aws",
+      "CLI",
+      "CPU",
+      "ETL",
+      "RAM",
+      "S3",
+      "VM"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Agentless Discovery Connector",
+        "meaning": "virtual appliance สำหรับดึง inventory จาก VMware vCenter แบบไม่ติด agent"
+      },
+      {
+        "term": "Application Discovery Agent",
+        "meaning": "software agent บน physical/virtual servers เพื่อรวบรวม configuration, utilization, processes และ network connections"
+      },
+      {
+        "term": "Amazon QuickSight",
+        "meaning": "บริการ business intelligence สำหรับสร้าง visualization, dashboards และรายงาน"
+      },
+      {
+        "term": "AWS Migration Hub",
+        "meaning": "ศูนย์กลางติดตาม migration และจัดกลุ่ม servers เป็น applications"
+      },
+      {
+        "term": "Discovery Agent",
+        "meaning": "ติดตั้งบนเครื่องเพื่อเก็บ configuration, performance, process และ network connection data"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 Select",
+        "meaning": "ดึงบางส่วนจาก object เดี่ยว ไม่ใช่ query engine สำหรับ discovery dataset ทั้งชุด"
+      },
+      {
+        "term": "AWS Glue",
+        "meaning": "บริการ integration แบบ serverless สำหรับค้นหา เตรียม และแปลงข้อมูล"
+      },
+      {
+        "term": "Athena",
+        "meaning": "บริการวิเคราะห์ข้อมูลใน S3 ด้วย SQL แบบ serverless"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      },
+      {
+        "term": "ETL",
+        "meaning": "Extract, Transform, Load คือขั้นตอนดึง แปลง และนำข้อมูลเข้าเป้าหมาย"
+      },
+      {
+        "term": "RAM",
+        "meaning": "หน่วยความจำหลักที่ใช้เก็บข้อมูลระหว่างโปรแกรมทำงาน"
+      },
+      {
+        "term": "VM",
+        "meaning": "Virtual Machine คือเครื่องคอมพิวเตอร์จำลองที่รันระบบปฏิบัติการและ workload แยกจากเครื่องจริง"
+      }
+    ]
+  },
+  "47": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างแอปพลิเคชัน serverless ที่ทำงานบนฟังก์ชัน AWS Lambda ที่เป็น\nที่แนบมากับ VPC บริษัทจำเป็นต้องรวมแอปพลิเคชันเข้ากับบริการใหม่จาก\nผู้ให้บริการภายนอก ผู้ให้บริการภายนอกสนับสนุนเฉพาะคำร้องขอที่มาจาก IPv4 สาธารณะ\nที่อยู่ที่อยู่ใน allow list\nบริษัทจะต้องจัดเตรียมที่อยู่ IP สาธารณะเพียงที่อยู่เดียวให้กับผู้ให้บริการภายนอกก่อน\nแอปพลิเคชันสามารถเริ่มใช้บริการใหม่ได้\nโซลูชันใดจะทำให้แอปพลิเคชันสามารถเข้าถึงบริการใหม่ได้?",
+    "optionsTh": {
+      "A": "ปรับใช้ NAT gateway เชื่อมโยงที่อยู่ Elastic IP กับ NAT\nเกตเวย์ กำหนดค่า VPC เพื่อใช้ NAT gateway.",
+      "B": "ติดตั้ง egress-only internet gateway ผูก Elastic IP address กับ gateway นี้ แล้วกำหนด elastic network interface ของ Lambda function ให้ใช้ egress-only internet gateway",
+      "C": "ติดตั้ง internet gateway ผูก Elastic IP address กับ gateway แล้วกำหนด Lambda function ให้ใช้งาน internet gateway",
+      "D": "ปรับใช้ internet gateway เชื่อมโยงที่อยู่ Elastic IP กับ internet gateway\nกำหนดค่าเส้นทางเริ่มต้นใน VPC route table สาธารณะเพื่อใช้ internet gateway"
+    },
+    "answerTh": "คำตอบ A: Lambda ที่อยู่ใน private subnets ส่ง outbound traffic ผ่าน NAT Gateway ได้ เมื่อผูก Elastic IP กับ NAT Gateway ปลายทางภายนอกจะเห็น source IPv4 address เดียวสำหรับ allow list โดย Lambda ไม่ต้องมี public IP และไม่เปิด inbound access โดยตรง",
+    "distractorsTh": {
+      "B": "Egress-only Internet Gateway ใช้กับ IPv6 outbound traffic และไม่ผูก Elastic IP แบบ IPv4 NAT Gateway",
+      "C": "Internet Gateway ไม่ทำ source NAT ให้ private Lambda ENIs และไม่สามารถกำหนด EIP ให้ gateway เพื่อให้ Lambda ออกด้วย IP เดียว",
+      "D": "route table ไป Internet Gateway เพียงอย่างเดียวไม่ทำให้ Lambda ใน private subnet มี public IPv4; และ public subnet resources ต้องมี public address/route behavior ตามแบบที่ออกแบบ"
+    },
+    "shortNoteTh": "• VPC-attached Lambda: ใช้ ENIs ใน subnets ที่เลือก; การผูก VPC ไม่ได้ทำให้ Lambda เข้าถึง Internet อัตโนมัติ\n• NAT Gateway: ให้ private IPv4 workloads ออก Internet และทำ source NAT\n• Elastic IP: public IPv4 คงที่ที่ผูกกับ public NAT Gateway\n• Allow list: provider อนุญาตเฉพาะ source IP ที่แจ้งไว้\n• Internet Gateway: เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง\n• Egress-only Internet Gateway: outbound-only gateway สำหรับ IPv6\n• High availability: production มักใช้ NAT Gateway ต่อ AZ และ route local workloads ไป NAT ใน AZ เดียวกัน; แต่โจทย์ต้องแจ้ง IP เดียวจึงเป็น trade-off",
+    "overviewTh": "Lambda ใน private subnet → route 0.0.0.0/0 ไป NAT Gateway ที่ public subnet → NAT แปลง source เป็น Elastic IP → external provider เห็น address เดิมทุก request และอนุญาตตาม allow list",
+    "overviewFlow": [
+      "VPC Lambda ENI",
+      "Private subnet route",
+      "NAT Gateway + Elastic IP",
+      "External API allowlists one public IP"
+    ],
+    "memoryTipTh": "VPC Lambda ต้องออก internet ด้วย IPv4 เดียว = NAT Gateway + Elastic IP; Egress-only IGW ใช้ IPv6 และ IGW ไม่ทำ NAT ให้ private IP",
+    "sourceCaveatTh": "การมี NAT Gateway ตัวเดียวทำให้เกิด dependency ต่อ AZ และอาจมี cross-AZ data charges; หากต้องการ HA มักใช้ NAT Gateway ต่อ AZ แต่การให้ provider allowlist IP เดียวอาจต้องเลือก architecture/egress design เพิ่มเติม",
+    "references": [
+      {
+        "label": "Internet access for VPC-connected Lambda",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html"
+      },
+      {
+        "label": "NAT gateways",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Egress-only Internet Gateway",
+      "Internet Gateway",
+      "NAT Gateway",
+      "Route table",
+      "Allow list",
+      "AWS Lambda",
+      "Elastic IP",
+      "serverless",
+      "Serverless",
+      "Lambda",
+      "IPv4",
+      "AWS",
+      "aws",
+      "NAT",
+      "VPC",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Egress-only Internet Gateway",
+        "meaning": "outbound-only gateway สำหรับ IPv6"
+      },
+      {
+        "term": "Internet Gateway",
+        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+      },
+      {
+        "term": "Allow list",
+        "meaning": "ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Elastic IP",
+        "meaning": "IPv4 public address คงที่ที่เลือกผูกให้ NLB ต่อ subnet/AZ"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "IPv4",
+        "meaning": "Internet Protocol รุ่น 4 ใช้ address 32 บิต"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "48": {
+    "stemTh": "สถาปนิกโซลูชันได้พัฒนาเว็บแอปพลิเคชันที่ใช้ Amazon API Gateway\nตำแหน่งข้อมูลภูมิภาคและฟังก์ชัน AWS Lambda ผู้บริโภคแอปพลิเคชันเว็บล้วน\nใกล้กับ AWS Region ที่แอปพลิเคชันจะถูกปรับใช้ ฟังก์ชัน Lambda เท่านั้น\nเคียวรีฐานข้อมูล Amazon Aurora MySQL สถาปนิกโซลูชันได้กำหนดค่า\nฐานข้อมูลให้มี read replicas สามตัว\nในระหว่างการทดสอบ แอปพลิเคชันไม่ตรงตามข้อกำหนดด้านประสิทธิภาพ ภายใต้ภาระที่สูง\nแอปพลิเคชันเปิดการเชื่อมต่อฐานข้อมูลจำนวนมาก สถาปนิกโซลูชั่นต้อง\nปรับปรุงประสิทธิภาพของแอปพลิเคชัน\nสถาปนิกโซลูชันควรดำเนินการใดเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้ (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "ใช้ cluster endpoint ของฐานข้อมูล Aurora",
+      "B": "ใช้ RDS Proxy เพื่อตั้งค่าพูลการเชื่อมต่อกับจุดสิ้นสุด reader ของ\nฐานข้อมูล Aurora",
+      "C": "ใช้คุณลักษณะ Lambda Provisioned Concurrency",
+      "D": "ย้ายโค้ดสำหรับเปิดการเชื่อมต่อฐานข้อมูลใน Lambda\nทำงานภายนอกตัวจัดการเหตุการณ์",
+      "E": "เปลี่ยน API Gateway endpoint ไปยังจุดสิ้นสุดที่ปรับให้เหมาะสมที่สุด"
+    },
+    "answerTh": "คำตอบ B และ D: ใช้ RDS Proxy read-only endpoint เพื่อ pool/reuse database connections และกระจาย read-only connections ไปยัง Aurora readers; ย้ายการสร้าง client/connection initialization ออกนอก Lambda handler เพื่อให้ execution environment ที่ถูก reuse ใช้ connection เดิมแทนเปิดใหม่ทุก invocation",
+    "distractorsTh": {
+      "A": "Aurora cluster endpoint ชี้ไป writer instance สำหรับ read/write workload ไม่ใช้กระจาย read traffic ไป replicas ตามโจทย์",
+      "C": "Provisioned Concurrency ลด cold starts โดยเตรียม Lambda environments แต่ไม่ได้แก้จำนวน database connections ที่สร้างซ้ำโดยตรง",
+      "E": "Edge-optimized endpoint ลด latency สำหรับผู้ใช้กระจายทั่วโลก; ผู้ใช้ใกล้ Region อยู่แล้วและคอขวดคือ database connections"
+    },
+    "shortNoteTh": "• RDS Proxy: pool และ multiplex database connections ลด connection churn และแรงกดดันที่ DB\n• Proxy reader endpoint: กระจาย read-only connections ไปยัง Aurora reader instances\n• Aurora reader endpoint: balance การเชื่อมต่อใหม่ไปยัง Aurora Replicas; ไม่ balance ทุก query ใน connection เดียว\n• Cluster endpoint: writer endpoint ของ Aurora สำหรับ write/read-write traffic\n• Lambda execution environment reuse: global clients/connections นอก handler อาจถูกใช้ซ้ำระหว่าง invocations แต่ต้องจัดการ stale connection/errors\n• Provisioned Concurrency: เตรียม execution environments ลด cold start ไม่ใช่ DB pool\n• API Gateway edge-optimized: เส้นทางผ่าน CloudFront edge เหมาะผู้ใช้กระจายไกลจาก Region",
+    "overviewTh": "Lambda execution environments เก็บ client/connection ไว้ reuse → เชื่อมผ่าน RDS Proxy reader endpoint → Proxy pool database connections และส่ง read traffic ไป reader instances → ลดจำนวน connection ใหม่เมื่อ request เพิ่มขึ้น",
+    "overviewFlow": [
+      "API Gateway",
+      "Lambda reuses connection client",
+      "RDS Proxy read-only endpoint",
+      "Aurora reader instances"
+    ],
+    "memoryTipTh": "คอขวดคือ connection storm = RDS Proxy + reuse connection นอก Lambda handler; Provisioned Concurrency แก้ cold start ไม่ได้ pool DB",
+    "references": [
+      {
+        "label": "Amazon RDS Proxy for Aurora",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.html"
+      },
+      {
+        "label": "RDS Proxy reader endpoints",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy-endpoints.html"
+      },
+      {
+        "label": "Lambda best practices",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Provisioned Concurrency",
+      "Amazon API Gateway",
+      "Cluster endpoint",
+      "Gateway endpoint",
+      "Amazon Aurora",
+      "Read replicas",
+      "Aurora MySQL",
+      "Read replica",
+      "API Gateway",
+      "AWS Lambda",
+      "RDS Proxy",
+      "Amazon",
+      "Aurora",
+      "Lambda",
+      "Reader",
+      "Region",
+      "MySQL",
+      "API",
+      "AWS",
+      "aws",
+      "RDS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Provisioned Concurrency",
+        "meaning": "เตรียม execution environments ลด cold start ไม่ใช่ DB pool"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Cluster endpoint",
+        "meaning": "writer endpoint ของ Aurora สำหรับ write/read-write traffic"
+      },
+      {
+        "term": "Gateway endpoint",
+        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Read replicas",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Aurora MySQL",
+        "meaning": "managed MySQL-compatible relational database"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "RDS Proxy",
+        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+      },
+      {
+        "term": "Reader",
+        "meaning": "กระจาย read-only connections ไป Aurora Replicas"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ของ AWS"
+      }
+    ]
+  },
+  "49": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังวางแผนที่จะโฮสต์เว็บแอปพลิเคชันบน AWS และต้องการปรับสมดุลการรับส่งข้อมูล\nระหว่างกลุ่มของอินสแตนซ์ Amazon EC2 หนึ่งในข้อกำหนดด้านความปลอดภัยคือการเปิดใช้งาน end-to-\nสิ้นสุดการเข้ารหัสระหว่างไคลเอนต์และเว็บเซิร์ฟเวอร์\nโซลูชันใดจะตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "วางอินสแตนซ์ EC2 ไว้ด้านหลัง Application Load Balancer (ALB) จัดเตรียม SSL\nโดยใช้ตัวจัดการใบรับรอง AWS (ACM) และเชื่อมโยงใบรับรอง SSL\nด้วย ALB ส่งออกใบรับรอง SSL และติดตั้งบนอินสแตนซ์ EC2 แต่ละรายการ กำหนดค่า\nALB เพื่อรับฟังบนพอร์ต 443 และเพื่อส่งต่อการรับส่งข้อมูลไปยังพอร์ต 443 บนอินสแตนซ์",
+      "B": "เชื่อมโยงอินสแตนซ์ EC2 กับ target group จัดเตรียมใบรับรอง SSL โดยใช้\nตัวจัดการใบรับรอง AWS (ACM) สร้าง Amazon CloudFront distribution และ\nกำหนดค่าให้ใช้ใบรับรอง SSL ตั้งค่า CloudFront เพื่อใช้ target group เป็น\nเซิร์ฟเวอร์ origin",
+      "C": "วางอินสแตนซ์ EC2 ไว้ด้านหลัง Application Load Balancer (ALB) จัดเตรียม SSL\nโดยใช้ตัวจัดการใบรับรอง AWS (ACM) และเชื่อมโยงใบรับรอง SSL\nด้วย ALB จัดเตรียมใบรับรอง SSL ของบริษัทอื่น และติดตั้งลงใน EC2 แต่ละรายการ\nตัวอย่าง กำหนดค่า ALB เพื่อฟังบนพอร์ต 443 และเพื่อส่งต่อการรับส่งข้อมูลไปยังพอร์ต 443 บน\nอินสแตนซ์",
+      "D": "วางอินสแตนซ์ EC2 ไว้ด้านหลัง Network Load Balancer (NLB)\nจัดเตรียมใบรับรอง SSL ของบริษัทอื่น และติดตั้งบน NLB และบน\nแต่ละอินสแตนซ์ EC2 กำหนดค่า NLB เพื่อฟังบนพอร์ต 443 และถึง\nส่งต่อการรับส่งข้อมูลไปยังพอร์ต 443 บนอินสแตนซ์"
+    },
+    "answerTh": "เฉลยตาม answer key คือ D โดยเจตนาคือเข้ารหัส traffic จาก client ผ่าน load balancer ไปยัง web server ด้วย NLB และ certificate ที่ server อย่างไรก็ดี การตั้งค่า listener สำคัญ: ถ้า NLB ใช้ TLS listener จะ terminate/decrypt TLS ที่ NLB; หากต้องการ TLS pass-through ให้ NLB ใช้ TCP listener port 443 และให้ EC2 terminate TLS ด้วย certificate ที่ EC2",
+    "distractorsTh": {
+      "A": "ACM public certificates สำหรับ ALB ไม่ได้ติดตั้งบน EC2 ตามรูปแบบนี้โดยตรง และ ALB terminate client TLS ก่อน; การ forward HTTPS ไป backend ต้องใช้ certificate ของ backend ที่ติดตั้งแยก",
+      "B": "CloudFront origin ต้องเป็น origin endpoint เช่น ALB/EC2/S3 ไม่ใช่ target group โดยตรง และโจทย์ต้อง load balance EC2 instances",
+      "C": "ALB terminate TLS ที่ตัว load balancer แล้วเปิด TLS connection ใหม่ไป backend หาก target group protocol HTTPS จะเข้ารหัส hop ไป backend แต่ TLS client session จบที่ ALB; ไม่ใช่ passthrough TLS end-to-end เดียว"
+    },
+    "shortNoteTh": "• TLS termination: load balancer ถอดรหัส client TLS session แล้วส่งต่อ request ไป targets\n• TLS re-encryption: load balancer สร้าง TLS session ใหม่ไป backend; ข้อมูลเข้ารหัสบนทั้งสอง network hops แต่ load balancer เป็น trust boundary\n• NLB TLS listener: ต้องแนบ certificate และ terminate TLS ที่ NLB\n• NLB TCP listener port 443: pass encrypted TLS bytes ไปยัง target โดยไม่ decrypt\n• End-to-end TLS แบบ pass-through: certificate/private key อยู่ที่ web server; NLB ไม่เห็น plaintext\n• ACM certificate: ใช้ผูกกับ ELB listener; ใช้ติด EC2 ได้เฉพาะกรณี exportable/private certificate ที่รองรับและมีการจัดการ key ที่เหมาะสม\n• Target group protocol: กำหนดวิธีที่ load balancer คุยกับ backend",
+    "overviewTh": "Client TLS handshake → NLB TCP:443 ส่ง encrypted stream ผ่านโดยไม่ terminate → EC2 web server ใช้ certificate ของตน decrypt และตอบกลับผ่าน connection ที่ยังเข้ารหัส; ถ้าใช้ NLB TLS listener จะเปลี่ยนเป็น TLS termination ที่ NLB",
+    "overviewFlow": [
+      "Client TLS",
+      "NLB TCP listener :443 (pass-through)",
+      "Encrypted stream to EC2",
+      "EC2 certificate terminates TLS"
+    ],
+    "memoryTipTh": "ต้องการ TLS pass-through ผ่าน NLB = TCP listener port 443 และ terminate ที่ EC2; TLS listener บน NLB จะถอดรหัสที่ NLB",
+    "sourceCaveatTh": "ตัวเลือก D บอกให้ติด certificate บน NLB แต่ไม่ระบุว่า listener เป็น TCP หรือ TLS และอธิบาย pass-through ไม่ครบ หากใช้ TLS listener จะมีการ decrypt ที่ NLB; วิธีตรง requirement แบบ end-to-end จริงคือ TCP listener 443 และ certificate ติดที่ backend โดยไม่ต้องมี certificate บน NLB",
+    "references": [
+      {
+        "label": "NLB listeners and TLS termination",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-listeners.html"
+      },
+      {
+        "label": "Server certificates for Network Load Balancers",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/tls-listener-certificates.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "CloudFront distribution",
+      "Network Load Balancer",
+      "Amazon CloudFront",
+      "Target group",
+      "Amazon EC2",
+      "CloudFront",
+      "Amazon",
+      "Origin",
+      "ACM",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "NLB",
+      "SSL"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Target group",
+        "meaning": "รายชื่อ backend targets และ health checks"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "ACM",
+        "meaning": "จัดการ TLS certificates; Subject Alternative Name (SAN) เพิ่ม domain names ที่ certificate ครอบคลุม"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      },
+      {
+        "term": "SSL",
+        "meaning": "ชื่อโปรโตคอลรุ่นเก่าที่ถูกแทนที่ด้วย TLS; เอกสารบางแห่งยังใช้เรียก TLS แบบไม่เป็นทางการ"
+      }
+    ]
+  },
+  "50": {
+    "stemTh": "บริษัทต้องการย้ายสภาพแวดล้อมการวิเคราะห์ข้อมูลจากภายในองค์กรไปยัง AWS ที่\nสภาพแวดล้อมประกอบด้วยแอปพลิเคชัน Node.js แบบง่ายสองแอปพลิเคชัน แอปพลิเคชั่นตัวหนึ่งรวบรวมเซ็นเซอร์\nข้อมูลและโหลดลงในฐานข้อมูล MySQL แอปพลิเคชันอื่นรวบรวมข้อมูลไว้\nรายงาน เมื่อรันงานการรวม งานโหลดบางงานล้มเหลวในการรันอย่างถูกต้อง\nบริษัทจะต้องแก้ไขปัญหาการโหลดข้อมูล บริษัทยังต้องการการโยกย้ายไปยัง\nเกิดขึ้นโดยไม่หยุดชะงักหรือเปลี่ยนแปลงให้กับลูกค้าของบริษัท\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ตั้งค่าฐานข้อมูล Amazon Aurora MySQL เป็นเป้าหมายการจำลองสำหรับ on-premises\nฐานข้อมูล สร้าง Aurora Replica สำหรับฐานข้อมูล Aurora MySQL และย้าย\nงานการรวมกลุ่มที่จะรันกับ Aurora Replica ตั้งค่าจุดสิ้นสุดการรวบรวมเป็น\nAWS Lambda ทำหน้าที่อยู่เบื้องหลัง Network Load Balancer (NLB) และใช้ Amazon RDS\nพร็อกซีที่จะเขียนไปยังฐานข้อมูล Aurora MySQL เมื่อฐานข้อมูลถูกซิงค์\nปิดใช้งานงานการจำลองและรีสตาร์ท Aurora Replica เป็นอินสแตนซ์หลัก จุด\nตัวรวบรวม DNS จะบันทึกลงใน NLB.",
+      "B": "ตั้งค่าฐานข้อมูล Amazon Aurora MySQL ใช้บริการย้ายฐานข้อมูล AWS\n(AWS DMS) เพื่อทำการจำลองข้อมูลอย่างต่อเนื่องจากฐานข้อมูล on-premises ไปยัง\nAurora. ย้ายงานการรวมเพื่อรันกับฐานข้อมูล Aurora MySQL ตั้งค่า\nจุดสิ้นสุดการรวบรวมที่อยู่ด้านหลัง Application Load Balancer (ALB) เป็น Amazon EC2\nอินสแตนซ์ใน Auto Scaling group เมื่อฐานข้อมูลถูกซิงค์ ให้ชี้ไปที่\nตัวรวบรวม DNS บันทึกไปยัง ALDisable งานการซิงค์ AWS DMS หลังจาก cutover จาก\nในสถานที่ไปยัง AWS.",
+      "C": "ตั้งค่าฐานข้อมูล Amazon Aurora MySQL ใช้ฐานข้อมูล AWS\nMigration Service (AWS DMS) เพื่อดำเนินการจำลองข้อมูลอย่างต่อเนื่อง\nจากฐานข้อมูล on-premises ถึง Aurora สร้าง Aurora Replica สำหรับ\nฐานข้อมูล Aurora MySQL และย้ายงานการรวมเพื่อรัน\nเทียบกับ Aurora Replica ตั้งค่าจุดสิ้นสุดการรวบรวมเป็น AWS\nฟังก์ชั่น Lambda อยู่เบื้องหลัง Application Load Balancer (ALB) และใช้\nAmazon RDS Proxy เพื่อเขียนไปยังฐานข้อมูล Aurora MySQL เมื่อ\nซิงค์ฐานข้อมูลแล้ว ให้ชี้บันทึก DNS ของตัวรวบรวมไปที่ ALB\nปิดใช้งานงานการซิงค์ AWS DMS หลังจาก cutover จากภายในองค์กรไปยัง\nAWS.",
+      "D": "ตั้งค่าฐานข้อมูล Amazon Aurora MySQL สร้าง Aurora Replica สำหรับ Aurora\nฐานข้อมูล MySQL และย้ายงานการรวมเพื่อรันกับ Aurora Replica\n\nตั้งค่าจุดสิ้นสุดการรวบรวมเป็นสตรีมข้อมูล Amazon Kinesis ใช้ Amazon Kinesis\nข้อมูล Firehose เพื่อจำลองข้อมูลไปยังฐานข้อมูล Aurora MySQL เมื่อ\nฐานข้อมูลจะถูกซิงค์ ปิดการใช้งานการจำลองแบบ และรีสตาร์ท Aurora Replica เป็น\nตัวอย่างหลัก ชี้เรกคอร์ดตัวรวบรวม DNS ไปที่สตรีมข้อมูล Kinesis"
+    },
+    "answerTh": "คำตอบ C รวม migration และการลด contention: AWS DMS ทำ continuous replication จากฐาน MySQL เดิมไป Aurora ขณะเตรียม cutover; aggregation อ่านจาก Aurora Replica เพื่อลดโหลดที่ writer; Lambda collection endpoints หลัง ALB และ RDS Proxy ช่วยจัดการการเชื่อมต่อ เมื่อข้อมูล sync แล้วเปลี่ยน DNS ไป AWS และหยุด DMS",
+    "distractorsTh": {
+      "A": "NLB ไม่มี Lambda target integration แบบที่ระบุ; การสร้าง replica ไม่ใช่ DMS continuous replication จาก on-prem และการ promote/cutover ตามตัวเลือกเพิ่มขั้นตอนผิดลำดับ",
+      "B": "aggregation อ่านจาก primary ทำให้แข่งกับ load writes ในจุดเดิม; EC2 web tier เพิ่มงานดูแลและไม่ได้ใช้ Lambda serverless ตามแนวทางที่เลือก",
+      "D": "Kinesis Data Firehose ไม่ได้เขียนตรงไป Aurora MySQL เป็น destination ตามตัวเลือก และ Kinesis stream ไม่ใช่ DNS endpoint สำหรับ client collection API"
+    },
+    "shortNoteTh": "• AWS DMS: ทำ full load และ ongoing replication/CDC ระหว่างฐานข้อมูลเพื่อ cutover ลด downtime\n• Aurora MySQL: managed MySQL-compatible relational database\n• Aurora Replica: read-only instance สำหรับ offload reporting/aggregation และช่วย availability\n• RDS Proxy: connection pooling ระหว่าง Lambda/app กับ RDS/Aurora\n• Lambda behind ALB: ALB สามารถเรียก Lambda target ได้ เหมาะกับ HTTP endpoint แบบ serverless\n• Cutover: เปลี่ยน client traffic จากระบบเดิมไปปลายทางหลังตรวจ replication lag/sync\n• Kinesis Data Streams/Firehose: streaming ingestion/delivery; ไม่ใช่ relational database endpoint",
+    "overviewTh": "On-prem MySQL → DMS full load + CDC ไป Aurora writer → Aurora Replica รับ aggregation reads → Lambda collection API หลัง ALB ส่ง writes ผ่าน RDS Proxy → ตรวจ sync/replication lag → เปลี่ยน DNS ของ collector → หยุด DMS หลัง cutover สำเร็จ",
+    "overviewFlow": [
+      "On-prem MySQL",
+      "DMS continuous replication",
+      "Aurora writer + reader replica",
+      "Lambda collection via ALB/RDS Proxy",
+      "DNS cutover"
+    ],
+    "memoryTipTh": "ย้ายฐานข้อมูลแบบลด downtime = DMS continuous replication; แยก reporting ออกจาก writes ด้วย read replica; Lambda connection bursts ใช้ RDS Proxy",
+    "sourceCaveatTh": "ควรวางแผน cutover ให้หยุด/คุม writes ชั่วคราว ตรวจ DMS replication lag และทดสอบ rollback ก่อนเปลี่ยน DNS เพราะ DNS cache อาจทำให้ client บางส่วนยังเข้าระบบเดิมช่วงหนึ่ง",
+    "references": [
+      {
+        "label": "AWS DMS ongoing replication",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html"
+      },
+      {
+        "label": "ALB Lambda targets",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html"
+      },
+      {
+        "label": "Amazon RDS Proxy for Aurora",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Network Load Balancer",
+      "Auto Scaling group",
+      "Amazon Kinesis",
+      "Aurora Replica",
+      "Amazon Aurora",
+      "Aurora MySQL",
+      "Auto scaling",
+      "Auto Scaling",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon RDS",
+      "AWS Lambda",
+      "RDS Proxy",
+      "Firehose",
+      "AWS DMS",
+      "Cutover",
+      "Kinesis",
+      "Amazon",
+      "Aurora",
+      "Lambda",
+      "MySQL",
+      "ALB",
+      "AWS",
+      "aws",
+      "DMS",
+      "DNS",
+      "ec2",
+      "EC2",
+      "NLB",
+      "RDS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon Kinesis",
+        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+      },
+      {
+        "term": "Aurora Replica",
+        "meaning": "สำเนาสำหรับอ่าน; Aurora Auto Scaling ปรับจำนวน replica ตามภาระอ่าน"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Aurora MySQL",
+        "meaning": "managed MySQL-compatible relational database"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "RDS Proxy",
+        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+      },
+      {
+        "term": "Firehose",
+        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "Cutover",
+        "meaning": "เปลี่ยน client traffic จากระบบเดิมไปปลายทางหลังตรวจ replication lag/sync"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      }
+    ]
+  }
+}

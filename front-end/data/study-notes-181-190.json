@@ -1,0 +1,1201 @@
+{
+  "181": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังออกแบบการกำหนดค่าเครือข่ายใน AWS Cloud บริษัทใช้ AWS\nOrganizations เพื่อจัดการการตั้งค่าหลายบัญชี บริษัทมี OUs สามตัว แต่ละ OU ประกอบด้วย\nบัญชี AWS มากกว่า 100 บัญชี แต่ละบัญชีมี VPC เดียว และ VPCs ทั้งหมดในแต่ละ OU คือ\nใน AWS Region เดียวกัน\nช่วง CIDR สำหรับบัญชี AWS ทั้งหมดไม่ทับซ้อนกัน บริษัทจำเป็นต้องดำเนินการก\nวิธีแก้ปัญหาที่ VPCs ใน OU เดียวกัน สามารถสื่อสารกันแต่ไม่สามารถสื่อสารกันได้\nสื่อสารกับ VPCs ใน OUs อื่น ๆ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้างชุดสแต็ก AWS CloudFormation ที่สร้าง VPC peering ระหว่าง\nบัญชีในแต่ละ OU จัดเตรียมชุดสแต็กในแต่ละ OU.",
+      "B": "ในแต่ละ OU ให้สร้างบัญชีเครือข่ายเฉพาะที่มี VPC เดียว แบ่งปันสิ่งนี้\nVPC กับบัญชีอื่นๆ ทั้งหมดใน OU โดยใช้ AWS Resource Access Manager\n(AWS RAM). สร้างการเชื่อมต่อ VPC peering ระหว่างบัญชีเครือข่ายและ\nแต่ละบัญชีใน OU.",
+      "C": "จัดเตรียม transit gateway ในบัญชีในแต่ละ OU แบ่งปันการขนส่งสาธารณะ\nเกตเวย์ทั่วทั้งองค์กรโดยใช้การเข้าถึงทรัพยากร AWS\nผู้จัดการ (AWS RAM) สร้างไฟล์แนบ transit gateway VPC สำหรับ\nแต่ละ VPC.",
+      "D": "ในแต่ละ OU ให้สร้างบัญชีเครือข่ายเฉพาะที่มี VPC เดียว ก่อตั้ง\nการเชื่อมต่อ VPN ระหว่างบัญชีเครือข่ายและบัญชีอื่นๆ ใน OU\nใช้ซอฟต์แวร์กำหนดเส้นทางของบริษัทอื่นเพื่อกำหนดเส้นทางการรับส่งข้อมูลระหว่าง VPCs"
+    },
+    "answerTh": "คำตอบ C ใช้ Transit Gateway แยกต่อ OU แล้วแชร์ TGW ให้ accounts ใน OU ผ่าน AWS RAM จากนั้นแนบ VPC ทุกบัญชีเข้า TGW ของ OU เดียวกัน ไม่เชื่อม TGWs ข้าม OU จึงแยก network ได้โดยธรรมชาติ",
+    "distractorsTh": {
+      "A": "Full mesh peering ต้องสร้าง/ดูแล O(n²) connections เมื่อมีหลายร้อยบัญชี",
+      "B": "hub-and-spoke ผ่าน VPC peering ยังไม่ transitive; ต้องมี appliance/routing ซับซ้อนเพื่อให้ VPCs คุยกัน",
+      "D": "VPN และ routing appliances เพิ่มค่าใช้จ่ายและ operational overhead มาก"
+    },
+    "shortNoteTh": "• TGW เป็น regional network hub ที่ scale ได้มากกว่า full-mesh peering\n• RAM แชร์ TGW ให้ account/OUs ภายในองค์กรได้ตาม resource share policy\n• แยก TGW ต่อ OU และไม่ peer ข้าม OU เพื่อ enforce isolation\n• ตรวจ route propagation, quotas, attachment charges และ CIDR routing",
+    "overviewTh": "สร้าง TGW แยกแต่ละ OU → แชร์ผ่าน RAM ให้ member accounts ที่เกี่ยวข้อง → สร้าง VPC attachments → ตั้ง routes เฉพาะ TGW ของ OU เดียวกัน",
+    "overviewFlow": [
+      "OU A VPCs → TGW A",
+      "OU B VPCs → TGW B",
+      "OU C VPCs → TGW C",
+      "No inter-TGW routes between OUs"
+    ],
+    "memoryTipTh": "หลายร้อย VPC คุยกันภายในกลุ่มแต่แยกกลุ่ม = TGW ต่อ OU แล้วไม่เชื่อมข้าม OU",
+    "references": [
+      {
+        "label": "Share Transit Gateway with AWS RAM",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html"
+      },
+      {
+        "label": "Transit Gateway overview",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Operational overhead",
+      "AWS CloudFormation",
+      "Transit Gateway",
+      "CloudFormation",
+      "VPC attachment",
+      "Organizations",
+      "VPC peering",
+      "AWS RAM",
+      "Region",
+      "LEAST",
+      "CIDR",
+      "VPCs",
+      "AWS",
+      "aws",
+      "OUs",
+      "RAM",
+      "VPC",
+      "VPN",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "VPC attachment",
+        "meaning": "เชื่อม VPC เข้ากับ TGW และประกาศ/ใช้ CIDR routes"
+      },
+      {
+        "term": "Organizations",
+        "meaning": "บริการจัดการหลาย AWS accounts เป็นองค์กรเดียวและกำหนด governance policy"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+      },
+      {
+        "term": "AWS RAM",
+        "meaning": "บริการแชร์ AWS resources อย่างควบคุมได้ระหว่าง accounts หรือหน่วยงาน"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "CIDR",
+        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OUs",
+        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "182": {
+    "stemTh": "บริษัทกำลังย้ายแอปพลิเคชันไปยัง AWS ก็ต้องการใช้บริการที่มีการจัดการเต็มรูปแบบมากเช่นกัน\nมากที่สุดในระหว่างการโยกย้าย บริษัทจำเป็นต้องจัดเก็บเอกสารสำคัญขนาดใหญ่ไว้ภายใน\nการสมัครโดยมีข้อกำหนดดังต่อไปนี้:\n1. ข้อมูลจะต้องมีความทนทานสูงและพร้อมใช้งาน2. ข้อมูลจะต้องได้รับการเข้ารหัสที่ rest เสมอ\nและระหว่างทาง3. คีย์เข้ารหัสจะต้องได้รับการจัดการโดยบริษัทและหมุนเวียน\nโซลูชันใดต่อไปนี้ที่สถาปนิกโซลูชันควรแนะนำเป็นระยะๆ",
+    "optionsTh": {
+      "A": "ปรับใช้เกตเวย์หน่วยเก็บข้อมูลกับ AWS ในโหมด file gateway ใช้ Amazon EBS volume\nการเข้ารหัสโดยใช้คีย์ AWS KMS เพื่อเข้ารหัสวอลุ่มเกตเวย์การจัดเก็บข้อมูล",
+      "B": "ใช้ Amazon S3 กับ bucket policy เพื่อบังคับใช้ HTTPS สำหรับ\nการเชื่อมต่อกับบัคเก็ตและเพื่อบังคับใช้การเข้ารหัสฝั่งเซิร์ฟเวอร์และ\nAWS KMS สำหรับการเข้ารหัสออบเจ็กต์",
+      "C": "ใช้ Amazon DynamoDB กับ SSL เพื่อเชื่อมต่อกับ DynamoDB ใช้คีย์ AWS KMS เพื่อ\nเข้ารหัสอ็อบเจ็กต์ DynamoDB ที่ rest.",
+      "D": "ปรับใช้อินสแตนซ์ที่มีวอลุ่ม Amazon EBS ที่แนบมาเพื่อจัดเก็บข้อมูลนี้ ใช้ EBS\nการเข้ารหัสโวลุ่มโดยใช้คีย์ AWS KMS เพื่อเข้ารหัสข้อมูล"
+    },
+    "answerTh": "คำตอบ B ใช้ Amazon S3 สำหรับ object durability/availability, ปฏิเสธ request ที่ไม่ใช้ TLS ด้วย bucket policy และบังคับ SSE-KMS ด้วย customer-managed KMS key ที่บริษัทควบคุมและตั้ง rotation ได้",
+    "distractorsTh": {
+      "A": "File Gateway เพิ่มชั้น appliance/management และ EBS encryption ไม่ได้เข้ารหัส S3 object requirements โดยตรง",
+      "C": "DynamoDB ไม่ใช่ object/document repository ที่เหมาะกับไฟล์ขนาดใหญ่แบบนี้",
+      "D": "ต้องบริหาร EC2/EBS และต้องออกแบบ durability/availability เองมากกว่า S3"
+    },
+    "shortNoteTh": "• S3 durability สูงและบริการ managed สำหรับ object storage\n• bucket policy deny aws:SecureTransport=false บังคับ HTTPS\n• SSE-KMS customer-managed key ให้ key policy/rotation control\n• เปิด S3 versioning/replication ตาม availability/DR requirement; rotation ไม่ re-encrypt existing data automatically in all cases",
+    "overviewTh": "สร้าง S3 bucket → เปิด SSE-KMS ใช้ customer-managed key และ rotation → bucket policy deny non-TLS และ deny uploads ที่ไม่ระบุ SSE-KMS → ตั้ง versioning/replication ตาม retention/DR",
+    "overviewFlow": [
+      "Application uploads over HTTPS",
+      "S3 bucket policy enforces TLS",
+      "SSE-KMS customer key encrypts objects",
+      "S3 durability/availability"
+    ],
+    "memoryTipTh": "object files managed + key บริษัทคุมเอง + TLS บังคับ = S3 + SSE-KMS + SecureTransport deny",
+    "references": [
+      {
+        "label": "S3 server-side encryption with KMS",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+      },
+      {
+        "label": "Require HTTPS for S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-https.html"
+      },
+      {
+        "label": "KMS key rotation",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon DynamoDB",
+      "Bucket policy",
+      "File Gateway",
+      "Amazon EBS",
+      "EBS volume",
+      "Amazon S3",
+      "DynamoDB",
+      "AWS KMS",
+      "KMS key",
+      "Amazon",
+      "HTTPS",
+      "HTTP",
+      "REST",
+      "AWS",
+      "aws",
+      "EBS",
+      "KMS",
+      "SSL",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "File Gateway",
+        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "EBS volume",
+        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "KMS key",
+        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
+      },
+      {
+        "term": "HTTPS",
+        "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SSL",
+        "meaning": "ชื่อโปรโตคอลรุ่นเก่าที่ถูกแทนที่ด้วย TLS; เอกสารบางแห่งยังใช้เรียก TLS แบบไม่เป็นทางการ"
+      }
+    ]
+  },
+  "183": {
+    "stemTh": "API สาธารณะของบริษัททำงานเป็นงานบน Amazon Elastic Container Service (Amazon ECS) ที่\nงานรันบน AWS Fargate หลัง Application Load Balancer (ALB) และได้รับการกำหนดค่าด้วย\nบริการ Auto Scaling สำหรับงานตามการใช้งาน CPU บริการนี้ดำเนินไปด้วยดี\nเป็นเวลาหลายเดือน\nเมื่อเร็วๆ นี้ ประสิทธิภาพการทำงานของ API ลดลงและทำให้แอปพลิเคชันใช้งานไม่ได้ บริษัท\nค้นพบว่ามีการโจมตีแบบฉีด SQL จำนวนมากเกิดขึ้นกับ API และ\nว่าบริการ API ได้ปรับขนาดเป็นจำนวนสูงสุดแล้ว\nสถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันที่ป้องกันการโจมตีแบบฉีด SQL\nถึงบริการ ECS API โซลูชันจะต้องอนุญาตให้มีการรับส่งข้อมูลที่ถูกต้องตามกฎหมายและต้อง\nเพิ่มประสิทธิภาพการดำเนินงานสูงสุด\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้าง AWS WAF web ACL ใหม่เพื่อตรวจสอบคำขอ HTTP และคำขอ HTTPS\nที่ส่งต่อไปยัง ALB หน้างาน ECS",
+      "B": "สร้าง AWS WAF Bot Control ใหม่ เพิ่มกฎในบอท AWS WAF\nควบคุมกลุ่มกฎที่ได้รับการจัดการเพื่อตรวจสอบการรับส่งข้อมูลและอนุญาตเฉพาะการรับส่งข้อมูลที่ถูกต้องเท่านั้น\nALB ด้านหน้างาน ECS",
+      "C": "สร้าง AWS WAF web ACL ใหม่ เพิ่มกฎใหม่ที่บล็อกคำขอ\nที่ตรงกับกลุ่มกฎฐานข้อมูล SQL ตั้งค่า ACL ของเว็บเพื่ออนุญาตทั้งหมด\nการรับส่งข้อมูลอื่นๆ ที่ไม่ตรงกับกฎเหล่านั้น แนบ ACL ของเว็บไปกับ\nALB หน้างาน ECS",
+      "D": "สร้าง AWS WAF web ACL ใหม่ สร้างชุด IP ว่างใหม่ใน AWS WAF เพิ่มใหม่\nกำหนดกฎให้กับ ACL ของเว็บเพื่อบล็อกคำขอที่มาจากที่อยู่ IP ใน IP ใหม่\nชุด สร้างฟังก์ชัน AWS Lambda ที่คัดลอกบันทึก API สำหรับที่อยู่ IP ที่\nส่งการโจมตีการฉีด SQL และเพิ่มที่อยู่ IP เหล่านั้นไปยังชุด IP แนบเว็บ\nACL ไปยัง ALB ด้านหน้างาน ECS"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Managed Rules SQL database rule group (AWSManagedRulesSQLiRuleSet) ใน WAF web ACL ที่ผูกกับ ALB ให้บล็อก request patterns ที่มี SQL injection ก่อนถึง ECS tasks และให้ request ที่ไม่ match ผ่าน",
+    "distractorsTh": {
+      "A": "Count mode บันทึก match แต่ไม่ block attacks",
+      "B": "Bot Control จำแนก automation/bots ไม่ใช่ rule group ตรงสำหรับ SQL injection",
+      "D": "การอัปเดต route table ต่อ IP ไม่เหมาะกับ application-layer filtering และ IP attack อาจกระจาย"
+    },
+    "shortNoteTh": "• AWS WAF managed SQLi ruleset detects common SQL injection patterns\n• เริ่ม Count mode ใน staging/log review แล้ว switch Block เพื่อลด false positives\n• WAF ใช้ rule priority/allow-block behavior; ปรับ scope-down ตาม endpoint\n• ยังต้องใช้ parameterized SQL/secure coding เป็น defense-in-depth",
+    "overviewTh": "สร้าง WAF ACL → เพิ่ม AWSManagedRulesSQLiRuleSet → ทดสอบ Count/logs → เปลี่ยนเป็น Block → associate ACL กับ ALB และติดตาม blocked requests/false positives",
+    "overviewFlow": [
+      "HTTP request to ALB",
+      "AWS WAF SQLi managed rules",
+      "Block malicious payload",
+      "Forward legitimate traffic to ECS"
+    ],
+    "memoryTipTh": "ต้อง block SQL injection หน้า ALB โดยไม่เขียน signatures เอง = AWS WAF managed SQLi ruleset",
+    "references": [
+      {
+        "label": "AWS WAF SQL database rule group",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-sql.html"
+      },
+      {
+        "label": "Associate WAF with ALB",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "AWS WAF web ACL",
+      "Auto scaling",
+      "Auto Scaling",
+      "AWS Fargate",
+      "Amazon ECS",
+      "AWS Lambda",
+      "container",
+      "AWS WAF",
+      "Fargate",
+      "web ACL",
+      "Amazon",
+      "Lambda",
+      "HTTPS",
+      "HTTP",
+      "ACL",
+      "ALB",
+      "API",
+      "AWS",
+      "aws",
+      "CPU",
+      "ECS",
+      "SQL",
+      "WAF",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "HTTPS",
+        "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      },
+      {
+        "term": "SQL",
+        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "184": {
+    "stemTh": "บริษัทด้านสิ่งแวดล้อมแห่งหนึ่งกำลังติดตั้งเซ็นเซอร์ในเมืองใหญ่ๆ ทั่วประเทศเพื่อตรวจวัด\nคุณภาพอากาศ เซ็นเซอร์เชื่อมต่อกับ AWS IoT Core เพื่อนำเข้าการอ่านข้อมูลอนุกรมเวลา ที่\nบริษัทเก็บข้อมูลไว้ใน Amazon DynamoDB\nเพื่อความต่อเนื่องทางธุรกิจ บริษัทจะต้องมีความสามารถในการนำเข้าและจัดเก็บข้อมูลใน AWS สองเครื่อง\nRegionsโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้างนโยบาย Amazon Route 53 นามแฝง failover routing พร้อมค่าสำหรับ AWS IoT Core\nจุดสิ้นสุดข้อมูลใน Regions ทั้งสอง ย้ายข้อมูลไปยังตารางสากล Amazon Aurora",
+      "B": "สร้างการกำหนดค่าโดเมนสำหรับ AWS IoT Core ในแต่ละ Region สร้าง Amazon\nนโยบาย Route 53 latency-based routing ใช้จุดสิ้นสุดข้อมูล AWS IoT Core ในทั้งสองจุด\nRegions เป็นค่า ย้ายข้อมูลไปยัง Amazon MemoryDB สำหรับ Redis และกำหนดค่า\ncross-Region replication.",
+      "C": "สร้างการกำหนดค่าโดเมนสำหรับ AWS IoT Core ในแต่ละ Region\nสร้าง Amazon Route 53 health check ที่ประเมินโดเมน\nความสมบูรณ์ของการกำหนดค่า สร้างนโยบาย failover routing ด้วยค่าสำหรับ\nชื่อโดเมนจากการกำหนดค่าโดเมน AWS IoT Core อัปเดต\nตาราง DynamoDB เป็นตารางสากล",
+      "D": "สร้างนโยบาย Amazon Route 53 latency-based routing ใช้ข้อมูล AWS IoT Core\nจุดสิ้นสุดในทั้ง Regions เป็นค่า กำหนดค่าสตรีม DynamoDB และ cross-Region\nการจำลองข้อมูล"
+    },
+    "answerTh": "คำตอบ C กำหนด IoT custom domain endpoint ในแต่ละ Region และใช้ Route 53 failover routing ตาม health check เพื่อส่ง devices ไป Region ที่พร้อมใช้งาน; ใช้ DynamoDB Global Tables replicate telemetry data ข้าม Region",
+    "distractorsTh": {
+      "A": "Aurora Global Database ไม่ใช่ Aurora Global Tables และไม่ตรงกับข้อมูลที่เก็บใน DynamoDB",
+      "B": "MemoryDB เป็น datastore ใหม่และไม่ใช่ service เดิม; latency routing อย่างเดียวไม่ทำ health-based failover",
+      "D": "DynamoDB Streams ต้องสร้าง custom replication logic มากกว่า Global Tables"
+    },
+    "shortNoteTh": "• AWS IoT Core endpoints regional; custom domain configurations + DNS routing support endpoint management\n• Route 53 failover requires health-checkable endpoint/health design\n• DynamoDB Global Tables replicate across Regions\n• IoT device reconnection/backoff, DNS TTL, certificates and endpoint updates ต้องวางแผน",
+    "overviewTh": "ตั้ง IoT domain config ในทั้งสอง Regions → ใช้ Route 53 health check/failover name สำหรับ clients → เปิด DynamoDB Global Tables replica → ทดสอบ device reconnect และ data replication",
+    "overviewFlow": [
+      "IoT devices resolve failover DNS",
+      "Regional AWS IoT Core endpoints",
+      "Route 53 health-based failover",
+      "DynamoDB Global Tables"
+    ],
+    "memoryTipTh": "IoT ingest สอง Region ต้อง failover endpoint และ replicate datastore: Route 53 + IoT domains + DynamoDB Global Tables",
+    "references": [
+      {
+        "label": "AWS IoT Core custom domains",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-custom-endpoints.html"
+      },
+      {
+        "label": "DynamoDB Global Tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Route 53 latency-based routing",
+      "Cross-Region Replication",
+      "Latency-based routing",
+      "failover routing",
+      "Failover routing",
+      "Amazon DynamoDB",
+      "Amazon Route 53",
+      "Route 53 alias",
+      "Amazon Aurora",
+      "AWS IoT Core",
+      "cross-Region",
+      "health check",
+      "Health check",
+      "DynamoDB",
+      "MemoryDB",
+      "Route 53",
+      "Regions",
+      "Amazon",
+      "Aurora",
+      "Region",
+      "Redis",
+      "AWS",
+      "aws"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Route 53 latency-based routing",
+        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
+      },
+      {
+        "term": "Cross-Region Replication",
+        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+      },
+      {
+        "term": "Latency-based routing",
+        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Route 53 alias",
+        "meaning": "DNS alias ไป AWS load balancer"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "AWS IoT Core",
+        "meaning": "managed IoT message broker/device connectivity service"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "MemoryDB",
+        "meaning": "Amazon MemoryDB for Redis เป็น in-memory database แบบ managed ที่รองรับ Redis-compatible API"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "Redis",
+        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "185": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS Organizations สำหรับการตั้งค่าหลายบัญชีใน AWS Cloud ที่\nทีมงานการเงินของบริษัทมีแอพพลิเคชั่นประมวลผลข้อมูลที่ใช้ AWS Lambda และ Amazon\nDynamoDB. ทีมการตลาดของบริษัทต้องการเข้าถึงข้อมูลที่จัดเก็บไว้ใน\nตาราง DynamoDB\nตาราง DynamoDB มีข้อมูลที่เป็นความลับ ทีมการตลาดสามารถเข้าถึงได้เท่านั้น\nคุณลักษณะเฉพาะของข้อมูลในตาราง DynamoDB ทีมงานการเงินและทีมงานการตลาด\nมีบัญชี AWS แยกต่างหาก\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ทีมการตลาดมีสิทธิ์เข้าถึงที่เหมาะสม\nไปที่ตาราง DynamoDB หรือไม่",
+    "optionsTh": {
+      "A": "สร้าง SCP เพื่อให้สิทธิ์การเข้าถึงบัญชี AWS ของทีมการตลาดในการเข้าถึงเฉพาะ\nแอ็ตทริบิวต์ของตาราง DynamoDB แนบ SCP กับ OU ของทีมการเงิน",
+      "B": "สร้าง IAM role ในบัญชีของทีมการเงินโดยใช้ IAM policy\nเงื่อนไขสำหรับแอ็ตทริบิวต์ DynamoDB เฉพาะ (การเข้าถึงแบบละเอียด\nควบคุม) สร้างความไว้วางใจด้วยบัญชีของทีมการตลาด ใน\nบัญชีของทีมการตลาด ให้สร้าง IAM role ที่มีสิทธิ์ในการ\nถือว่า IAM role ในบัญชีของทีมการเงิน",
+      "C": "สร้าง IAM policy ตามทรัพยากรที่มีเงื่อนไขสำหรับ DynamoDB เฉพาะ\nคุณสมบัติ (การควบคุมการเข้าถึงแบบละเอียด) แนบนโยบายกับตาราง DynamoDB ใน\nบัญชีของทีมการตลาด ให้สร้าง IAM role ที่มีสิทธิ์ในการเข้าถึง\nตาราง DynamoDB ในบัญชีของทีมการเงิน",
+      "D": "สร้าง IAM role ในบัญชีของทีมการเงินเพื่อเข้าถึงตาราง DynamoDB ใช้\nIAM permissions boundary เพื่อจำกัดการเข้าถึงแอ็ตทริบิวต์เฉพาะ ใน\nบัญชีของทีมการตลาด สร้าง IAM role ที่มีสิทธิ์รับ IAM\nบทบาทในบัญชีของทีมการเงิน"
+    },
+    "answerTh": "คำตอบ B สร้าง cross-account role ใน finance ที่มี DynamoDB fine-grained access policy ระบุ LeadingKeys/Attributes ตาม access pattern และ trust marketing principal; marketing caller ได้ sts:AssumeRole แล้วใช้ temporary credentials",
+    "distractorsTh": {
+      "A": "SCP ไม่ได้ grant permissions หรือควบคุม attribute-level access โดยตรง",
+      "C": "DynamoDB table ไม่รองรับ resource-based policy ตามวิธีที่ตัวเลือกบอกใน context นี้; identity role-based access เป็นแนวทาง",
+      "D": "permissions boundary เป็นเพดาน permissions แต่ต้องมี identity policy และ cross-account trust; ตัวเลือกไม่ได้ตั้ง trust/assume flow"
+    },
+    "shortNoteTh": "• DynamoDB fine-grained access ใช้ IAM condition keys เช่น dynamodb:Attributes และ dynamodb:LeadingKeys\n• Cross-account ต้อง role trust + caller sts:AssumeRole + permissions บน target role\n• ใช้ projection/attributes allow-list และจำกัด actions (GetItem/Query)\n• ทดสอบว่าทุก API path ไม่สามารถอ่าน fields ที่ห้ามได้",
+    "overviewTh": "Finance role trust Marketing role → attach policy จำกัด attributes/keys → marketing role assume finance role → เรียก DynamoDB ด้วย temporary credentials",
+    "overviewFlow": [
+      "Marketing principal",
+      "Assume finance data-access role",
+      "Fine-grained IAM conditions",
+      "DynamoDB returns allowed attributes"
+    ],
+    "memoryTipTh": "แชร์ DynamoDB เฉพาะ fields ข้ามบัญชี = AssumeRole + dynamodb:Attributes conditions",
+    "references": [
+      {
+        "label": "DynamoDB fine-grained access control",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+      },
+      {
+        "label": "Cross-account IAM roles",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "IAM permissions boundary",
+      "AWS Organizations",
+      "Organizations",
+      "AWS Lambda",
+      "IAM policy",
+      "DynamoDB",
+      "IAM role",
+      "Amazon",
+      "Lambda",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "IAM permissions boundary",
+        "meaning": "เพดานสูงสุดของ permissions ที่ identity-based policies ให้ได้"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
+      },
+      {
+        "term": "DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ของ AWS"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "186": {
+    "stemTh": "สถาปนิกโซลูชันกำลังสร้างแอปพลิเคชันที่เก็บออบเจ็กต์ไว้ในบัคเก็ต Amazon S3 ที่\nสถาปนิกโซลูชันจะต้องปรับใช้แอปพลิเคชันใน AWS Regions สองอันที่จะใช้\nพร้อมกัน อ็อบเจ็กต์ใน S3 buckets ทั้งสองรายการจะต้องซิงโครไนซ์ซึ่งกันและกัน\nการผสมผสานขั้นตอนใดที่จะตรงตามข้อกำหนดเหล่านี้สำหรับ LEAST operational overhead\n(เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "สร้างจุดเข้าใช้งาน S3 Multi-Region เปลี่ยนแอปพลิเคชันเป็น\nโปรดดู Multi-Region Access Point",
+      "B": "กำหนดค่า S3 Cross-Region Replication (CRR) สองทางระหว่าง\nS3 buckets",
+      "C": "สองตัวแก้ไขแอปพลิเคชันเพื่อจัดเก็บอ็อบเจ็กต์ในแต่ละ S3 bucket",
+      "D": "สร้างกฎ S3 Lifecycle สำหรับแต่ละ S3 bucket เพื่อคัดลอกอ็อบเจ็กต์จากหนึ่ง S3 bucket ไปยัง\nS3 bucket",
+      "E": "เปิด S3 Versioning ให้ S3 bucket แต่ละแห่ง",
+      "F": "กำหนดค่าการแจ้งเตือนเหตุการณ์สำหรับ S3 bucket แต่ละตัวเพื่อเรียกใช้ฟังก์ชัน AWS Lambda\nเพื่อคัดลอกอ็อบเจ็กต์จาก S3 bucket หนึ่งไปยัง S3 bucket อื่น"
+    },
+    "answerTh": "คำตอบ A, B, E เปิด versioning บนทั้งสอง buckets, ตั้ง bidirectional CRR เพื่อ replicate writes ที่เกิดในแต่ละ Region และใช้ Multi-Region Access Point เป็น global endpoint ให้แอปส่ง request ไป bucket ที่เหมาะสม",
+    "distractorsTh": {
+      "C": "แอปต้องจัดการ dual writes, partial failure และ retries เอง เพิ่ม operational complexity",
+      "D": "Lifecycle rules ไม่ใช่กลไก object replication ข้าม buckets/Regions",
+      "F": "custom Lambda replication ต้องจัดการ loops, duplicates, versioning และ failures เองมากกว่า CRR"
+    },
+    "shortNoteTh": "• S3 CRR requires versioning enabled on source/destination\n• Bidirectional replication needs two replication rules and replication metrics/permissions\n• MRAP routes requests across buckets; replication is asynchronous and not strict synchronous consistency\n• Configure replication loop prevention/replication status and conflict semantics for simultaneous writes",
+    "overviewTh": "เปิด versioning สอง buckets → ตั้ง CRR A→B และ B→A → สร้าง MRAP across Regions → update application endpoint → monitor replication latency/conflicts",
+    "overviewFlow": [
+      "Application → MRAP",
+      "Bucket A and Bucket B",
+      "Two-way CRR with versioning",
+      "Monitor replication status"
+    ],
+    "memoryTipTh": "S3 active-active หลาย Region: MRAP เป็น endpoint, bidirectional CRR sync objects, versioning เป็น prerequisite",
+    "sourceCaveatTh": "CRR เป็น asynchronous replication; MRAP ไม่ทำให้ writes synchronous และ simultaneous writes ด้วย key เดียวกันต้องกำหนด conflict/version behavior ให้ชัด",
+    "references": [
+      {
+        "label": "S3 Multi-Region Access Points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
+      },
+      {
+        "label": "Bidirectional replication",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-walkthrough-2.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Cross-Region Replication (CRR)",
+      "Least operational overhead",
+      "Cross-Region Replication",
+      "Operational overhead",
+      "cross-Region",
+      "S3 Lifecycle",
+      "AWS Lambda",
+      "S3 buckets",
+      "Amazon S3",
+      "S3 bucket",
+      "Regions",
+      "Amazon",
+      "Lambda",
+      "Region",
+      "LEAST",
+      "AWS",
+      "aws",
+      "CRR",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Cross-Region Replication (CRR)",
+        "meaning": "replicate new/updated objects ระหว่าง buckets ในคนละ Region เมื่อกำหนด versioning และ permissions"
+      },
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Cross-Region Replication",
+        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "S3 buckets",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CRR",
+        "meaning": "Cross-Region Replication คือการ replicate S3 objects ไป bucket ใน Region อื่น"
+      }
+    ]
+  },
+  "187": {
+    "stemTh": "บริษัทมีแพลตฟอร์ม IoT ที่ทำงานในสภาพแวดล้อม on-premises แพลตฟอร์มประกอบด้วย\nของเซิร์ฟเวอร์ที่เชื่อมต่อกับอุปกรณ์ IoT โดยใช้โปรโตคอล MQTT แพลตฟอร์มรวบรวม\nข้อมูลการวัดและส่งข้อมูลทางไกลจากอุปกรณ์อย่างน้อยหนึ่งครั้งทุกๆ 5 นาที แพลตฟอร์มนี้ยังจัดเก็บอุปกรณ์อีกด้วย\nmetadata ในคลัสเตอร์ MongoDB\nแอปพลิเคชันที่ติดตั้งบนเครื่อง on-premises จะรันงานเป็นระยะเพื่อรวมและ\nแปลงมาตรและอุปกรณ์ metadata แอปพลิเคชันสร้างรายงานที่ผู้ใช้ดู\nโดยใช้เว็บแอปพลิเคชันอื่นที่ทำงานบนเครื่อง on-premises เดียวกัน งานประจำ\nใช้เวลาวิ่ง 120-600 วินาที อย่างไรก็ตาม เว็บแอปพลิเคชันจะทำงานอยู่เสมอ\nบริษัทกำลังย้ายแพลตฟอร์มไปที่ AWS และต้องลด operational overhead ของ\nสแต็ค\nการผสมผสานขั้นตอนใดที่จะตรงตามข้อกำหนดเหล่านี้สำหรับ LEAST operational overhead\n(เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "ใช้ฟังก์ชัน AWS Lambda เพื่อเชื่อมต่อกับอุปกรณ์ IoT",
+      "B": "กำหนดค่าอุปกรณ์ IoT เพื่อเผยแพร่ไปยัง AWS IoT Core",
+      "C": "เขียน metadata ไปยังฐานข้อมูล MongoDB ที่จัดการด้วยตนเองบน Amazon EC2\ninstance",
+      "D": "เขียน metadata ไปยัง Amazon DocumentDB (ด้วย MongoDB\nความเข้ากันได้)",
+      "E": "ใช้เครื่องสถานะ AWS Step Functions กับงาน AWS Lambda เพื่อ\nเตรียมรายงานและเขียนรายงานไปที่ Amazon S3 ใช้\nAmazon CloudFront พร้อมด้วย S3 origin เพื่อให้บริการรายงาน",
+      "F": "ใช้คลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) กับ Amazon EC2\nกรณีในการจัดทำรายงาน ใช้ตัวควบคุมทางเข้าในคลัสเตอร์ EKS เพื่อให้บริการ\nรายงาน"
+    },
+    "answerTh": "คำตอบ B, D, E ใช้ IoT Core รับ MQTT, DocumentDB เป็น managed MongoDB-compatible database สำหรับ device metadata, และ Step Functions orchestrate งาน Lambda เป็นช่วงสั้น/หลายขั้น จากนั้นเก็บ report ใน S3 และเสิร์ฟด้วย CloudFront",
+    "distractorsTh": {
+      "A": "Lambda ไม่ใช่ MQTT broker สำหรับ millions/devices และไม่ควรเชื่อมไปยังอุปกรณ์โดยตรงแบบนี้",
+      "C": "self-managed MongoDB บน EC2 ยังคงต้อง patch/backup/scale cluster",
+      "F": "EKS/EC2 เพิ่ม operational work เมื่อ workload periodic และรายงาน static ได้"
+    },
+    "shortNoteTh": "• IoT Core managed MQTT broker รับ telemetry devices\n• DocumentDB รองรับ MongoDB-compatible APIs แต่ต้องตรวจ compatibility\n• Lambda max execution time ทำให้งานยาวได้ถึง 600s ภายใต้ limit ปัจจุบัน; state machine orchestrates workflow/retries\n• S3 + CloudFront เสิร์ฟ static reports ได้ scale สูง",
+    "overviewTh": "devices publish MQTT เข้า IoT Core → metadata เข้าสู่ DocumentDB → schedule/trigger Step Functions เรียก Lambda aggregate/transform → report S3 → CloudFront serve",
+    "overviewFlow": [
+      "Devices → AWS IoT Core MQTT",
+      "Metadata → DocumentDB",
+      "Step Functions + Lambda report jobs",
+      "S3 + CloudFront report delivery"
+    ],
+    "memoryTipTh": "IoT MQTT managed + Mongo-compatible metadata + periodic reports = IoT Core, DocumentDB, Step Functions/Lambda, S3/CloudFront",
+    "references": [
+      {
+        "label": "AWS IoT Core",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/what-is-aws-iot.html"
+      },
+      {
+        "label": "DocumentDB",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what_is.html"
+      },
+      {
+        "label": "Step Functions with Lambda",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-lambda.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Operational overhead",
+      "AWS Step Functions",
+      "Amazon CloudFront",
+      "Step Functions",
+      "AWS IoT Core",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon EKS",
+      "AWS Lambda",
+      "CloudFront",
+      "Amazon S3",
+      "Metadata",
+      "Amazon",
+      "Lambda",
+      "Origin",
+      "LEAST",
+      "MQTT",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "EKS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "AWS IoT Core",
+        "meaning": "managed IoT message broker/device connectivity service"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "MQTT",
+        "meaning": "โปรโตคอลส่งข้อความแบบ publish/subscribe ขนาดเล็ก นิยมใช้กับ IoT"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "188": {
+    "stemTh": "บริษัทผู้ผลิตระดับโลกวางแผนที่จะย้ายแอปพลิเคชันส่วนใหญ่ไปยัง AWS\nอย่างไรก็ตามบริษัทมีความกังวลเกี่ยวกับการใช้งานที่จำเป็นต้องคงอยู่ภายในเฉพาะ\nประเทศหรือในศูนย์ข้อมูล on-premises ส่วนกลางของบริษัท เนื่องจากกฎระเบียบด้านข้อมูล\nข้อกำหนดหรือข้อกำหนดสำหรับเวลาแฝงของมิลลิวินาทีหลักเดียว บริษัทก็เช่นกัน\nกังวลเกี่ยวกับแอปพลิเคชันที่โฮสต์ในไซต์โรงงานบางแห่งซึ่งมีเครือข่ายจำกัด\nมีโครงสร้างพื้นฐานอยู่\nบริษัทต้องการประสบการณ์นักพัฒนาที่สอดคล้องกันเพื่อให้นักพัฒนาสามารถสร้างได้\nแอปพลิเคชันเพียงครั้งเดียวและปรับใช้ในสถานที่ ในระบบคลาวด์ หรือในสถาปัตยกรรมไฮบริด ที่\nนักพัฒนาจะต้องสามารถใช้เครื่องมือเดียวกัน APIs และบริการที่คุ้นเคยได้\nโซลูชันใดที่จะมอบประสบการณ์ไฮบริดที่สอดคล้องกันเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ย้ายแอปพลิเคชันทั้งหมดไปยัง AWS Region ที่ใกล้เคียงที่สุดซึ่งเป็นไปตามข้อกำหนด ตั้งค่า AWS\nการเชื่อมต่อ Direct Connect ระหว่างศูนย์ข้อมูล on-premises ส่วนกลางและ AWS\nปรับใช้อุปกรณ์ Direct Connect gateway.",
+      "B": "ใช้ AWS Snowball Edge Storage Optimized กับแอปพลิเคชันที่มีข้อกำหนดด้านกฎระเบียบข้อมูลหรือต้องการ latency ระดับหลักหน่วยมิลลิวินาที เก็บอุปกรณ์ไว้ที่ on-premises site แล้ว deploy AWS Wavelength เพื่อโฮสต์ workloads ในโรงงาน",
+      "C": "ติดตั้ง AWS Outposts สำหรับแอปพลิเคชันที่มีการควบคุมข้อมูล\nข้อกำหนดหรือข้อกำหนดสำหรับเวลาแฝงของมิลลิวินาทีหลักเดียว\nใช้อุปกรณ์ AWS Snowball Edge Compute Optimized เพื่อโฮสต์\nปริมาณงานในไซต์โรงงาน",
+      "D": "โยกย้ายแอปพลิเคชันที่มีข้อกำหนดด้านกฎระเบียบด้านข้อมูลหรือข้อกำหนดสำหรับ\nเวลาแฝงของมิลลิวินาทีหลักเดียวไปยังโซนท้องถิ่น AWS ปรับใช้ความยาวคลื่น AWS ไปที่\nโฮสต์ปริมาณงานในไซต์โรงงาน"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Outposts นำ AWS infrastructure/services/API ที่คุ้นเคยไปทำงานใน data center ภายในประเทศ/ใกล้ workload เพื่อ local processing และใช้ Snowball Edge Compute Optimized เป็น edge compute สำหรับ factory sites ที่เครือข่ายจำกัด",
+    "distractorsTh": {
+      "A": "ย้ายไป Region ยังไม่ตอบสนอง latency single-digit ms หรือข้อกำหนดให้ข้อมูลอยู่ใน data center",
+      "B": "Snowball Edge Storage Optimized ไม่ใช่ compute platform ที่ตรง และ Wavelength ต้องพึ่ง carrier/5G footprint",
+      "D": "Local Zones ยังเป็น AWS Region extension ไม่ได้ให้ local on-prem data residency โดยตรง; Wavelength ไม่เหมาะทุก factory site"
+    },
+    "shortNoteTh": "• Outposts นำ managed AWS services/API มาที่ customer facility; data locality/latency ดีขึ้น\n• Snowball Edge Compute Optimized ใช้ workloads edge/offline/limited connectivity\n• Outposts ต้องเชื่อมกับ parent Region และมี hardware/site requirements\n• ใช้ Outposts สำหรับข้อมูล residency; validate local service availability and operational model",
+    "overviewTh": "ใช้ Outposts ใน central data center สำหรับ low-latency/residency workloads → ใช้ Snowball Edge Compute Optimized ที่ remote factories → ใช้ consistent deployment tooling/APIs และ synchronize เมื่อ network กลับมา",
+    "overviewFlow": [
+      "Developer uses familiar AWS APIs",
+      "Outposts for central on-prem workloads",
+      "Snowball Edge Compute at remote factories",
+      "Connect/sync to AWS Region when available"
+    ],
+    "memoryTipTh": "AWS API แบบใกล้ on-prem = Outposts; โรงงาน network จำกัด = Snowball Edge Compute Optimized",
+    "references": [
+      {
+        "label": "AWS Outposts",
+        "url": "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+      },
+      {
+        "label": "Snowball Edge Compute Optimized",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/device-differences.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Direct Connect gateway",
+      "AWS Snowball Edge",
+      "Direct Connect",
+      "on-premises",
+      "Region",
+      "Retain",
+      "build",
+      "APIs",
+      "API",
+      "AWS",
+      "aws"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Direct Connect gateway",
+        "meaning": "เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
+      },
+      {
+        "term": "Direct Connect",
+        "meaning": "ลิงก์เครือข่ายส่วนตัวระหว่างองค์กรกับ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "build",
+        "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
+      },
+      {
+        "term": "APIs",
+        "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "189": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังอัปเดตแอปพลิเคชันที่ลูกค้าใช้ในการสั่งซื้อออนไลน์ จำนวน\nการโจมตีแอปพลิเคชันโดยผู้ไม่ประสงค์ดีได้เพิ่มขึ้นเมื่อเร็ว ๆ นี้\nบริษัทจะโฮสต์แอปพลิเคชันที่อัปเดตบน Amazon Elastic Container Service\n(Amazon ECS) คลัสเตอร์ บริษัทจะใช้ Amazon DynamoDB เพื่อจัดเก็บข้อมูลแอปพลิเคชัน ก\nApplication Load Balancer สาธารณะ (ALB) จะให้ผู้ใช้ปลายทางสามารถเข้าถึงแอปพลิเคชันได้\nบริษัทจะต้องป้องกันการโจมตีและรับรองความต่อเนื่องทางธุรกิจด้วยบริการขั้นต่ำ\nการหยุดชะงักระหว่างการโจมตีที่กำลังดำเนินอยู่\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้และคุ้มค่าที่สุด? (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "สร้าง Amazon CloudFront distribution โดยมี ALB เป็น origin\nเพิ่มส่วนหัวที่กำหนดเองและค่าสุ่มบนโดเมน CloudFront\nกำหนดค่า ALB เพื่อส่งต่อการรับส่งข้อมูลแบบมีเงื่อนไขหากส่วนหัวและ\nการจับคู่ค่า",
+      "B": "ปรับใช้แอปพลิเคชันในสอง AWS Regions กำหนดค่า Amazon Route 53 เพื่อกำหนดเส้นทางไป\nทั้ง Regions ที่มีน้ำหนักเท่ากัน",
+      "C": "กำหนดค่า auto scaling สำหรับงาน Amazon ECS สร้างตัวเร่งความเร็ว DynamoDB (DAX)\nคลัสเตอร์",
+      "D": "กำหนดค่า Amazon ElastiCache เพื่อลดค่าใช้จ่ายบน DynamoDB.",
+      "E": "ปรับใช้ AWS WAF web ACL ที่มีกลุ่มกฎที่เหมาะสม\nเชื่อมโยง web ACL กับ Amazon CloudFront distribution"
+    },
+    "answerTh": "คำตอบ A และ E วาง CloudFront เป็น public entry, ใช้ secret custom origin header เพื่อให้ ALB รับเฉพาะ traffic จาก CloudFront และผูก WAF managed rules กับ CloudFront เพื่อกรอง attacks ที่ edge ก่อนถึง ALB/ECS",
+    "distractorsTh": {
+      "B": "เพิ่ม Region เพิ่ม cost/complexity และ equal-weight routing ไม่ได้ mitigates attack source",
+      "C": "autoscaling ช่วย capacity แต่ DAX ไม่ป้องกัน attacks และ scale อาจทำให้ bill สูง",
+      "D": "ElastiCache อาจลด DB load แต่ไม่แก้ attack ingress"
+    },
+    "shortNoteTh": "• CloudFront custom origin header ช่วยป้องกัน direct origin bypass เมื่อ ALB ตรวจ header/secret ผ่าน listener rule/WAF\n• Rotate secret และอย่า expose ผ่าน logs/client; SG อนุญาต CloudFront prefix list เพิ่มได้\n• WAF managed rules และ rate-based rules ลด L7 abuse; tune false positives\n• Shield Standard/Advanced protection ตาม threat profile",
+    "overviewTh": "สร้าง CloudFront หน้า ALB → เพิ่ม secret origin header ที่ CloudFront เติมและ ALB ตรวจ → ปิด direct origin access ผ่าน SG/forward rules → ผูก WAF ACL/managed rules กับ CloudFront",
+    "overviewFlow": [
+      "Users → CloudFront + WAF",
+      "CloudFront adds origin secret header",
+      "ALB accepts trusted origin requests",
+      "ECS service behind ALB"
+    ],
+    "memoryTipTh": "กัน bypass และกรอง attack ที่ edge = CloudFront secret origin header + WAF",
+    "references": [
+      {
+        "label": "Restrict access to origins with custom headers",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/add-origin-custom-headers.html"
+      },
+      {
+        "label": "AWS WAF with CloudFront",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/cloudfront-waf.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "CloudFront distribution",
+      "Amazon ElastiCache",
+      "Amazon CloudFront",
+      "Amazon DynamoDB",
+      "Amazon Route 53",
+      "AWS WAF web ACL",
+      "Auto scaling",
+      "Auto Scaling",
+      "ElastiCache",
+      "Amazon ECS",
+      "CloudFront",
+      "container",
+      "DynamoDB",
+      "Route 53",
+      "AWS WAF",
+      "Regions",
+      "web ACL",
+      "Amazon",
+      "Origin",
+      "Region",
+      "MOST",
+      "ACL",
+      "ALB",
+      "AWS",
+      "aws",
+      "DAX",
+      "ECS",
+      "WAF"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DAX",
+        "meaning": "in-memory cache ที่ลด latency และจำนวน read requests ที่ไปถึง DynamoDB"
+      }
+    ]
+  },
+  "190": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้งานเว็บแอปพลิเคชันบน AWS เว็บแอปพลิเคชันนำเสนอเนื้อหาแบบคงที่จาก\nที่เก็บข้อมูล Amazon S3 ที่อยู่ด้านหลัง Amazon CloudFront distribution แอปพลิเคชั่นทำหน้าที่\nเนื้อหาแบบไดนามิกโดยใช้ Application Load Balancer (ALB) ที่กระจายคำขอไปยังฟลีต\nของอินสแตนซ์ Amazon EC2 ใน Auto Scaling groups แอปพลิเคชันใช้การตั้งค่าชื่อโดเมนมา\nAmazon Route 53.\nผู้ใช้บางรายรายงานปัญหาเป็นครั้งคราวเมื่อผู้ใช้พยายามเข้าถึงเว็บไซต์ในระหว่างนั้น\nชั่วโมงเร่งด่วน ทีมปฏิบัติการพบว่าบางครั้ง ALB ส่งคืนบริการ HTTP 503\nข้อผิดพลาดที่ไม่พร้อมใช้งาน บริษัทต้องการแสดงหน้าข้อความแสดงข้อผิดพลาดแบบกำหนดเองเมื่อสิ่งเหล่านี้\nข้อผิดพลาดเกิดขึ้น ควรแสดงเพจทันทีสำหรับรหัสข้อผิดพลาดนี้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "ตั้งค่านโยบาย Route 53 failover routing กำหนดค่า health check เพื่อกำหนด\nสถานะของตำแหน่งข้อมูล ALB และเฟลโอเวอร์ไปยังปลายทาง S3 bucket เมื่อเกิดข้อผิดพลาด",
+      "B": "สร้าง CloudFront distribution ที่สองและ S3 static website เพื่อโฮสต์แบบกำหนดเอง\nหน้าข้อผิดพลาด ตั้งค่านโยบาย Route 53 failover routing ใช้แอคทีฟ-พาสซีฟ\nการกำหนดค่าระหว่างการแจกแจงทั้งสองรายการ",
+      "C": "สร้าง CloudFront origin group ที่มีต้นกำเนิดสองรายการ ตั้งค่า ALB\nตำแหน่งข้อมูลเป็น origin หลัก สำหรับ origin รอง ให้ตั้งค่า S3\nที่เก็บข้อมูลที่ได้รับการกำหนดค่าให้โฮสต์เว็บไซต์แบบคงที่ตั้งค่า origin failover\nสำหรับ CloudFront distribution อัพเดต S3 static website เป็น\nรวมหน้าข้อผิดพลาดที่กำหนดเอง",
+      "D": "สร้างฟังก์ชัน CloudFront ที่จะตรวจสอบรหัสตอบกลับ HTTP แต่ละรหัสที่ ALB\nผลตอบแทน สร้าง S3 static website ใน S3 bucket อัปโหลดหน้าข้อผิดพลาดที่กำหนดเองไปที่\nS3 bucket เป็นเฟลโอเวอร์ อัปเดตฟังก์ชันเพื่ออ่าน S3 bucket และให้บริการ\nหน้าข้อผิดพลาดไปยังผู้ใช้ปลายทาง"
+    },
+    "answerTh": "คำตอบ C ตั้ง CloudFront origin group ที่มี ALB primary และ S3 static website secondary แล้วกำหนด failover criteria สำหรับ HTTP 503 เพื่อให้ CloudFront ดึงหน้า custom จาก secondary origin เมื่อ ALB ใช้งานไม่ได้",
+    "distractorsTh": {
+      "A": "Route 53 failover ทำ DNS-level failover ไม่ได้สลับ content response ทันทีภายใน distribution ที่ผู้ใช้กำลังเรียก",
+      "B": "สร้าง distribution/DNS failover เพิ่มขั้นตอนและยังต้องรอ DNS propagation",
+      "D": "CloudFront Functions ไม่สามารถเรียก S3 origin แบบ arbitrary fetch และทำ response substitution ในลักษณะนี้ได้โดยตรง"
+    },
+    "shortNoteTh": "• CloudFront origin groups รองรับ primary/secondary origin failover ตาม status codes ที่เลือก\n• Failover รองรับเฉพาะ methods ที่กำหนดในเอกสาร (โดยทั่วไป GET/HEAD/OPTIONS) ไม่ใช่ POST/PUT ทุกคำขอ\n• ตั้ง cache behavior/cache TTL ของ error page ให้แสดง/หมดอายุทันตามต้องการ\n• S3 website endpoint เป็น custom origin และต้อง public website hosting; หากต้อง private origin ใช้ S3 REST origin/OAC ตาม design",
+    "overviewTh": "สร้าง static error page ที่ S3 website endpoint → เพิ่มเป็น secondary origin → ทำ CloudFront origin group primary ALB/secondary S3 → ตั้ง 503 failover → ตรวจ cache behavior และทดสอบ GET",
+    "overviewFlow": [
+      "Viewer request via CloudFront",
+      "Primary origin ALB returns 503",
+      "Origin group fails over",
+      "S3 website returns custom page"
+    ],
+    "memoryTipTh": "ตอบ error page จากอีก origin ใน CloudFront = origin group primary ALB, secondary S3, failover status 503",
+    "sourceCaveatTh": "CloudFront origin failover ไม่ได้ใช้กับทุก HTTP method; ถ้า request เป็น POST/PUT หรือ dynamic transaction ต้องออกแบบ application-level error handling เพิ่ม",
+    "references": [
+      {
+        "label": "CloudFront origin failover",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+      },
+      {
+        "label": "CloudFront origin groups",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Application Load Balancer",
+      "Route 53 failover routing",
+      "CloudFront distribution",
+      "CloudFront origin group",
+      "Operational overhead",
+      "Auto Scaling groups",
+      "Auto Scaling group",
+      "Amazon CloudFront",
+      "Route 53 failover",
+      "S3 static website",
+      "failover routing",
+      "Failover routing",
+      "Amazon Route 53",
+      "Origin failover",
+      "Auto scaling",
+      "Auto Scaling",
+      "health check",
+      "Health check",
+      "Origin group",
+      "Amazon EC2",
+      "CloudFront",
+      "Amazon S3",
+      "S3 bucket",
+      "Route 53",
+      "Amazon",
+      "Origin",
+      "LEAST",
+      "HTTP",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Route 53 failover routing",
+        "meaning": "กำหนด primary และ secondary แล้วสลับเมื่อ health check แจ้งว่า primary ใช้งานไม่ได้"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "CloudFront origin group",
+        "meaning": "primary/secondary origins สำหรับ origin failover ตาม HTTP status ที่เลือก"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Auto Scaling groups",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Route 53 failover",
+        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
+      },
+      {
+        "term": "S3 static website",
+        "meaning": "ใช้โฮสต์ไฟล์ HTML error page แบบคงที่"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Origin failover",
+        "meaning": "CloudFront ลอง secondary origin สำหรับ GET/HEAD/OPTIONS เมื่อ primary ส่ง error ที่ตั้งไว้"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "Origin group",
+        "meaning": "primary และ secondary origin พร้อม failover criteria"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "HTTP",
+        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  }
+}

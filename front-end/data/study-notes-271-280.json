@@ -1,0 +1,1069 @@
+{
+  "271": {
+    "stemTh": "บริษัทต้องการปรับโครงสร้างเว็บแอปพลิเคชันการสั่งซื้อปลีกใหม่ซึ่งปัจจุบันมีโหลด-\nฟลีตอินสแตนซ์ Amazon EC2 ที่สมดุลสำหรับเว็บโฮสติ้ง บริการฐานข้อมูล API และธุรกิจ\nตรรกะ บริษัทจำเป็นต้องสร้างสถาปัตยกรรมแบบแยกส่วนและปรับขนาดได้พร้อมกลไก\nรักษาคำสั่งซื้อที่ล้มเหลวในขณะเดียวกันก็ลดต้นทุนการดำเนินงานด้วย\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ใช้ Amazon S3 สำหรับเว็บโฮสติ้งที่มี Amazon API Gateway สำหรับบริการฐานข้อมูล API\nใช้ Amazon Simple Queue Service (Amazon SQS) สำหรับการจัดคิวใบสั่ง ใช้ Amazon\nElastic Container Service (Amazon ECS) สำหรับตรรกะทางธุรกิจที่มีความยาว Amazon SQS\npolling สำหรับการรักษาคำสั่งซื้อที่ล้มเหลว",
+      "B": "ใช้ AWS Elastic Beanstalk สำหรับเว็บโฮสติ้งด้วย Amazon API Gateway สำหรับฐานข้อมูล API\nบริการ ใช้ Amazon MQ สำหรับการจัดคิวการสั่งซื้อ ใช้ AWS Step Functions สำหรับธุรกิจ\nตรรกะกับ Amazon S3 Glacier Deep Archive สำหรับการรักษาคำสั่งซื้อที่ล้มเหลว",
+      "C": "ใช้ Amazon S3 สำหรับเว็บโฮสติ้งด้วย AWS AppSync สำหรับฐานข้อมูล API\nบริการ ใช้ Amazon Simple Queue Service (Amazon SQS) สำหรับการสั่งซื้อ\nกำลังเข้าคิว ใช้ AWS Lambda สำหรับตรรกะทางธุรกิจกับ Amazon SQS\ndead-letter queue สำหรับการรักษาคำสั่งซื้อที่ล้มเหลว",
+      "D": "ใช้ Amazon Lightsail สำหรับเว็บโฮสติ้งด้วย AWS AppSync สำหรับบริการฐานข้อมูล API\nใช้ Amazon Simple Email Service (Amazon SES) สำหรับการจัดคิวคำสั่งซื้อ ใช้ Amazon\nElastic Kubernetes Service (Amazon EKS) สำหรับตรรกะทางธุรกิจที่มี Amazon OpenSearch\nบริการรักษาคำสั่งซื้อที่ล้มเหลว"
+    },
+    "answerTh": "คำตอบ C ใช้ static S3 hosting, AppSync เป็น managed API, SQS decouple order ingestion, Lambda ประมวลผลแบบ serverless และ Dead-Letter Queue เก็บ messages ที่ล้มเหลวหลัง retry",
+    "distractorsTh": {
+      "A": "SQS long polling เป็นวิธี consumer รับงาน ไม่ใช่ที่เก็บ failed messages; DLQ เหมาะกับการแยก poison orders",
+      "B": "Elastic Beanstalk/Amazon MQ เพิ่ม server/broker operations และ Glacier ไม่ใช่ queue retry store",
+      "D": "SES ไม่ใช่ queue และ OpenSearch ไม่ใช่ durable failed-order queue"
+    },
+    "shortNoteTh": "• SQS queue buffer orders; DLQ แยก messages ที่ retry เกิน maxReceiveCount\n• Lambda event source mapping scale ตาม queue backlog/concurrency\n• AppSync รองรับ GraphQL APIs/data access; static frontend อยู่ S3/CloudFront\n• DLQ retention/replay workflow และ idempotency สำคัญต่อ order processing",
+    "overviewTh": "Static UI → AppSync API → SQS order queue → Lambda business logic → failures retry then move to DLQ for inspection/replay",
+    "overviewFlow": [
+      "S3 static web",
+      "AppSync API",
+      "SQS order queue",
+      "Lambda processor → DLQ on repeated failure"
+    ],
+    "memoryTipTh": "event-driven order app ที่ต้องเก็บ poison orders = SQS + Lambda + DLQ",
+    "references": [
+      {
+        "label": "Lambda with SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Glacier Deep Archive",
+      "Glacier Deep Archive",
+      "Amazon API Gateway",
+      "AWS Step Functions",
+      "Amazon OpenSearch",
+      "dead-letter queue",
+      "Elastic Beanstalk",
+      "Step Functions",
+      "API Gateway",
+      "Amazon EC2",
+      "Amazon ECS",
+      "Amazon EKS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "OpenSearch",
+      "S3 Glacier",
+      "Amazon MQ",
+      "Amazon S3",
+      "container",
+      "AppSync",
+      "Glacier",
+      "Polling",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "EKS",
+      "SES",
+      "SQS",
+      "MQ",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "Amazon OpenSearch",
+        "meaning": "บริการค้นหาและวิเคราะห์ข้อมูล เช่น log, metrics และข้อความ"
+      },
+      {
+        "term": "dead-letter queue",
+        "meaning": "คิวปลายทางสำหรับเก็บข้อความที่ประมวลผลไม่สำเร็จตามจำนวน retry ที่กำหนด"
+      },
+      {
+        "term": "Elastic Beanstalk",
+        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "S3 Glacier",
+        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
+      },
+      {
+        "term": "Amazon MQ",
+        "meaning": "บริการ message broker แบบ managed ที่รองรับ broker engines และ protocols ที่นิยมใช้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "AppSync",
+        "meaning": "บริการสร้าง GraphQL APIs และเชื่อม data sources พร้อม real-time features"
+      },
+      {
+        "term": "Glacier",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "Polling",
+        "meaning": "consumer ตรวจแหล่งข้อมูลซ้ำเป็นช่วง ๆ ทำให้มี idle time/latency"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SES",
+        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+      }
+    ]
+  },
+  "272": {
+    "stemTh": "บริษัทโฮสต์เว็บแอปพลิเคชันบน AWS ใน us-east-1 Region แอพพลิเคชั่นเซิร์ฟเวอร์ได้แก่\nกระจายไปทั่ว Availability Zones สามตัวด้านหลัง Application Load Balancer ฐานข้อมูลนั้น\nโฮสต์ในฐานข้อมูล MySQL บนอินสแตนซ์ Amazon EC2 สถาปนิกโซลูชันจำเป็นต้องออกแบบ\nโซลูชันการกู้คืนข้อมูล cross-Region ที่ใช้บริการ AWS โดยมี RTO น้อยกว่า 5 นาที\nและ RPO น้อยกว่า 1 นาที สถาปนิกโซลูชันกำลังปรับใช้เซิร์ฟเวอร์แอปพลิเคชันในสหรัฐอเมริกา\nwest-2 และได้กำหนดค่าการตรวจสุขภาพ Amazon Route 53 และ DNS failover เป็น us-west-2\nสถาปนิกโซลูชันควรดำเนินการขั้นตอนเพิ่มเติมใด",
+    "optionsTh": {
+      "A": "ย้ายฐานข้อมูลไปยัง Amazon RDS สำหรับอินสแตนซ์ MySQL ด้วยการอ่าน cross-Region\nแบบจำลองใน us-west-2.",
+      "B": "Migrate ฐานข้อมูลไปยังฐานข้อมูลส่วนกลาง Amazon Aurora ด้วย\nหลักใน us-east-1 และรองใน us-west-2.",
+      "C": "Migrate ฐานข้อมูลไปยัง Amazon RDS สำหรับอินสแตนซ์ MySQL ด้วย Multi-AZ\nการปรับใช้",
+      "D": "สร้างฐานข้อมูลสแตนด์บาย MySQL บนอินสแตนซ์ Amazon EC2 ใน us-west-2"
+    },
+    "answerTh": "คำตอบ B ใช้ Aurora Global Database ให้ primary/secondary database อยู่คนละ Region และ replicate ด้วย low-latency storage replication เพื่อให้ promote secondary ได้เร็ว พร้อม app tier และ Route 53 failover ที่เตรียมไว้",
+    "distractorsTh": {
+      "A": "RDS cross-Region replica lag/promote time อาจไม่ตอบ RPO <1 นาที/RTO <5 นาทีเท่า Aurora Global Database",
+      "C": "Multi-AZ ป้องกัน AZ failure ภายใน Region ไม่ใช่ regional disaster recovery",
+      "D": "self-managed MySQL standby ต้องดูแล replication/monitor/failover เอง"
+    },
+    "shortNoteTh": "• Aurora Global Database ออกแบบสำหรับ low-latency cross-Region replication/DR\n• Replication asynchronous; monitor lag และ test failover to validate RPO/RTO\n• RTO รวม DNS caching, app connection refresh และ endpoint promotion\n• Route 53 health checks alone ไม่ replicate data",
+    "overviewTh": "ย้าย MySQL workload ไป Aurora Global Database → สร้าง secondary us-west-2 → monitor replication lag → prepare promotion/runbook → Route 53 redirects app to secondary after failure",
+    "overviewFlow": [
+      "Aurora primary us-east-1",
+      "Global Database replication",
+      "Secondary us-west-2",
+      "Promote + Route 53 failover"
+    ],
+    "memoryTipTh": "regional DR MySQL ต้อง RPO ต่ำ/RTO สั้น = Aurora Global Database",
+    "references": [
+      {
+        "label": "Aurora Global Database",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Availability Zones",
+      "Availability Zone",
+      "Amazon Route 53",
+      "Amazon Aurora",
+      "cross-Region",
+      "DNS failover",
+      "health check",
+      "Health check",
+      "Amazon EC2",
+      "Amazon RDS",
+      "deployment",
+      "Multi-AZ",
+      "Route 53",
+      "Amazon",
+      "Aurora",
+      "Region",
+      "MySQL",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2",
+      "RDS",
+      "RPO",
+      "RTO",
+      "AZ"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "DNS failover",
+        "meaning": "endpoint address คงเดิมแต่ DNS target เปลี่ยน; application connection เดิมอาจเสียและต้อง reconnect"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "Multi-AZ",
+        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "RPO",
+        "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
+      },
+      {
+        "term": "RTO",
+        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
+      },
+      {
+        "term": "AZ",
+        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
+      }
+    ]
+  },
+  "273": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS Organizations ในการจัดการหลายบัญชี เนื่องจากกฎระเบียบ\nข้อกำหนด บริษัทต้องการจำกัดบัญชีสมาชิกเฉพาะบางบัญชี AWS Regions\nโดยที่พวกเขาได้รับอนุญาตให้ปรับใช้ทรัพยากร ทรัพยากรในบัญชีจะต้องติดแท็ก\nบังคับใช้ตามมาตรฐานกลุ่ม และจัดการจากส่วนกลางโดยมีการกำหนดค่าน้อยที่สุด\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้าง AWS Config rule ในบัญชีสมาชิกเฉพาะเพื่อจำกัด Regions และนำไปใช้\nนโยบายแท็ก",
+      "B": "จากคอนโซลการเรียกเก็บเงินและการจัดการต้นทุน AWS ใน management account\nปิดการใช้งาน Regions สำหรับบัญชีสมาชิกที่ระบุ และใช้นโยบายแท็กบนรูท",
+      "C": "เชื่อมโยงบัญชีสมาชิกเฉพาะกับรูท ใช้นโยบายแท็กและ SCP\nการใช้เงื่อนไขเพื่อจำกัด Regions.",
+      "D": "เชื่อมโยงบัญชีสมาชิกเฉพาะกับ OU ใหม่ ติดแท็ก\nนโยบายและ SCP ใช้เงื่อนไขเพื่อจำกัด Regions"
+    },
+    "answerTh": "คำตอบ D สร้าง OU เพื่อ scope accounts ที่มีข้อกำหนดร่วมกัน แล้วแนบ AWS Organizations tag policy สำหรับมาตรฐาน tag values และ SCP ใช้ aws:RequestedRegion จำกัด API operations ให้เฉพาะ Regions ที่อนุญาต",
+    "distractorsTh": {
+      "A": "Config ตรวจ compliance ภายหลัง ไม่ได้ป้องกันสร้าง resources นอก Region",
+      "B": "ปิด Region setting ไม่ใช่ enforcement ที่เหมาะสำหรับหลาย accounts และ tag policy ต้อง scope OU",
+      "C": "ไม่ควรวางทุก accounts ที่ root เมื่อข้อกำหนดจำกัดเฉพาะบางกลุ่ม และการใช้ root policies อาจกระทบ accounts อื่น"
+    },
+    "shortNoteTh": "• Tag policies standardize keys/values and report compliance but do not prevent untagged resource creation by themselves\n• SCP Region guardrails prevent API calls in disallowed Regions\n• Scope controls at OU for centrally managed account sets\n• Add exceptions for global services; SCP does not delete existing resources",
+    "overviewTh": "จัด accounts เป้าหมายเข้า OU → attach tag policy ด้วย approved values → attach SCP region allow-list/deny guardrail → review compliance and global-service exceptions",
+    "overviewFlow": [
+      "Target accounts",
+      "Dedicated OU",
+      "Tag policy for standards",
+      "SCP restricts Regions"
+    ],
+    "memoryTipTh": "ข้อกำหนด Region + tag values เฉพาะกลุ่ม = OU เป็น scope แล้วแนบ SCP กับ tag policy",
+    "references": [
+      {
+        "label": "Organizations tag policies",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
+      },
+      {
+        "label": "SCP Region examples",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Management account",
+      "AWS Organizations",
+      "AWS Config rule",
+      "Organizations",
+      "AWS Config",
+      "Regions",
+      "Region",
+      "AWS",
+      "aws",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Management account",
+        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "AWS Config rule",
+        "meaning": "ประเมิน configuration เช่น RDS storage encryption"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "274": {
+    "stemTh": "บริษัทมีแอปพลิเคชันที่สร้างรายงานและจัดเก็บไว้ในบัคเก็ต Amazon S3\nเมื่อผู้ใช้เข้าถึงรายงานของตน แอปพลิเคชันจะสร้าง URL ที่ลงนามแล้วเพื่อให้ผู้ใช้สามารถ\nดาวน์โหลดรายงาน ทีมรักษาความปลอดภัยของบริษัทพบว่าไฟล์ดังกล่าวเป็นแบบสาธารณะและ\nที่ใครๆ ก็สามารถดาวน์โหลดได้โดยไม่ต้องมีการตรวจสอบสิทธิ์ ทางบริษัทได้ระงับการ\nจัดทำรายงานใหม่จนกว่าปัญหาจะได้รับการแก้ไข\nชุดการดำเนินการใดจะแก้ไขปัญหาด้านความปลอดภัยได้ทันทีโดยไม่ส่งผลกระทบต่อ\nขั้นตอนการทำงานปกติของแอปพลิเคชันหรือไม่",
+    "optionsTh": {
+      "A": "สร้างฟังก์ชัน AWS Lambda ที่ใช้นโยบายการปฏิเสธทั้งหมดสำหรับผู้ใช้ที่ไม่ใช่\nรับรองความถูกต้อง สร้างเหตุการณ์ที่กำหนดเวลาไว้เพื่อเรียกใช้ฟังก์ชัน Lambda",
+      "B": "ตรวจสอบการตรวจสอบสิทธิ์ของบัคเก็ต AWS Trusted Advisor และใช้\nการดำเนินการที่แนะนำ",
+      "C": "เรียกใช้สคริปต์ที่วาง ACL ส่วนตัวบนวัตถุทั้งหมดในที่เก็บข้อมูล",
+      "D": "ใช้คุณลักษณะบล็อกการเข้าถึงสาธารณะใน Amazon S3 เพื่อตั้งค่า\nตัวเลือก IgnorePublicAcIs เป็น TRUE บนที่เก็บข้อมูล"
+    },
+    "answerTh": "คำตอบ D เปิด Block Public Access เพื่อให้ S3 ไม่สนใจ public ACLs ซึ่งแก้ public exposure ทันทีโดยไม่ต้องแก้การสร้าง presigned URLs ที่ผ่านสิทธิ์ของผู้ลงนาม",
+    "distractorsTh": {
+      "A": "Lambda แบบ scheduled ไม่แก้ public ACL ทันทีและเพิ่มงาน custom",
+      "B": "Trusted Advisor เป็นการตรวจพบ ไม่ใช่ immediate enforcement action",
+      "C": "script ต้อง enumerate/แก้ object หลายล้านรายการและ public exposure ระหว่างดำเนินการยังคงอยู่"
+    },
+    "shortNoteTh": "• IgnorePublicAcls ทำให้ public ACL grants ถูกมองข้ามทันที\n• BlockPublicAcls ป้องกัน ACLs ใหม่; BlockPublicPolicy/RestrictPublicBuckets คุม bucket policies\n• Presigned URLs ยังทำงานได้หาก requester มี permission และ block settings ไม่ขัดกับ policy path\n• เปิด account-level S3 Block Public Access หากต้องบังคับทั้งบัญชี",
+    "overviewTh": "เปิด bucket-level Block Public Access/IgnorePublicAcls ทันที → ตรวจ Bucket Policy/access points ด้วย → ทดสอบ presigned download → เปิด account-level protection ตาม governance",
+    "overviewFlow": [
+      "Public object ACL exposure",
+      "S3 Block Public Access",
+      "Ignore public ACL grants",
+      "Presigned URL workflow remains authorized"
+    ],
+    "memoryTipTh": "หยุด public ACL ทันทีโดยไม่แก้ object ทีละตัว = S3 Block Public Access IgnorePublicAcls",
+    "sourceCaveatTh": "ถ้าความเป็น public มาจาก bucket policy ไม่ใช่ ACL ต้องเปิด BlockPublicPolicy/RestrictPublicBuckets หรือแก้ policy ด้วย; IgnorePublicAcls แก้เฉพาะ public ACLs",
+    "references": [
+      {
+        "label": "S3 Block Public Access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+      },
+      {
+        "label": "S3 presigned URLs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Trusted Advisor",
+      "IgnorePublicAcIs",
+      "Trusted Advisor",
+      "AWS Lambda",
+      "Amazon S3",
+      "S3 bucket",
+      "Amazon",
+      "Lambda",
+      "TRUE",
+      "ACL",
+      "AWS",
+      "aws",
+      "URL",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "URL",
+        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+      }
+    ]
+  },
+  "275": {
+    "stemTh": "บริษัทกำลังวางแผนที่จะย้าย Amazon RDS สำหรับฐานข้อมูล Oracle ไปยัง RDS สำหรับ\nอินสแตนซ์ PostgreSQL DB ในบัญชี AWS อื่น สถาปนิกด้านโซลูชั่นจำเป็นต้องออกแบบก\nกลยุทธ์การย้ายถิ่นที่จะไม่ต้องหยุดทำงานและจะลดระยะเวลาให้เหลือน้อยที่สุด\nจำเป็นต่อการโยกย้ายให้เสร็จสมบูรณ์ กลยุทธ์การย้ายข้อมูลจะต้องจำลองข้อมูลที่มีอยู่ทั้งหมดและ\nข้อมูลใหม่ใดๆ ที่สร้างขึ้นระหว่างการย้ายข้อมูล ฐานข้อมูลเป้าหมายจะต้องเหมือนกันกับ\nฐานข้อมูลต้นทางเมื่อเสร็จสิ้นกระบวนการย้าย\nแอปพลิเคชันทั้งหมดในปัจจุบันใช้บันทึก Amazon Route 53 CNAME เป็นจุดสิ้นสุดสำหรับ\nการสื่อสารกับ RDS สำหรับอินสแตนซ์ Oracle DB RDS สำหรับอินสแตนซ์ Oracle DB อยู่ใน\nprivate subnet.\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "สร้าง RDS ใหม่สำหรับอินสแตนซ์ PostgreSQL DB ในบัญชีเป้าหมาย\nใช้เครื่องมือแปลงสคีมา AWS (AWS SCT) เพื่อย้ายข้อมูล\nสคีมาฐานข้อมูลจากฐานข้อมูลต้นทางไปยังฐานข้อมูลเป้าหมาย",
+      "B": "ใช้เครื่องมือแปลงสคีมา AWS (AWS SCT) เพื่อสร้าง RDS ใหม่สำหรับ\nอินสแตนซ์ PostgreSQL DB ในบัญชีเป้าหมายที่มีสคีมาและข้อมูลเริ่มต้น\nฐานข้อมูลต้นทาง",
+      "C": "กำหนดค่า VPC peering ระหว่าง VPCs ในบัญชี AWS สองบัญชีเพื่อ\nให้การเชื่อมต่อกับอินสแตนซ์ DB ทั้งสองจากบัญชีเป้าหมาย\nกำหนดค่า security groups ที่แนบกับแต่ละอินสแตนซ์ DB\nเพื่ออนุญาตการรับส่งข้อมูลบนพอร์ตฐานข้อมูลจาก VPC ในเป้าหมาย\nบัญชี",
+      "D": "อนุญาตให้สาธารณะเข้าถึงอินสแตนซ์ DB ต้นทางได้ชั่วคราวเพื่อจัดเตรียม\nการเชื่อมต่อจาก VPC ในบัญชีเป้าหมาย กำหนดค่า security groups นั้น\nจะแนบไปกับแต่ละอินสแตนซ์ DB เพื่ออนุญาตการรับส่งข้อมูลบนพอร์ตฐานข้อมูลจาก VPC เข้ามา\nบัญชีเป้าหมาย",
+      "E": "ใช้ AWS Database Migration Service (AWS DMS) ในเป้าหมาย\nบัญชีเพื่อดำเนินการโหลดเต็มพร้อมการเปลี่ยนแปลงการบันทึกข้อมูล (CDC)\nการโยกย้ายจากฐานข้อมูลต้นทางไปยังฐานข้อมูลเป้าหมาย เมื่อ\nการโยกย้ายเสร็จสมบูรณ์ เปลี่ยนบันทึก CNAME ให้ชี้ไปที่เป้าหมาย\nจุดสิ้นสุดอินสแตนซ์ DB",
+      "F": "ใช้ AWS Database Migration Service (AWS DMS) ในบัญชีเป้าหมายเพื่อดำเนินการ\nเปลี่ยนการย้ายข้อมูลการจับ (CDC) จากฐานข้อมูลต้นทางไปยังเป้าหมาย\nฐานข้อมูล เมื่อการย้ายเสร็จสมบูรณ์ ให้เปลี่ยนบันทึก CNAME ให้ชี้ไปที่\nปลายทางอินสแตนซ์ DB เป้าหมาย"
+    },
+    "answerTh": "คำตอบ A, C, E ใช้ SCT แปลง schema/procedures จาก Oracle ไป PostgreSQL, VPC peering ให้ DMS ใน target account เชื่อม source private RDS, และ DMS full load + CDC ส่งข้อมูลเดิมพร้อม ongoing changes ก่อนเปลี่ยน CNAME ตอน cutover",
+    "distractorsTh": {
+      "B": "SCT แปลง schema/code ไม่ได้ทำ full data migration/CDC แทน DMS",
+      "D": "ทำ DB public เพิ่ม attack surface โดยไม่จำเป็น; private peering/VPN route ปลอดภัยกว่า",
+      "F": "CDC-only จับเฉพาะ changes หลังเริ่ม task ไม่ได้ย้าย historical rows; ต้องทำ full load หรือ seed ข้อมูลเดิมก่อน"
+    },
+    "shortNoteTh": "• SCT schema conversion; DMS full load + CDC data movement\n• Cross-account VPC peering requires non-overlapping CIDRs and routes/security rules\n• Validate unsupported Oracle objects/functions and application SQL before cutover\n• CNAME TTL/DNS cache and DB endpoint certificate/port must be prepared",
+    "overviewTh": "สร้าง target RDS PostgreSQL → SCT convert schema → VPC peer private subnets → DMS full load+CDC → validate lag/data → freeze writes briefly and update CNAME",
+    "overviewFlow": [
+      "Oracle source private VPC",
+      "SCT schema conversion",
+      "DMS full load + CDC over peering",
+      "PostgreSQL target + CNAME cutover"
+    ],
+    "memoryTipTh": "heterogeneous DB migration แบบ downtime ต่ำ = SCT schema + DMS full load/CDC + private connectivity",
+    "references": [
+      {
+        "label": "AWS SCT overview",
+        "url": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
+      },
+      {
+        "label": "DMS full load and CDC",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.CDC.html"
+      },
+      {
+        "label": "VPC peering",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Route 53",
+      "Security Groups",
+      "Private subnet",
+      "Security group",
+      "VPC peering",
+      "Amazon RDS",
+      "PostgreSQL",
+      "Route 53",
+      "AWS DMS",
+      "Amazon",
+      "Oracle",
+      "CNAME",
+      "VPCs",
+      "AWS",
+      "aws",
+      "CDC",
+      "DMS",
+      "RDS",
+      "SCT",
+      "VPC",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Security Groups",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "Oracle",
+        "meaning": "ระบบจัดการ relational database ของ Oracle ซึ่งสามารถรันบนบริการฐานข้อมูลที่รองรับใน AWS"
+      },
+      {
+        "term": "CNAME",
+        "meaning": "record ชี้ชื่อหนึ่งไปยัง DNS name อีกชื่อ เช่น RDS endpoint"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CDC",
+        "meaning": "Change Data Capture คือการอ่านและส่งต่อเฉพาะการเปลี่ยนแปลงข้อมูลจากฐานข้อมูลต้นทาง"
+      },
+      {
+        "term": "SCT",
+        "meaning": "schema/code conversion ระหว่าง database engines"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "276": {
+    "stemTh": "บริษัทแห่งหนึ่งได้ใช้ระบบการสั่งซื้อโดยใช้สถาปัตยกรรมที่ขับเคลื่อนด้วยเหตุการณ์ ระหว่าง\nการทดสอบครั้งแรก ระบบหยุดการประมวลผลคำสั่งซื้อ การวิเคราะห์บันทึกเพิ่มเติมเผยให้เห็นสิ่งนั้น\nข้อความสั่งซื้อใน Amazon Simple Queue Service (Amazon SQS) มาตรฐาน queue เป็นสาเหตุ\nเกิดข้อผิดพลาดที่แบ็กเอนด์และการบล็อกข้อความคำสั่งซื้อที่ตามมาทั้งหมด visibility timeout ของ\nqueue ถูกตั้งค่าเป็น 30 วินาที และการหมดเวลาการประมวลผลแบ็กเอนด์ถูกตั้งค่าเป็น 10 วินาที ก\nสถาปนิกโซลูชั่นจำเป็นต้องวิเคราะห์ข้อความคำสั่งซื้อที่ผิดพลาดและรับรองว่าระบบ\nยังคงประมวลผลข้อความต่อมา\nขั้นตอนใดที่สถาปนิกโซลูชันควรใช้เพื่อให้เป็นไปตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "เพิ่มการหมดเวลาการประมวลผลแบ็กเอนด์เป็น 30 วินาทีเพื่อให้ตรงกับการมองเห็น\nหมดเวลา",
+      "B": "ลด visibility timeout ของ queue เพื่อลบข้อความที่ผิดพลาดโดยอัตโนมัติ",
+      "C": "กำหนดค่า SQS FIFO ใหม่ queue เป็น dead-letter queue เพื่อแยกข้อผิดพลาด\nข้อความ",
+      "D": "กำหนดค่า SQS มาตรฐาน queue ใหม่เป็น dead-letter queue ที่จะแยก\nข้อความผิดพลาด"
+    },
+    "answerTh": "คำตอบ D ตั้ง Dead-Letter Queue ชนิด SQS Standard พร้อม redrive policy; message ที่ทำให้ล้มเหลวจะถูก retry ตามจำนวนครั้งที่กำหนดแล้วแยกไป DLQ เพื่อวิเคราะห์ ขณะที่ messages อื่นดำเนินต่อ",
+    "distractorsTh": {
+      "A": "timeout ที่มากขึ้นไม่แก้ poison message ที่ทำให้เกิด application error ซ้ำ",
+      "B": "visibility timeout ไม่ลบ message อัตโนมัติ; ลดอาจเพิ่ม duplicate processing",
+      "C": "Standard queue ควรใช้ DLQ ที่ compatible ตาม queue type; FIFO DLQ ไม่เหมาะกับ source standard queue"
+    },
+    "shortNoteTh": "• maxReceiveCount กำหนดจำนวน receives ก่อน redrive\n• ตั้ง visibility timeout ให้พอ processing time และ retries\n• DLQ retention ต้องยาวพอเพื่อ inspect/replay; alarm ApproximateNumberOfMessagesVisible\n• ทำ consumer idempotent และบันทึก error context",
+    "overviewTh": "สร้าง SQS Standard DLQ → ตั้ง source queue redrive policy และ maxReceiveCount → monitor DLQ → inspect faulty order และ replay หลังแก้ไข",
+    "overviewFlow": [
+      "Order message processing fails",
+      "Retry up to maxReceiveCount",
+      "Move poison message to Standard DLQ",
+      "Other queue messages continue"
+    ],
+    "memoryTipTh": "poison message block queue = SQS Standard DLQ + redrive policy",
+    "references": [
+      {
+        "label": "SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "label": "SQS redrive policy",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html#sqs-dead-letter-queue-redrive-policy"
+      }
+    ],
+    "sourceTermsEn": [
+      "Visibility timeout",
+      "dead-letter queue",
+      "Amazon SQS",
+      "CONTINUE",
+      "Amazon",
+      "queue",
+      "FIFO",
+      "SQS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Visibility timeout",
+        "meaning": "ซ่อน message ชั่วคราวระหว่าง processing; ตั้งให้เหมาะกับ Lambda timeout"
+      },
+      {
+        "term": "dead-letter queue",
+        "meaning": "คิวปลายทางสำหรับเก็บข้อความที่ประมวลผลไม่สำเร็จตามจำนวน retry ที่กำหนด"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "CONTINUE",
+        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "FIFO",
+        "meaning": "First In, First Out คือคิวที่รักษาลำดับข้อความตามข้อกำหนดของบริการ"
+      }
+    ]
+  },
+  "277": {
+    "stemTh": "บริษัทแห่งหนึ่งได้ทำการฝึกอบรมโมเดลแมชชีนเลิร์นนิงใหม่ทุกคืนโดยอัตโนมัติโดยใช้ AWS\nStep Functions. เวิร์กโฟลว์ประกอบด้วยหลายขั้นตอนที่ใช้ AWS Lambda แต่ละขั้นตอนก็ได้\nล้มเหลวด้วยเหตุผลหลายประการ และความล้มเหลวใดๆ จะทำให้เวิร์กโฟลว์โดยรวมล้มเหลว\nจากการตรวจสอบพบว่าการฝึกอบรมขึ้นใหม่ล้มเหลวติดต่อกันหลายคืนโดยไม่มีบริษัท\nสังเกตเห็นความล้มเหลว สถาปนิกโซลูชันจำเป็นต้องปรับปรุงเวิร์กโฟลว์เพื่อให้มีการแจ้งเตือน\nส่งสำหรับความล้มเหลวทุกประเภทในกระบวนการฝึกอบรมใหม่\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "สร้างหัวข้อ Amazon Simple Notification Service (Amazon SNS)\nด้วยการสมัครสมาชิกประเภท \"อีเมล\" ที่กำหนดเป้าหมายไปยังรายชื่อผู้รับจดหมายของทีม",
+      "B": "สร้างงานชื่อ \"อีเมล\" ที่ส่งต่ออาร์กิวเมนต์อินพุตไปยัง\nSNS topic.",
+      "C": "เพิ่มฟิลด์ Catch ให้กับสถานะงาน แผนที่ และขนานทั้งหมดที่มี\nคำชี้แจงของ \"ErrorEquals\": [ \"States.ALL\" ] และ \"Next”: \"Email\".",
+      "D": "เพิ่มที่อยู่อีเมลใหม่ให้กับ Amazon Simple Email Service (Amazon SES) ตรวจสอบ\nที่อยู่อีเมล",
+      "E": "สร้างงานชื่อ \"อีเมล\" ที่ส่งต่ออาร์กิวเมนต์อินพุตไปยังอีเมล SES\naddress.",
+      "F": "เพิ่มช่อง Catch ให้กับ Task, Map และ Parallel state ทั้งหมดที่มีคำสั่งของ\n\"ErrorEquals\": [ \"States.Runtime\" ] และ \"ถัดไป\": \"อีเมล\""
+    },
+    "answerTh": "คำตอบ A, B, C สร้าง SNS topic แบบ email subscription, เพิ่ม notification task ที่ publish error/input ไป topic และเพิ่ม Catch handler สำหรับ States.ALL ใน states ที่ทำงานเสี่ยงล้มเหลวเพื่อ route ไปแจ้งเตือน",
+    "distractorsTh": {
+      "D": "SES email verify ไม่จำเป็นเมื่อใช้ SNS email subscription",
+      "E": "SNS integration ง่ายกว่าเขียน SES task และ management ของ recipients",
+      "F": "States.Runtime เป็น error class เฉพาะและ catch States.ALL ครอบคลุม errors ที่ catchable กว้างกว่า"
+    },
+    "shortNoteTh": "• Step Functions Catch blocks route state errors to recovery/notification states\n• States.ALL must be last catcher in Catcher array; some terminal/runtime errors may not be catchable\n• Include execution ARN, state, cause, input context in SNS alert without leaking sensitive data\n• Add retry for transient failures before Catch",
+    "overviewTh": "สร้าง SNS topic/email subscription → เพิ่ม Catch ใน Task/Map/Parallel states → Email notification task publish error details → workflow ends in failed/alerted path",
+    "overviewFlow": [
+      "Task/Map/Parallel fails",
+      "Catch States.ALL",
+      "SNS notification task",
+      "Team receives failure email"
+    ],
+    "memoryTipTh": "แจ้ง failure ทุกขั้นใน Step Functions = Catch States.ALL แล้วส่ง SNS email",
+    "references": [
+      {
+        "label": "Step Functions error handling",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+      },
+      {
+        "label": "Step Functions SNS integration",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-sns.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Step Functions",
+      "ErrorEquals",
+      "Amazon SNS",
+      "AWS Lambda",
+      "SNS topic",
+      "Amazon",
+      "Lambda",
+      "ALL",
+      "AWS",
+      "aws",
+      "SES",
+      "SNS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Step Functions",
+        "meaning": "บริการสร้าง workflow ที่ประสานขั้นตอนและจัดการสถานะ/การลองใหม่"
+      },
+      {
+        "term": "ErrorEquals",
+        "meaning": "ฟิลด์ Step Functions ที่ระบุ error names ให้ Catch หรือ Retry จัดการ"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "SNS topic",
+        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SES",
+        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+      }
+    ]
+  },
+  "278": {
+    "stemTh": "บริษัทวางแผนที่จะปรับใช้บริการอินทราเน็ตส่วนตัวใหม่บนอินสแตนซ์ Amazon EC2 ภายใน\nVPC. AWS Site-to-Site VPN เชื่อมต่อ VPC กับเครือข่าย on-premises ของบริษัท ที่\nบริการใหม่จะต้องสื่อสารกับบริการ on-premises ที่มีอยู่ บริการ on-premises\nสามารถเข้าถึงได้ผ่านการใช้ชื่อโฮสต์ที่อยู่ในบริษัทตัวอย่างโซน DNS\nโซน DNS นี้โฮสต์ทั้งหมดในสถานที่และให้บริการเฉพาะในพื้นที่ส่วนตัวของบริษัทเท่านั้น\nเครือข่าย\nสถาปนิกโซลูชันต้องแน่ใจว่าบริการใหม่สามารถแก้ไขชื่อโฮสต์บนได้\ncompany.example โดเมนเพื่อรวมเข้ากับบริการที่มีอยู่\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้างโซนส่วนตัวที่ว่างเปล่าใน Amazon Route 53 สำหรับ company.example เพิ่มอัน\nบันทึก NS เพิ่มเติมไปยังบริษัท on-premises company.example โซนนั้น\nชี้ไปที่เนมเซิร์ฟเวอร์ที่เชื่อถือได้สำหรับโซนส่วนตัวใหม่ใน Route 53.",
+      "B": "Turn บนชื่อโฮสต์ DNS สำหรับ VPC กำหนดค่าขาออกใหม่\nจุดสิ้นสุดด้วย Amazon Route 53 Resolver สร้างกฎตัวแก้ไขเพื่อ\nส่งต่อคำร้องขอ company.example ไปยังชื่อ on-premises\nเซิร์ฟเวอร์",
+      "C": "เปิดชื่อโฮสต์ DNS สำหรับ VPกำหนดค่า inbound resolver endpoint ใหม่ด้วย\nAmazon Route 53 Resolver. กำหนดค่า&เซิร์ฟเวอร์ on-premises DNS ที่จะส่งต่อ\nร้องขอ company.example ไปยังตัวแก้ไขใหม่",
+      "D": "ใช้ AWS Systems Manager เพื่อกำหนดค่าเอกสารที่รันซึ่งจะติดตั้งไฟล์โฮสต์\nที่มีชื่อโฮสต์ที่จำเป็น ใช้กฎ Amazon EventBridge เพื่อรันไฟล์\nเอกสารเมื่ออินสแตนซ์เข้าสู่สถานะกำลังทำงาน"
+    },
+    "answerTh": "คำตอบ B สร้าง Route 53 Resolver outbound endpoint ให้ VPC ส่ง DNS queries ออกผ่าน VPN ไปยัง on-prem DNS servers และสร้าง forwarding rule สำหรับ domain company.example",
+    "distractorsTh": {
+      "A": "delegation ไป Route 53 zone ว่างไม่ได้ช่วย resolve records ที่อยู่ on-prem และ split DNS ซับซ้อน",
+      "C": "inbound endpoint ใช้ให้ on-prem/clients query DNS records ใน AWS ไม่ใช่ให้ EC2 query on-prem zone",
+      "D": "hosts file manual ไม่ scale และไม่รักษาความสดของ records"
+    },
+    "shortNoteTh": "• Resolver outbound endpoint สำหรับ AWS workloads query external/on-prem DNS\n• Resolver inbound endpoint สำหรับ on-prem clients query Route 53 private zones\n• ต้องมี VPN routes/SG/NACL UDP/TCP 53 และ redundant endpoint IPs/AZs\n• Forward rule association ผูกกับ VPCs ที่ต้อง resolve",
+    "overviewTh": "สร้าง outbound Resolver endpoint ใน subnets หลาย AZ → ตั้ง security group อนุญาต DNS ไป on-prem → สร้าง forwarding rule company.example ไป DNS servers → associate VPC",
+    "overviewFlow": [
+      "EC2 DNS query",
+      "Route 53 Resolver outbound endpoint",
+      "VPN to on-prem DNS servers",
+      "Resolve company.example records"
+    ],
+    "memoryTipTh": "AWS instances ต้องถาม DNS on-prem = Resolver outbound endpoint + forwarding rule",
+    "references": [
+      {
+        "label": "Route 53 Resolver endpoints",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html"
+      },
+      {
+        "label": "Resolver forwarding rules",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html#resolver-forwarding-outbound-rules"
+      }
+    ],
+    "sourceTermsEn": [
+      "Inbound Resolver endpoint",
+      "AWS Systems Manager",
+      "Route 53 Resolver",
+      "Site-to-Site VPN",
+      "Amazon Route 53",
+      "Systems Manager",
+      "EventBridge",
+      "on-premises",
+      "Amazon EC2",
+      "Route 53",
+      "Amazon",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2",
+      "VPC",
+      "VPN",
+      "NS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Inbound Resolver endpoint",
+        "meaning": "รับคำถาม DNS จากเครือข่ายนอก VPC เช่น on-premises แล้ว resolve ด้วยกฎ/zone ใน AWS"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Route 53 Resolver",
+        "meaning": "DNS service สำหรับชี้ domain ไป custom endpoint"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "NS",
+        "meaning": "Name Server คือ DNS server ที่ให้ข้อมูล authoritative ของโดเมน"
+      }
+    ]
+  },
+  "279": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS CloudFormation เพื่อปรับใช้แอปพลิเคชันภายใน VPCs หลายตัวนั่นคือทั้งหมด\nที่แนบมากับ transit gateway VPC แต่ละตัวที่ส่งการรับส่งข้อมูลไปยังอินเทอร์เน็ตสาธารณะจะต้องส่ง\nการรับส่งข้อมูลผ่านบริการที่ใช้ร่วมกัน VPC แต่ละซับเน็ตภายใน VPC ใช้เส้นทาง VPC เริ่มต้น\nตาราง และการรับส่งข้อมูลถูกกำหนดเส้นทางไปยัง transit gateway transit gateway ใช้เส้นทางดีฟอลต์\nตารางสำหรับ VPC attachment ใด ๆ\nการตรวจสอบความปลอดภัยพบว่าอินสแตนซ์ Amazon EC2 ที่ใช้งานภายใน VPC สามารถ\nสื่อสารกับอินสแตนซ์ EC2 ที่ใช้งานใน VPCs อื่นๆ ของบริษัท ก\nสถาปนิกโซลูชันจำเป็นต้องจำกัดการรับส่งข้อมูลระหว่าง VPCs VPC แต่ละตัวจะต้องสามารถ\nสื่อสารเฉพาะกับชุด VPCs ที่ได้รับอนุญาตที่กำหนดไว้ล่วงหน้าและจำกัดเท่านั้น\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "อัปเดต network ACL ของแต่ละเครือข่ายย่อยภายใน VPC เพื่ออนุญาตการรับส่งข้อมูลขาออกเท่านั้น\nVPCs ที่ได้รับอนุญาต ลบกฎการปฏิเสธทั้งหมดยกเว้นกฎการปฏิเสธเริ่มต้น",
+      "B": "อัปเดต security groups ทั้งหมดที่ใช้ภายใน VPC เพื่อปฏิเสธการรับส่งข้อมูลขาออกไปยัง\nsecurity groups ที่ใช้ภายใน VPCs.",
+      "C": "สร้าง transit gateway route table เฉพาะสำหรับ VPC แต่ละตัว\nสิ่งที่แนบมา กำหนดเส้นทางการรับส่งข้อมูลไปยัง VPCs ที่ได้รับอนุญาตเท่านั้น",
+      "D": "อัปเดต route table หลักของแต่ละ VPC เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง VPCs ที่ได้รับอนุญาตเท่านั้น\nผ่าน transit gateway"
+    },
+    "answerTh": "คำตอบ C ใช้ Transit Gateway route table segmentation โดย associate VPC attachment แต่ละตัวกับ route table ที่มี routes เฉพาะ authorized destinations และไม่ propagate routes ของ VPC ที่ห้ามติดต่อ",
+    "distractorsTh": {
+      "A": "NACL stateless และ subnet-level, ต้องดูแล CIDR rules ทุก subnet; TGW route tables เป็น control point ของ inter-VPC routing",
+      "B": "Security groups ไม่รองรับ deny rules และ inter-VPC authorization ไม่สะดวกเท่า TGW route segmentation",
+      "D": "VPC route table ควบคุม next hop แต่เมื่อเข้า TGW default route table ยัง route ไป VPCs อื่นได้"
+    },
+    "shortNoteTh": "• TGW route table association กำหนด route domain ของ attachment\n• Route propagation ต้องเปิดเฉพาะ intended routes; no route means no reachability\n• ใช้หลาย TGW route tables แยก isolation domains\n• Security groups are stateful allow-only; NACLs can add subnet-level guardrails",
+    "overviewTh": "สร้าง TGW route table ต่อ security domain/VPC → associate attachments → propagate/static-route เฉพาะ authorized VPCs → ตรวจ bidirectional route symmetry",
+    "overviewFlow": [
+      "VPC attachment",
+      "Dedicated TGW route table",
+      "Authorized destination routes only",
+      "Other VPCs unreachable"
+    ],
+    "memoryTipTh": "ต้องแยก reachability ระหว่าง VPCs หลังรวม TGW = route table segmentation ต่อ attachment",
+    "references": [
+      {
+        "label": "Transit Gateway route table associations",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html"
+      },
+      {
+        "label": "Transit Gateway route propagation",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html#tgw-route-propagation"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudFormation",
+      "Security Groups",
+      "Transit Gateway",
+      "CloudFormation",
+      "Security group",
+      "VPC attachment",
+      "Network ACL",
+      "Route table",
+      "Amazon EC2",
+      "Amazon",
+      "VPCs",
+      "ACL",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "Security Groups",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "VPC attachment",
+        "meaning": "เชื่อม VPC เข้ากับ TGW และประกาศ/ใช้ CIDR routes"
+      },
+      {
+        "term": "Network ACL",
+        "meaning": "กฎ firewall ระดับ subnet แบบ stateless ซึ่งตรวจ inbound และ outbound แยกกัน"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "280": {
+    "stemTh": "บริษัทแห่งหนึ่งมีแอปพลิเคชันเดสก์ท็อปที่ใช้ Windows ซึ่งได้รับการจัดทำแพ็กเกจและปรับใช้กับ\nเครื่อง Windows ของผู้ใช้ ล่าสุดทางบริษัทได้เข้าซื้อกิจการอีกบริษัทหนึ่งที่มี\nพนักงานที่ใช้เครื่องจักรที่มีระบบปฏิบัติการ Linux เป็นหลัก บริษัทผู้รับซื้อ\nได้ตัดสินใจย้ายและโฮสต์แอปพลิเคชันเดสก์ท็อปที่ใช้ Windows ใหม่เป็น AWS\nพนักงานทุกคนจะต้องได้รับการรับรองความถูกต้องก่อนที่จะใช้แอปพลิเคชัน บริษัทผู้รับซื้อ\nใช้ Active Directory ในสถานที่ แต่ต้องการวิธีที่ง่ายขึ้นในการจัดการการเข้าถึง\nแอปพลิเคชันบน AWS สำหรับพนักงานทุกคน\nโซลูชันใดที่จะโฮสต์แอปพลิเคชันบน AWS อีกครั้งโดยใช้ความพยายามในการพัฒนาน้อยที่สุด",
+    "optionsTh": {
+      "A": "ตั้งค่าและจัดเตรียมเดสก์ท็อปเสมือน Amazon Workspaces สำหรับพนักงานทุกคน\nใช้การรับรองความถูกต้องโดยใช้พูลข้อมูลประจำตัว Amazon Cognito สั่งสอนพนักงาน\nเพื่อเรียกใช้แอปพลิเคชันจากเดสก์ท็อปเสมือนของ Workspaces ที่จัดเตรียมไว้ให้",
+      "B": "สร้างอินสแตนซ์ Auto Scaling group ของอินสแตนซ์ Windows ที่ใช้ Amazon EC2 เข้าร่วมแต่ละคน\nอินสแตนซ์ EC2 ไปยังโดเมน Active Directory ของบริษัท ดำเนินการรับรองความถูกต้องโดย\nโดยใช้ Active Directory ที่ทำงานอยู่ในองค์กร สั่งให้พนักงานดำเนินการ\nโดยใช้เดสก์ท็อประยะไกล Windows",
+      "C": "ใช้ตัวสร้างอิมเมจ Amazon AppStream 2.0 เพื่อสร้างอิมเมจที่\nรวมถึงแอปพลิเคชันและการกำหนดค่าที่จำเป็น บทบัญญัติ\nฟลีต AppStream 2.0 On-Demand พร้อมฟลีตแบบไดนามิก Auto Scaling\nนโยบายการเรียกใช้อิมเมจ ดำเนินการรับรองความถูกต้องโดยใช้\nกลุ่มผู้ใช้ AppStream 2.0 สั่งให้พนักงานเข้าถึง\nแอปพลิเคชันโดยเริ่มการสตรีม AppStream 2.0 บนเบราว์เซอร์\nsessions.",
+      "D": "Refactor และคอนเทนเนอร์แอปพลิเคชันเพื่อให้ทำงานเป็นแอปพลิเคชันบนเว็บ เรียกใช้\nแอปพลิเคชันใน Amazon Elastic Container Service (Amazon ECS) บน AWS Fargate ด้วย\nนโยบาย step scaling ใช้การพิสูจน์ตัวตนโดยใช้พูลผู้ใช้ Amazon Cognito\nสั่งให้พนักงานเรียกใช้แอปพลิเคชันจากเบราว์เซอร์ของตน"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon AppStream 2.0 สตรีม Windows desktop application ผ่าน browser ให้ผู้ใช้ Linux ใช้งานได้โดยไม่ต้อง rewrite; On-Demand fleet/auto scaling จัด capacity ตาม demand และ user pools จัดการ sign-in แบบ managed",
+    "distractorsTh": {
+      "A": "WorkSpaces ให้ full virtual desktop ต่อผู้ใช้ เพิ่มต้นทุน/operations เมื่อโจทย์ต้องการแค่แอปเดียว",
+      "B": "Linux users ต้องติดตั้ง/จัดการ RDP client และต้องดูแล Windows EC2 fleet/AD connectivity",
+      "D": "ต้อง rewrite desktop application เป็น web app ใช้เวลาและ development effort สูง"
+    },
+    "shortNoteTh": "• AppStream 2.0 streams Windows applications to supported browsers/devices\n• Image Builder packages app and dependencies; fleets provide capacity\n• User pools เป็นวิธีจัดการผู้ใช้พื้นฐาน; enterprise SAML federation/AD integration ใช้ IdP ตาม requirement\n• On-Demand fleets reduce idle capacity; test launch latency and fleet scaling",
+    "overviewTh": "สร้าง AppStream image ด้วย Image Builder → ตั้ง On-Demand fleet/dynamic scaling → configure user pool or SAML federation → assign users and launch browser streaming sessions",
+    "overviewFlow": [
+      "Windows desktop application image",
+      "AppStream On-Demand fleet",
+      "Authenticated user pool/federation",
+      "Browser-based streaming for Linux users"
+    ],
+    "memoryTipTh": "ย้าย Windows app ให้ Linux users ใช้โดยไม่ rewrite = AppStream 2.0 streaming",
+    "references": [
+      {
+        "label": "Amazon AppStream 2.0",
+        "url": "https://docs.aws.amazon.com/appstream2/latest/developerguide/what-is-appstream.html"
+      },
+      {
+        "label": "AppStream user pools",
+        "url": "https://docs.aws.amazon.com/appstream2/latest/developerguide/user-pool.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Amazon WorkSpaces",
+      "Active Directory",
+      "Auto scaling",
+      "Auto Scaling",
+      "step scaling",
+      "AWS Fargate",
+      "Amazon EC2",
+      "Amazon ECS",
+      "WorkSpaces",
+      "AppStream",
+      "container",
+      "On-Demand",
+      "WorkSpace",
+      "Cognito",
+      "Fargate",
+      "Windows",
+      "Amazon",
+      "LEAST",
+      "Linux",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon WorkSpaces",
+        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "step scaling",
+        "meaning": "นโยบาย Auto Scaling ที่ปรับ capacity เป็นขั้นตามการเปลี่ยนของ CloudWatch alarm metric"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "AppStream",
+        "meaning": "บริการ stream desktop applications ไปยังผู้ใช้ผ่าน browser"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "Cognito",
+        "meaning": "บริการ sign-up/sign-in, user directory และ federated identity สำหรับแอป"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  }
+}

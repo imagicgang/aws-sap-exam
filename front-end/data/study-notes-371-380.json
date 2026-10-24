@@ -1,0 +1,1104 @@
+{
+  "371": {
+    "stemTh": "บริษัทโฮสต์แอปพลิเคชันเว็บอินทราเน็ตบนอินสแตนซ์ Amazon EC2 ที่อยู่ด้านหลังแอปพลิเคชัน\nโหลดบาลานเซอร์ (ALB) ในปัจจุบัน ผู้ใช้รับรองความถูกต้องของแอปพลิเคชันกับผู้ใช้ภายใน\nฐานข้อมูล\nบริษัทจำเป็นต้องตรวจสอบผู้ใช้ไปยังแอปพลิเคชันโดยใช้ไดเรกทอรี AWS ที่มีอยู่\nบริการสำหรับไดเรกทอรี Microsoft Active Directory ผู้ใช้ทุกคนที่มีบัญชีอยู่ในไดเร็กทอรีจะต้อง\nสามารถเข้าถึงแอปพลิเคชันได้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้างไคลเอ็นต์แอปใหม่ในไดเร็กทอรี สร้างกฎ Listener สำหรับ ALB ระบุ\nการดำเนินการ Authenticate-oidc สำหรับกฎ Listener กำหนดค่ากฎ Listener ด้วย\nผู้ออกที่เหมาะสม รหัสไคลเอ็นต์ และ secret และรายละเอียดจุดสิ้นสุดสำหรับ Active Directory\nบริการ กำหนดค่าไคลเอนต์แอปใหม่ด้วยการเรียกกลับ URL ที่ ALB จัดเตรียมไว้ให้",
+      "B": "กำหนดค่าพูลผู้ใช้ Amazon Cognito กำหนดค่าพูลผู้ใช้ด้วย\nผู้ให้บริการข้อมูลประจำตัวแบบรวมศูนย์ (ldP) ที่มี metadata จาก\nไดเรกทอรี สร้างไคลเอนต์แอป เชื่อมโยงไคลเอนต์แอปกับผู้ใช้\nสระว่ายน้ำ สร้างกฎการฟังสำหรับ ALSpecify the Authenticate-cognito\nการดำเนินการสำหรับกฎ Listener กำหนดค่ากฎ Listener เพื่อใช้ผู้ใช้\nพูลและไคลเอ็นต์แอป",
+      "C": "เพิ่มไดเร็กทอรีเป็นผู้ให้บริการข้อมูลประจำตัว IAM ใหม่ (ldP) สร้าง IAM role ใหม่ที่มี\nประเภทเอนทิตีของสหพันธรัฐ SAML 2.0 กำหนดค่านโยบายบทบาทที่อนุญาตให้เข้าถึง\nALB. กำหนดค่าบทบาทใหม่เป็นบทบาทผู้ใช้ที่ได้รับการตรวจสอบสิทธิ์เริ่มต้นสำหรับ ldP สร้างก\nกฎ Listener สำหรับ ALB ระบุการดำเนินการ Authenticate-oidc สำหรับกฎ Listener",
+      "D": "เปิด AWS IAM Identity Center (AWS Single Sign-On) และตั้ง directory ให้ใช้ external identity provider (IdP) ที่รองรับ SAML พร้อมเปิด automatic provisioning สร้าง IAM role ใหม่สำหรับ SAML 2.0 federation และกำหนด role policy ให้เข้าถึง ALB ได้ ผูก role ใหม่นี้กับทุกกลุ่ม แล้วสร้าง ALB listener rule ที่ระบุ authenticate-cognito action"
+    },
+    "answerTh": "คำตอบ B ใช้ Cognito User Pool เป็น OIDC provider สำหรับ ALB authentication และ federate ไปยัง identity provider ที่เชื่อมกับ Microsoft AD; ALB ทำ redirect/login และควบคุมการเข้า app ผ่าน listener rule",
+    "distractorsTh": {
+      "A": "Microsoft AD directory ไม่ใช่ OIDC issuer/app client endpoint โดยตรง; ALB authenticate-oidc ต้องใช้ OIDC-compatible IdP",
+      "C": "การเพิ่ม IAM SAML provider ไม่ได้ทำให้ ALB listener ใช้ AWS IAM SAML role ได้ และ OIDC/SAML protocols ถูกสับสนกัน",
+      "D": "IAM Identity Center ใช้ access to AWS accounts/apps ไม่ได้ตั้ง ALB authenticate-cognito ด้วย IAM role โดยตรงตาม flow นี้"
+    },
+    "shortNoteTh": "• ALB มี authenticate-cognito และ authenticate-oidc listener actions สำหรับ user authentication\n• Cognito User Pool รองรับ federation กับ SAML/OIDC identity providers\n• AWS Directory Service for Microsoft AD จัดการ directory; การใช้เป็น identity source ผ่าน AD FS/SAML integration ต้องมี IdP endpoints/metadata ที่ Cognito รองรับ\n• ตรวจ group/authorization mapping เพราะโจทย์กำหนดให้ผู้ใช้ directory ทั้งหมดเข้าได้",
+    "overviewTh": "เชื่อม Cognito User Pool กับ IdP ที่ authenticate ผู้ใช้จาก AWS Managed Microsoft AD/AD FS แล้วสร้าง Cognito app client; ตั้ง ALB listener authenticate-cognito ให้ใช้ pool/client และ forward ไป target group หลังผู้ใช้ลงชื่อเข้าใช้",
+    "overviewFlow": [
+      "User",
+      "ALB authenticate-cognito action",
+      "Cognito User Pool federation",
+      "Microsoft AD-backed identity provider",
+      "ALB forwards to intranet app"
+    ],
+    "memoryTipTh": "ALB ทำ user login ผ่าน Cognito ใช้ authenticate-cognito; OIDC IdP โดยตรงใช้ authenticate-oidc",
+    "references": [
+      {
+        "label": "Authenticate users with an ALB",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
+      },
+      {
+        "label": "Cognito federation",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-identity-federation.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS IAM Identity Center",
+      "IAM Identity Center",
+      "Active Directory",
+      "Amazon EC2",
+      "IAM role",
+      "Metadata",
+      "SAML 2.0",
+      "AWS IAM",
+      "Cognito",
+      "Amazon",
+      "Secret",
+      "OIDC",
+      "SAML",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "URL",
+      "ID"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS IAM Identity Center",
+        "meaning": "จัดการ sign-in และมอบหมายสิทธิ์ให้ AWS accounts หลายบัญชีจากศูนย์กลาง"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+      },
+      {
+        "term": "SAML 2.0",
+        "meaning": "federation มาตรฐานสำหรับส่งผลการยืนยันตัวตนจาก IdP ไปยังบริการ"
+      },
+      {
+        "term": "AWS IAM",
+        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
+      },
+      {
+        "term": "Cognito",
+        "meaning": "บริการ sign-up/sign-in, user directory และ federated identity สำหรับแอป"
+      },
+      {
+        "term": "Secret",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "OIDC",
+        "meaning": "OpenID Connect; ชั้นยืนยันตัวตนบน OAuth 2.0 ที่ใช้ token และ identity claims"
+      },
+      {
+        "term": "SAML",
+        "meaning": "มาตรฐานแลกเปลี่ยน assertion เพื่อทำ federated identity และ single sign-on"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "URL",
+        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+      }
+    ]
+  },
+  "372": {
+    "stemTh": "บริษัทมีเว็บไซต์ที่ให้บริการผู้เข้าชมจำนวนมาก บริษัทปรับใช้บริการแบ็กเอนด์สำหรับ\nเว็บไซต์ใน AWS หลัก Region และการกู้คืนระบบ (DR) Region\nAmazon CloudFront distribution เดียวถูกปรับใช้สำหรับเว็บไซต์ บริษัทสร้าง\nชุดระเบียน Amazon Route 53 พร้อมการตรวจสุขภาพและนโยบาย failover routing สำหรับรายการหลัก\nบริการแบ็กเอนด์ของ Region บริษัทกำหนดค่าระเบียน Route 53 ที่ตั้งค่าเป็น origin สำหรับ\nCloudFront distribution. บริษัทกำหนดค่าชุดระเบียนอื่นที่ชี้ไปที่แบ็กเอนด์\nจุดสิ้นสุดของบริการใน DR Region เป็นประเภทบันทึกสำรองเมื่อเกิดข้อผิดพลาด TTL สำหรับทั้งคู่\nชุดบันทึกคือ 60 วินาที\nขณะนี้การเฟลโอเวอร์ใช้เวลานานกว่า 1 นาที สถาปนิกโซลูชันจะต้องออกแบบโซลูชันนั้น\nจะให้เวลาเฟลโอเวอร์ที่เร็วที่สุด\nโซลูชันใดที่จะบรรลุเป้าหมายนี้?",
+    "optionsTh": {
+      "A": "ปรับใช้ CloudFront distribution เพิ่มเติม สร้างชุดระเบียน Route 53 failover ใหม่\nด้วยการตรวจสอบสถานภาพสำหรับการแจกแจง CloudFront ทั้ง",
+      "B": "ตั้งค่า TTL เป็น 4 วินาทีสำหรับชุดระเบียน Route 53 ที่มีอยู่ซึ่งใช้สำหรับ\nบริการแบ็กเอนด์ในแต่ละ Region.",
+      "C": "สร้างชุดระเบียนใหม่สำหรับบริการแบ็กเอนด์โดยใช้นโยบายการกำหนดเส้นทางเวลาแฝง ใช้\nบันทึกจะตั้งค่าเป็น origin ใน CloudFront distribution.",
+      "D": "สร้าง CloudFront origin group ที่มีต้นกำเนิดสองแห่ง หนึ่งรายการสำหรับ\nแต่ละบริการแบ็กเอนด์ Region กำหนดค่า origin failover เป็นแคช\nลักษณะการทำงานสำหรับ CloudFront distribution"
+    },
+    "answerTh": "คำตอบ D ใช้ CloudFront origin group ให้ edge ตรวจ origin response และ fail over ไป origin สำรองโดยตรง จึงไม่ต้องรอ DNS TTL/cache expiration ของ Route 53 records",
+    "distractorsTh": {
+      "A": "ต้องเพิ่ม distribution และยังพึ่ง DNS/health check failover ระหว่าง CloudFront origins ซึ่งเพิ่มเวลาและความซับซ้อน",
+      "B": "CloudFront/recursive resolvers อาจ cache DNS ตามข้อกำหนดของบริการ และ TTL 4 วินาทีไม่แก้ origin failover behavior ได้โดยตรง",
+      "C": "Latency routing เลือก endpoint ตาม latency ไม่ได้ทำ immediate health-based failover ตาม origin error response"
+    },
+    "shortNoteTh": "• CloudFront origin group มี primary และ secondary origins\n• Origin failover triggers ตาม HTTP status codes ที่กำหนดใน cache behavior เช่น 5xx/connection failures\n• DNS failover รอ health check, DNS caching และ edge resolver behavior\n• ตั้ง origin group เฉพาะ behaviors ที่ต้อง failover และตรวจ data consistency ระหว่าง Regions",
+    "overviewTh": "เพิ่ม origins สอง Region ใน CloudFront origin group กำหนด primary/secondary และเลือก failover status codes ที่สะท้อน outage; เมื่อ primary ตอบ error edge เลือก secondary โดยไม่ต้องเปลี่ยน DNS record ของ CloudFront",
+    "overviewFlow": [
+      "Viewer request",
+      "CloudFront cache behavior",
+      "Primary backend origin",
+      "Configured failure response",
+      "Secondary DR origin"
+    ],
+    "memoryTipTh": "ต้อง failover backend เร็วที่ CloudFront edge ใช้ origin group; DNS TTL ลดไม่ได้แก้ cache/failover chain ทั้งหมด",
+    "references": [
+      {
+        "label": "CloudFront origin failover",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFront distribution",
+      "CloudFront origin group",
+      "Amazon CloudFront",
+      "Route 53 failover",
+      "failover routing",
+      "Failover routing",
+      "Amazon Route 53",
+      "Origin failover",
+      "health check",
+      "Health check",
+      "Origin group",
+      "CloudFront",
+      "Route 53",
+      "Amazon",
+      "Origin",
+      "Region",
+      "AWS",
+      "aws",
+      "TTL",
+      "DR"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "CloudFront origin group",
+        "meaning": "primary/secondary origins สำหรับ origin failover ตาม HTTP status ที่เลือก"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Route 53 failover",
+        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Origin failover",
+        "meaning": "CloudFront ลอง secondary origin สำหรับ GET/HEAD/OPTIONS เมื่อ primary ส่ง error ที่ตั้งไว้"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "Origin group",
+        "meaning": "primary และ secondary origin พร้อม failover criteria"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "TTL",
+        "meaning": "attribute เป็น Unix epoch seconds ที่บอกวันหมดอายุ ระบบลบ expired item asynchronously"
+      },
+      {
+        "term": "DR",
+        "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+      }
+    ]
+  },
+  "373": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้บัญชี AWS หลายบัญชี และมีทีม DevOps หลายทีมที่ดำเนินการใช้งานจริง\nและปริมาณงานที่ไม่ใช่การผลิตในบัญชีเหล่านี้ ทางบริษัทขอจำกัดจากส่วนกลาง\nเข้าถึงบริการ AWS บางอย่างที่ทีม DevOps ไม่ได้ใช้ บริษัทจึงตัดสินใจ\nเพื่อใช้ AWS Organizations และเชิญบัญชี AWS ทั้งหมดเข้าสู่องค์กรได้สำเร็จ พวกเขา\nต้องการอนุญาตให้เข้าถึงบริการที่กำลังใช้งานอยู่และปฏิเสธบริการเฉพาะบางประการ\nนอกจากนี้ พวกเขายังต้องการจัดการหลายบัญชีพร้อมกันเป็นหน่วยเดียว\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อตอบสนองข้อกำหนดเหล่านี้\n(เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "ใช้กลยุทธ์ Deny list",
+      "B": "ตรวจสอบ Access Advisor ใน AWS IAM เพื่อกำหนดบริการล่าสุด\nused",
+      "C": "ตรวจสอบรายงาน AWS Trusted Advisor เพื่อกำหนดบริการที่ใช้ล่าสุด",
+      "D": "ลบค่าเริ่มต้น FullAWSAccess SCP.",
+      "E": "กำหนดหน่วยองค์กร (OUs) และวางบัญชีสมาชิกใน\nOUs.",
+      "F": "ลบค่าเริ่มต้น DenyAWSAccess SCP"
+    },
+    "answerTh": "คำตอบ A, B และ E ใช้ deny-list SCP เพื่อตัดเฉพาะบริการที่ไม่ต้องการ, ใช้ IAM Access Advisor ระบุ services ที่ account/principals ใช้จริง และจัด accounts เข้า OUs เพื่อแนบ policy แบบเป็นกลุ่ม",
+    "distractorsTh": {
+      "C": "Trusted Advisor ให้ best-practice checks ไม่ใช่แหล่งประวัติ service access ของ IAM principals แบบ Access Advisor",
+      "D": "Deny-list strategy ต้องคง FullAWSAccess allow policy แล้วเพิ่ม explicit Deny สำหรับ services ที่ห้าม; ลบ FullAWSAccess จะทำให้ไม่มี allow baseline",
+      "F": "ไม่มี default DenyAWSAccess SCP ตามรูปแบบมาตรฐาน และการลบ deny policy ไม่ตอบโจทย์การจัดสิทธิ์เป็นกลุ่ม"
+    },
+    "shortNoteTh": "• SCP deny list คง FullAWSAccess และเพิ่ม explicit Deny service actions ที่ไม่ใช้\n• SCP เป็น maximum-permission boundary ไม่ได้ grant permission ให้ IAM principal\n• IAM Access Advisor ดู service last accessed information เพื่อช่วยวาง policy\n• OUs รวม accounts ตาม business unit/environment แล้วรับ SCP inheritance",
+    "overviewTh": "รวบรวม service last-accessed data จาก Access Advisor, ระบุ services ที่ต้อง block, สร้าง deny-list SCP ที่ไม่กระทบ dependencies และ attach กับ OUs ตาม account grouping เพื่อจัดการทั้ง production/non-production ได้เป็นหน่วย",
+    "overviewFlow": [
+      "IAM Access Advisor usage evidence",
+      "Deny-list SCP",
+      "Organizations OU hierarchy",
+      "Member accounts inherit service restrictions"
+    ],
+    "memoryTipTh": "ห้ามบาง services แต่เปิดที่เหลือ: deny list + คง FullAWSAccess; จัดหลายบัญชีด้วย OUs",
+    "references": [
+      {
+        "label": "SCP deny list strategy",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_strategies.html"
+      },
+      {
+        "label": "IAM last accessed information",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_access-advisor.html"
+      },
+      {
+        "label": "Organizational units",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_ous.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Trusted Advisor",
+      "AWS Organizations",
+      "Trusted Advisor",
+      "FullAWSAccess",
+      "Organizations",
+      "Deny list",
+      "AWS IAM",
+      "DevOps",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "OUs",
+      "SCP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "FullAWSAccess",
+        "meaning": "AWS managed SCP ที่อนุญาต AWS actions ทั้งหมด"
+      },
+      {
+        "term": "Deny list",
+        "meaning": "ปฏิเสธบริการ/การกระทำที่ระบุ; SCP จาก root ถูกสืบทอดลงมาที่ OU และ account"
+      },
+      {
+        "term": "AWS IAM",
+        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
+      },
+      {
+        "term": "DevOps",
+        "meaning": "แนวปฏิบัติที่รวมการพัฒนาและปฏิบัติการเข้าด้วยกัน เพื่อส่งมอบและดูแลซอฟต์แวร์อย่างต่อเนื่อง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OUs",
+        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      }
+    ]
+  },
+  "374": {
+    "stemTh": "บริษัทถ่ายทอดสดกำลังออกแบบโซลูชันการปรับขนาดสำหรับแอปพลิเคชันตั๋วบน AWS ที่\nแอปพลิเคชันมีการใช้งานสูงสุดในช่วงกิจกรรมลดราคา กิจกรรมลดราคาแต่ละรายการเป็นกิจกรรมที่จัดขึ้นเพียงครั้งเดียว\nที่มีกำหนดไว้ แอปพลิเคชันทำงานบนอินสแตนซ์ Amazon EC2 ที่อยู่ใน Auto Scaling\nกลุ่ม แอปพลิเคชันใช้ PostgreSQL สำหรับเลเยอร์ฐานข้อมูล\nบริษัทต้องการโซลูชันการปรับขนาดเพื่อเพิ่มความพร้อมใช้งานสูงสุดระหว่างกิจกรรมลดราคา\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ใช้นโยบาย predictive scaling สำหรับอินสแตนซ์ EC2 โฮสต์ฐานข้อมูลบน\nAmazon Aurora PostgreSQL Serverless v2 Multi-AZ DB instance พร้อมอัตโนมัติ\nสเกล read replicas สร้างเครื่องสถานะ AWS Step Functions เพื่อรัน AWS แบบขนาน\nฟังก์ชัน Lambda เพื่ออุ่นฐานข้อมูลล่วงหน้าก่อนกิจกรรมลดราคา สร้าง Amazon\nกฎ EventBridge เพื่อเรียกใช้เครื่องสถานะ",
+      "B": "ใช้นโยบาย scheduled scaling สำหรับอินสแตนซ์ EC2 โฮสต์ฐานข้อมูลบน\nAmazon RDS สำหรับอินสแตนซ์ DB PostgreSQL Mulli-AZ ที่มีการปรับขนาดการอ่านโดยอัตโนมัติ\nแบบจำลอง สร้างกฎ Amazon EventBridge ที่เรียกใช้ฟังก์ชัน AWS Lambda เพื่อ\nสร้าง read replica ที่ใหญ่ขึ้นก่อนกิจกรรมลดราคา ล้มเหลวในการโอเวอร์คล็อกไปยัง read replica ที่ใหญ่กว่า\nสร้างกฎ EventBridge อื่นที่เรียกใช้ฟังก์ชัน Lambda อื่นเพื่อลดขนาด\nread replica หลังกิจกรรมการขาย",
+      "C": "ใช้นโยบาย predictive scaling สำหรับอินสแตนซ์ EC2 โฮสต์ฐานข้อมูลบน\nAmazon RDS สำหรับอินสแตนซ์ PostgreSQL MultiAZ DB พร้อมการปรับขนาดการอ่านโดยอัตโนมัติ\nแบบจำลอง สร้างเครื่องสถานะ AWS Step Functions เพื่อรัน AWS Lambda แบบขนาน\nฟังก์ชั่นเพื่ออุ่นฐานข้อมูลล่วงหน้าก่อนงานลดราคา สร้าง Amazon\nกฎ EventBridge เพื่อเรียกใช้เครื่องสถานะ",
+      "D": "ใช้นโยบาย scheduled scaling สำหรับอินสแตนซ์ EC2 เป็นเจ้าภาพ\nฐานข้อมูลบนคลัสเตอร์ Amazon Aurora PostgreSQL Multi-AZ DB\nสร้างกฎ Amazon EventBridge ที่เรียกใช้ AWS Lambda\nฟังก์ชั่นเพื่อสร้าง Aurora Replica ที่ใหญ่ขึ้นก่อนกิจกรรมลดราคา ล้มเหลวมากกว่า\nไปยัง Aurora Replica ที่ใหญ่กว่า สร้างกฎ EventBridge อื่นขึ้นมา\nเรียกใช้ฟังก์ชัน Lambda อื่นเพื่อลดขนาด Aurora Replica\nหลังการขาย"
+    },
+    "answerTh": "คำตอบ D ใช้เวลาของ event ที่ทราบล่วงหน้าตั้ง scheduled scaling เพิ่ม EC2 capacity และเตรียม Aurora PostgreSQL Multi-AZ/reader capacity ก่อน sale เพื่อไม่รอระบบ scale หลัง traffic พุ่ง",
+    "distractorsTh": {
+      "A": "Predictive scaling เหมาะกับรูปแบบซ้ำที่พยากรณ์จาก history; one-time sale ที่กำหนดเวลาแน่นอนเหมาะกับ scheduled scaling และการสร้าง reader ไม่ใช่ Serverless v2 reader auto scaling ตามที่กล่าว",
+      "B": "RDS PostgreSQL read replica ไม่ใช่แผน failover writer แบบทั่วไป และ RDS PostgreSQL Multi-AZ read scaling/replica provisioning มีข้อจำกัดต่างจาก Aurora",
+      "C": "Predictive scaling อาจไม่มี historical patterns สำหรับ one-time sale และการ pre-warm ผ่าน Lambda/Step Functions เพิ่ม orchestration ที่ไม่จำเป็นเมื่อ schedule ได้ตรง"
+    },
+    "shortNoteTh": "• Scheduled scaling ปรับ ASG capacity ตามเวลาที่กำหนดล่วงหน้า เหมาะกับ known events\n• Aurora PostgreSQL Multi-AZ cluster มี writer และ readers/failover options; เพิ่ม reader capacity ก่อน peak ช่วย read workloads\n• การ failover/promote เพื่อเขียนอาจมี downtime และควรทดสอบ; อย่าสับสนกับการเพิ่ม read capacity\n• สร้าง event calendar/runbook, warm-up, DB connection limits และ capacity checks",
+    "overviewTh": "ก่อนวันขายใช้ EventBridge/Lambda หรือ deployment schedule ปรับ ASG min/desired และเตรียม Aurora reader capacity ให้พร้อม หลังงานลด capacity ตามกำหนดพร้อม monitor database load; กำหนดว่า read scaling กับ writer failover ทำคนละหน้าที่",
+    "overviewFlow": [
+      "Scheduled event time",
+      "Scale EC2 Auto Scaling group ahead of sale",
+      "Prepare Aurora PostgreSQL Multi-AZ/reader capacity",
+      "Handle sale traffic",
+      "Scale down after event"
+    ],
+    "memoryTipTh": "event one-time แต่รู้เวลาแน่: scheduled scaling; เตรียม compute/DB ล่วงหน้าก่อน traffic surge",
+    "references": [
+      {
+        "label": "Scheduled scaling for EC2 Auto Scaling",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"
+      },
+      {
+        "label": "Aurora PostgreSQL high availability",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Multi-AZ DB instance",
+      "AWS Step Functions",
+      "predictive scaling",
+      "Aurora PostgreSQL",
+      "scheduled scaling",
+      "Aurora Replica",
+      "Step Functions",
+      "Amazon Aurora",
+      "Read replicas",
+      "Auto scaling",
+      "Auto Scaling",
+      "Read replica",
+      "EventBridge",
+      "Amazon EC2",
+      "Amazon RDS",
+      "AWS Lambda",
+      "PostgreSQL",
+      "serverless",
+      "Serverless",
+      "Multi-AZ",
+      "Amazon",
+      "Aurora",
+      "Lambda",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "RDS",
+      "AZ",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Multi-AZ DB instance",
+        "meaning": "primary พร้อม standby เพื่อ availability; standby ไม่ใช่ read replica สำหรับอ่านทั่วไป"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "predictive scaling",
+        "meaning": "นโยบาย Auto Scaling ที่คาดการณ์โหลดจากรูปแบบย้อนหลังแล้วปรับ capacity ล่วงหน้า"
+      },
+      {
+        "term": "Aurora PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "scheduled scaling",
+        "meaning": "นโยบาย Auto Scaling ที่ปรับ capacity ตามวันและเวลาที่กำหนดไว้ล่วงหน้า"
+      },
+      {
+        "term": "Aurora Replica",
+        "meaning": "สำเนาสำหรับอ่าน; Aurora Auto Scaling ปรับจำนวน replica ตามภาระอ่าน"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Read replicas",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "Multi-AZ",
+        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "AZ",
+        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "375": {
+    "stemTh": "บริษัทดำเนินการแอปพลิเคชันอินทราเน็ตในสถานที่ บริษัทต้องการกำหนดค่าระบบคลาวด์\nการสำรองข้อมูลของแอปพลิเคชัน บริษัทได้เลือก AWS Elastic Disaster Recovery สำหรับสิ่งนี้\nวิธีการแก้ปัญหา\nบริษัทกำหนดให้การรับส่งข้อมูลการจำลองแบบไม่ต้องเดินทางผ่านอินเทอร์เน็ตสาธารณะ ที่\nแอปพลิเคชันจะต้องไม่สามารถเข้าถึงได้จากอินเทอร์เน็ต บริษัทไม่ต้องการสิ่งนี้\nโซลูชันเพื่อใช้แบนด์วิธเครือข่ายที่มีอยู่ทั้งหมดเนื่องจากแอปพลิเคชันอื่นต้องการ\nแบนด์วิธ\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "สร้าง VPC ที่มีเครือข่ายย่อยส่วนตัวอย่างน้อยสองเครือข่าย เกตเวย์ NAT สองรายการ\nและเกตเวย์ส่วนตัวเสมือน",
+      "B": "สร้าง VPC ที่มีเครือข่ายย่อยสาธารณะอย่างน้อยสองรายการ เกตเวย์ส่วนตัวเสมือน และ\ninternet gateway.",
+      "C": "สร้างการเชื่อมต่อ AWS Site-to-Site VPN ระหว่างเครือข่าย on-premises และ\nเครือข่าย AWS เป้าหมาย",
+      "D": "สร้างการเชื่อมต่อ AWS Direct Connect และ Direct Connect\nเกตเวย์ระหว่างเครือข่าย on-premises และเป้าหมาย AWS\nnetwork.",
+      "E": "ในระหว่างการกำหนดค่าเซิร์ฟเวอร์การจำลอง ให้เลือกตัวเลือกที่จะใช้\nที่อยู่ IP ส่วนตัวสำหรับการจำลองข้อมูล",
+      "F": "ในระหว่างการกำหนดค่าการตั้งค่าการเรียกใช้สำหรับเซิร์ฟเวอร์เป้าหมาย ให้เลือกตัวเลือกเพื่อ\nตรวจสอบให้แน่ใจว่าที่อยู่ส่วนตัว IP ของอินสแตนซ์การกู้คืนตรงกับเซิร์ฟเวอร์ต้นทาง\nที่อยู่ IP ส่วนตัว"
+    },
+    "answerTh": "คำตอบ A, D และ E สร้าง target VPC ที่ไม่มี public ingress, ใช้ Direct Connect/DX gateway เป็น private connectivity และเลือก private IP replication เพื่อไม่ให้ข้อมูลวิ่งผ่าน public internet; DRS ยังตั้ง bandwidth throttling เพื่อไม่แย่งลิงก์ได้",
+    "distractorsTh": {
+      "B": "public subnets/Internet Gateway เพิ่มเส้นทาง public และไม่ตอบ requirement ที่ recovery app ต้องไม่เข้าถึง internet",
+      "C": "Site-to-Site VPN ผ่าน internet transport เว้นแต่ใช้ private IP VPN over DX; ตัวเลือกนี้ไม่ได้รับประกันว่า traffic ไม่ผ่าน public internet",
+      "F": "การคง source private IP เป็นเรื่อง addressing ของ recovery instance ไม่ใช่การบังคับ private replication traffic หรือจำกัด bandwidth"
+    },
+    "shortNoteTh": "• Elastic Disaster Recovery ใช้ staging area subnet/replication servers ใน AWS และส่ง block data จาก source\n• Private IP replication ใช้ private path เช่น Direct Connect; ต้องตั้ง routing/security groups/endpoints ให้ถึงกัน\n• DRS replication settings สามารถจำกัด network bandwidth เพื่อไม่ให้เบียดแอปอื่น\n• NAT gateway ไม่จำเป็นสำหรับ replication path เอง แต่ architecture option A รวม NATs สำหรับ outbound service connectivity; ออกแบบ egress ตาม implementation จริง",
+    "overviewTh": "สร้าง target VPC/private staging subnets และ connectivity ผ่าน Direct Connect gateway; กำหนด DRS replication servers ใช้ private IPs และตั้ง bandwidth rate limit ให้เหมาะกับ shared circuit จากนั้น configure launch settings ให้ recovery instances อยู่ใน private subnets/security groups ที่ไม่รับ internet traffic",
+    "overviewFlow": [
+      "On-prem source server",
+      "Direct Connect private path",
+      "DRS replication server private IP",
+      "Private staging subnet",
+      "Recovery instance in private target subnet"
+    ],
+    "memoryTipTh": "DRS replication ต้อง private และคุม bandwidth: DX private path + private IP replication + bandwidth throttling",
+    "references": [
+      {
+        "label": "Elastic Disaster Recovery network requirements",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/Network-Requirements.html"
+      },
+      {
+        "label": "DRS replication settings",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/Replication-Settings.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Direct Connect",
+      "Internet Gateway",
+      "Site-to-Site VPN",
+      "Direct Connect",
+      "Private subnet",
+      "NAT Gateway",
+      "on-premises",
+      "AWS",
+      "aws",
+      "NAT",
+      "VPC",
+      "VPN",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "Internet Gateway",
+        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "376": {
+    "stemTh": "บริษัทที่ให้บริการจัดเก็บรูปภาพต้องการปรับใช้โซลูชันที่ต้องพบปะกับลูกค้า\nAWS. ลูกค้าหลายล้านรายจะใช้โซลูชันนี้ สารละลายจะได้รับชุดของ\nไฟล์ภาพขนาดใหญ่ ปรับขนาดไฟล์ และจัดเก็บไฟล์ไว้ในที่ฝากข้อมูล Amazon S3 ได้นานถึง 6 เดือน\nโซลูชันจะต้องจัดการกับความต้องการที่แปรปรวนอย่างมีนัยสำคัญ การแก้ปัญหายังต้องเชื่อถือได้ที่\nระดับองค์กรและมีความสามารถในการรันงานประมวลผลซ้ำในกรณีที่เกิดความล้มเหลว\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ AWS Step Functions เพื่อประมวลผลเหตุการณ์ S3 ที่เกิดขึ้นเมื่อผู้ใช้จัดเก็บ\nรูปภาพ เรียกใช้ฟังก์ชัน AWS Lambda ที่ปรับขนาดรูปภาพให้เข้าที่และแทนที่\nไฟล์ต้นฉบับใน S3 bucket สร้างนโยบายการหมดอายุของ S3 Lifecycle เพื่อหมดอายุทั้งหมด\nภาพที่เก็บไว้หลังจาก 6 เดือน",
+      "B": "ใช้ Amazon EventBridge เพื่อประมวลผลเหตุการณ์ S3 ที่เกิดขึ้นเมื่อผู้ใช้อัปโหลด\nรูปภาพ เรียกใช้ฟังก์ชัน AWS Lambda เพื่อปรับขนาดรูปภาพให้เข้าที่และแทนที่\nไฟล์ต้นฉบับใน S3 bucket สร้างนโยบายการหมดอายุของ S3 Lifecycle เพื่อหมดอายุทั้งหมด\nภาพที่เก็บไว้หลังจาก 6 เดือน",
+      "C": "ใช้การแจ้งเตือนเหตุการณ์ S3 เพื่อเรียกใช้ฟังก์ชัน AWS Lambda เมื่อ\nผู้ใช้เก็บภาพ ใช้ฟังก์ชัน Lambda เพื่อปรับขนาดรูปภาพ\nวางและเก็บไฟล์ต้นฉบับไว้ใน S3 bucket สร้าง S3\nนโยบายวงจรการใช้งานเพื่อย้ายอิมเมจที่เก็บไว้ทั้งหมดไปยัง S3 Standard-Infrequent\nเข้าถึง (S3 Standard-IA) หลังจาก 6 เดือน",
+      "D": "ใช้ Amazon Simple Queue Service (Amazon SQS) เพื่อประมวลผลเหตุการณ์ S3 ที่\nเกิดขึ้นเมื่อผู้ใช้เก็บรูปภาพ เรียกใช้ฟังก์ชัน AWS Lambda ที่ปรับขนาดไฟล์\nอิมเมจและจัดเก็บไฟล์ที่ปรับขนาดแล้วใน S3 bucket ที่ใช้ S3 Standard-Infrequent\nการเข้าถึง (S3 Standard-IA) สร้างนโยบาย S3 Lifecycle เพื่อย้ายรูปภาพที่เก็บไว้ทั้งหมดไป\nS3 Glacier Deep Archive หลังจาก 6 เดือน"
+    },
+    "answerTh": "เฉลยต้นฉบับระบุ C โดยใช้ S3 Event Notifications กับ Lambda ซึ่งปรับตาม demand และเก็บภาพใน S3; แต่ requirement ที่ย้ำ enterprise reliability และ rerun jobs ทำให้ pattern D ที่มี SQS buffer/retry น่าเชื่อถือกว่า หากต้อง replay failed batches ให้เลือก SQS + DLQ และ lifecycle ตาม retention ที่ต้องการ",
+    "distractorsTh": {
+      "A": "Step Functions เพิ่ม orchestration/cost ต่อรูปโดยไม่จำเป็นถ้า resize เป็น single Lambda task; การแก้ object เดิมอาจเกิด event loop",
+      "B": "EventBridge มี durable delivery แต่ตัวเลือกยัง resize object เดิมโดยตรง และไม่มี queue/DLQ/replay workflow ที่ชัด",
+      "C": "S3 notifications เรียก Lambda ได้และเป็นเฉลยต้นฉบับ แต่ต้องจัดการ duplicate events, retry exhaustion, versioning/failed-event replay เอง; ย้ายไป Standard-IA หลัง 6 เดือนอาจเกิน retention target หากไม่ expire",
+      "D": "SQS เป็น buffer ที่ทนต่อ bursts และ DLQ ช่วย rerun failed jobs; Glacier Deep Archive หลัง 6 เดือนไม่เหมาะหากต้องลบ object เมื่อครบ 6 เดือน และมี retrieval delay/cost"
+    },
+    "shortNoteTh": "• S3 Event Notifications ส่ง event แบบ at-least-once; duplicate/out-of-order events ต้อง handle idempotently\n• SQS buffer + Lambda event source mapping ช่วย retry, concurrency control และ DLQ/replay\n• อย่าเขียน resized object กลับ key เดิมโดยไม่มี loop guard; แยก prefix/bucket หรือใช้ event filter\n• Lifecycle transition ไม่ใช่ expiration; ถ้าต้องเก็บไม่เกิน 6 เดือนให้ตั้ง expiration หลัง 6 เดือน",
+    "overviewTh": "สำหรับความน่าเชื่อถือและ rerun ให้ S3 upload events ส่งเข้า SQS queue, Lambda consumer resize แบบ idempotent ไป output prefix/bucket, ตั้ง DLQ และ redrive policy แล้ว lifecycle expire original/output objects ตาม retention ไม่เกิน 6 เดือน ตัวเลือกในข้อสอบ C ง่ายกว่าแต่ไม่ตอบ replay guarantee ชัดเท่า queue pattern",
+    "overviewFlow": [
+      "Batch upload to S3",
+      "S3 event notification",
+      "SQS durable queue + DLQ",
+      "Lambda resize to output prefix",
+      "S3 lifecycle expiration at 6 months"
+    ],
+    "memoryTipTh": "งาน image burst ที่ต้อง retry/replay ให้เพิ่ม SQS buffer + DLQ; ตั้ง lifecycle expiration แยกจาก storage-class transition",
+    "references": [
+      {
+        "label": "S3 event notifications and SQS",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+      },
+      {
+        "label": "Lambda with SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "S3 lifecycle expiration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Glacier Deep Archive",
+      "S3 event notification",
+      "Glacier Deep Archive",
+      "AWS Step Functions",
+      "Step Functions",
+      "S3 Lifecycle",
+      "EventBridge",
+      "Amazon SQS",
+      "AWS Lambda",
+      "S3 Glacier",
+      "Amazon S3",
+      "S3 bucket",
+      "Glacier",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "MOST",
+      "AWS",
+      "aws",
+      "SQS",
+      "IA",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "trigger Lambda เมื่อ object ถูกสร้าง"
+      },
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "S3 Glacier",
+        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Glacier",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IA",
+        "meaning": "Infrequent Access คือ storage class สำหรับข้อมูลที่เรียกใช้น้อยและคิดค่าจัดเก็บ/เรียกคืนตามเงื่อนไข"
+      }
+    ]
+  },
+  "377": {
+    "stemTh": "บริษัทมีองค์กรใน AWS Organizations ที่มีบัญชี AWS แยกต่างหากสำหรับ\nในแต่ละแผนกของบริษัท ทีมงาน Application จากแผนกต่างๆ พัฒนาและ\nปรับใช้โซลูชั่นอย่างอิสระ\nบริษัทต้องการลดต้นทุนการประมวลผลและจัดการต้นทุนอย่างเหมาะสม\nแผนกต่างๆ นอกจากนี้บริษัทยังต้องการปรับปรุงการมองเห็นการเรียกเก็บเงินสำหรับแต่ละบุคคลอีกด้วย\nแผนกต่างๆ บริษัทไม่ต้องการที่จะสูญเสียความยืดหยุ่นในการดำเนินงานเมื่อบริษัท\nเลือกทรัพยากรคอมพิวเตอร์\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ใช้ AWS Budgets สำหรับแต่ละแผนก ใช้ตัวแก้ไขแท็กเพื่อใช้แท็กให้เหมาะสม\nทรัพยากร ซื้ออินสแตนซ์ EC2 Savings Plans.",
+      "B": "กำหนดค่า AWS Organizations เพื่อใช้การเรียกเก็บเงินรวม ใช้ tagging\nกลยุทธ์ที่ระบุหน่วยงาน ใช้ SCP เพื่อใช้แท็กกับทรัพยากรที่เหมาะสม\nซื้ออินสแตนซ์ EC2 Savings Plans.",
+      "C": "กำหนดค่า AWS Organizations เพื่อใช้การเรียกเก็บเงินรวม ดำเนินการ\nกลยุทธ์ tagging ที่ระบุแผนก ใช้ตัวแก้ไขแท็กเพื่อนำไปใช้\nแท็กไปยังแหล่งข้อมูลที่เหมาะสม ซื้อ Compute Savings Plans.",
+      "D": "ใช้ AWS Budgets สำหรับแต่ละแผนก ใช้ SCP เพื่อใช้แท็กตามความเหมาะสม\nทรัพยากร ซื้อคอมพิวเตอร์ Savings Plans"
+    },
+    "answerTh": "คำตอบ C ใช้ consolidated billing เพื่อรวม volume discount/ใบเรียกเก็บเงิน, tag resources เพื่อแยกค่าใช้จ่ายตาม department และซื้อ Compute Savings Plans ซึ่งยืดหยุ่นกับ EC2/Fargate/Lambda มากกว่า EC2 Instance Savings Plans",
+    "distractorsTh": {
+      "A": "EC2 Instance Savings Plan ผูกกับ instance family/Region มากกว่า Compute Savings Plan จึงลด flexibility ของ resource choice",
+      "B": "SCP ไม่ได้ใช้ติด tag ให้ resource โดยอัตโนมัติ และ EC2 Instance Savings Plan มี flexibility น้อยกว่า Compute SP",
+      "D": "AWS Budgets ใช้ alert/ควบคุม budget ไม่แทน consolidated billing; SCP ไม่ได้ apply resource tags เอง"
+    },
+    "shortNoteTh": "• Consolidated billing รวมค่าใช้จ่ายใน AWS Organizations และอาจรวม volume discounts ตามเงื่อนไข\n• Cost allocation tags ระบุ owner/department แล้วเปิดใช้งานใน Billing/Cost Explorer\n• Tag Editor ช่วยค้นหาและเพิ่ม tags แต่ไม่ได้ enforce ตอน resource creation\n• Compute Savings Plans ครอบคลุม EC2, Fargate และ Lambda ที่เข้าเงื่อนไขและยืดหยุ่นกว่า EC2 Instance SP",
+    "overviewTh": "กำหนด tag Department ให้ทุก resource และเปิดเป็น cost allocation tag เพื่อดู Cost Explorer/Billing reports ตามหน่วยงาน ใช้ consolidated billing สำหรับการจ่ายส่วนกลางและ Compute Savings Plans สำหรับ stable compute commitment โดยยังคงเลือก compute service/instance options ได้กว้าง",
+    "overviewFlow": [
+      "Department resources tagged by department",
+      "Consolidated billing account",
+      "Cost Explorer allocation by tag",
+      "Compute Savings Plans for shared eligible usage"
+    ],
+    "memoryTipTh": "ต้องการ chargeback ตามทีมและคง flexibility: consolidated billing + cost allocation tags + Compute Savings Plans",
+    "references": [
+      {
+        "label": "Consolidated billing",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+      },
+      {
+        "label": "Cost allocation tags",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+      },
+      {
+        "label": "Compute Savings Plans",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "Organizations",
+      "Savings Plans",
+      "AWS Budgets",
+      "Tagging",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "SCP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Savings Plans",
+        "meaning": "commitment ระยะ 1 หรือ 3 ปีแลกกับราคาต่ำกว่า On-Demand"
+      },
+      {
+        "term": "AWS Budgets",
+        "meaning": "ติดตาม cost/usage เทียบ threshold และแจ้งเตือน"
+      },
+      {
+        "term": "Tagging",
+        "meaning": "ค่า tag ต้องสม่ำเสมอและทรัพยากรที่ต้องการคิดต้นทุนต้องติด tag ถูกต้อง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ec2",
+        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      }
+    ]
+  },
+  "378": {
+    "stemTh": "บริษัทมีเว็บแอปพลิเคชันที่อัพโหลดรูปภาพและวิดีโออย่างปลอดภัยไปยัง Amazon S3\nถัง บริษัทกำหนดให้เฉพาะผู้ใช้ที่ได้รับการรับรองความถูกต้องเท่านั้นจึงจะสามารถโพสต์เนื้อหาได้ ที่\nแอปพลิเคชันสร้าง presigned URL ที่ใช้ในการอัปโหลดวัตถุผ่านเบราว์เซอร์\nอินเตอร์เฟซ ผู้ใช้ส่วนใหญ่รายงานเวลาอัปโหลดที่ช้าสำหรับออบเจ็กต์ที่มีขนาดใหญ่กว่า 100 MB\nสถาปนิกโซลูชันสามารถทำอะไรได้บ้างเพื่อปรับปรุงประสิทธิภาพของการอัปโหลดเหล่านี้พร้อมทั้งรับประกัน\nเฉพาะผู้ใช้ที่ได้รับการรับรองความถูกต้องเท่านั้นจึงจะโพสต์เนื้อหาได้?",
+    "optionsTh": {
+      "A": "ตั้งค่า Amazon API Gateway ด้วย edge-optimized API endpoint ที่มี\nทรัพยากรเป็นพร็อกซีบริการ S3 กำหนดค่าวิธี PUT สำหรับทรัพยากรนี้\nแสดงการดำเนินการ S3 PutObject รักษาความปลอดภัย API Gateway โดยใช้\nผู้อนุญาต COGNITO_USER_POOOLS ให้อินเทอร์เฟซเบราว์เซอร์ใช้ API Gateway\nแทน presigned URL เพื่ออัปโหลดออบเจ็กต์",
+      "B": "ตั้งค่า Amazon API Gateway ด้วยตำแหน่งข้อมูล API ระดับภูมิภาคที่มีทรัพยากรเป็น\nพร็อกซีบริการ S3 กำหนดค่าวิธี PUT สำหรับรีซอร์สนี้เพื่อแสดง S3\nการดำเนินการ PutObject รักษาความปลอดภัย API Gateway โดยใช้ตัวอนุญาต AWS Lambda มี\nอินเทอร์เฟซเบราว์เซอร์ใช้ API Gateway แทน presigned URL เพื่ออัปโหลด\nobject.",
+      "C": "เปิดใช้งานจุดสิ้นสุด S3 Transfer Acceleration บน S3 bucket ใช้\nจุดสิ้นสุดเมื่อสร้าง presigned URL มีเบราว์เซอร์\nอินเตอร์เฟสอัพโหลดอ็อบเจ็กต์ไปยัง URL นี้โดยใช้ S3 multipart upload\nAPI.",
+      "D": "กำหนดค่า Amazon CloudFront distribution สำหรับปลายทาง S3 bucket เปิดใช้งาน\nวิธีการ PUT และ POST สำหรับพฤติกรรมแคช CloudFront อัพเดต CloudFront\norigin เพื่อใช้ข้อมูลประจำตัวการเข้าถึง origin (OAI) ให้ผู้ใช้ OAI 3: PutObject\nสิทธิ์ใน bucket policy ให้อินเทอร์เฟซของเบราว์เซอร์อัปโหลดออบเจ็กต์โดยใช้\nCloudFront distribution."
+    },
+    "answerTh": "คำตอบ C ใช้ S3 Transfer Acceleration ให้ upload วิ่งเข้า AWS edge location ที่ใกล้ผู้ใช้ แล้ว backbone ส่งต่อไป bucket; multipart upload แบ่ง object ใหญ่เป็น parts เพิ่ม throughput และ presigned URL ยังคง authorize เฉพาะผู้ใช้ที่ผ่านระบบของแอป",
+    "distractorsTh": {
+      "A": "การ proxy ไฟล์ใหญ่ผ่าน API Gateway เพิ่ม hop/limits และไม่เหมาะกับ direct-to-S3 large uploads",
+      "B": "Regional API Gateway ยังเป็น proxy path และเพิ่ม latency/throughput bottleneck เมื่อเทียบกับ direct S3 upload",
+      "D": "CloudFront OAI/OAC ใช้ให้ CloudFront อ่าน S3 origin ไม่ได้เป็น credential สำหรับ browser PUT/POST ตามที่อธิบาย"
+    },
+    "shortNoteTh": "• Transfer Acceleration ใช้ CloudFront edge network path เพื่อส่ง upload ไป S3 bucket\n• Presigned URL ให้สิทธิ์ชั่วคราวตามสิทธิ์ของ signer; สร้างหลังยืนยันตัวผู้ใช้และกำหนด key/content constraints\n• Multipart upload แบ่ง object เป็น parts เพื่อส่งพร้อมกันและ retry เฉพาะ part\n• ตั้ง bucket CORS สำหรับ browser, lifecycle abort incomplete multipart uploads และ validation/checksum",
+    "overviewTh": "ผู้ใช้ลงชื่อเข้าใช้แอป แอปตรวจสิทธิ์แล้วสร้าง presigned multipart upload URLs ที่ใช้ acceleration endpoint; browser ส่งแต่ละ part ไป S3 โดยตรงและเรียก complete หลังครบ ลดภาระ API/app servers และใช้ edge path ใกล้ผู้ใช้",
+    "overviewFlow": [
+      "Authenticated user",
+      "Application issues presigned accelerated multipart URLs",
+      "Browser uploads parts to nearest S3 edge",
+      "AWS backbone to S3 bucket",
+      "Complete multipart upload"
+    ],
+    "memoryTipTh": "อัปโหลดไฟล์ใหญ่ทั่วโลกแบบ direct-to-S3: Transfer Acceleration + multipart presigned URLs",
+    "references": [
+      {
+        "label": "S3 Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+      },
+      {
+        "label": "Multipart uploads",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+      },
+      {
+        "label": "Presigned URLs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Edge-optimized API endpoint",
+      "S3 Transfer Acceleration",
+      "CloudFront distribution",
+      "Amazon API Gateway",
+      "Amazon CloudFront",
+      "Multipart upload",
+      "Bucket policy",
+      "Presigned URL",
+      "S3 PutObject",
+      "API Gateway",
+      "AWS Lambda",
+      "CloudFront",
+      "Amazon S3",
+      "PutObject",
+      "S3 bucket",
+      "Cognito",
+      "Amazon",
+      "Lambda",
+      "Origin",
+      "POST",
+      "API",
+      "AWS",
+      "aws",
+      "OAI",
+      "PUT",
+      "URL",
+      "MB",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Edge-optimized API endpoint",
+        "meaning": "CloudFront distribution ที่ API Gateway จัดการให้สำหรับ clients ทั่วโลก"
+      },
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "เร่ง transfer ระยะไกลผ่าน AWS edge locations ไป bucket endpoint"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Multipart upload",
+        "meaning": "แบ่ง object ขนาดใหญ่เป็น parts อัปโหลดขนานและ retry part ได้"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "Presigned URL",
+        "meaning": "URL ชั่วคราวที่ให้ client upload/download object ได้ตาม permissions"
+      },
+      {
+        "term": "S3 PutObject",
+        "meaning": "ต้องมี permission เขียน object ไป bucket; จำกัด bucket/prefix เท่าที่จำเป็น"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "PutObject",
+        "meaning": "เขียน object ใน destination bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Cognito",
+        "meaning": "บริการ sign-up/sign-in, user directory และ federated identity สำหรับแอป"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OAI",
+        "meaning": "Origin Access Identity คือกลไก CloudFront แบบเดิมที่จำกัด S3 origin ให้เข้าผ่าน distribution ที่กำหนด"
+      },
+      {
+        "term": "URL",
+        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+      },
+      {
+        "term": "MB",
+        "meaning": "เมกะไบต์ หน่วยวัดขนาดข้อมูล"
+      }
+    ]
+  },
+  "379": {
+    "stemTh": "บริษัทขนาดใหญ่กำลังย้ายพอร์ตโฟลิโอไอทีทั้งหมดไปยัง AWS แต่ละหน่วยธุรกิจในบริษัท\nมีบัญชี AWS แบบสแตนด์อโลนที่รองรับทั้งสภาพแวดล้อมการพัฒนาและการทดสอบ ใหม่\nบัญชีเพื่อรองรับปริมาณงานการผลิตจะมีความจำเป็นในเร็วๆ นี้\nฝ่ายการเงินต้องการวิธีการชำระเงินแบบรวมศูนย์ แต่ต้องรักษาการมองเห็นไว้\nลงในการใช้จ่ายของแต่ละกลุ่มเพื่อจัดสรรต้นทุน\nทีมรักษาความปลอดภัยต้องการกลไกแบบรวมศูนย์เพื่อควบคุมการใช้งาน IAM ในทุกบริษัท\nบัญชี\nตัวเลือกใดต่อไปนี้ที่ตรงกับความต้องการของบริษัทโดยใช้ความพยายามน้อยที่สุด?\n(เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "ใช้คอลเลกชันของเทมเพลต AWS CloudFormation ที่กำหนดพารามิเตอร์ซึ่งกำหนดทั่วไป\nสิทธิ์ IAM ที่เปิดใช้ในแต่ละบัญชี ต้องใหม่และที่มีอยู่ทั้งหมด\nบัญชีเพื่อเปิดใช้สแต็กที่เหมาะสมเพื่อบังคับใช้โมเดล least privilege",
+      "B": "ใช้ AWS Organizations เพื่อสร้างองค์กรใหม่จากที่เลือก\nบัญชีผู้ชำระเงินและกำหนดลำดับชั้นของหน่วยองค์กร เชิญ.\nบัญชีที่มีอยู่เพื่อเข้าร่วมองค์กรและสร้างบัญชีใหม่\nการใช้ Organizations.",
+      "C": "กำหนดให้แต่ละหน่วยธุรกิจใช้บัญชี AWS ของตนเอง แท็กบัญชี AWS แต่ละบัญชี\nอย่างเหมาะสมและเปิดใช้งาน Cost Explorer เพื่อจัดการการปฏิเสธการชำระเงิน",
+      "D": "เปิดใช้งานคุณสมบัติทั้งหมดของ AWS Organizations และสร้างความเหมาะสม\nนโยบายการควบคุมบริการที่กรองสิทธิ์ IAM สำหรับบัญชีย่อย",
+      "E": "รวมบัญชี AWS ของบริษัททั้งหมดไว้ในบัญชี AWS เดียว ใช้แท็ก\nเพื่อวัตถุประสงค์ในการเรียกเก็บเงินและคุณลักษณะ Access Advisor ของ IAM เพื่อบังคับใช้ least privilege\nโมเดล"
+    },
+    "answerTh": "คำตอบ B และ D ใช้ Organizations สำหรับ consolidated billing/account hierarchy และสร้าง production accounts ใหม่แบบมาตรฐาน แล้วใช้ SCPs ควบคุมขอบเขต IAM permissions ของ member accounts จากส่วนกลาง",
+    "distractorsTh": {
+      "A": "template rollout ต่อ account ต้องประสานและดูแลเอง และไม่ได้ enforce central control เหมือน SCP",
+      "C": "แยก accounts ช่วย isolation แต่ไม่สร้าง central payer/policy governance เอง และ tagging อย่างเดียวไม่กำหนด payment structure",
+      "E": "รวมทุก workload account เดียวสูญเสีย account-level isolation, delegation และ billing separation"
+    },
+    "shortNoteTh": "• AWS Organizations all features รองรับ consolidated billing, account creation และ SCPs\n• OUs แบ่ง business units/environment เพื่อแนบ controls ที่ต่างกัน\n• SCPs จำกัด maximum permissions แต่ไม่ grant permissions; IAM policies ยังต้องให้ allow\n• Cost Explorer/Cost allocation tags ใช้แยก spending ภายใน consolidated bill",
+    "overviewTh": "สร้าง Organization จาก payer account เชิญ existing accounts และวางใน OUs ตาม department/environment; สร้าง production accounts ผ่าน Organizations แล้วกำหนด SCP baseline เพื่อปิด IAM actions/privilege escalation ที่ไม่อนุญาต โดย IAM policies บัญชีสมาชิกยังควบคุมงานจริง",
+    "overviewFlow": [
+      "Payer/management account",
+      "AWS Organizations + OU hierarchy",
+      "Member and new production accounts",
+      "SCPs enforce centralized permission boundaries",
+      "Consolidated billing"
+    ],
+    "memoryTipTh": "รวม billing และจัด account กลุ่มพร้อมควบคุม permission: Organizations + OUs + SCPs",
+    "references": [
+      {
+        "label": "AWS Organizations",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
+      },
+      {
+        "label": "SCPs",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudFormation",
+      "AWS Organizations",
+      "Least privilege",
+      "CloudFormation",
+      "Cost Explorer",
+      "Organizations",
+      "LEAST",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "IT"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Least privilege",
+        "meaning": "จำกัด Actions, Resources, conditions และ resource types ที่ service role provision ได้"
+      },
+      {
+        "term": "Cost Explorer",
+        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      }
+    ]
+  },
+  "380": {
+    "stemTh": "บริษัทแห่งหนึ่งมีโซลูชันที่วิเคราะห์ข้อมูลสภาพอากาศจากสถานีตรวจอากาศนับพันแห่ง ที่\nสถานีตรวจอากาศส่งข้อมูลผ่าน Amazon API Gateway REST API ที่มี AWS Lambda\nบูรณาการฟังก์ชัน ฟังก์ชัน Lambda เรียกใช้บริการของบุคคลที่สามสำหรับการประมวลผลข้อมูลล่วงหน้า\nบริการของบริษัทอื่นทำงานหนักเกินไปและล้มเหลวในการประมวลผลล่วงหน้า ส่งผลให้ข้อมูลสูญหาย\nสถาปนิกโซลูชันต้องปรับปรุงความยืดหยุ่นของโซลูชัน สถาปนิกโซลูชั่นต้อง\nตรวจสอบให้แน่ใจว่าไม่มีข้อมูลสูญหายและสามารถประมวลผลข้อมูลได้ในภายหลังหากเกิดความล้มเหลว\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้าง Amazon Simple Queue Service (Amazon SQS) queue กำหนดค่า queue\nเป็น dead-letter queue สำหรับ API.",
+      "B": "สร้างคิว Amazon Simple Queue Service (Amazon SQS) สองคิว:\nqueue หลักและ queue รอง กำหนดค่ารอง\nqueue เป็น dead-letter queue สำหรับ queue หลัก อัพเดต API\nเพื่อใช้การรวมใหม่กับ queue หลัก กำหนดค่า Lambda\nทำหน้าที่เป็นเป้าหมายการเรียกใช้สำหรับ queue.",
+      "C": "สร้างบัสเหตุการณ์ Amazon EventBridge สองรายการ: บัสเหตุการณ์หลักและบัสเหตุการณ์รอง\nรถบัสเหตุการณ์ อัปเดต API เพื่อใช้การรวมใหม่กับบัสเหตุการณ์หลัก\nกำหนดค่ากฎ EventBridge เพื่อตอบสนองต่อเหตุการณ์ทั้งหมดบนบัสเหตุการณ์หลัก ระบุ\nฟังก์ชัน Lambda เป็นเป้าหมายของกฎ กำหนดค่าบัสเหตุการณ์รองเป็น\nปลายทางความล้มเหลวสำหรับฟังก์ชัน Lambda",
+      "D": "สร้าง Amazon EventBridge event bus แบบกำหนดเอง แล้วตั้ง event bus นี้เป็น failure destination ของ Lambda function"
+    },
+    "answerTh": "คำตอบ B ส่ง API payload เข้า durable SQS primary queue ก่อนตอบรับ แล้วให้ Lambda consumer ประมวลผลแบบ asynchronous; ตั้ง secondary queue เป็น DLQ เพื่อเก็บ messages ที่ retry แล้วยังล้มเหลวและนำกลับมาประมวลผลภายหลังได้",
+    "distractorsTh": {
+      "A": "API Gateway REST API ไม่มีการตั้ง SQS queue เป็น generic API dead-letter queue ตามรูปแบบนี้ และยังไม่ได้วาง decoupling queue เป็น request integration",
+      "C": "EventBridge มี retry/failure destination แต่ SQS เหมาะกับงาน buffering, backpressure และ replay queue ตามที่โจทย์ต้องการ",
+      "D": "Event bus เป็นปลายทางของ events ไม่ใช่ durable work queue ที่ให้ visibility timeout, DLQ และ consumer backpressure ตาม requirement"
+    },
+    "shortNoteTh": "• SQS decouple API ingestion จาก third-party processing และเก็บ message ขณะ downstream overloaded\n• Lambda event source mapping poll SQS และ retry ตาม visibility timeout; DLQ เก็บ messages ที่เกิน maxReceiveCount\n• API ควรตอบรับเมื่อ payload ถูกเก็บใน queue แล้ว ไม่ใช่รอ vendor processing\n• กำหนด idempotency keys, retention, alarm ApproximateAgeOfOldestMessage และ redrive policy",
+    "overviewTh": "API Gateway รับข้อมูลและส่งผ่าน service integration ไป SQS primary queue; Lambda consumer อ่าน queue, เรียก third-party service และ delete message เมื่อสำเร็จ หาก fail ซ้ำตาม policy message ไป DLQ เพื่อให้ตรวจสอบและ redrive เมื่อ vendor กลับมาปกติ",
+    "overviewFlow": [
+      "Weather station",
+      "API Gateway",
+      "SQS primary queue",
+      "Lambda consumer",
+      "Third-party preprocessing",
+      "SQS DLQ for repeated failures"
+    ],
+    "memoryTipTh": "downstream overload แล้วข้อมูลห้ามหาย: queue ก่อนประมวลผล + DLQ สำหรับ retry ที่ล้มเหลว",
+    "references": [
+      {
+        "label": "API Gateway service integrations with SQS",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/integrating-api-with-aws-services-sqs.html"
+      },
+      {
+        "label": "Lambda with SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "API Gateway REST API",
+      "Amazon API Gateway",
+      "dead-letter queue",
+      "API Gateway",
+      "EventBridge",
+      "Amazon SQS",
+      "AWS Lambda",
+      "REST API",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "REST",
+      "API",
+      "AWS",
+      "aws",
+      "SQS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "API Gateway REST API",
+        "meaning": "ชนิด API Gateway ที่รองรับ REST API features เช่น resource/method, authorization และ API key usage plan"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "dead-letter queue",
+        "meaning": "คิวปลายทางสำหรับเก็บข้อความที่ประมวลผลไม่สำเร็จตามจำนวน retry ที่กำหนด"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "REST API",
+        "meaning": "API ที่ใช้ HTTP methods/resources"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  }
+}

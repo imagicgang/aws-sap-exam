@@ -1,0 +1,1155 @@
+{
+  "191": {
+    "stemTh": "บริษัทกำลังวางแผนที่จะย้ายแอปพลิเคชันไปยัง AWS แอปพลิเคชันทำงานเป็น Docker\nและใช้การแชร์ไฟล์ NFS เวอร์ชัน 4\nสถาปนิกโซลูชันต้องออกแบบโซลูชันแบบคอนเทนเนอร์ที่ปลอดภัยและปรับขนาดได้ซึ่งไม่ได้ออกแบบไว้\nต้องการการจัดเตรียมหรือการจัดการโครงสร้างพื้นฐานพื้นฐาน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ปรับใช้แอปพลิเคชัน containers โดยใช้ Amazon Elastic Container\nบริการ (Amazon ECS) ด้วยประเภทการเปิดตัว Fargate ใช้ Amazon\nElastic File System (Amazon EFS) สำหรับการจัดเก็บข้อมูลที่ใช้ร่วมกัน อ้างอิงถึง\nID ระบบไฟล์ EFS จุดต่อเชื่อมคอนเทนเนอร์ และการอนุญาต EFS IAM\nบทบาทใน ECS task definition.",
+      "B": "deploy application containers ด้วย Amazon Elastic Container Service (Amazon ECS) โดยใช้ Fargate launch type และใช้ Amazon FSx for Lustre เป็น shared storage ระบุ file system ID, container mount point และ authorization IAM role ของ FSx for Lustre ไว้ใน ECS task definition",
+      "C": "ปรับใช้แอปพลิเคชัน containers โดยใช้ Amazon Elastic Container Service (Amazon\nECS) โดยเปิดประเภทการเปิด Amazon EC2 และ auto scaling ใช้ Amazon\nElastic File System (Amazon EFS) สำหรับการจัดเก็บข้อมูลที่ใช้ร่วมกัน ติดตั้งระบบไฟล์ EFS บน\nอินสแตนซ์คอนเทนเนอร์ ECS เพิ่มการอนุญาต EFS IAM role ไปยังอินสแตนซ์ EC2\nprofile.",
+      "D": "ปรับใช้แอปพลิเคชัน containers โดยใช้ Amazon Elastic Container Service (Amazon\nECS) โดยเปิดประเภทการเปิดใช้ Amazon EC2 และ auto scaling ใช้ Amazon\nวอลุ่ม Elastic Block Store (Amazon EBS) พร้อมเปิดใช้งาน Multi-Attach สำหรับการแชร์\nการจัดเก็บ แนบวอลุ่ม EBS กับอินสแตนซ์คอนเทนเนอร์ ECS เพิ่ม EBS\nการอนุญาต IAM role ไปยังโปรไฟล์อินสแตนซ์ EC2"
+    },
+    "answerTh": "คำตอบ A ใช้ ECS Fargate เพื่อลดการดูแล EC2 hosts และ EFS สำหรับ NFS shared filesystem; task definition ระบุ EFS volume/mount point และ IAM authorization configuration",
+    "distractorsTh": {
+      "B": "FSx for Lustre เน้น HPC/Linux workloads และไม่ได้เป็น NFS v4 managed share ตามลักษณะทั่วไปในโจทย์",
+      "C": "ECS EC2 ต้องดูแล/scale underlying container instances",
+      "D": "EBS block storage ไม่ใช่ NFS file share และ Multi-Attach จำกัดประเภท/AZ"
+    },
+    "shortNoteTh": "• ECS Fargate ไม่ต้อง provision EC2 worker nodes\n• EFS รองรับ NFS และแชร์ข้าม AZ\n• ECS task definition ใช้ EFS volume configuration และ transit encryption/authorization ตามการตั้งค่า\n• จำกัด IAM role, SG NFS 2049 และ EFS access points",
+    "overviewTh": "สร้าง EFS และ mount targets → กำหนด IAM authorization/security → ใช้ ECS Fargate task definition mount EFS → deploy service พร้อม autoscaling",
+    "overviewFlow": [
+      "Docker application",
+      "ECS Fargate tasks",
+      "EFS NFS shared storage",
+      "IAM-authorized encrypted mount"
+    ],
+    "memoryTipTh": "container managed ไม่ดูแล host + NFS shared storage = ECS Fargate + EFS",
+    "references": [
+      {
+        "label": "EFS volumes with ECS",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/efs-volumes.html"
+      },
+      {
+        "label": "Fargate launch type",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "ECS task definition",
+      "FSx for Lustre",
+      "Auto scaling",
+      "Auto Scaling",
+      "Amazon EBS",
+      "Amazon EC2",
+      "Amazon ECS",
+      "Amazon EFS",
+      "Amazon FSx",
+      "Containers",
+      "EBS volume",
+      "container",
+      "IAM role",
+      "Fargate",
+      "Amazon",
+      "AWS",
+      "aws",
+      "EBS",
+      "ec2",
+      "EC2",
+      "ECS",
+      "EFS",
+      "FSx",
+      "IAM",
+      "iam",
+      "NFS",
+      "ID"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "ECS task definition",
+        "meaning": "blueprint ของ container task, CPU/memory, roles และ settings"
+      },
+      {
+        "term": "FSx for Lustre",
+        "meaning": "parallel file system ประสิทธิภาพสูงสำหรับงาน HPC/analytics"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "Amazon FSx",
+        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+      },
+      {
+        "term": "Containers",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "EBS volume",
+        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับ container ไม่ต้องดูแลเครื่อง EC2 เอง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "NFS",
+        "meaning": "โปรโตคอลแชร์ไฟล์ผ่านเครือข่ายที่ใช้แพร่หลายในระบบ Unix/Linux"
+      }
+    ]
+  },
+  "192": {
+    "stemTh": "บริษัทกำลังใช้งานแอปพลิเคชันใน AWS Cloud ตรรกะทางธุรกิจหลักกำลังทำงานอยู่บน\nชุดของอินสแตนซ์ AWSAmazon EC2 ใน Auto Scaling group Application Load Balancer\n(ALB) กระจายการรับส่งข้อมูลไปยังอินสแตนซ์ EC2 บันทึก Amazon Route 53 api.example.com คือ\nชี้ไปที่ ALB\nทีมพัฒนาของบริษัททำการอัปเดตสำคัญกับตรรกะทางธุรกิจ บริษัท\nมีกฎว่าเมื่อมีการปรับใช้การเปลี่ยนแปลง ลูกค้าเพียง 10% เท่านั้นที่สามารถรับตรรกะใหม่ได้\nระหว่างช่วงทดสอบ ลูกค้าต้องใช้ตรรกะทางธุรกิจเวอร์ชันเดียวกันในระหว่าง\nหน้าต่างการทดสอบ\nบริษัทควรปรับใช้การอัปเดตเพื่อให้ตรงตามข้อกำหนดเหล่านี้อย่างไร",
+    "optionsTh": {
+      "A": "สร้าง ALB ที่สอง และปรับใช้ตรรกะใหม่กับชุดของอินสแตนซ์ EC2 ในอัตโนมัติใหม่\nกลุ่มปรับขนาด กำหนดค่า ALB เพื่อกระจายการรับส่งข้อมูลไปยังอินสแตนซ์ EC2 อัพเดต\nบันทึก Route 53 เพื่อใช้ weighted routing และชี้บันทึกไปที่ ALB ทั้งสอง",
+      "B": "สร้าง target group ที่สองที่อ้างอิงโดย ALDeploy\nตรรกะใหม่สำหรับอินสแตนซ์ EC2 ใน target group ใหม่นี้ อัพเดต ALB\nกฎผู้ฟังเพื่อใช้กลุ่มเป้าหมายแบบถ่วงน้ำหนัก กำหนดค่าเป้าหมาย ALB\nความเหนียวของกลุ่ม",
+      "C": "สร้างการกำหนดค่าการเปิดตัวใหม่สำหรับ Auto Scaling group ระบุการเปิดตัว\nการกำหนดค่าเพื่อใช้นโยบาย AutoScalingRollingUpdate และตั้งค่า MaxBatchSize\nตัวเลือกเป็น 10 แทนที่การกำหนดค่าการเปิดตัวบน Auto Scaling group ปรับใช้\nการเปลี่ยนแปลง",
+      "D": "สร้าง Auto Scaling group ที่สองที่อ้างอิงโดย ALB ปรับใช้ใหม่\nตรรกะบนชุดของอินสแตนซ์ EC2 ใน Auto Scaling group ใหม่นี้ เปลี่ยนการกำหนดเส้นทาง ALB\nอัลกอริทึมสำหรับคำขอคงค้างน้อยที่สุด (LOR) กำหนดค่าความเหนียวของเซสชัน ALB"
+    },
+    "answerTh": "คำตอบ B ใช้ ALB weighted target groups แบ่งสัดส่วน traffic ไป target group เก่า/ใหม่ และเปิด target group stickiness เพื่อให้ client เดิมถูกส่งไป version เดิมตลอด session/test window",
+    "distractorsTh": {
+      "A": "Route 53 weighted routing แบ่งระดับ DNS/cache resolver ไม่ได้รักษา 10% ที่แม่นยำต่อ request/user และ client อาจเปลี่ยน target",
+      "C": "rolling update เปลี่ยน instance fleet ไม่ได้ควบคุม customer traffic 10%",
+      "D": "least outstanding requests กระจายตาม connection load ไม่ใช่กำหนดเปอร์เซ็นต์/เวอร์ชันคงที่"
+    },
+    "shortNoteTh": "• ALB forward action weighted target groups คุม traffic percentages\n• Target group stickiness ทำให้ session คง target group เดิมตาม duration/configuration\n• ใช้ cookie-based stickiness ตาม requirement และตั้ง ramp-up/rollback metrics\n• Weighted routing ไม่รับประกันจำนวน users เป๊ะทุกช่วงจาก randomness",
+    "overviewTh": "deploy version ใหม่ใน target group ที่สอง → ตั้ง ALB forward weights เช่น 90/10 → เปิด target group stickiness → monitor errors/latency และปรับ weights/rollback",
+    "overviewFlow": [
+      "Old target group",
+      "New target group",
+      "ALB weighted forward 90/10",
+      "Stickiness keeps client on assigned version"
+    ],
+    "memoryTipTh": "ทดสอบเฉพาะบางส่วนแต่ user ต้องไม่สลับ version = ALB weighted target groups + stickiness",
+    "references": [
+      {
+        "label": "ALB weighted target groups",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-action-types.html#forward-actions"
+      },
+      {
+        "label": "ALB target group stickiness",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "AutoScalingRollingUpdate",
+      "Auto Scaling group",
+      "Weighted routing",
+      "Amazon Route 53",
+      "Auto scaling",
+      "Auto Scaling",
+      "MaxBatchSize",
+      "Target group",
+      "Route 53",
+      "Amazon",
+      "ALB",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "LOR"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "AutoScalingRollingUpdate",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Weighted routing",
+        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "MaxBatchSize",
+        "meaning": "จำนวนสูงสุดของ records/messages ที่ batch หนึ่งส่งให้ consumer ประมวลผล"
+      },
+      {
+        "term": "Target group",
+        "meaning": "รายชื่อ backend targets และ health checks"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ec2",
+        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+      }
+    ]
+  },
+  "193": {
+    "stemTh": "บริษัทด้านการศึกษาขนาดใหญ่แห่งหนึ่งเพิ่งเปิดตัวพื้นที่ทำงาน Amazon เพื่อให้สามารถเข้าถึง\nการสมัครภายในของมหาวิทยาลัยหลายแห่ง บริษัทกำลังจัดเก็บโปรไฟล์ผู้ใช้ไว้ใน\nระบบไฟล์ Amazon FSx for Windows File Server ระบบไฟล์ถูกกำหนดค่าด้วยนามแฝง DNS\nและเชื่อมต่อกับ Active Directory ที่จัดการด้วยตนเอง เมื่อผู้ใช้เริ่มใช้มากขึ้น\nพื้นที่ทำงาน เวลาเข้าสู่ระบบเพิ่มขึ้นถึงระดับที่ยอมรับไม่ได้\nการตรวจสอบพบว่าประสิทธิภาพของระบบไฟล์ลดลง ทางบริษัทได้จัดทำ\nระบบไฟล์บนที่จัดเก็บข้อมูล HDD ด้วยความเร็ว 16 MBps สถาปนิกโซลูชันต้อง\nปรับปรุงประสิทธิภาพของระบบไฟล์ในระหว่างช่วงเวลาการบำรุงรักษาที่กำหนดไว้\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้โดยให้น้อยที่สุด\nความพยายามของผู้ดูแลระบบ?",
+    "optionsTh": {
+      "A": "ใช้การสำรองข้อมูล AWS เพื่อสร้างการสำรองข้อมูล ณ เวลาใดเวลาหนึ่งของระบบไฟล์ คืนค่า\nสำรองข้อมูลไปยัง FSx ใหม่สำหรับระบบไฟล์เซิร์ฟเวอร์ไฟล์ Windows เลือก SSD เป็นที่เก็บข้อมูล\nประเภท เลือก 32 MBps เป็นความจุปริมาณงาน เมื่อทำการสำรองและกู้คืน\nกระบวนการเสร็จสิ้น ให้ปรับนามแฝง DNS ตามลำดับ ลบระบบไฟล์ต้นฉบับ",
+      "B": "ตัดการเชื่อมต่อผู้ใช้ออกจากระบบไฟล์ ในคอนโซล Amazon FSx\nอัปเดตความสามารถในการรับส่งข้อมูลเป็น 32 MBps อัพเดตประเภทการจัดเก็บ\nถึง SSD เชื่อมต่อผู้ใช้กับระบบไฟล์อีกครั้ง",
+      "C": "ปรับใช้เอเจนต์ AWS DataSync บนอินสแตนซ์ Amazon EC2 ใหม่ สร้างงาน\nกำหนดค่าระบบไฟล์ที่มีอยู่เป็นตำแหน่งต้นทาง กำหนดค่า FSx ใหม่สำหรับ\nระบบไฟล์เซิร์ฟเวอร์ไฟล์ Windows พร้อมที่เก็บข้อมูล SSD และความเร็ว 32 MBps เป็น\nสถานที่เป้าหมาย กำหนดเวลางาน เมื่องานเสร็จสิ้น ให้ปรับนามแฝง DNS\nตามนั้น ลบระบบไฟล์ต้นฉบับ",
+      "D": "เปิดใช้งาน Shadow Copy บนระบบไฟล์ที่มีอยู่โดยใช้ Windows PowerShell\nคำสั่ง จัดกำหนดการงาน Shadow Copy เพื่อสร้างการสำรองข้อมูลแบบ point-in-time ของไฟล์\nระบบ เลือกที่จะกู้คืนเวอร์ชันก่อนหน้า สร้าง FSx ใหม่สำหรับไฟล์ Windows\nระบบไฟล์เซิร์ฟเวอร์พร้อมที่เก็บข้อมูล SSD และปริมาณงาน 32 MBps เมื่องานถ่ายเอกสารเป็น\nเสร็จแล้วให้ปรับนามแฝง DNS ลบระบบไฟล์ดั้งเดิม"
+    },
+    "answerTh": "คำตอบ B ใช้ update configuration ของ FSx for Windows File Server เปลี่ยน storage type เป็น SSD และเพิ่ม throughput capacity ใน maintenance window โดยไม่ต้องสร้าง filesystem ใหม่หรือย้าย profile data",
+    "distractorsTh": {
+      "A": "backup/restore สร้าง migration/cutover เพิ่มและใช้เวลามากกว่า in-place update ที่รองรับ",
+      "C": "DataSync เพิ่ม task, data copy และ DNS cutover ทั้งที่สามารถปรับ file system เดิมได้",
+      "D": "Shadow Copies เป็น version recovery ไม่ได้เพิ่ม storage throughput"
+    },
+    "shortNoteTh": "• FSx for Windows รองรับ update storage capacity/type/throughput ตามข้อจำกัด filesystem\n• บางการเปลี่ยนแปลงอาจมี performance impact/maintenance processing จึงควรนัด maintenance window\n• ตรวจ quota/valid combinations และ monitor throughput utilization\n• แจ้ง disconnect users ก่อนเปลี่ยนตาม maintenance procedure",
+    "overviewTh": "แจ้งผู้ใช้และ disconnect session → เปลี่ยน HDD เป็น SSD และ throughput เป็น 32 MBps ใน FSx console/API → รอ update complete → reconnect users และวัด login times",
+    "overviewFlow": [
+      "FSx HDD 16 MBps",
+      "Maintenance window / disconnect users",
+      "Update to SSD 32 MBps",
+      "Reconnect and validate performance"
+    ],
+    "memoryTipTh": "FSx for Windows เปลี่ยน storage type/throughput ได้ใน place ตาม supported config จึงไม่ต้อง copy filesystem ใหม่",
+    "references": [
+      {
+        "label": "Update FSx for Windows storage type",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/managing-storage-type.html"
+      },
+      {
+        "label": "Update FSx throughput capacity",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/managing-throughput-capacity.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon FSx for Windows File Server",
+      "Amazon WorkSpaces",
+      "Active Directory",
+      "AWS DataSync",
+      "Amazon EC2",
+      "Amazon FSx",
+      "PowerShell",
+      "WorkSpaces",
+      "WorkSpace",
+      "DataSync",
+      "Windows",
+      "Amazon",
+      "LEAST",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2",
+      "FSx",
+      "HDD",
+      "SSD"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon FSx for Windows File Server",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "Amazon WorkSpaces",
+        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon FSx",
+        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+      },
+      {
+        "term": "PowerShell",
+        "meaning": "ภาษา shell และ scripting ของ Microsoft สำหรับจัดการระบบและ automate งาน"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "HDD",
+        "meaning": "Hard Disk Drive คือสื่อจัดเก็บข้อมูลแบบจานหมุน"
+      },
+      {
+        "term": "SSD",
+        "meaning": "Solid State Drive คืออุปกรณ์จัดเก็บข้อมูลแบบ flash memory"
+      }
+    ]
+  },
+  "194": {
+    "stemTh": "บริษัทโฮสต์แอปพลิเคชันบน AWS แอปพลิเคชันจะอ่านและเขียนวัตถุที่เป็น\nเก็บไว้ในที่เก็บข้อมูล Amazon S3 เดียว บริษัทจะต้องแก้ไขแอพพลิเคชั่นเพื่อใช้งาน\nการประยุกต์ใช้ในสอง AWS Regions\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "ตั้งค่า Amazon CloudFront distribution โดยมี S3 bucket เป็น origin ปรับใช้\nแอปพลิเคชันไปที่ Region ตัวที่สอง แก้ไขแอปพลิเคชันเพื่อใช้ CloudFront\nการกระจายสินค้า ใช้ AWS Global Accelerator เพื่อเข้าถึงข้อมูลใน S3 bucket.",
+      "B": "สร้าง S3 bucket ใหม่ใน Region ที่สอง ตั้งค่า S3 แบบสองทิศทาง\nCross-Region Replication (CRR) ระหว่าง S3 bucket ดั้งเดิมและ\nS3 bucket ใหม่ กำหนดค่าจุดเข้าใช้งาน S3 Multi-Region ที่\nใช้ทั้ง S3 buckets ปรับใช้แอปพลิเคชันที่แก้ไขแล้วกับทั้ง Regions.",
+      "C": "สร้าง S3 bucket ใหม่ในวินาที Region ปรับใช้แอปพลิเคชันในวินาที\nRegion. กำหนดค่าแอปพลิเคชันเพื่อใช้ S3 bucket ใหม่ ตั้งค่า S3 Cross-Region\nการจำลอง (CRR) จาก S3 bucket ดั้งเดิมไปยัง S3 bucket ใหม่",
+      "D": "ตั้งค่า S3 gateway endpoint โดยมี S3 bucket เป็น origin ปรับใช้แอปพลิเคชัน\nไปที่ Region ตัวที่สอง แก้ไขแอพพลิเคชันเพื่อใช้ S3 gateway endpoint ใหม่ ใช้\nS3 Intelligent-Tiering บน S3 bucket"
+    },
+    "answerTh": "คำตอบ B ใช้ S3 buckets แยกสอง Regions, bidirectional Cross-Region Replication เพื่อให้ writes จากทั้งสอง Regions ถูกส่งต่อกัน และ Multi-Region Access Point เป็น single global endpoint สำหรับ applications",
+    "distractorsTh": {
+      "A": "CloudFront เหมาะกับ content delivery/cache; Global Accelerator ไม่เป็น S3 data endpoint สำหรับ read/write objects",
+      "C": "one-way replication ไม่ synchronize writes ที่เกิดใน Region ปลายทางกลับต้นทาง",
+      "D": "Gateway endpoint เป็น network access path ใน VPC ไม่ได้ทำ S3 multi-region replication"
+    },
+    "shortNoteTh": "• MRAP provides global endpoint and routes requests to regional buckets\n• Bidirectional CRR needs versioning and reciprocal replication rules\n• Replication is asynchronous; conflicting concurrent writes to same key need app-level strategy\n• Verify replication status, permissions, KMS key replication and failover controls",
+    "overviewTh": "สร้าง S3 bucket ในแต่ละ Region → เปิด versioning → ตั้ง CRR สองทิศทาง → สร้าง MRAP → ให้ทั้ง app deployments ใช้ MRAP endpoint",
+    "overviewFlow": [
+      "App in Region A/B",
+      "S3 Multi-Region Access Point",
+      "Regional buckets",
+      "Bidirectional CRR"
+    ],
+    "memoryTipTh": "แอปสอง Region เขียน S3 ได้พร้อมกัน = MRAP + bidirectional CRR + versioning",
+    "references": [
+      {
+        "label": "S3 Multi-Region Access Points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
+      },
+      {
+        "label": "Bidirectional replication",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-walkthrough-2.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Cross-Region Replication",
+      "CloudFront distribution",
+      "S3 Intelligent-Tiering",
+      "Operational overhead",
+      "Intelligent-Tiering",
+      "Global Accelerator",
+      "Amazon CloudFront",
+      "Gateway endpoint",
+      "cross-Region",
+      "CloudFront",
+      "S3 buckets",
+      "Amazon S3",
+      "S3 bucket",
+      "Regions",
+      "Amazon",
+      "Origin",
+      "Region",
+      "LEAST",
+      "AWS",
+      "aws",
+      "CRR",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Cross-Region Replication",
+        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "S3 Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "Global Accelerator",
+        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Gateway endpoint",
+        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "S3 buckets",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CRR",
+        "meaning": "Cross-Region Replication คือการ replicate S3 objects ไป bucket ใน Region อื่น"
+      }
+    ]
+  },
+  "195": {
+    "stemTh": "บริษัทเกมออนไลน์จำเป็นต้องโฮสต์แพลตฟอร์มเกมของตนใหม่บน AWS การเล่นเกมของบริษัท\nแอปพลิเคชันต้องการการประมวลผลคอมพิวเตอร์ประสิทธิภาพสูง (HPC) และมีลีดเดอร์บอร์ดนั้น\nเปลี่ยนแปลงบ่อยครั้ง อินสแตนซ์ Ubuntu ที่ได้รับการปรับให้เหมาะสมสำหรับโฮสต์รุ่นการประมวลผล\nแอปพลิเคชัน Node.js สำหรับแสดงเกม สถานะของเกมได้รับการติดตามในอินสแตนซ์ on-premises Redis\nบริษัทต้องการกลยุทธ์การย้ายที่ปรับประสิทธิภาพของแอปพลิเคชันให้เหมาะสมที่สุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้าง Auto Scaling group ของ m5.large Amazon EC2 Spot Instances ด้านหลัง\nApplication Load Balancer. ใช้ Amazon ElastlCache สำหรับคลัสเตอร์ Redis เพื่อรักษา\nกระดานผู้นำ",
+      "B": "สร้าง Auto Scaling group ของ c5.large Amazon EC2 Spot Instances ด้านหลัง\nApplication Load Balancer. ใช้คลัสเตอร์บริการ Amazon OpenSearch เพื่อรักษา\nกระดานผู้นำ",
+      "C": "สร้าง Auto Scaling group ของ c5.large Amazon EC2 On-Demand\nอินสแตนซ์เบื้องหลัง Application Load Balancer ใช้ Amazon\nElastiCache สำหรับคลัสเตอร์ Redis เพื่อรักษาลีดเดอร์บอร์ด",
+      "D": "สร้าง Auto Scaling group ของ m5.large Amazon EC2 On-Demand Instances ด้านหลัง\nApplication Load Balancer ใช้ตาราง Amazon DynamoDB เพื่อรักษา\nลีดเดอร์บอร์ด"
+    },
+    "answerTh": "คำตอบ C ใช้ compute-optimized C5 สำหรับงาน CPU-intensive และ On-Demand เพื่อความพร้อมใช้งาน/หลีกเลี่ยง Spot interruption กับ game serving; ใช้ ElastiCache for Redis รักษา leaderboard ที่เปลี่ยนถี่และต้องการ low-latency operations",
+    "distractorsTh": {
+      "A": "M5 เป็น general-purpose ไม่ตรง CPU-bound เท่า C5 และ Spot อาจหยุดกลางเกม",
+      "B": "OpenSearch ไม่เหมาะเป็น leaderboard operational store ที่อัปเดตถี่/อ่านเร็วเหมือน Redis",
+      "D": "M5 ไม่ตรง compute-intensive workload และ DynamoDB เปลี่ยน leaderboard access patterns/implementation มากกว่า Redis migration"
+    },
+    "shortNoteTh": "• C family compute optimized สำหรับ CPU-bound workloads\n• ElastiCache Redis ใช้ sorted sets/atomic operations สร้าง leaderboard ได้\n• On-Demand เหมาะกับ baseline ที่ไม่ทน interruption; ใช้ Spot เฉพาะ stateless workers ที่รับ interruption ได้\n• sizing ต้อง benchmark จริง; generation/model ในข้อสอบอาจเก่า",
+    "overviewTh": "ย้าย Node.js app ไป C-family EC2 ใน ASG หลัง ALB → ใช้ ElastiCache Redis สำหรับ leaderboard → วัด CPU/latency และเพิ่ม AZ redundancy",
+    "overviewFlow": [
+      "Clients → ALB",
+      "Compute-optimized EC2 fleet",
+      "ElastiCache Redis leaderboard",
+      "On-Demand reliability"
+    ],
+    "memoryTipTh": "เกม CPU-heavy และ leaderboard เปลี่ยนบ่อย = C-family compute + Redis; critical serving ใช้ On-Demand",
+    "references": [
+      {
+        "label": "EC2 instance types",
+        "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+      },
+      {
+        "label": "ElastiCache Redis use cases",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "On-Demand Instances",
+      "Auto Scaling group",
+      "Amazon OpenSearch",
+      "Amazon DynamoDB",
+      "Spot Instances",
+      "Auto scaling",
+      "Auto Scaling",
+      "ElastiCache",
+      "ElastlCache",
+      "on-premises",
+      "Amazon EC2",
+      "OpenSearch",
+      "On-Demand",
+      "DynamoDB",
+      "Amazon",
+      "Redis",
+      "Spot",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "HPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "On-Demand Instances",
+        "meaning": "จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon OpenSearch",
+        "meaning": "บริการค้นหาและวิเคราะห์ข้อมูล เช่น log, metrics และข้อความ"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Spot Instances",
+        "meaning": "กำลังประมวลผล EC2 ที่ใช้ capacity ส่วนเกินในราคาต่ำกว่า แต่ AWS อาจเรียกคืนได้"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "ElastiCache",
+        "meaning": "บริการ cache ในหน่วยความจำแบบ managed ของ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "Redis",
+        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
+      },
+      {
+        "term": "Spot",
+        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "HPC",
+        "meaning": "High Performance Computing คือการประมวลผลสมรรถนะสูง มักใช้ cluster และเครือข่าย latency ต่ำ"
+      }
+    ]
+  },
+  "196": {
+    "stemTh": "สถาปนิกโซลูชันกำลังออกแบบแอปพลิเคชันเพื่อรับรายการไทม์ชีทจากพนักงาน\nอุปกรณ์เคลื่อนที่ของพวกเขา Timesheets จะถูกส่งทุกสัปดาห์ โดยส่วนใหญ่จะส่งเข้ามา\nที่เกิดขึ้นในวันศุกร์ ข้อมูลจะต้องถูกจัดเก็บในรูปแบบที่อนุญาตให้ผู้ดูแลระบบบัญชีเงินเดือนสามารถทำงานได้\nรายงานประจำเดือน โครงสร้างพื้นฐานจะต้องมีความพร้อมใช้งานสูงและปรับขนาดให้เหมาะสมกับอัตรา\nข้อมูลขาเข้าและคำขอการรายงาน\nขั้นตอนใดผสมกันที่ตรงตามข้อกำหนดเหล่านี้ในขณะที่ลดขนาด operational overhead ให้เหลือน้อยที่สุด\n(เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ปรับใช้แอปพลิเคชันกับ Amazon EC2 On-Demand Instances พร้อมโหลดบาลานซ์\nข้าม Availability Zones หลายตัว ใช้ Amazon ที่กำหนดเวลาไว้ EC2 Auto Scaling เพื่อเพิ่ม\nความจุก่อนที่จะส่งจำนวนมากในวันศุกร์",
+      "B": "ปรับใช้แอปพลิเคชันในคอนเทนเนอร์โดยใช้ Amazon Elastic Container\nบริการ (Amazon ECS) พร้อมการปรับสมดุลโหลดระหว่างความพร้อมใช้งานหลายรายการ\nโซน ใช้บริการตามกำหนดเวลา\nAuto Scaling เพื่อเพิ่มความจุก่อนที่จะมีการส่งจำนวนมาก\nในวันศุกร์",
+      "C": "ปรับใช้ส่วนหน้าของแอปพลิเคชันกับที่เก็บข้อมูล Amazon S3 ที่ให้บริการโดย Amazon\nCloudFront. ปรับใช้แบ็กเอนด์แอปพลิเคชันโดยใช้ Amazon API Gateway กับ AWS\nการรวมพร็อกซี Lambda",
+      "D": "เก็บข้อมูลการส่งไทม์ชีทใน Amazon Redshift ใช้ Amazon QuickSight เพื่อ\nสร้างรายงานโดยใช้ Amazon Redshift เป็นแหล่งข้อมูล",
+      "E": "เก็บข้อมูลการส่งแผ่นเวลาใน Amazon S3 ใช้ Amazon\nAthena และ Amazon QuickSight เพื่อสร้างรายงานโดยใช้ Amazon\nS3 เป็นแหล่งข้อมูล"
+    },
+    "answerTh": "คำตอบ B และ E ใช้ ECS service กระจายหลาย AZ และ scheduled scaling เพิ่ม task capacity ก่อนปริมาณสูงในวันศุกร์; เก็บ timesheet files/data ใน S3 แล้วใช้ Athena query และ QuickSight ทำ monthly reports โดยไม่ต้องดูแล warehouse ตลอดเวลา",
+    "distractorsTh": {
+      "A": "EC2 instances เพิ่มภาระ host capacity/patching เมื่อเทียบกับ ECS managed orchestration",
+      "C": "API Gateway/Lambda ใช้ได้กับ front-end/API แต่ตัวเลือกไม่ได้ระบุ scheduled scaling solution ที่เฉลยต้องการ",
+      "D": "Redshift ต้อง provision/ดูแล warehouse และอาจไม่คุ้มสำหรับ periodic monthly reports"
+    },
+    "shortNoteTh": "• ECS Service Auto Scaling รองรับ scheduled scaling ล่วงหน้าตาม predictable peaks\n• ใช้ ALB และ tasks หลาย AZ เพื่อ availability\n• S3 เป็น data lake; Athena query แบบ serverless และ QuickSight visualize\n• partition by date/department และใช้ columnar format ลด query costs",
+    "overviewTh": "ตั้ง ECS service หลาย AZ → scheduled scaling ก่อนวันศุกร์ → รับ timesheets และเก็บ structured files ใน S3 → Athena/QuickSight สร้าง payroll reports",
+    "overviewFlow": [
+      "Mobile timesheet submissions",
+      "ECS service across AZs",
+      "Scheduled scale-out Fridays",
+      "S3 + Athena + QuickSight reporting"
+    ],
+    "memoryTipTh": "พีคคาดการณ์ได้ = scheduled scaling; รายงานเป็นช่วง = S3 + Athena/QuickSight",
+    "references": [
+      {
+        "label": "ECS scheduled scaling",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-autoscaling-scheduled-scaling.html"
+      },
+      {
+        "label": "Athena querying S3",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Operational overhead",
+      "On-Demand Instances",
+      "Amazon API Gateway",
+      "Availability Zones",
+      "Amazon QuickSight",
+      "Availability Zone",
+      "EC2 Auto Scaling",
+      "Amazon Redshift",
+      "Monthly report",
+      "Auto scaling",
+      "Auto Scaling",
+      "API Gateway",
+      "Amazon EC2",
+      "Amazon ECS",
+      "CloudFront",
+      "QuickSight",
+      "Amazon S3",
+      "container",
+      "On-Demand",
+      "S3 bucket",
+      "Redshift",
+      "Amazon",
+      "Athena",
+      "Lambda",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "On-Demand Instances",
+        "meaning": "จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "Amazon QuickSight",
+        "meaning": "บริการ business intelligence สำหรับสร้าง visualization, dashboards และรายงาน"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+      },
+      {
+        "term": "Monthly report",
+        "meaning": "Cost Explorer filters/grouping ใช้สร้าง views แยก business units"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "CloudFront",
+        "meaning": "บริการ CDN ของ AWS สำหรับ cache และส่งเนื้อหาจาก edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Athena",
+        "meaning": "บริการวิเคราะห์ข้อมูลใน S3 ด้วย SQL แบบ serverless"
+      },
+      {
+        "term": "Lambda",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "197": {
+    "stemTh": "บริษัทแห่งหนึ่งจัดเก็บข้อมูลที่ละเอียดอ่อนไว้ในบัคเก็ต Amazon S3 บริษัทจะต้องเข้าสู่ระบบทั้งหมด\nกิจกรรมสำหรับออบเจ็กต์ใน S3 bucket และต้องเก็บบันทึกเป็นเวลา 5 ปี ของบริษัท\nทีมรักษาความปลอดภัยยังต้องได้รับการแจ้งเตือนทางอีเมลทุกครั้งที่มีความพยายามที่จะลบ\nข้อมูลใน S3 bucket\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้และคุ้มค่าที่สุด? (เลือก\nสาม.)",
+    "optionsTh": {
+      "A": "กำหนดค่า AWS CloudTrail เพื่อบันทึกเหตุการณ์ข้อมูล S3",
+      "B": "กำหนดค่าการบันทึกการเข้าถึงเซิร์ฟเวอร์ S3 สำหรับ S3 bucket.",
+      "C": "กำหนดค่า Amazon S3 ให้ส่ง events เมื่อมีการลบ object ไปยัง Amazon Simple Email Service (Amazon SES)",
+      "D": "กำหนดค่า Amazon S3 เพื่อส่งเหตุการณ์การลบอ็อบเจ็กต์ไปยัง Amazon\nบัสเหตุการณ์ EventBridge ที่เผยแพร่ไปยัง Amazon Simple\nหัวข้อบริการการแจ้งเตือน (Amazon SNS)",
+      "E": "กำหนดค่า Amazon S3 เพื่อส่งบันทึกไปยัง Amazon Timestream พร้อมที่เก็บข้อมูล\ntiering.",
+      "F": "กำหนดค่า S3 bucket ใหม่เพื่อจัดเก็บบันทึกด้วย S3 Lifecycle\nนโยบาย"
+    },
+    "answerTh": "คำตอบ B, D, F ใช้ S3 server access logging เก็บ access logs, ส่ง object deletion event ไป EventBridge แล้วต่อ SNS แจ้ง security team, และเก็บ logs ใน bucket แยกพร้อม lifecycle/retention 5 ปีเพื่อลดต้นทุน",
+    "distractorsTh": {
+      "A": "CloudTrail data events ให้ audit ละเอียดกว่าแต่มีค่าใช้จ่ายตามจำนวน events; ข้อสอบเลือก server access logs เพื่อความคุ้มค่า",
+      "C": "S3 event notifications ไม่ส่งตรง SES เป็น target ตามตัวเลือก",
+      "E": "Timestream ไม่ใช่ low-cost archival store สำหรับ logs ระยะยาว"
+    },
+    "shortNoteTh": "• S3 server access logs เป็น best-effort logs; ไม่รับประกันครบทุก request หรือทันที\n• S3 EventBridge object-level events มักสะท้อนการเปลี่ยนแปลงที่สำเร็จ ไม่ใช่ทุก denied delete attempt\n• หากต้อง audit ทุก API delete attempt รวม failures ให้เปิด CloudTrail S3 data events แม้มีค่าใช้จ่ายเพิ่ม\n• ใช้ S3 lifecycle transition/expiration และ Object Lock ตาม compliance retention",
+    "overviewTh": "เปิด server access logging ไป dedicated log bucket → ส่ง Object Deleted events เข้า EventBridge → SNS email alert → lifecycle เก็บ logs 5 ปี; ประเมิน CloudTrail data events หากต้องครอบคลุม failed attempts",
+    "overviewFlow": [
+      "S3 object activity",
+      "S3 server access logs → log bucket",
+      "Deletion event → EventBridge → SNS",
+      "Lifecycle retain logs for five years"
+    ],
+    "memoryTipTh": "เก็บ logs ถูกและนาน = S3 + lifecycle; แจ้งเหตุลบ = EventBridge/SNS; ถ้าต้องเห็น failed API attempts ใช้ CloudTrail data events",
+    "sourceCaveatTh": "เฉลยตามข้อสอบเน้นความคุ้มค่า แต่ S3 server access logs เป็น best-effort และ S3 deletion notifications ไม่ได้ยืนยันทุกความพยายามที่ถูกปฏิเสธ หาก requirement หมายถึงทุก API attempt จริง ต้องใช้ CloudTrail S3 data events และออกแบบ archival/alert เพิ่ม",
+    "references": [
+      {
+        "label": "S3 server access logging",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerLogs.html"
+      },
+      {
+        "label": "CloudTrail S3 data events",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/cloudtrail-logging-s3-info.html"
+      },
+      {
+        "label": "S3 events with EventBridge",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventBridge.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudTrail",
+      "S3 Lifecycle",
+      "EventBridge",
+      "Amazon SNS",
+      "CloudTrail",
+      "Amazon S3",
+      "S3 bucket",
+      "Amazon",
+      "MOST",
+      "AWS",
+      "aws",
+      "SES",
+      "SNS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SES",
+        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+      }
+    ]
+  },
+  "198": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างสภาพแวดล้อมแบบไฮบริดซึ่งรวมถึงเซิร์ฟเวอร์ในศูนย์ข้อมูล on-premises\nและใน AWS Cloud บริษัทได้ปรับใช้อินสแตนซ์ Amazon EC2 ใน VPCs สามตัว แต่ละ\nVPC อยู่ใน AWS Region อื่น บริษัทได้จัดตั้ง AWS Direct เชื่อมต่อ\nการเชื่อมต่อกับศูนย์ข้อมูลจาก Region ที่อยู่ใกล้กับศูนย์ข้อมูลมากที่สุด\nบริษัทต้องการเซิร์ฟเวอร์ในศูนย์ข้อมูล on-premises เพื่อให้สามารถเข้าถึง EC2\nอินสแตนซ์ใน VPCs ทั้งสามรายการ เซิร์ฟเวอร์ในศูนย์ข้อมูล on-premises จะต้องมีสิทธิ์เข้าถึงด้วย\nไปยังบริการสาธารณะ AWS\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้โดยมีค่าใช้จ่ายน้อยที่สุด (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "สร้าง Direct Connect gateway ใน Region ที่ใกล้กับ\nศูนย์ข้อมูล แนบการเชื่อมต่อ Direct Connect เข้ากับ Direct\nเชื่อมต่อเกตเวย์ ใช้ Direct Connect gateway เพื่อเชื่อมต่อ\nVPCs ในอีกสอง Regions.",
+      "B": "ตั้งค่าการเชื่อมต่อ Direct Connect เพิ่มเติมจากศูนย์ข้อมูล on-premises ไปยัง\nอีกสองตัว Regions.",
+      "C": "สร้าง private VIF สร้างการเชื่อมต่อ AWS Site-to-Site VPN บนส่วนตัว\nVIF ไปยัง VPCs ในอีกสอง Regions.",
+      "D": "สร้าง public VIF สร้างการเชื่อมต่อ AWS Site-to-Site VPN ผ่าน public VIF\nไปที่ VPCs ในอีกสอง Regions.",
+      "E": "ใช้ VPC peering เพื่อสร้างการเชื่อมต่อระหว่าง VPCs ข้าม\nRegions สร้าง private VIF ด้วย Direct Connect ที่มีอยู่\nการเชื่อมต่อเพื่อเชื่อมต่อกับ VPCs แบบเพียร์"
+    },
+    "answerTh": "คำตอบ A และ E ตามชุดเฉลยใช้ DX gateway เพื่อให้ DX connection ใน Region ใกล้ data center เข้าถึง VPCs ต่าง Region และใช้ VPC peering เชื่อม VPCs ที่เกี่ยวข้อง; private VIF เป็น path ไป VPC private resources ส่วน public AWS services ปกติใช้ public VIF",
+    "distractorsTh": {
+      "B": "DX locations/connections เพิ่มค่าใช้จ่ายและไม่จำเป็นสำหรับแต่ละ Region เมื่อใช้ DX gateway ได้",
+      "C": "สร้าง VPN overlay เพิ่มค่าใช้จ่าย/operations ทั้งที่มี DX",
+      "D": "public VIF ใช้เข้าถึง AWS public services แต่ไม่ใช้สร้าง private VPN connectivity ไปยัง VPC ตามที่เขียน"
+    },
+    "shortNoteTh": "• Direct Connect gateway เชื่อม DX ผ่าน VIF กับ VGWs/TGWs ที่ associate ได้ข้าม Region\n• DX gateway ไม่ route traffic ระหว่าง VPCs ที่ associate กันเอง\n• VPC peering ไม่รองรับ edge-to-edge/transitive routing ผ่าน VPC ที่มี DX; ตรวจ topology ให้ละเอียด\n• AWS public services ผ่าน public VIF; VPC private access ผ่าน private/transit VIF",
+    "overviewTh": "ใช้ DX gateway จาก DX region → associate private VIF/VGW หรือ transit VIF/TGW ตาม topology → เชื่อม VPC regions ตาม routes ที่รองรับ → ใช้ public VIF สำหรับ AWS public services",
+    "overviewFlow": [
+      "On-prem → Direct Connect",
+      "DX gateway / appropriate VIF",
+      "Regional VPC private routing",
+      "Public VIF to AWS public services"
+    ],
+    "memoryTipTh": "DXGW ช่วยใช้ DX ข้าม Region; public AWS service ใช้ public VIF ส่วน private VPC ใช้ private/transit VIF",
+    "sourceCaveatTh": "ตัวเลือก A,E/เฉลยของแหล่งข้อสอบมีความคลุมเครือ: VPC peering ไม่รองรับ edge-to-edge routing ให้ on-prem เข้าถึง peer VPC ผ่าน VPC ที่มี Direct Connect; topology จริงควร associate VGWs กับ DX gateway โดยตรง หรือใช้ TGW+DXGW ตามจำนวน VPC และ route requirements",
+    "references": [
+      {
+        "label": "Direct Connect gateways",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html"
+      },
+      {
+        "label": "VPC peering limitations",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+      },
+      {
+        "label": "Public VIF",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Direct Connect gateway",
+      "Site-to-Site VPN",
+      "Direct Connect",
+      "on-premises",
+      "Private VIF",
+      "VPC peering",
+      "Amazon EC2",
+      "Public VIF",
+      "Regions",
+      "Amazon",
+      "Region",
+      "LEAST",
+      "VPCs",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "VIF",
+      "VPC",
+      "VPN"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Direct Connect gateway",
+        "meaning": "เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "Direct Connect",
+        "meaning": "ลิงก์เครือข่ายส่วนตัวระหว่างองค์กรกับ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Private VIF",
+        "meaning": "เชื่อม on-premises เข้าถึง private AWS resources ผ่าน VGW หรือ DX gateway"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Public VIF",
+        "meaning": "เข้าถึง AWS public service endpoints"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VIF",
+        "meaning": "Virtual Interface ของ Direct Connect ใช้เชื่อม private/public AWS services หรือ transit gateway ตามชนิด interface"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      }
+    ]
+  },
+  "199": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้องค์กรใน AWS Organizations เพื่อจัดการ AWS หลายร้อยรายการ\nบัญชี สถาปนิกโซลูชันกำลังทำงานกับโซลูชันเพื่อให้การป้องกันพื้นฐานสำหรับ\nOpen Web Application Security Project (OWASP) ช่องโหว่ 10 อันดับแรกของเว็บแอปพลิเคชัน ที่\nสถาปนิกโซลูชันใช้ AWS WAF สำหรับการแจกแจง Amazon CloudFront ที่มีอยู่และใหม่ทั้งหมด\nที่ถูกนำไปใช้งานภายในองค์กร\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อเป็นพื้นฐาน\nการป้องกัน? (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "เปิดใช้งาน AWS Config ในบัญชีทั้งหมด",
+      "B": "เปิดใช้งาน Amazon GuardDuty ในบัญชีทั้งหมด",
+      "C": "เปิดใช้งานคุณลักษณะทั้งหมดสำหรับองค์กร",
+      "D": "ใช้ AWS Firewall Manager เพื่อปรับใช้ กฎ AWS WAF ในทุกบัญชี\nสำหรับการแจกแจง CloudFront ทั้งหมด",
+      "E": "ใช้ AWS Shield Advanced เพื่อปรับใช้กฎ AWS WAF ในบัญชีทั้งหมดสำหรับ CloudFront ทั้งหมด\ndistributions",
+      "F": "ใช้ AWS Security Hub เพื่อปรับใช้กฎ AWS WAF ในบัญชีทั้งหมดสำหรับ CloudFront ทั้งหมด\nการแจกแจง"
+    },
+    "answerTh": "คำตอบ A, C, D เปิด AWS Config เพื่อให้ Firewall Manager ตรวจ compliance, เปิด Organizations all features และใช้ Firewall Manager สร้าง/บังคับใช้ AWS WAF policies กับ CloudFront distributions ในทุก account รวมถึง resources ใหม่",
+    "distractorsTh": {
+      "B": "GuardDuty ตรวจภัยคุกคาม ไม่ได้ deploy WAF policies",
+      "E": "Shield Advanced ป้องกัน DDoS แต่ไม่ใช่บริการ policy deployment ข้ามบัญชีแทน Firewall Manager",
+      "F": "Security Hub รวม security findings ไม่ได้จัดการ WAF rule deployment"
+    },
+    "shortNoteTh": "• Firewall Manager ต้องใช้ AWS Organizations และ service-linked role/delegated admin configuration\n• AWS Config เป็น prerequisite/compliance source สำหรับ policies ตาม resource type\n• Scope policies to organization/OUs and include new resources automatically\n• Use AWS managed rule groups (Common Rule Set/SQLi) as baseline then tune false positives",
+    "overviewTh": "เปิด AWS Config ทุก account/Region → เปิด Organizations all features → ตั้ง Firewall Manager admin → สร้าง WAF policy scope ครอบ CloudFront distributions และแนบ AWS Managed Rules",
+    "overviewFlow": [
+      "Organizations all features",
+      "AWS Config enabled account-wide",
+      "Firewall Manager central policy",
+      "WAF protection on existing/new CloudFront distributions"
+    ],
+    "memoryTipTh": "WAF หลายบัญชีแบบบังคับใช้ central = Organizations + Config + Firewall Manager",
+    "references": [
+      {
+        "label": "Firewall Manager prerequisites",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/fms-prerequisites.html"
+      },
+      {
+        "label": "Firewall Manager WAF policies",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-policies.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFront distribution",
+      "Amazon CloudFront",
+      "AWS Organizations",
+      "Firewall Manager",
+      "Organizations",
+      "Security Hub",
+      "AWS Config",
+      "CloudFront",
+      "GuardDuty",
+      "AWS WAF",
+      "Amazon",
+      "OWASP",
+      "AWS",
+      "aws",
+      "WAF"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Firewall Manager",
+        "meaning": "centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ"
+      },
+      {
+        "term": "Security Hub",
+        "meaning": "Security Hub เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "GuardDuty",
+        "meaning": "บริการตรวจจับภัยคุกคามจาก logs และ signals ของบัญชี เครือข่าย และ workloads"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "OWASP",
+        "meaning": "องค์กรเผยแพร่แนวทางและรายการความเสี่ยงด้านความปลอดภัยของ web applications"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "200": {
+    "stemTh": "สถาปนิกโซลูชันได้นำโซลูชันการระบุตัวตนแบบรวมศูนย์ SAML 2.0 ไปใช้งานด้วย\nผู้ให้บริการข้อมูลระบุตัวตน on-premises ของบริษัท (IdP) เพื่อตรวจสอบสิทธิ์การเข้าถึงของผู้ใช้ไปยัง AWS\nสิ่งแวดล้อม เมื่อสถาปนิกโซลูชันทดสอบการรับรองความถูกต้องผ่านข้อมูลประจำตัวแบบรวมศูนย์\nเว็บพอร์ทัล ให้สิทธิ์การเข้าถึงสภาพแวดล้อม AWS อย่างไรก็ตามเมื่อผู้ใช้ทดสอบพยายาม\nตรวจสอบสิทธิ์ผ่านเว็บพอร์ทัลข้อมูลระบุตัวตนแบบรวมศูนย์ พวกเขาไม่สามารถเข้าถึง AWS\nสิ่งแวดล้อม\nรายการใดที่สถาปนิกโซลูชันควรตรวจสอบเพื่อให้แน่ใจว่าการรวมข้อมูลประจำตัวนั้นถูกต้อง\nกำหนดค่าหรือไม่ (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "นโยบายการอนุญาตของผู้ใช้ IAM อนุญาตให้ใช้การรวมศูนย์ SAML สำหรับสิ่งนั้น\nuser.",
+      "B": "บทบาท IAM ที่สร้างขึ้นสำหรับผู้ใช้ที่เชื่อมโยงหรือกลุ่มที่เชื่อมโยง'\nนโยบายความน่าเชื่อถือได้กำหนดให้ผู้ให้บริการ SAML เป็นตัวการ\nB. ผู้ใช้ทดสอบไม่ได้อยู่ในกลุ่ม AWSFederatedUsers ใน\nIdP.",
+      "C": "ของบริษัท เว็บพอร์ทัลเรียก AWS STS AssumeRoleWithSAML API ด้วย\nARN ของผู้ให้บริการ SAML, ARN ของ IAM role และ SAML\nการยืนยันจาก IdP.",
+      "D": "ชื่อโฮสต์ on-premises IdP ของ DNS สามารถเข้าถึงได้จากสภาพแวดล้อม AWS VPCs.",
+      "E": "บริษัท IdP กำหนด การยืนยัน SAML ที่แมปผู้ใช้อย่างเหมาะสม\nหรือกลุ่ม ในบริษัทถึงบทบาท IAM ที่มีสิทธิ์ที่เหมาะสม"
+    },
+    "answerTh": "คำตอบ B, C, E ตรวจ role trust policy ว่า federated SAML provider เป็น principal, portal เรียก AssumeRoleWithSAML ด้วย provider ARN/role ARN/assertion และ IdP assertion มี role mapping/attributes ที่ตรงกับ IAM roles และ permissions ของ users",
+    "distractorsTh": {
+      "A": "SAML federation ใช้ IAM roles ไม่จำเป็นต้องมี IAM user ต่อ federated user",
+      "D": "AWS STS federation ไม่ต้องให้ AWS VPC เข้าถึง on-prem IdP DNS ในทุกกรณี; browser/portal exchange assertion ตาม flow"
+    },
+    "shortNoteTh": "• IAM SAML federation สร้าง SAML provider และ IAM roles\n• Trust policy ระบุ Principal Federated และ sts:AssumeRoleWithSAML\n• SAML assertion ต้องมี Role/PrincipalArn attribute ที่ตรงกับ role/provider ARNs\n• ตรวจ IAM role permission policy, IdP group mapping, audience/recipient และ clock skew",
+    "overviewTh": "ตรวจ SAML provider metadata → ตรวจ trust policy ของ role → ตรวจ assertion attributes/role mapping → ยืนยัน portal เรียก AssumeRoleWithSAML และ user มี role permissions",
+    "overviewFlow": [
+      "On-prem IdP authenticates user",
+      "SAML assertion maps user/group to role",
+      "Portal calls AssumeRoleWithSAML",
+      "STS returns temporary AWS credentials"
+    ],
+    "memoryTipTh": "SAML user เข้าไม่ได้: เช็ก role trust, AssumeRoleWithSAML parameters, และ IdP role mapping",
+    "references": [
+      {
+        "label": "SAML 2.0 federation",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html"
+      },
+      {
+        "label": "AssumeRoleWithSAML API",
+        "url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithSAML.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "trust policy",
+      "on-premises",
+      "IAM role",
+      "SAML 2.0",
+      "Item",
+      "SAML",
+      "VPCs",
+      "API",
+      "ARN",
+      "AWS",
+      "aws",
+      "DNS",
+      "IAM",
+      "iam",
+      "IdP",
+      "STS",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "trust policy",
+        "meaning": "ส่วนของ IAM role policy ที่กำหนดว่า principal ใดรับ role ได้"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "SAML 2.0",
+        "meaning": "federation มาตรฐานสำหรับส่งผลการยืนยันตัวตนจาก IdP ไปยังบริการ"
+      },
+      {
+        "term": "Item",
+        "meaning": "record ใน DynamoDB; design partition key เพื่อกระจาย traffic และหลีกเลี่ยง hot partitions"
+      },
+      {
+        "term": "SAML",
+        "meaning": "มาตรฐานแลกเปลี่ยน assertion เพื่อทำ federated identity และ single sign-on"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "ARN",
+        "meaning": "Amazon Resource Name คือรหัสระบุ AWS resource แบบเฉพาะ รวม account/Region/resource ตามชนิดบริการ"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "IdP",
+        "meaning": "Identity Provider คือระบบต้นทางที่ยืนยันตัวตนและออก assertion/token ให้บริการอื่น"
+      },
+      {
+        "term": "STS",
+        "meaning": "AWS Security Token Service ใช้ออก temporary security credentials"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1160 @@
+{
+  "51": {
+    "stemTh": "บริษัทประกันสุขภาพจัดเก็บข้อมูลที่สามารถระบุตัวบุคคลได้ (PII) ไว้ใน Amazon S3\nถัง บริษัทใช้การเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์การเข้ารหัสที่ได้รับการจัดการ S3 (SSE-S3)\nเพื่อเข้ารหัสวัตถุ ตามข้อกำหนดใหม่ อ็อบเจ็กต์ปัจจุบันและอนาคตทั้งหมดใน S3\nที่เก็บข้อมูลจะต้องได้รับการเข้ารหัสด้วยคีย์ที่ทีมรักษาความปลอดภัยของบริษัทจัดการ S3 bucket\nไม่ได้เปิดใช้งานการกำหนดเวอร์ชัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ในคุณสมบัติ S3 bucket ให้เปลี่ยนการเข้ารหัสเริ่มต้นเป็น SSE-S3 กับลูกค้า\nคีย์ที่ได้รับการจัดการ ใช้ AWS CLI เพื่ออัปโหลดอ็อบเจ็กต์ทั้งหมดใน S3 bucket อีกครั้ง ตั้งค่า S3\nbucket policy เพื่อปฏิเสธคำขอ PutObject ที่ไม่ได้เข้ารหัส",
+      "B": "ในคุณสมบัติ S3 bucket ให้เปลี่ยนการเข้ารหัสเริ่มต้นเป็นเซิร์ฟเวอร์-\nการเข้ารหัสด้านข้างด้วยคีย์การเข้ารหัสที่ได้รับการจัดการ AWS KMS (SSE-KMS)\nตั้งค่า S3 bucket policy เพื่อปฏิเสธคำขอ PutObject ที่ไม่ได้เข้ารหัส ใช้\nAWS CLI เพื่ออัปโหลดอ็อบเจ็กต์ทั้งหมดใน S3 bucket.",
+      "C": "ในคุณสมบัติ S3 bucket ให้เปลี่ยนการเข้ารหัสเริ่มต้นเป็นการเข้ารหัสฝั่งเซิร์ฟเวอร์\nด้วยคีย์การเข้ารหัสที่ได้รับการจัดการ AWS KMS (SSE-KMS) ตั้งค่า S3 bucket policy เป็น\nเข้ารหัสออบเจ็กต์โดยอัตโนมัติในคำขอ GetObject และ PutObject",
+      "D": "ในคุณสมบัติ S3 bucket ให้เปลี่ยนการเข้ารหัสเริ่มต้นเป็น AES-256 ด้วย\nคีย์ที่จัดการโดยลูกค้า แนบนโยบายเพื่อปฏิเสธคำขอ PutObject ที่ไม่ได้เข้ารหัส\nเอนทิตีใดๆ ที่เข้าถึง S3 bucket ใช้ AWS CLI เพื่ออัปโหลดอ็อบเจ็กต์ทั้งหมดใน\nS3 bucket."
+    },
+    "answerTh": "คำตอบ B: ใช้ SSE-KMS กับ customer-managed KMS key เพื่อให้ security team ควบคุม key policy และ grants ได้ ตั้ง default encryption สำหรับ uploads ใหม่ และคัดลอก/อัปโหลด object เดิมใหม่ให้ใช้ KMS key เพราะการเปลี่ยน default encryption ไม่ได้เปลี่ยน encryption ของ objects ที่มีอยู่",
+    "distractorsTh": {
+      "A": "SSE-S3 ใช้ S3-managed keys; ไม่สามารถกำหนด customer-managed key ให้ SSE-S3 ได้",
+      "C": "S3 เข้ารหัสระหว่าง PutObject ด้วย default encryption ไม่ได้เปลี่ยน ciphertext/key ตอน GetObject และการตั้ง default ไม่ได้ re-encrypt objects เก่า",
+      "D": "AES-256 ใน SSE-S3 ไม่รับ customer-managed key; ต้องใช้ SSE-KMS และระบุ KMS key"
+    },
+    "shortNoteTh": "• PII: ข้อมูลส่วนบุคคลที่ระบุตัวบุคคลได้\n• SSE-S3: server-side encryption ด้วย keys ที่ S3 จัดการ\n• SSE-KMS: S3 encrypts objects ด้วย AWS KMS key; เลือก customer-managed key เพื่อควบคุม access policy/audit\n• Customer-managed key: KMS key ที่ลูกค้าสร้างและจัดการ key policy/rotation/grants\n• Default bucket encryption: มีผลกับ objects ที่ upload ใหม่ ไม่ได้แก้ objects ที่มีอยู่ย้อนหลัง\n• Re-encryption: copy object กลับเข้าที่เดิมด้วย SSE-KMS หรือใช้ S3 Batch Operations/UpdateObjectEncryption ตามความเหมาะสม\n• Bucket policy: บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior",
+    "overviewTh": "สร้าง/เลือก customer-managed KMS key → ตั้ง S3 default encryption เป็น SSE-KMS ด้วย key นั้น → บังคับ uploads ใหม่ให้ใช้ encryption ที่กำหนด → re-encrypt objects เดิมแบบ bulk → ตรวจผลด้วย S3 Inventory/metadata",
+    "overviewFlow": [
+      "Customer-managed KMS key",
+      "S3 default SSE-KMS for new uploads",
+      "Re-encrypt existing objects",
+      "Verify encryption state"
+    ],
+    "memoryTipTh": "ต้องการ key ที่องค์กรคุมเอง = SSE-KMS + customer-managed KMS key; เปลี่ยน default ไม่แตะ object เก่า ต้อง re-encrypt แยก",
+    "sourceCaveatTh": "ตัวเลือก B อธิบายว่าใช้ AWS KMS-managed keys แต่เฉลยอธิบาย customer-managed key; เป็นคนละ key type ควรเลือก customer-managed KMS key ตาม requirement และ bucket policy ต้องปฏิเสธ uploads ที่ใช้ key/type อื่นตามจริง",
+    "references": [
+      {
+        "label": "S3 encryption for existing objects",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/update-sse-encryption.html"
+      },
+      {
+        "label": "S3 default encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html"
+      },
+      {
+        "label": "S3 SSE-KMS",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 bucket policy",
+      "Bucket policy",
+      "Amazon S3",
+      "GetObject",
+      "PutObject",
+      "S3 bucket",
+      "AES-256",
+      "AWS KMS",
+      "SSE-KMS",
+      "Amazon",
+      "SSE-S3",
+      "AWS",
+      "aws",
+      "CLI",
+      "KMS",
+      "PII",
+      "SSE",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 bucket policy",
+        "meaning": "resource-based policy ที่ระบุ Principal"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "GetObject",
+        "meaning": "อ่าน object ใน source bucket"
+      },
+      {
+        "term": "PutObject",
+        "meaning": "เขียน object ใน destination bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "AES-256",
+        "meaning": "มาตรฐาน symmetric encryption แบบ AES ที่ใช้กุญแจขนาด 256 บิต"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "SSE-KMS",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดยใช้ AWS KMS key จัดการกุญแจ"
+      },
+      {
+        "term": "SSE-S3",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดย AWS จัดการ encryption keys ให้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      },
+      {
+        "term": "PII",
+        "meaning": "ข้อมูลส่วนบุคคลที่ระบุตัวบุคคลได้"
+      },
+      {
+        "term": "SSE",
+        "meaning": "Server-Side Encryption คือการเข้ารหัสข้อมูลโดยบริการปลายทาง เช่น S3"
+      }
+    ]
+  },
+  "52": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานเว็บแอปพลิเคชันใน AWS Cloud แอปพลิเคชันประกอบด้วยไดนามิก\nเนื้อหาที่สร้างขึ้นบนชุดของอินสแตนซ์ Amazon EC2 อินสแตนซ์ EC2 ทำงานในแบบอัตโนมัติ\nกลุ่มมาตราส่วนที่กำหนดค่าเป็น target group สำหรับ Application Load Balancer (ALB)\nบริษัทใช้ Amazon CloudFront distribution เพื่อเผยแพร่แอปพลิเคชันทั่วโลก\nCloudFront distribution ใช้ ALB เป็น origin ทางบริษัทใช้ Amazon Route 53 สำหรับ\nDNS และได้สร้างบันทึก A ของ www.example.com สำหรับ CloudFront distribution\nสถาปนิกโซลูชันต้องกำหนดค่าแอปพลิเคชันเพื่อให้มีความพร้อมใช้งานสูงและเกิดข้อผิดพลาด\nอดทน\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "จัดเตรียมการปรับใช้แอปพลิเคชันรองแบบเต็มใน AWS Region อื่น อัปเดต\nเร็กคอร์ด Route 53 A เพื่อเป็นเร็กคอร์ดเฟลโอเวอร์ เพิ่มการแจกแจง CloudFront ทั้งสองรายการ\nเป็นค่านิยม สร้างการตรวจสอบสภาพ Route 53",
+      "B": "จัดเตรียมอินสแตนซ์ ALB, Auto Scaling group และ EC2 ใน\nAWS ที่แตกต่างกัน Region อัพเดต CloudFront distribution และสร้าง\norigin ตัวที่สองสำหรับ ALC ใหม่สร้าง origin group สำหรับทั้งสอง\nต้นกำเนิด กำหนดค่า origin หนึ่งรายการเป็นอินสแตนซ์หลัก และหนึ่งรายการ origin เป็นรอง",
+      "C": "จัดเตรียมอินสแตนซ์ Auto Scaling group และ EC2 ใน AWS Region ที่แตกต่างกัน สร้างก\nเป้าหมายที่สองสำหรับ Auto Scaling group ใหม่ใน ALB ตั้งค่า failover routing\nอัลกอริทึมบน ALB.",
+      "D": "จัดเตรียมการปรับใช้แอปพลิเคชันรองแบบเต็มใน AWS Region ที่แตกต่างกัน สร้างก\nCloudFront distribution ที่สอง และเพิ่มการตั้งค่าแอปพลิเคชันใหม่เป็น origin สร้าง\nตัวเร่งความเร็ว AWS Global Accelerator เพิ่มการแจกแจง CloudFront ทั้งสองเป็น\nจุดสิ้นสุด"
+    },
+    "answerTh": "คำตอบ B: สร้าง application stack ซ้ำในอีก Region และเพิ่ม ALB เป็น CloudFront origin สำรองใน origin group เมื่อ origin หลักตอบ error ตาม failover criteria CloudFront ส่งคำขอไป origin สำรอง โดยคง distribution และ URL ของผู้ใช้เดิม ไม่ต้องรอ DNS failover",
+    "distractorsTh": {
+      "A": "Route 53 ไม่สามารถใช้ CloudFront distribution เป็น failover endpoint ในรูปแบบที่ตัวเลือกสื่อ และการเปลี่ยน DNS เพิ่ม propagation/cache delay",
+      "C": "ALB เป็น regional service ไม่กระจาย target group ข้าม Region; ALB ไม่มี cross-Region failover routing algorithm ตามที่ระบุ",
+      "D": "Global Accelerator ใช้ endpoints เช่น ALB/EC2/EIP ไม่ใช้ CloudFront distributions เป็น endpoint types ตาม option; เพิ่ม service โดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• CloudFront distribution: CDN/global edge entry point สำหรับ content และ application traffic\n• Origin: backend ที่ CloudFront ส่ง request ไป เช่น ALB\n• Origin group: primary และ secondary origin พร้อม failover criteria\n• Cross-Region deployment: application stack ที่แยกกันทำงานในคนละ Region\n• ALB: regional Layer 7 load balancer; ไม่ balance ไป ALB คนละ Region ด้วย target group เดียว\n• Route 53 failover: DNS health-check routing ที่อาจมี DNS caching/propagation\n• Global Accelerator: static anycast IP และ routing ไป supported regional endpoints เช่น ALB/NLB/EC2",
+    "overviewTh": "ผู้ใช้ → CloudFront → primary ALB/ASG ใน Region หลัก → เมื่อ origin ล้มเหลวตาม status ที่กำหนด CloudFront → secondary ALB/ASG ใน Region สำรอง; แต่ละ Region ต้องมี capacity และ dependencies พร้อมใช้งาน",
+    "overviewFlow": [
+      "Users",
+      "CloudFront distribution",
+      "Primary regional ALB + ASG",
+      "Failover → secondary regional ALB + ASG"
+    ],
+    "memoryTipTh": "มี CloudFront อยู่แล้วและต้องการ web origin ข้าม Region failover = เพิ่ม origin + origin group; ALB เองไม่ทำ cross-Region failover",
+    "sourceCaveatTh": "CloudFront origin failover ทำงานเมื่อ primary origin ส่ง error ตาม status ที่ตั้ง และสำหรับ viewer methods GET/HEAD/OPTIONS เท่านั้น; ตรวจสอบ session/stateful writes และข้อมูลของ Region สำรองแยกต่างหาก",
+    "references": [
+      {
+        "label": "CloudFront origin failover",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+      },
+      {
+        "label": "Origin group request behavior",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorOriginGroups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "CloudFront distribution",
+      "Auto Scaling group",
+      "Global Accelerator",
+      "Amazon CloudFront",
+      "failover routing",
+      "Failover routing",
+      "Amazon Route 53",
+      "Auto scaling",
+      "Auto Scaling",
+      "health check",
+      "Health check",
+      "Origin group",
+      "Target group",
+      "Amazon EC2",
+      "CloudFront",
+      "deployment",
+      "Route 53",
+      "Amazon",
+      "Origin",
+      "Region",
+      "ALB",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Global Accelerator",
+        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "Origin group",
+        "meaning": "primary และ secondary origin พร้อม failover criteria"
+      },
+      {
+        "term": "Target group",
+        "meaning": "รายชื่อ backend targets และ health checks"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      }
+    ]
+  },
+  "53": {
+    "stemTh": "บริษัทมีองค์กรใน AWS Organizations ที่มีบัญชี AWS จำนวนมาก\nหนึ่งในบัญชี AWS ถูกกำหนดให้เป็น transit account และมี transit gateway ที่\nแชร์กับบัญชี AWS อื่นๆ ทั้งหมด การเชื่อมต่อ AWS Site-to-Site VPN ได้รับการกำหนดค่าแล้ว\nระหว่างสำนักงานทั่วโลกของบริษัททั้งหมดกับ transit account ทางบริษัทมี AWS\nเปิดใช้งานการกำหนดค่าในทุกบัญชีแล้ว\nทีมงานเครือข่ายของบริษัทจำเป็นต้องจัดการรายการช่วงที่อยู่ภายใน IP จากส่วนกลาง\nที่เป็นของสำนักงานระดับโลก นักพัฒนาจะอ้างอิงรายการนี้เพื่อเข้าถึงพวกเขา\nแอปพลิเคชันอย่างปลอดภัย\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้ด้วยจำนวน operational overhead ที่น้อยที่สุด?",
+    "optionsTh": {
+      "A": "สร้างไฟล์ JSON ที่โฮสต์ใน Amazon S3 และแสดงรายการ IP ภายในทั้งหมด\nช่วงที่อยู่ กำหนดค่าหัวข้อ Amazon Simple Notification Service (Amazon SNS)\nในแต่ละบัญชีที่สามารถเรียกใช้ได้เมื่อมีการอัพเดตไฟล์ JSON สมัครสมาชิก\nฟังก์ชัน AWS Lambda เป็น SNS topic เพื่ออัปเดตกฎ security group ที่เกี่ยวข้องทั้งหมด\nด้วยช่วงที่อยู่ IP ที่อัปเดตแล้ว",
+      "B": "สร้าง AWS Config managed rule ใหม่ที่มีที่อยู่ IP ภายในทั้งหมด\nช่วง ใช้กฎเพื่อตรวจสอบ security groups ในแต่ละบัญชีเพื่อให้แน่ใจว่า\nการปฏิบัติตามรายการช่วงที่อยู่ IP กำหนดค่ากฎให้เป็นอัตโนมัติ\nแก้ไข security group ที่ไม่เป็นไปตามข้อกำหนดที่ตรวจพบ",
+      "C": "ใน transit account ให้สร้าง VPC prefix list พร้อมด้วย IP ภายในทั้งหมด\nช่วงที่อยู่ ใช้ AWS Resource Access Manager เพื่อแชร์ไฟล์\nprefix list กับบัญชีอื่นๆ ทั้งหมด ใช้ prefix list ที่ใช้ร่วมกันเพื่อ\nกำหนดค่ากฎ security group ในบัญชีอื่น",
+      "D": "ใน transit account ให้สร้าง security group พร้อมด้วยที่อยู่ IP ภายในทั้งหมด\nช่วง กำหนดค่า security groups ในบัญชีอื่นเพื่ออ้างอิงการขนส่ง\nของบัญชี security group โดยใช้ security group reference ที่ซ้อนกันเป็น “/sg-\n1a2b3c4d”"
+    },
+    "answerTh": "คำตอบ C สร้าง customer-managed prefix list เพื่อรวม CIDR ranges ไว้ที่เดียว แชร์ผ่าน RAM แล้วให้ teams อ้างอิง prefix list ใน security group rules ของ VPCs หลาย account เมื่อทีม network เปลี่ยนรายการ CIDRs ก็แก้ prefix list กลางได้แทนการกระจายแก้ rules ด้วย Lambda",
+    "distractorsTh": {
+      "A": "สร้างระบบ custom event distribution, subscriber และ Lambda remediation หลาย account พร้อม retries/permissions; มีงานดูแลมากกว่า shared prefix list",
+      "B": "Config ตรวจ drift หลังสร้างหรือเปลี่ยน rule และ remediation ย้อนหลัง ไม่ใช่รายการกลางที่ developers สามารถนำไปอ้างอิงได้โดยตรง",
+      "D": "Security group reference ข้าม VPC/account มีขอบเขตและ connectivity constraints; security group แทน CIDR list แบบรวม/แชร์ข้ามหลาย account ไม่ได้อย่างยืดหยุ่นเท่า prefix list"
+    },
+    "shortNoteTh": "• VPC prefix list: กลุ่ม CIDR ที่ตั้งชื่อแล้วนำไปอ้างอิงใน route tables/security group rules\n• Customer-managed prefix list: เจ้าของกำหนด CIDR/version/capacity ได้\n• AWS RAM: แชร์ prefix list ไปยัง accounts/OU ใน Organizations\n• Security group: stateful firewall rules สำหรับ network interface\n• AWS Config: ตรวจ configuration compliance และ trigger remediation; ไม่ใช่ live centralized CIDR data source\n• Transit account: account กลางที่เป็นเจ้าของ network hub/VPNs\n• Central management: แก้ CIDR list ในที่เดียวแล้ว consumers ใช้ resource reference เดียวกัน",
+    "overviewTh": "ทีม network ปรับ CIDR ใน prefix list กลางของ transit account → RAM แชร์ resource ให้ member accounts → developers เพิ่ม security group rule โดยอ้าง prefix list ID → updates ใช้ source of truth กลาง ลด drift",
+    "overviewFlow": [
+      "Transit account prefix list",
+      "AWS RAM share to member accounts",
+      "Developers reference prefix list in SG rules",
+      "Network team updates CIDRs centrally"
+    ],
+    "memoryTipTh": "ต้องแชร์รายการ CIDRs ให้ security groups หลาย account และแก้จากจุดเดียว = customer-managed prefix list + RAM",
+    "references": [
+      {
+        "label": "Share a prefix list using AWS RAM",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/sharing-managed-prefix-lists.html"
+      },
+      {
+        "label": "Customer-managed prefix lists",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Security group reference",
+      "AWS Config managed rule",
+      "Operational overhead",
+      "Security group rule",
+      "AWS Organizations",
+      "Site-to-Site VPN",
+      "Security Groups",
+      "Transit account",
+      "Transit Gateway",
+      "VPC prefix list",
+      "Security group",
+      "Organizations",
+      "Prefix list",
+      "Amazon SNS",
+      "AWS Config",
+      "AWS Lambda",
+      "Amazon S3",
+      "SNS topic",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "JSON",
+      "AWS",
+      "aws",
+      "SNS",
+      "VPC",
+      "VPN",
+      "IP",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Security group reference",
+        "meaning": "ใช้ SG ID เป็น source/destination เพื่อระบุสมาชิกกลุ่มแบบ dynamic"
+      },
+      {
+        "term": "AWS Config managed rule",
+        "meaning": "ประเมิน configuration/compliance หลัง resource เปลี่ยน"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Security group rule",
+        "meaning": "อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "Security Groups",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "Transit account",
+        "meaning": "account กลางที่เป็นเจ้าของ network hub/VPNs"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "VPC prefix list",
+        "meaning": "กลุ่ม CIDR ที่ตั้งชื่อแล้วนำไปอ้างอิงใน route tables/security group rules"
+      },
+      {
+        "term": "Prefix list",
+        "meaning": "ชุดรายการ CIDR สำหรับเขียนกฎเครือข่ายให้อ่านง่าย"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "SNS topic",
+        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+      },
+      {
+        "term": "JSON",
+        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "54": {
+    "stemTh": "บริษัทรันแอปพลิเคชันใหม่เป็นเว็บไซต์แบบคงที่ใน Amazon S3 ทางบริษัทได้ปรับใช้\nแอปพลิเคชันไปยังบัญชีการผลิต AWS และใช้ Amazon CloudFront เพื่อส่งมอบ\nเว็บไซต์ เว็บไซต์เรียก Amazon API Gateway REST API ฟังก์ชัน AWS Lambda ด้านหลัง\nแต่ละวิธี API\nบริษัทต้องการสร้างรายงาน CSV ทุก 2 สัปดาห์เพื่อแสดงฟังก์ชัน API Lambda แต่ละรายการ\nหน่วยความจำที่กำหนดค่าที่แนะนำ ต้นทุนที่แนะนำ และราคาที่แตกต่างกันระหว่าง\nการกำหนดค่าปัจจุบันและคำแนะนำ บริษัทจะจัดเก็บรายงานไว้ใน S3\nถัง\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้โดยใช้เวลาในการพัฒนาน้อยที่สุด",
+    "optionsTh": {
+      "A": "สร้างฟังก์ชัน Lambda ที่แยกข้อมูลหน่วยเมตริกสำหรับแต่ละฟังก์ชัน API Lambda\nจาก Amazon CloudWatch Logs เป็นระยะเวลา 2 สัปดาห์ จัดเรียงข้อมูลให้เป็นตาราง\nรูปแบบ จัดเก็บข้อมูลเป็นไฟล์ .csv ใน S3 bucket สร้าง Amazon EventBridge\nกฎเพื่อกำหนดเวลาฟังก์ชัน Lambda ให้ทำงานทุกๆ 2 สัปดาห์",
+      "B": "Opt เข้าสู่ AWS Compute Optimizer สร้างฟังก์ชัน Lambda ที่เรียกใช้\nการดำเนินการ ExportLambdaFunctionRecommendations ส่งออก\n.csv เป็นไฟล์ S3 bucket สร้างกฎ Amazon EventBridge ไปที่\nกำหนดเวลาให้ฟังก์ชัน Lambda ทำงานทุกๆ 2 สัปดาห์",
+      "C": "Opt เข้าสู่ AWS Compute Optimizer ตั้งค่าตัววัดโครงสร้างพื้นฐานที่ได้รับการปรับปรุง ภายใน\nคอนโซล Compute Optimizer กำหนดเวลางานเพื่อส่งออก Lambda recommendations\nเป็นไฟล์ .csv จัดเก็บไฟล์ใน S3 bucket ทุก 2 สัปดาห์",
+      "D": "ซื้อแผนสนับสนุนธุรกิจ AWS สำหรับบัญชีที่ใช้งานจริง เลือกใช้ AWS\nเครื่องมือเพิ่มประสิทธิภาพการคำนวณสำหรับการตรวจสอบ AWS Trusted Advisor ในคอนโซล Trusted Advisor\nกำหนดเวลางานเพื่อส่งออกการตรวจสอบการเพิ่มประสิทธิภาพต้นทุนไปยังไฟล์ .csv เก็บไฟล์ไว้ที่\nS3 bucket ทุก 2 สัปดาห์"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS Compute Optimizer ที่วิเคราะห์ memory recommendations ให้ Lambda อยู่แล้ว แล้วเรียก ExportLambdaFunctionRecommendations เพื่อส่ง CSV ไป S3 จาก Lambda scheduler ที่ EventBridge ตั้งทุกสองสัปดาห์ จึงไม่ต้องเขียน logic วิเคราะห์ utilization และคำนวณราคาเอง",
+    "distractorsTh": {
+      "A": "CloudWatch logs ไม่ใช่ source ที่ Compute Optimizer ใช้สร้าง recommendation fields และต้องสร้างการคำนวณ memory/cost เองมากกว่าการ export API",
+      "C": "Compute Optimizer export ไม่ได้มี schedule cadence รายสองสัปดาห์ใน console ตามที่ระบุ; ใช้ API export แล้วให้ EventBridge เรียก Lambda ตามรอบ",
+      "D": "Trusted Advisor ไม่ได้แทน Lambda-specific recommendation export API และ Support plan เพิ่มค่าใช้จ่ายโดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• AWS Compute Optimizer: วิเคราะห์ utilization และให้ right-sizing recommendations\n• Lambda recommendations: แนะนำ configured memory และ projected performance/cost impacts\n• ExportLambdaFunctionRecommendations: API export recommendation data เป็น CSV และ metadata JSON ไป S3\n• EventBridge schedule: เรียก Lambda ตาม cadence เช่น ทุกสองสัปดาห์\n• CloudWatch Logs: เก็บ application logs; ไม่ใช่ recommendation export source\n• Cost delta: เปรียบเทียบต้นทุนปัจจุบันกับ projected cost หลังใช้ recommendation",
+    "overviewTh": "เปิด Compute Optimizer และรอ recommendation data → EventBridge เรียก exporter Lambda ทุก 14 วัน → Lambda เรียก ExportLambdaFunctionRecommendations พร้อม bucket/prefix → CSV และ metadata ถูกเขียนลง S3",
+    "overviewFlow": [
+      "Compute Optimizer Lambda recommendations",
+      "EventBridge every 2 weeks",
+      "Exporter Lambda calls API",
+      "CSV + metadata in S3"
+    ],
+    "memoryTipTh": "มี Compute Optimizer recommendation อยู่แล้ว ต้องการ CSV = เรียก export API; อย่าคำนวณ recommendation ซ้ำจาก logs เอง",
+    "references": [
+      {
+        "label": "Export Lambda function recommendations API",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/APIReference/API_ExportLambdaFunctionRecommendations.html"
+      },
+      {
+        "label": "Compute Optimizer recommendations export",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/exporting-your-recommendations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "ExportLambdaFunctionRecommendations",
+      "Lambda recommendations",
+      "AWS Compute Optimizer",
+      "API Gateway REST API",
+      "AWS Trusted Advisor",
+      "Amazon API Gateway",
+      "Amazon CloudFront",
+      "Amazon CloudWatch",
+      "CloudWatch Logs",
+      "Trusted Advisor",
+      "API Gateway",
+      "EventBridge",
+      "AWS Lambda",
+      "CloudFront",
+      "CloudWatch",
+      "Amazon S3",
+      "S3 bucket",
+      "REST API",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "REST",
+      "API",
+      "AWS",
+      "aws",
+      "CSV",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "ExportLambdaFunctionRecommendations",
+        "meaning": "API export recommendation data เป็น CSV และ metadata JSON ไป S3"
+      },
+      {
+        "term": "Lambda recommendations",
+        "meaning": "แนะนำ configured memory และ projected performance/cost impacts"
+      },
+      {
+        "term": "AWS Compute Optimizer",
+        "meaning": "วิเคราะห์ utilization และให้ right-sizing recommendations"
+      },
+      {
+        "term": "API Gateway REST API",
+        "meaning": "ชนิด API Gateway ที่รองรับ REST API features เช่น resource/method, authorization และ API key usage plan"
+      },
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "REST API",
+        "meaning": "API ที่ใช้ HTTP methods/resources"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CSV",
+        "meaning": "Comma-Separated Values คือรูปแบบตารางข้อความที่คั่นแต่ละค่าด้วย comma"
+      }
+    ]
+  },
+  "55": {
+    "stemTh": "แอปพลิเคชันโรงงานและระบบอัตโนมัติของบริษัททำงานใน VPC เดียว มากกว่า 20\nแอปพลิเคชันทำงานบนการรวมกันของ Amazon EC2, Amazon Elastic Container Service (Amazon\nECS) และ Amazon RDS\nบริษัทมีวิศวกรซอฟต์แวร์กระจายอยู่ในสามทีม หนึ่งในสามทีมเป็นเจ้าของ\nแต่ละแอปพลิเคชันและแต่ละครั้งจะต้องรับผิดชอบต้นทุนและประสิทธิภาพการทำงานทั้งหมด\nการใช้งาน ทรัพยากรของทีมมีแท็กที่แสดงถึงแอปพลิเคชันและทีมของพวกเขา ทีมงาน\nใช้การเข้าถึง IAM สำหรับกิจกรรมประจำวัน\nบริษัทจำเป็นต้องพิจารณาว่าต้นทุนใดในใบเรียกเก็บเงิน AWS รายเดือนที่เป็นของแต่ละรายการ\nใบสมัครหรือทีมงาน บริษัทยังต้องสามารถสร้างรายงานเพื่อเปรียบเทียบต้นทุนได้\n12 เดือนที่ผ่านมา และช่วยคาดการณ์ต้นทุนในช่วง 12 เดือนข้างหน้า สถาปนิกโซลูชันต้อง\nแนะนำโซลูชันการเรียกเก็บเงินและการจัดการต้นทุน AWS ที่ให้รายงานต้นทุนเหล่านี้\nการดำเนินการใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "เปิดใช้งาน cost allocation tags ที่ผู้ใช้กำหนดซึ่งเป็นตัวแทนของ\nแอปพลิเคชันและทีมงาน",
+      "B": "เปิดใช้งาน AWS สร้าง cost allocation tags ที่เป็นตัวแทนของแอปพลิเคชันและ\nteam.",
+      "C": "สร้าง cost category สำหรับแต่ละแอปพลิเคชันใน Billing and Cost Management",
+      "D": "เปิดใช้งาน IAM access to Billing และ Cost Management",
+      "E": "สร้าง cost budget.",
+      "F": "เปิดใช้ Cost Explorer"
+    },
+    "answerTh": "คำตอบ A, D และ F: เปิด cost allocation tags เพื่อจัดค่าใช้จ่ายตาม tag ที่ทีมใช้อยู่ เปิด IAM access ให้ engineers ดู Billing/Cost Management แล้วเปิด Cost Explorer เพื่อดูย้อนหลังและใช้ forecast ได้ งบประมาณ cost budget ใช้แจ้งเตือน spend ไม่ใช่เครื่องมือหลักสำหรับรายงานย้อนหลัง/forecast ตามข้อกำหนดนี้",
+    "distractorsTh": {
+      "B": "AWS-generated tags สร้างโดย AWS เช่น createdBy ไม่ใช่ tags application/team ที่บริษัทกำหนดเอง",
+      "C": "Cost categories อาจช่วย map/group ค่าใช้จ่าย แต่ไม่จำเป็นเมื่อมี user-defined tags พร้อมแล้ว และตัวเลือกไม่ได้จัด access หรือ reporting/forecast ครบ",
+      "E": "Cost budget ติดตามค่าใช้จ่ายเทียบ budget/threshold และแจ้งเตือน ไม่ใช่ dashboard เปรียบเทียบ 12 เดือนและ forecast หลัก"
+    },
+    "shortNoteTh": "• User-defined cost allocation tags: tags ที่องค์กรกำหนดเองและ activate เพื่อแสดงใน cost reports\n• AWS-generated cost allocation tags: tags ที่ AWS สร้างให้อัตโนมัติ เช่น createdBy\n• Cost Explorer: วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast\n• IAM access to Billing: อนุญาต IAM users/roles เข้าถึง Billing and Cost Management console/API\n• Cost category: กฎจัดกลุ่ม costs ตาม account, service, tag หรือ dimension อื่น\n• Cost budget: ตั้งยอด/usage thresholds และ alerts; ไม่ใช่ historical analysis tool\n• Resource tags ต้องสม่ำเสมอและเปิดใช้งานก่อนใช้ group cost",
+    "overviewTh": "ติด app/team tags → activate เป็น cost allocation tags ใน Billing → เปิด IAM access ให้ engineers → Cost Explorer แสดง monthly costs ตาม tag และใช้ history สร้าง 12-month comparison/forecast",
+    "overviewFlow": [
+      "Tag EC2/ECS/RDS resources by app/team",
+      "Activate cost allocation tags",
+      "Enable IAM billing access",
+      "Cost Explorer history + forecast"
+    ],
+    "memoryTipTh": "อยากแยกค่าใช้จ่ายตาม tag และดูอดีต/forecast = เปิด tag + Cost Explorer + Billing IAM access; budget ใช้เตือนวงเงิน",
+    "references": [
+      {
+        "label": "Activate user-defined cost allocation tags",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"
+      },
+      {
+        "label": "Cost Explorer forecasts",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-forecast.html"
+      },
+      {
+        "label": "Activate IAM access to Billing and Cost Management",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/grantaccess.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "IAM access to Billing",
+      "Cost allocation tags",
+      "Cost allocation tag",
+      "Cost category",
+      "Cost Explorer",
+      "Cost budget",
+      "Amazon EC2",
+      "Amazon RDS",
+      "container",
+      "Amazon",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "IAM",
+      "iam",
+      "RDS",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "IAM access to Billing",
+        "meaning": "อนุญาต IAM users/roles เข้าถึง Billing and Cost Management console/API"
+      },
+      {
+        "term": "Cost allocation tags",
+        "meaning": "group spend ตาม application/team/entity"
+      },
+      {
+        "term": "Cost category",
+        "meaning": "กฎจัดกลุ่ม costs ตาม account, service, tag หรือ dimension อื่น"
+      },
+      {
+        "term": "Cost Explorer",
+        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
+      },
+      {
+        "term": "Cost budget",
+        "meaning": "ตั้งยอด/usage thresholds และ alerts; ไม่ใช่ historical analysis tool"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS (Elastic Container Service)"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "56": {
+    "stemTh": "ลูกค้า AWS มีเว็บแอปพลิเคชันที่ทำงานในสถานที่ เว็บแอปพลิเคชันดึงข้อมูล\nข้อมูลจาก API ของบริษัทอื่นที่อยู่หลังไฟร์วอลล์ บุคคลที่สามยอมรับสาธารณะเพียงคนเดียวเท่านั้น\nบล็อก CIDR ใน allow list ของไคลเอนต์แต่ละราย\nลูกค้าต้องการย้ายเว็บแอปพลิเคชันของตนไปยัง AWS Cloud การสมัครจะเป็น\nโฮสต์บนชุดของอินสแตนซ์ Amazon EC2 ที่อยู่ด้านหลัง Application Load Balancer (ALB) ใน VPC\nALB ตั้งอยู่ในซับเน็ตสาธารณะ อินสแตนซ์ EC2 ตั้งอยู่ในซับเน็ตส่วนตัว NAT\nเกตเวย์ให้การเข้าถึงอินเทอร์เน็ตไปยังเครือข่ายย่อยส่วนตัว\nสถาปนิกโซลูชันควรมั่นใจได้อย่างไรว่าเว็บแอปพลิเคชันสามารถ continue เรียกโปรแกรมที่สามได้\nฝ่าย API หลังจากการโยกย้ายหรือไม่",
+    "optionsTh": {
+      "A": "เชื่อมโยงบล็อกของที่อยู่สาธารณะ IP ที่ลูกค้าเป็นเจ้าของกับ VPC เปิดใช้งาน IP สาธารณะ\nการกำหนดแอดเดรสสำหรับเครือข่ายย่อยสาธารณะใน VPC.",
+      "B": "ลงทะเบียนบล็อกของที่อยู่สาธารณะ IP สาธารณะที่ลูกค้าเป็นเจ้าของใน AWS\nบัญชี สร้างที่อยู่ Elastic IP จากบล็อกที่อยู่และ\nกำหนดให้กับเกตเวย์ NAT ใน VPC.",
+      "C": "สร้างที่อยู่ Elastic IP จากบล็อกที่อยู่ IP ที่ลูกค้าเป็นเจ้าของ มอบหมาย\nที่อยู่ Elastic IP แบบคงที่ไปยัง ALB.",
+      "D": "ลงทะเบียนบล็อกของที่อยู่ IP สาธารณะที่ลูกค้าเป็นเจ้าของในบัญชี AWS ตั้งค่า\nAWS Global Accelerator เพื่อใช้ที่อยู่ Elastic IP จากบล็อกที่อยู่ ตั้งค่า\nALB เป็นจุดสิ้นสุดตัวเร่งความเร็ว"
+    },
+    "answerTh": "คำตอบ B: นำ public IPv4 block ขององค์กรมาใช้ใน AWS ด้วย BYOIP แล้ว allocate Elastic IPs จาก address pool ไปยัง NAT Gateways ที่ private EC2 ใช้ออกภายนอก third party จึง allowlist CIDR ขององค์กรได้ และ source IP ของ outbound traffic มาจาก NAT EIP ไม่ใช่ ALB",
+    "distractorsTh": {
+      "A": "public IP addressing บน public subnets ส่งผลกับ resources ที่อยู่ใน subnet นั้น ไม่ได้กำหนด egress IP เดียวให้ private instances",
+      "C": "ALB รับ inbound traffic ไปยัง web application; ไม่ใช่ outbound NAT path ที่ EC2 ใช้เรียก API ภายนอก",
+      "D": "Global Accelerator รับ inbound traffic ไป AWS endpoints ไม่ได้กำหนด egress source IP ของ private EC2; NAT Gateway เป็นทางออกของ workload"
+    },
+    "shortNoteTh": "• BYOIP: นำ public IPv4 address ranges ที่องค์กรเป็นเจ้าของมา advertise/use ใน AWS\n• Elastic IP: public IPv4 address คงที่จาก AWS/BYOIP pool\n• NAT Gateway: source-NAT outbound traffic จาก private subnet เป็น EIP\n• ALB: inbound Layer 7 frontend; ไม่ใช่ egress gateway\n• Global Accelerator: static anycast IP สำหรับ inbound traffic เข้า AWS applications\n• CIDR allow list: อนุญาตช่วง address; ต้องมอบ range ที่ครอบคลุม NAT EIPs ที่ใช้จริง\n• Multi-AZ NAT: ถ้ามีหลาย NAT Gateway ต้องแจ้ง EIP ทุกตัวหรือออกแบบ centralized egress ให้ provider allowlist ได้ตามที่รับได้",
+    "overviewTh": "Private EC2 → NAT Gateway → Internet → third-party API; เลือก EIP จาก customer-owned BYOIP range ให้ NAT Gateway ทุกตัวที่ใช้ เพื่อให้ผู้ให้บริการ allowlist ช่วง public CIDR เดียว",
+    "overviewFlow": [
+      "Private EC2 instances",
+      "NAT Gateway with BYOIP Elastic IP",
+      "Internet egress",
+      "Third-party API allowlists customer CIDR"
+    ],
+    "memoryTipTh": "ต้อง allowlist IP ที่ third party เห็นจาก outbound private workload = BYOIP EIP ที่ NAT Gateway; ALB/Global Accelerator เป็น inbound path",
+    "references": [
+      {
+        "label": "Bring your own IP addresses (BYOIP)",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-byoip.html"
+      },
+      {
+        "label": "NAT gateways",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Global Accelerator",
+      "Private subnet",
+      "NAT Gateway",
+      "Allow list",
+      "Amazon EC2",
+      "Elastic IP",
+      "CONTINUE",
+      "Amazon",
+      "CIDR",
+      "ALB",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "NAT",
+      "VPC",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Global Accelerator",
+        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "Allow list",
+        "meaning": "ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Elastic IP",
+        "meaning": "IPv4 public address คงที่ที่เลือกผูกให้ NLB ต่อ subnet/AZ"
+      },
+      {
+        "term": "CONTINUE",
+        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
+      },
+      {
+        "term": "CIDR",
+        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "57": {
+    "stemTh": "บริษัทที่มีบัญชี AWS หลายบัญชีกำลังใช้ AWS Organizations และนโยบายการควบคุมบริการ\n(SCP) ผู้ดูแลระบบสร้าง SCP ต่อไปนี้และแนบไปกับหน่วยองค์กร\n(OU) ที่มีบัญชี AWS 1111-1111-1111:\nนักพัฒนาที่ทำงานในบัญชี 1111-1111-1111 บ่นว่าพวกเขาไม่สามารถสร้าง Amazon S3\nถัง ผู้ดูแลระบบควรแก้ไขปัญหานี้อย่างไร",
+    "optionsTh": {
+      "A": "เพิ่ม s3:CreateBucket ที่มีผล “อนุญาต” ไปยัง SCP.",
+      "B": "ลบบัญชีออกจาก OU และแนบ SCP ไปยังบัญชี 1111-1111- โดยตรง\n1111.",
+      "C": "แนะนำให้นักพัฒนาเพิ่มการอนุญาต Amazon S3 ให้กับ IAM ของพวกเขา\nentities.",
+      "D": "ลบ SCP ออกจากบัญชี 1111-1111-1111"
+    },
+    "answerTh": "คำตอบ C: SCP ที่โจทย์ให้ปฏิเสธเฉพาะ CloudTrail actions และไม่ได้ deny S3 จึงไม่ได้เป็นสาเหตุของการสร้าง bucket ไม่ได้ SCP เป็นเพียงเพดานสิทธิ์ ไม่ได้ grant action ให้ user; ต้องตรวจและเพิ่ม s3:CreateBucket ใน IAM policy ของ developer identity และตรวจ bucket naming/other controls ตามจำเป็น",
+    "distractorsTh": {
+      "A": "SCP Allow ไม่ได้ grant สิทธิ์ให้ IAM user โดยตรง; user/role ยังต้องมี identity-based Allow",
+      "B": "ย้าย account ไม่ได้แก้ IAM permission ภายในและไม่จำเป็นเมื่อ SCP ไม่ได้บล็อก S3",
+      "D": "ถอด SCP ไม่ช่วยหากสาเหตุคือ IAM entity ไม่มี permission และยังลด guardrail ด้าน CloudTrail โดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• SCP: จำกัด maximum permissions ที่ account ใช้ได้ แต่ไม่ให้ permissions\n• IAM identity policy: Allow ที่ต้องผูกกับ user/role/group เพื่อเรียก API action\n• Explicit Deny: SCP deny มีผลเหนือ IAM allow\n• s3:CreateBucket: API action สำหรับสร้าง S3 bucket\n• Policy evaluation: ต้องผ่านทั้ง SCP, IAM policies, permission boundary, session policy และ resource policy ตามกรณี\n• Troubleshooting: ดู error message, CloudTrail event, SCP ที่ inherit และ IAM policy simulator",
+    "overviewTh": "Developer identity ส่ง CreateBucket request → Organizations SCP ตรวจว่า action ไม่ถูกห้าม → IAM policy ต้อง Allow s3:CreateBucket → S3 ตรวจเงื่อนไขชื่อ bucket/region/permissions อื่น ถ้า SCP ไม่ deny ให้แก้ IAM identity policy",
+    "overviewFlow": [
+      "Developer IAM identity",
+      "SCP sets maximum permissions",
+      "IAM policy must Allow s3:CreateBucket",
+      "Amazon S3 evaluates request"
+    ],
+    "memoryTipTh": "SCP allow ไม่ได้แปลว่า user ได้สิทธิ์; SCP เป็นเพดาน ส่วน IAM policy เป็นผู้ grant สิทธิ์จริง",
+    "references": [
+      {
+        "label": "SCP effects on permissions",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      },
+      {
+        "label": "IAM policy evaluation logic",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "Organizations",
+      "CreateBucket",
+      "Amazon S3",
+      "Amazon",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "SCP",
+      "OU",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "CreateBucket",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "58": {
+    "stemTh": "บริษัทมีแอปพลิเคชันขนาดใหญ่ที่มีความสำคัญต่อธุรกิจของบริษัท บริษัท\nโฮสต์แอปพลิเคชันบนอินสแตนซ์ Amazon EC2 ที่รัน Amazon Linux 2 บริษัท\nทีมงานแอพพลิเคชั่นได้รับคำสั่งจากฝ่ายกฎหมายให้สำรองข้อมูลจาก\nปริมาณ Amazon Elastic Block Store (Amazon EBS) ที่เข้ารหัสของอินสแตนซ์เป็น Amazon S3\nถัง ทีมแอปพลิเคชันไม่มีคู่คีย์ SSH การดูแลระบบสำหรับอินสแตนซ์\nแอปพลิเคชันจะต้อง continue เพื่อให้บริการผู้ใช้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "แนบบทบาทกับอินสแตนซ์ที่มีสิทธิ์ในการเขียนไปยัง Amazon S3\nใช้ตัวเลือก AWS Systems Manager Session Manager เพื่อรับ\nเข้าถึงอินสแตนซ์และรันคำสั่งเพื่อคัดลอกข้อมูลลงใน Amazon\nS3.",
+      "B": "สร้างอิมเมจของอินสแตนซ์โดยเปิดตัวเลือกรีบูตไว้ เปิดตัว EC2 ใหม่\nตัวอย่างจากภาพ แนบบทบาทกับอินสแตนซ์ใหม่พร้อมสิทธิ์ในการเขียน\nAmazon S3. รันคำสั่งเพื่อคัดลอกข้อมูลลงใน Amazon S3.",
+      "C": "รับ snapshot ของ EBS volume โดยใช้ Amazon Data Lifecycle Manager (Amazon\nดีแอลเอ็ม) คัดลอกข้อมูลไปที่ Amazon S3.",
+      "D": "สร้าง image จาก instance แล้วเปิด EC2 instance ใหม่จาก image นั้น ผูก role ที่มีสิทธิ์เขียนข้อมูลลง Amazon S3 ให้ instance ใหม่ จากนั้นเรียกใช้คำสั่งเพื่อคัดลอกข้อมูลไปยัง Amazon S3"
+    },
+    "answerTh": "คำตอบ A ใช้ SSM Session Manager เข้าถึง instance โดยไม่ต้องใช้ SSH key และไม่ต้อง restart แอป แนบ instance profile ที่ least privilege ให้เขียน S3 แล้วคัดลอกข้อมูลจาก mounted EBS volume ไป bucket ขณะระบบยังทำงาน",
+    "distractorsTh": {
+      "B": "การสร้าง AMI พร้อม reboot ทำให้เกิด interruption และการเปิด instance ใหม่เพิ่มขั้นตอน/ค่าใช้จ่าย ทั้งที่เข้าถึงเครื่องเดิมผ่าน Systems Manager ได้",
+      "C": "EBS snapshot เก็บ block-level backup ใน EBS snapshot service ไม่ใช่ copy files เข้า S3 bucket ตามข้อกำหนด; DLM lifecycle จัดการ snapshot schedule",
+      "D": "สร้าง AMI/instance ใหม่เพิ่ม infrastructure และอาจทำให้ข้อมูล/สถานะไม่ตรง ณ เวลาสำรอง โดยไม่จำเป็นและเสี่ยงเปลี่ยนบริการ"
+    },
+    "shortNoteTh": "• AWS Systems Manager Session Manager: shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair\n• SSM Agent: agent บน EC2 ที่สื่อสารกับ Systems Manager; Amazon Linux 2 รองรับโดยทั่วไป\n• IAM instance profile: ให้ credentials ชั่วคราวแก่ EC2 role\n• S3 PutObject: ต้องมี permission เขียน object ไป bucket; จำกัด bucket/prefix เท่าที่จำเป็น\n• EBS encryption: ปกป้อง volume/snapshots at rest ด้วย KMS; copy files ไป S3 เป็นคนละ backup workflow\n• EBS snapshot: block-level point-in-time backup ของ volume ไม่ใช่ file copy เข้า S3 customer bucket\n• Application continuity: หลีกเลี่ยง reboot/replacement ใน production",
+    "overviewTh": "Attach instance role ที่มี S3 write access → ตรวจ SSM managed-node prerequisites → เปิด Session Manager session → copy dataset จาก EBS-mounted filesystem ไป S3 → ตรวจไฟล์และ checksum/backup completeness โดยแอปยังทำงาน",
+    "overviewFlow": [
+      "EC2 + encrypted EBS volume",
+      "SSM Session Manager (no SSH key)",
+      "AWS CLI/S3 copy using instance role",
+      "S3 backup bucket"
+    ],
+    "memoryTipTh": "ไม่มี SSH key แต่อยากจัดการ EC2 โดยไม่หยุดบริการ = Session Manager; attach role ให้ EC2 แล้วคัดลอกไฟล์ไป S3",
+    "sourceCaveatTh": "การ copy ไฟล์ขณะ application เขียนข้อมูลอาจได้ backup ที่ไม่สอดคล้องกัน ควรใช้ application-level quiesce/snapshot-consistent procedure หรือ backup tooling หากต้องการ point-in-time consistency; คำตอบนี้ตอบโจทย์การ copy และไม่หยุดบริการตามตัวเลือก",
+    "references": [
+      {
+        "label": "Session Manager prerequisites",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html"
+      },
+      {
+        "label": "Attach an IAM role to an EC2 instance",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/attach-iam-role.html"
+      },
+      {
+        "label": "Copying objects with AWS CLI",
+        "url": "https://docs.aws.amazon.com/cli/latest/reference/s3/cp.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Systems Manager Session Manager",
+      "Systems Manager Session Manager",
+      "AWS Systems Manager",
+      "Systems Manager",
+      "Amazon EBS",
+      "Amazon EC2",
+      "EBS volume",
+      "Amazon S3",
+      "CONTINUE",
+      "Snapshot",
+      "Amazon",
+      "Linux",
+      "AWS",
+      "aws",
+      "DLM",
+      "EBS",
+      "ec2",
+      "EC2",
+      "SSH",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Systems Manager Session Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "EBS volume",
+        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "CONTINUE",
+        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DLM",
+        "meaning": "Data Lifecycle Manager ใช้ automate lifecycle ของ EBS snapshots และ AMIs ตาม policy"
+      },
+      {
+        "term": "SSH",
+        "meaning": "โปรโตคอลเชื่อมต่อและบริหารเครื่องระยะไกลแบบเข้ารหัส"
+      }
+    ]
+  },
+  "59": {
+    "stemTh": "สถาปนิกโซลูชันจำเป็นต้องคัดลอกข้อมูลจากบัคเก็ต Amazon S3 จากบัญชี AWS ไปยัง\nS3 bucket ใหม่ในบัญชี AWS ใหม่ สถาปนิกโซลูชันจะต้องดำเนินการแก้ไขปัญหานั้น\nใช้ AWS CLI\nขั้นตอนใดรวมกันจึงจะคัดลอกข้อมูลได้สำเร็จ (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "สร้าง bucket policy เพื่ออนุญาตให้ที่เก็บข้อมูลต้นทางแสดงรายการเนื้อหาและใส่อ็อบเจ็กต์\nและตั้งค่า ACL ของวัตถุในที่เก็บข้อมูลปลายทาง ติด bucket policy เข้ากับ\nที่ฝากข้อมูลปลายทาง",
+      "B": "สร้าง bucket policy เพื่ออนุญาตให้ผู้ใช้ในบัญชีปลายทางแสดงรายการ\nเนื้อหาของบัคเก็ตต้นทางและอ่านออบเจ็กต์ของบัคเก็ตต้นทาง\nแนบ bucket policy เข้ากับบัคเก็ตต้นทาง",
+      "C": "สร้าง IAM policy ในบัญชีต้นทาง กำหนดค่านโยบายเพื่ออนุญาตให้ผู้ใช้ใน\nบัญชีต้นทางเพื่อแสดงรายการเนื้อหาและรับออบเจ็กต์ในที่เก็บข้อมูลต้นทางและแสดงรายการ\nเนื้อหา ใส่วัตถุ และตั้งค่า ACL ของวัตถุในที่เก็บข้อมูลปลายทาง แนบนโยบาย\nให้กับผู้ใช้",
+      "D": "สร้าง IAM policy ในบัญชีปลายทาง กำหนดค่านโยบาย\nเพื่อให้ผู้ใช้ในบัญชีปลายทางสามารถแสดงรายการเนื้อหาและรับได้\nออบเจ็กต์ในที่เก็บข้อมูลต้นทาง และเพื่อแสดงรายการเนื้อหา ใส่ออบเจ็กต์ และตั้งค่า\nobjectACLs ในที่เก็บข้อมูลปลายทาง แนบนโยบายกับผู้ใช้",
+      "E": "เรียกใช้คำสั่ง aws s3 sync ในฐานะผู้ใช้ในบัญชีต้นทาง ระบุแหล่งที่มา\nและที่เก็บข้อมูลปลายทางเพื่อคัดลอกข้อมูล",
+      "F": "เรียกใช้คำสั่ง aws s3 sync ในฐานะผู้ใช้ในบัญชีปลายทาง\nระบุที่เก็บข้อมูลต้นทางและปลายทางที่จะคัดลอกข้อมูล"
+    },
+    "answerTh": "คำตอบ B, D และ F: source bucket policy ต้องให้ destination user อ่านและ list source data; IAM policy ของ destination user ต้องอนุญาต read source และ write destination; จากนั้นรัน aws s3 sync ด้วย identity ฝั่ง destination เพื่อให้ object ที่สร้างเป็นของ destination account ตามเจตนาข้อสอบ",
+    "distractorsTh": {
+      "A": "bucket policy บน destination ไม่ได้ให้ source bucket อ่านได้ และ `Principal`/permissions ต้องวางบน resource ที่ถูกต้อง",
+      "C": "จะทำได้ถ้า source identity ได้รับ permissions ทั้งสองฝั่ง แต่ answer key เลือกให้ destination account เป็นผู้ดำเนินการเพื่อให้ ownership ฝั่งปลายทางถูกต้อง; source policy ใน B ยังจำเป็น",
+      "E": "ถ้ารันเป็น source user ต้องกำหนด destination bucket policy ให้ source principal เขียนได้และจัดการ object ownership/ACL เพิ่ม; ไม่ใช่ชุดสิทธิ์ที่ตัวเลือก B+D ให้"
+    },
+    "shortNoteTh": "• Cross-account S3 copy: ต้องมี identity permission และ source bucket resource policy ที่ยอมรับ principal ข้าม account\n• ListBucket: permission ระดับ bucket สำหรับ list keys\n• GetObject: อ่าน object ใน source bucket\n• PutObject: เขียน object ใน destination bucket\n• aws s3 sync: เปรียบเทียบ source/destination แล้วคัดลอกไฟล์ใหม่หรือเปลี่ยนแปลง\n• Object ownership: destination ownership ขึ้นกับ S3 Object Ownership/ACL configuration; Bucket owner enforced เป็นค่าแนะนำในระบบใหม่\n• ACL permissions: ต้องใช้เฉพาะเมื่อ ACLs เปิดและรูปแบบ ownership ต้องอาศัย ACL; ถ้า ACLs disabled ไม่ควรเรียก PutObjectAcl",
+    "overviewTh": "Destination user รับสิทธิ์อ่าน source จาก bucket policy + IAM policy → IAM policy ให้เขียน destination → credentials ของ destination user เรียก `aws s3 sync s3://source s3://destination` → ตรวจจำนวน objects, errors และ ownership",
+    "overviewFlow": [
+      "Source bucket policy allows destination principal",
+      "Destination user IAM policy allows Get/List + Put",
+      "Run aws s3 sync as destination identity",
+      "Verify destination objects/ownership"
+    ],
+    "memoryTipTh": "คัดลอกข้าม account ให้เช็กสองชั้น: source bucket trust destination user + destination IAM user อ่านต้นทาง/เขียนปลายทาง; ใช้ identity ฝั่งปลายทางเมื่ออยากให้ปลายทางเป็นเจ้าของ",
+    "sourceCaveatTh": "ตัวเลือก D ระบุการตั้ง SetObjectAcl แต่คำตอบนี้ขึ้นกับการเปิด ACLs และ ownership model; เมื่อใช้ Bucket owner enforced จะปิด ACLs และไม่ควรส่ง ACL headers ส่วน permission `s3:ListBucket` ต้องใช้ bucket ARN และ Get/PutObject ใช้ object ARN",
+    "references": [
+      {
+        "label": "S3 cross-account access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-overview.html"
+      },
+      {
+        "label": "S3 Object Ownership",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
+      },
+      {
+        "label": "AWS CLI s3 sync",
+        "url": "https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Bucket policy",
+      "aws s3 sync",
+      "IAM policy",
+      "Amazon S3",
+      "S3 bucket",
+      "Amazon",
+      "ACL",
+      "AWS",
+      "aws",
+      "CLI",
+      "IAM",
+      "iam",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "aws s3 sync",
+        "meaning": "เปรียบเทียบ source/destination แล้วคัดลอกไฟล์ใหม่หรือเปลี่ยนแปลง"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      }
+    ]
+  },
+  "60": {
+    "stemTh": "บริษัทแห่งหนึ่งสร้างแอปพลิเคชันโดยยึดตาม AWS Lambda ที่ใช้งานอยู่ใน AWS CloudFormation\nสแต็ค เว็บแอปพลิเคชันรุ่นที่ใช้งานจริงครั้งล่าสุดนำเสนอปัญหาที่ส่งผลให้เกิด\nไฟดับนานหลายนาที สถาปนิกโซลูชันจะต้องปรับกระบวนการปรับใช้ให้เหมาะสม\nรองรับ canary release\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้างนามแฝงสำหรับ Lambda เวอร์ชันใหม่ทุกเวอร์ชันที่ใช้งาน\nฟังก์ชั่น ใช้คำสั่ง AWS CLI update-alias กับการกำหนดเส้นทาง-\nพารามิเตอร์ config เพื่อกระจายโหลด",
+      "B": "ปรับใช้แอปพลิเคชันลงในสแต็ก CloudFormation ใหม่ ใช้ Amazon Route 53\nนโยบาย weighted routing เพื่อกระจายโหลด",
+      "C": "สร้าง version ให้ Lambda function ที่ deploy ใหม่แต่ละตัว แล้วใช้ AWS CLI update-function-configuration command พร้อม routing-config parameter เพื่อกระจายโหลด",
+      "D": "กำหนดค่า AWS CodeDeploy และใช้ deployment configuration ชื่อ CodeDeployDefault.OneAtATime เพื่อทยอยกระจายโหลด"
+    },
+    "answerTh": "คำตอบ A: Lambda alias สามารถชี้ไป primary version และ weighted routing configuration ส่งสัดส่วน traffic เล็กไป version ใหม่ก่อน จึงค่อยเพิ่ม traffic เมื่อผลดีและเปลี่ยนกลับ alias ได้เร็วถ้าพบปัญหา การจัดการ version/alias เหมาะกับ canary ของ Lambda โดยตรง",
+    "distractorsTh": {
+      "B": "Route 53 weighted routing แบ่ง DNS traffic ไป endpoints/records ไม่ใช่ Lambda versions ภายใน function และเพิ่ม stack/endpoint management",
+      "C": "routing-config เป็นคุณสมบัติของ Lambda alias ไม่ใช่ update-function-configuration; function configuration ไม่ใช้ split traffic ระหว่าง versions",
+      "D": "CodeDeploy รองรับ Lambda canary ได้ แต่ `CodeDeployDefault.OneAtATime` เป็น deployment config สำหรับ EC2/on-premises ไม่ใช่ Lambda traffic shifting; ต้องใช้ Lambda canary/linear config"
+    },
+    "shortNoteTh": "• Lambda version: immutable snapshot ของ code/configuration\n• Lambda alias: mutable pointer ไป version ที่ app/API เรียกใช้\n• Weighted alias routing: แบ่งสัดส่วน invocations ระหว่าง primary และ secondary versions\n• Canary release: ส่ง traffic จำนวนน้อยไป version ใหม่ ตรวจ metrics ก่อนขยาย\n• update-alias: API/CLI operation สำหรับปรับ alias และ routing configuration\n• CodeDeploy: deploy orchestration และ rollback; Lambda ใช้ deployment configs เช่น Canary/Linear\n• Route 53 weighted routing: แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias",
+    "overviewTh": "สร้าง immutable Lambda version → alias production ชี้ version ปัจจุบัน → กำหนด routing config ให้เปอร์เซ็นต์เล็กเรียก version ใหม่ → monitor errors/latency → เพิ่มสัดส่วนหรือย้าย alias กลับเมื่อผิดปกติ",
+    "overviewFlow": [
+      "Publish Lambda version",
+      "Production alias with weighted routing",
+      "Small canary traffic to new version",
+      "Monitor → increase traffic or rollback alias"
+    ],
+    "memoryTipTh": "Lambda canary = publish version + alias weighted routing config; ปรับ alias ไม่ใช่ function configuration",
+    "references": [
+      {
+        "label": "Lambda aliases and weighted routing",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html"
+      },
+      {
+        "label": "Lambda deployment preferences with CodeDeploy",
+        "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudFormation",
+      "CodeDeployDefault",
+      "Weighted routing",
+      "Amazon Route 53",
+      "AWS CodeDeploy",
+      "Canary release",
+      "CloudFormation",
+      "update-alias",
+      "AWS Lambda",
+      "CodeDeploy",
+      "deployment",
+      "Route 53",
+      "Amazon",
+      "Canary",
+      "Lambda",
+      "AWS",
+      "aws",
+      "CLI"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "CodeDeployDefault",
+        "meaning": "deploy orchestration และ rollback; Lambda ใช้ deployment configs เช่น Canary/Linear"
+      },
+      {
+        "term": "Weighted routing",
+        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ automate การ deploy application ไปยัง compute targets และกำหนด traffic shifting/rollback ได้"
+      },
+      {
+        "term": "Canary release",
+        "meaning": "ส่ง traffic จำนวนน้อยไป version ใหม่ ตรวจ metrics ก่อนขยาย"
+      },
+      {
+        "term": "update-alias",
+        "meaning": "API/CLI operation สำหรับปรับ alias และ routing configuration"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "Canary",
+        "meaning": "ส่งสัดส่วนเล็กไป version ใหม่ก่อน; linear เพิ่ม traffic ทีละช่วง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      }
+    ]
+  }
+}

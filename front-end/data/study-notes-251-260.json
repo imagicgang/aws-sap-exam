@@ -1,0 +1,1059 @@
+{
+  "251": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้าง REST API เพื่อแบ่งปันข้อมูลกับพันธมิตร 6 รายที่อยู่ใน\nสหรัฐอเมริกา. บริษัทได้สร้าง Amazon API Gateway Regional endpoint แต่ละ\nพันธมิตรทั้งหกรายจะเข้าถึง API วันละครั้งเพื่อโพสต์ตัวเลขยอดขายรายวัน\nหลังจากการปรับใช้ครั้งแรก บริษัทสังเกตเห็นคำขอ 1,000 รายการต่อวินาทีที่มาจาก 500 รายการ\nที่อยู่ IP ที่แตกต่างกันทั่วโลก บริษัทเชื่อว่าการเข้าชมนี้มาจาก\nbotnet และต้องการรักษาความปลอดภัยของ API ในขณะที่ลดต้นทุนให้เหลือน้อยที่สุด\nบริษัทควรใช้แนวทางใดเพื่อรักษาความปลอดภัยของ API?",
+    "optionsTh": {
+      "A": "สร้าง Amazon CloudFront distribution โดยมี API เป็น origin สร้าง AWS\nWAF web ACL พร้อมกฎเพื่อบล็อกไคลเอ็นต์ที่ส่งคำขอมากกว่าห้าคำขอต่อวัน\nเชื่อมโยง ACL ของเว็บกับ CloudFront distribution กำหนดค่า CloudFront ด้วย\norigin access identity (OAI) และเชื่อมโยงกับการกระจาย กำหนดค่า API\nเกตเวย์เพื่อให้แน่ใจว่าเฉพาะ OAI เท่านั้นที่สามารถเรียกใช้เมธอด POST ได้",
+      "B": "สร้าง Amazon CloudFront distribution โดยมี API เป็น origin สร้าง AWS\nWAF web ACL พร้อมกฎเพื่อบล็อกไคลเอ็นต์ที่ส่งคำขอมากกว่าห้าคำขอต่อวัน\nเชื่อมโยง web ACL กับ CloudFront distribution เพิ่มส่วนหัวที่กำหนดเองให้กับ\nCloudFront distribution เติมด้วยคีย์ API กำหนดค่า API เพื่อต้องการ API\nกดปุ่มบนวิธีการ POST",
+      "C": "สร้าง AWS WAF web ACL ด้วยกฎเพื่ออนุญาตการเข้าถึงที่อยู่ IP ที่ใช้โดย\nพันธมิตรทั้งหก เชื่อมโยง web ACL กับ API สร้างนโยบายทรัพยากรด้วย\nขีดจำกัดคำขอและเชื่อมโยงกับ API กำหนดค่า API เพื่อกำหนดให้ต้องมีคีย์ API\nวิธีการ POST",
+      "D": "สร้าง AWS WAF web ACL ด้วยกฎเพื่ออนุญาตการเข้าถึง IP\nที่อยู่ที่พันธมิตรทั้งหกใช้ เชื่อมโยง ACL ของเว็บกับ\nAPI. สร้างแผนการใช้งานโดยจำกัดคำขอและเชื่อมโยงกับ\nAPI. สร้างคีย์ API และเพิ่มลงในแผนการใช้งาน"
+    },
+    "answerTh": "คำตอบ D จำกัด traffic ให้มาจาก partner IPs ด้วย AWS WAF IP set, ผูก WAF กับ Regional API Gateway และใช้ API key + usage plan เพื่อกำหนด quota/throttling ของ partner ที่ส่งวันละครั้ง ลด botnet requests และค่าใช้จ่าย",
+    "distractorsTh": {
+      "A": "OAI เป็นกลไก CloudFront-to-S3 origin access ไม่ใช่ identity ที่ API Gateway ใช้รับรอง CloudFront",
+      "B": "API key ใช้ระบุ/วัด usage ไม่ใช่ security secret ที่ควร hardcode เป็น origin authentication และ rate rule ต่อวันไม่เหมาะกับ 500 dynamic IPs",
+      "C": "API Gateway resource policy ไม่ใช่ quota manager; usage plan เป็นกลไก quota/throttle ต่อ API key"
+    },
+    "shortNoteTh": "• WAF IP set allow-list จำกัด source IPs; partner IPs ต้องคงที่/แจ้ง update process\n• API key + usage plan controls quota/throttling แต่ไม่ใช่ strong authentication\n• เพิ่ม IAM/Cognito/mTLS หากต้องการ authentication จริง\n• CloudFront ไม่จำเป็นเมื่อ API อยู่ regional และ partner IP allowlist บังคับได้ตรง ๆ",
+    "overviewTh": "สร้าง WAF ACL/IP set สำหรับ partner IPs → attach กับ API Gateway stage → สร้าง API key ต่อ partner และ usage plan quota/throttles → monitor rejected traffic",
+    "overviewFlow": [
+      "Known partner IP addresses",
+      "WAF IP allow-list",
+      "API Gateway usage plan",
+      "API key quota/throttling"
+    ],
+    "memoryTipTh": "partner น้อย IP ชัดเจนและมี quota ต่อราย = WAF IP allow-list + API key usage plan",
+    "references": [
+      {
+        "label": "API Gateway usage plans",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+      },
+      {
+        "label": "WAF IP set rules",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-ipset-match.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "API Gateway Regional endpoint",
+      "CloudFront distribution",
+      "Amazon API Gateway",
+      "Amazon CloudFront",
+      "AWS WAF web ACL",
+      "API Gateway",
+      "CloudFront",
+      "deployment",
+      "REST API",
+      "AWS WAF",
+      "web ACL",
+      "Amazon",
+      "Origin",
+      "POST",
+      "REST",
+      "ACL",
+      "API",
+      "AWS",
+      "aws",
+      "OAI",
+      "WAF",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "API Gateway Regional endpoint",
+        "meaning": "อยู่ใน Region และเหมาะเมื่อ clients อยู่ใกล้ Region"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "REST API",
+        "meaning": "API ที่ใช้ HTTP methods/resources"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OAI",
+        "meaning": "Origin Access Identity คือกลไก CloudFront แบบเดิมที่จำกัด S3 origin ให้เข้าผ่าน distribution ที่กำหนด"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "252": {
+    "stemTh": "บริษัทใช้คลัสเตอร์ Amazon Aurora PostgreSQL DB สำหรับแอปพลิเคชันใน AWS เดียว\nRegion. ทีมฐานข้อมูลของบริษัทจะต้องตรวจสอบกิจกรรมข้อมูลทั้งหมดบนฐานข้อมูลทั้งหมด\nโซลูชันใดที่จะบรรลุเป้าหมายนี้?",
+    "optionsTh": {
+      "A": "ตั้งค่า AWS Database Migration Service (AWS DMS) เปลี่ยนการจับข้อมูล (CDC)\nงาน ระบุคลัสเตอร์ Aurora DB เป็นแหล่งที่มา ระบุข้อมูล Amazon Kinesis\nFirehose เป็นเป้าหมาย ใช้ข้อมูล Kinesis Firehose เพื่ออัปโหลดข้อมูลลงใน Amazon\nคลัสเตอร์บริการ OpenSearch สำหรับการวิเคราะห์เพิ่มเติม",
+      "B": "เริ่มสตรีมกิจกรรมฐานข้อมูลบนคลัสเตอร์ Aurora DB เพื่อบันทึกกิจกรรม\nสตรีมใน Amazon EventBridge กำหนดฟังก์ชัน AWS Lambda เป็นเป้าหมาย\nEventBridge. ตั้งโปรแกรมฟังก์ชัน Lambda เพื่อถอดรหัสข้อความจาก EventBridge\nและเพื่อเผยแพร่กิจกรรมฐานข้อมูลทั้งหมดไปยัง Amazon S3 เพื่อการวิเคราะห์เพิ่มเติม",
+      "C": "เริ่มสตรีมกิจกรรมฐานข้อมูลบนคลัสเตอร์ Aurora DB เพื่อพุช\nสตรีมกิจกรรมไปยังสตรีมข้อมูล Amazon Kinesis กำหนดค่า Amazon\nKinesis Data Firehose เพื่อใช้สตรีมข้อมูล Kinesis และ\nส่งข้อมูลไปที่ Amazon S3 เพื่อการวิเคราะห์เพิ่มเติม",
+      "D": "ตั้งค่า AWS Database Migration Service (AWS DMS) เปลี่ยนการจับข้อมูล (CDC)\nงาน ระบุคลัสเตอร์ Aurora DB เป็นแหล่งที่มา ระบุข้อมูล Amazon Kinesis\nFirehose เป็นเป้าหมาย ใช้ข้อมูล Kinesis Firehose เพื่ออัปโหลดข้อมูลลงใน Amazon\nคลัสเตอร์ Redshift เรียกใช้แบบสอบถามบนข้อมูล Amazon Redshift เพื่อกำหนดฐานข้อมูล\nกิจกรรมบนฐานข้อมูล Aurora"
+    },
+    "answerTh": "คำตอบ C เปิด Amazon Aurora Database Activity Streams เพื่อ capture database activity แบบ near real-time ไป Kinesis Data Streams แล้วใช้ Firehose ส่ง events ไป S3 สำหรับ retention, analysis และ audit",
+    "distractorsTh": {
+      "A": "DMS CDC เน้น row-level data changes ไม่ใช่ complete database activity auditing",
+      "B": "Database Activity Streams integrate กับ Kinesis Data Streams; ตัวเลือก EventBridge/Lambda decrypt ไม่ตรง service path",
+      "D": "Redshift/DMS ไม่ใช่ audit trail ของทุก database activity"
+    },
+    "shortNoteTh": "• Database Activity Streams captures database audit/activity records and delivers to Kinesis Data Streams\n• Stream records are encrypted; use documented consumer integration/decryption workflow\n• Firehose can deliver to S3, OpenSearch and other destinations\n• Configure retention, access controls, alarms and account-level audit process",
+    "overviewTh": "เปิด Database Activity Streams บน Aurora cluster → configure Kinesis Data Streams → consumer/Firehose ingest activity records → archive in S3 and analyze",
+    "overviewFlow": [
+      "Aurora database activity",
+      "Database Activity Streams",
+      "Kinesis Data Streams",
+      "Firehose → S3 audit storage"
+    ],
+    "memoryTipTh": "audit database activity ทั้งหมดของ Aurora = Database Activity Streams → Kinesis Data Streams",
+    "references": [
+      {
+        "label": "Aurora Database Activity Streams",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/DBActivityStreams.html"
+      },
+      {
+        "label": "Firehose data stream source",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Aurora PostgreSQL",
+      "Amazon Redshift",
+      "Amazon Kinesis",
+      "Amazon Aurora",
+      "EventBridge",
+      "AWS Lambda",
+      "OpenSearch",
+      "PostgreSQL",
+      "Amazon S3",
+      "Firehose",
+      "Redshift",
+      "AWS DMS",
+      "Kinesis",
+      "Amazon",
+      "Aurora",
+      "Lambda",
+      "Region",
+      "AWS",
+      "aws",
+      "CDC",
+      "DMS",
+      "DB",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Aurora PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+      },
+      {
+        "term": "Amazon Kinesis",
+        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "OpenSearch",
+        "meaning": "ระบบค้นหาและ analytics สำหรับข้อมูลข้อความและ log"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "Firehose",
+        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CDC",
+        "meaning": "Change Data Capture คือการอ่านและส่งต่อเฉพาะการเปลี่ยนแปลงข้อมูลจากฐานข้อมูลต้นทาง"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "253": {
+    "stemTh": "บริษัทบันเทิงแห่งหนึ่งเพิ่งเปิดตัวเกมใหม่ เพื่อให้แน่ใจว่าจะได้รับประสบการณ์ที่ดี\nผู้เล่นในช่วงเปิดตัว บริษัทได้ปรับใช้จำนวนคงที่ 12 r6g.16xlarge\n(เพิ่มประสิทธิภาพหน่วยความจำ) อินสแตนซ์ Amazon EC2 ที่อยู่หลัง Network Load Balancer ของบริษัท\nทีมปฏิบัติการใช้เอเจนต์ Amazon CloudWatch และตัววัดที่กำหนดเองเพื่อรวมหน่วยความจำ\nการใช้ประโยชน์ในกลยุทธ์การติดตาม\nการวิเคราะห์ตัววัด CloudWatch จากช่วงเปิดตัวแสดงให้เห็นว่ามีการใช้งานประมาณหนึ่งรายการ\nไตรมาสของ CPU และหน่วยความจำที่บริษัทคาดหวัง ความต้องการเบื้องต้นสำหรับเกมได้\nลดลงและมีความแปรปรวนมากขึ้น บริษัทตัดสินใจใช้ Auto Scaling group\nที่ตรวจสอบ CPU และการใช้หน่วยความจำเพื่อปรับขนาดฟลีตอินสแตนซ์แบบไดนามิก ก\nสถาปนิกโซลูชันจำเป็นต้องกำหนดค่า Auto Scaling group เพื่อตอบสนองความต้องการในราคาที่คุ้มค่าที่สุด\nวิธีที่มีประสิทธิภาพ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "กำหนดค่า Auto Scaling group เพื่อปรับใช้ c6g.4xlarge (เพิ่มประสิทธิภาพการประมวลผล)\nอินสแตนซ์ กำหนดค่าความจุขั้นต่ำ 3 ความจุที่ต้องการ 3 และความจุสูงสุด\nความจุ 12.",
+      "B": "กำหนดค่า Auto Scaling group เพื่อปรับใช้อินสแตนซ์ m6g.4xlarge (วัตถุประสงค์ทั่วไป)\nกำหนดค่าความจุขั้นต่ำ 3 ความจุที่ต้องการ 3 และความจุสูงสุด\nจาก 12.",
+      "C": "กำหนดค่า Auto Scaling group เพื่อปรับใช้ r6g.4xlarge (หน่วยความจำ\nปรับให้เหมาะสม) อินสแตนซ์ กำหนดค่าความจุขั้นต่ำ 3 ตามต้องการ\nความจุ 3 และความจุสูงสุด 12.",
+      "D": "กำหนดค่า Auto Scaling group เพื่อปรับใช้ r6g.8xlarge (เพิ่มประสิทธิภาพหน่วยความจำ)\nอินสแตนซ์ กำหนดค่าความจุขั้นต่ำ 2 ความจุที่ต้องการ 2 และความจุสูงสุด\nความจุ 6"
+    },
+    "answerTh": "คำตอบ C จาก metrics ใช้ทรัพยากรประมาณ 25% การลดขนาดจาก r6g.16xlarge เป็น r6g.4xlarge แล้วยังคง memory-optimized family ให้สอดคล้องกับ workload พร้อม ASG min 3 เพื่อ HA และ max 12 เพื่อ scale ตาม demand",
+    "distractorsTh": {
+      "A": "CPU optimized อาจมี memory ต่อ vCPU ต่ำเกินไปเมื่อ workload เน้น memory",
+      "B": "General purpose เปลี่ยน family อาจลด memory headroom ที่ต้องใช้",
+      "D": "r6g.8xlarge ยังใหญ่กว่า required footprint และ min 2 อาจลด availability"
+    },
+    "shortNoteTh": "• Rightsizing ให้ยึด memory/CPU metrics จริงและ load testing\n• Memory-optimized family คง class เดิมหาก workload ต้องการ RAM สูง\n• ASG scaling policy ใช้ CPU/memory custom metrics ได้ แต่ metric ต้อง normalize per instance/ASG\n• minimum capacity ต้องสอดคล้อง HA/availability goal",
+    "overviewTh": "สร้าง ASG launch template ด้วย r6g.4xlarge → min/desired 3, max 12 → ตั้ง scaling policy จาก CPU และ custom memory metric → ทดสอบ game peak/latency",
+    "overviewFlow": [
+      "Observed utilization at 25%",
+      "Right-size memory-optimized instances",
+      "ASG min 3 / max 12",
+      "Scale on CPU + memory metrics"
+    ],
+    "memoryTipTh": "ใช้ memory-optimized แต่เครื่องใหญ่เกินประมาณ 4 เท่า = ลดจาก r6g.16xlarge เป็น r6g.4xlarge แล้ว autoscale",
+    "references": [
+      {
+        "label": "EC2 R instance family",
+        "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+      },
+      {
+        "label": "ASG scaling policies",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Network Load Balancer",
+      "Auto Scaling group",
+      "Amazon CloudWatch",
+      "Auto scaling",
+      "Auto Scaling",
+      "Amazon EC2",
+      "CloudWatch",
+      "Amazon",
+      "CPU",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      }
+    ]
+  },
+  "254": {
+    "stemTh": "บริษัทผู้ให้บริการทางการเงินได้โหลดการซื้อขายหุ้นในอดีตหลายล้านรายการลงใน Amazon\nตาราง DynamoDB ตารางใช้โหมดความจุ on-demand วันละครั้งตอนเที่ยงคืนไม่กี่\nมีการโหลดบันทึกใหม่หลายล้านรายการลงในตาราง กิจกรรมการอ่านแอปพลิเคชันเทียบกับตารางเกิดขึ้น\nระเบิดตลอดทั้งวัน และชุดคีย์ที่จำกัดจะถูกค้นหาซ้ำๆ บริษัท\nจำเป็นต้องลดต้นทุนที่เกี่ยวข้องกับ DynamoDB\nกลยุทธ์ใดที่สถาปนิกโซลูชันควรแนะนำเพื่อให้ตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "ปรับใช้คลัสเตอร์ Amazon ElastiCache ที่ด้านหน้าของตาราง DynamoDB",
+      "B": "deploy DynamoDB Accelerator (DAX) ตั้งค่า DynamoDB auto scaling แล้วซื้อ Savings Plans ผ่าน Cost Explorer",
+      "C": "ใช้โหมด provisioned capacity ซื้อ Savings Plans ใน Cost Explorer.",
+      "D": "deploy DynamoDB Accelerator (DAX) ใช้ provisioned capacity mode และกำหนดค่า DynamoDB auto scaling"
+    },
+    "answerTh": "คำตอบ D ใช้ DAX cache frequent reads ของ hot keys ลด DynamoDB read requests และเปลี่ยนจาก on-demand เป็น provisioned capacity พร้อม auto scaling เพื่อคุมต้นทุนเมื่อ pattern มี baseline และปรับ capacity ตาม bursts",
+    "distractorsTh": {
+      "A": "ElastiCache ต้องพัฒนา cache client/invalidation เอง; DAX เป็น cache ที่ integrate กับ DynamoDB API",
+      "B": "Savings Plans ไม่ได้ apply กับ DynamoDB capacity",
+      "C": "Provisioned auto scaling ลด cost ได้แต่ไม่ลด read request cost สำหรับ repeated hot keys เท่า DAX"
+    },
+    "shortNoteTh": "• DAX เป็น in-memory cache สำหรับ DynamoDB microsecond reads\n• Provisioned capacity + auto scaling คุ้มเมื่อ predictable baseline แต่ต้องตั้ง target utilization\n• Daily bulk writes อาจทำให้ write spikes; ใช้ on-demand/auto scaling ตาม workload\n• ตรวจ DAX cache hit ratio, node cost, consistency requirements and write-through semantics",
+    "overviewTh": "สร้าง DAX cluster และเชื่อม application reads → เปลี่ยน table เป็น provisioned capacity → ตั้ง DynamoDB auto scaling bounds → monitor consumed capacity/cache hit/latency",
+    "overviewFlow": [
+      "Repeated key reads",
+      "DAX cache",
+      "Provisioned DynamoDB capacity",
+      "Auto Scaling handles daily variation"
+    ],
+    "memoryTipTh": "DynamoDB read keys ซ้ำและอยากลด cost = DAX cache + provisioned capacity with auto scaling",
+    "references": [
+      {
+        "label": "DynamoDB Accelerator",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+      },
+      {
+        "label": "DynamoDB provisioned auto scaling",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/AutoScaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Provisioned capacity",
+      "Amazon ElastiCache",
+      "Cost Explorer",
+      "Savings Plans",
+      "Auto scaling",
+      "Auto Scaling",
+      "ElastiCache",
+      "On-Demand",
+      "DynamoDB",
+      "Amazon",
+      "DAX"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Provisioned capacity",
+        "meaning": "จ่ายตาม throughput ที่จองไว้ ไม่ใช่ตามที่ใช้จริง"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Cost Explorer",
+        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
+      },
+      {
+        "term": "Savings Plans",
+        "meaning": "commitment ระยะ 1 หรือ 3 ปีแลกกับราคาต่ำกว่า On-Demand"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ของ AWS"
+      },
+      {
+        "term": "DAX",
+        "meaning": "in-memory cache ที่ลด latency และจำนวน read requests ที่ไปถึง DynamoDB"
+      }
+    ]
+  },
+  "255": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างบริการบันทึกข้อมูลแบบรวมศูนย์ที่ทำงานบน Amazon EC2 ซึ่งจะได้รับ\nและวิเคราะห์บันทึกจากบัญชี AWS หลายร้อยบัญชี กำลังใช้ AWS PrivateLink เพื่อจัดเตรียม\nการเชื่อมต่อระหว่างบริการลูกค้าและบริการบันทึก\nในแต่ละบัญชี AWS กับไคลเอนต์ interface endpoint ได้ถูกสร้างขึ้นสำหรับการบันทึก\nและพร้อมให้บริการ บริการบันทึกที่ทำงานบนอินสแตนซ์ EC2 พร้อมโหลดเครือข่าย\nBalancer (NLB) ได้รับการปรับใช้ในเครือข่ายย่อยที่แตกต่างกัน ลูกค้าไม่สามารถส่งบันทึกโดยใช้\nVPC endpoint\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันในการแก้ไขปัญหานี้ (เลือก\nสอง.)",
+    "optionsTh": {
+      "A": "ตรวจสอบว่า NACL แนบอยู่กับซับเน็ตบริการบันทึกเพื่อให้อนุญาต\nการสื่อสารเข้าและออกจากซับเน็ต NLB ตรวจสอบว่ามี NACL แนบมากับ\nซับเน็ต NLB เพื่ออนุญาตการสื่อสารเข้าและออกจากซับเน็ตบริการการบันทึกที่ทำงานอยู่\nบนอินสแตนซ์ EC2",
+      "B": "ตรวจสอบว่า NACL แนบอยู่กับซับเน็ตบริการการบันทึกเพื่อ\nอนุญาตการสื่อสารเข้าและออกจากซับเน็ต interface endpoint\nตรวจสอบว่ามีการเชื่อมต่อ NACL กับซับเน็ต interface endpoint\nอนุญาตการสื่อสารเข้าและออกจากซับเน็ตบริการบันทึกการทำงานที่ทำงานอยู่\nบนอินสแตนซ์ EC2",
+      "C": "ตรวจสอบ security group เพื่อหาบริการบันทึกที่ทำงานบนอินสแตนซ์ EC2 เพื่อ\nตรวจสอบให้แน่ใจว่าอนุญาตการเข้าถึงจากเครือข่ายย่อย NLB",
+      "D": "ตรวจสอบ security group สำหรับบริการบันทึกที่ทำงานบนอินสแตนซ์ EC2 เพื่อให้มั่นใจว่า\nอนุญาตให้มีการเข้าถึงจากไคลเอ็นต์",
+      "E": "ตรวจสอบ security group สำหรับ NLB เพื่อให้แน่ใจว่าอนุญาตให้เข้าถึงจาก\nซับเน็ต interface endpoint"
+    },
+    "answerTh": "คำตอบ B และ E ตรวจ NACL ของ provider logging subnets และ consumer interface endpoint subnets ให้อนุญาต request/return traffic รวม ephemeral ports และตรวจ NLB security group ให้รับ ingress จาก endpoint subnet CIDRs",
+    "distractorsTh": {
+      "A": "NLB และ targets อยู่คนละเส้นทางใน PrivateLink; ตัวเลือกที่ต้องตรวจตาม flow คือ endpoint subnets ถึง service/backend subnets",
+      "C": "เป้าหมาย EC2 ingress source ผ่าน NLB/PrivateLink path ไม่ได้เป็น client IPs แบบตรงไปตรงมา; ต้องตรวจ NLB SG ก่อน",
+      "D": "client IPs ไม่ได้มาถึง targets โดยตรงผ่าน interface endpoint path และข้ามบัญชี/ENI handling",
+      "E": "NLB security group ต้องอนุญาต ingress จาก interface endpoint source subnets ตาม design"
+    },
+    "shortNoteTh": "• PrivateLink path: consumer endpoint ENI → provider NLB → targets\n• NACL stateless ต้อง permit both directions และ ephemeral ports\n• SG stateful; NLB SG และ target SG source ต้องสอดคล้องกับ NLB/PrivateLink source IP behavior\n• ตรวจ endpoint acceptance, DNS, health checks, target ports และ flow logs",
+    "overviewTh": "ยืนยัน endpoint ENI/subnets และ NLB target health → ตรวจ NACL ingress/egress ระหว่าง endpoint/provider subnets → allow endpoint subnet CIDRs ใน NLB SG → ตรวจ target SG/listener",
+    "overviewFlow": [
+      "Consumer interface endpoint ENI",
+      "NACL network path",
+      "NLB security group",
+      "Logging EC2 targets"
+    ],
+    "memoryTipTh": "PrivateLink connect ไม่ได้: ตรวจ NACL endpoint↔provider และ NLB security group ingress",
+    "references": [
+      {
+        "label": "PrivateLink endpoint service connectivity",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/configure-endpoint-service.html"
+      },
+      {
+        "label": "NLB security groups",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-security-groups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Interface endpoint",
+      "AWS PrivateLink",
+      "Security group",
+      "VPC endpoint",
+      "PrivateLink",
+      "Amazon EC2",
+      "Amazon",
+      "NACL",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "NLB",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Interface endpoint",
+        "meaning": "private access ไป S3 API endpoint แต่ไม่รองรับ S3 website endpoint"
+      },
+      {
+        "term": "AWS PrivateLink",
+        "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
+      },
+      {
+        "term": "Security group",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "NACL",
+        "meaning": "กฎ firewall ระดับ subnet แบบ stateless ซึ่งตรวจ inbound และ outbound แยกกัน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "256": {
+    "stemTh": "บริษัทหนึ่งมีอ็อบเจ็กต์หลายล้านรายการในบัคเก็ต Amazon S3 อ็อบเจ็กต์อยู่ในมาตรฐาน S3\nชั้นจัดเก็บข้อมูล S3 objects ทั้งหมดมีการเข้าถึงบ่อยครั้ง จำนวนผู้ใช้และแอปพลิเคชัน\nที่การเข้าถึงวัตถุนั้นเพิ่มขึ้นอย่างรวดเร็ว วัตถุถูกเข้ารหัสด้วยฝั่งเซิร์ฟเวอร์\nการเข้ารหัสด้วยคีย์ AWS KMS (SSE-KMS)\nสถาปนิกโซลูชันตรวจสอบใบแจ้งหนี้ AWS รายเดือนของบริษัท และสังเกตเห็นว่า AWS KMS\nต้นทุนเพิ่มขึ้นเนื่องจากมีคำขอจำนวนมากจาก Amazon S3 โซลูชั่น\nสถาปนิกจำเป็นต้องปรับต้นทุนให้เหมาะสมโดยมีการเปลี่ยนแปลงแอปพลิเคชันเพียงเล็กน้อย\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้าง S3 bucket ใหม่ที่มีการเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์ที่ลูกค้าจัดเตรียมไว้\n(SSE-C) เป็นประเภทการเข้ารหัส คัดลอกอ็อบเจ็กต์ที่มีอยู่ไปยัง S3 bucket ใหม่\nระบุ SSE-C.",
+      "B": "สร้าง S3 bucket ใหม่ที่มีการเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วย Amazon\nคีย์ที่ได้รับการจัดการ S3 (SSE-S3) เป็นประเภทการเข้ารหัส ใช้ชุด S3\nการดำเนินการเพื่อคัดลอกอ็อบเจ็กต์ที่มีอยู่ไปยัง S3 bucket ใหม่ ระบุ\nSSE-S3.",
+      "C": "ใช้ AWS CloudHSM เพื่อจัดเก็บคีย์การเข้ารหัส สร้าง S3 bucket ใหม่ ใช้ S3\nBatch Operations เพื่อคัดลอกอ็อบเจ็กต์ที่มีอยู่ไปยัง S3 bucket ใหม่ เข้ารหัส\nอ็อบเจ็กต์โดยใช้คีย์จาก CloudHSM.",
+      "D": "ใช้คลาสพื้นที่เก็บข้อมูล S3 Intelligent-Tiering สำหรับ S3 bucket สร้าง S3 อัจฉริยะ-\nการจัดระดับการกำหนดค่าการเก็บถาวรเพื่อเปลี่ยนออบเจ็กต์ที่ไม่สามารถเข้าถึงได้เป็นเวลา 90 วัน\nS3 Glacier Deep Archive."
+    },
+    "answerTh": "คำตอบ B ใช้ SSE-S3 ซึ่งไม่มี per-request KMS calls/cost และ S3 Batch Operations copy objects ที่มีอยู่ไป bucket ใหม่เพื่อเปลี่ยน encryption โดยไม่ต้องแก้แอปอย่างมาก",
+    "distractorsTh": {
+      "A": "SSE-C ทำให้แอปต้องส่ง customer keys ทุก request เพิ่ม key handling burden",
+      "C": "CloudHSM ไม่ใช่ S3 object encryption integration แบบที่ตัวเลือกเสนอและเพิ่ม cost",
+      "D": "ข้อมูลถูกเข้าถึงบ่อยจึงไม่เหมาะย้ายไป archive tiers และไม่แก้ KMS request charges โดยตรง"
+    },
+    "shortNoteTh": "• SSE-KMS requests incur KMS API usage; S3 Bucket Keys can reduce KMS request costs if retaining SSE-KMS\n• SSE-S3 removes KMS dependency when customer-managed key control is not required\n• Batch Operations copy can re-encrypt existing objects; verify metadata/tags/ACLs/versioning\n• For millions of objects, also consider enabling S3 Bucket Keys as a lower-change alternative",
+    "overviewTh": "เลือก SSE-S3 หาก policy อนุญาต → ตั้ง destination default encryption → สร้าง manifest → Batch Operations copy/re-encrypt objects → verify storage encryption and access",
+    "overviewFlow": [
+      "Frequently read SSE-KMS objects",
+      "SSE-S3 destination bucket",
+      "S3 Batch Operations copy",
+      "Lower KMS request volume"
+    ],
+    "memoryTipTh": "อยากลด KMS request cost และไม่ต้อง customer key = เปลี่ยน objects ไป SSE-S3; ถ้าต้อง KMS ให้ดู S3 Bucket Keys",
+    "sourceCaveatTh": "หากต้องคง SSE-KMS/customer-managed key ตาม compliance การเปลี่ยนเป็น SSE-S3 อาจไม่อนุญาต; ทางเลือกที่แก้ระบบน้อยกว่าคือเปิด S3 Bucket Keys เพื่อลดจำนวน KMS requests",
+    "references": [
+      {
+        "label": "S3 Bucket Keys",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+      },
+      {
+        "label": "S3 Batch Operations copy",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "S3 Glacier Deep Archive",
+      "S3 Intelligent-Tiering",
+      "Glacier Deep Archive",
+      "Operational overhead",
+      "Intelligent-Tiering",
+      "S3 Glacier",
+      "S3 objects",
+      "Amazon S3",
+      "S3 bucket",
+      "S3 object",
+      "AWS KMS",
+      "Glacier",
+      "KMS key",
+      "SSE-KMS",
+      "Amazon",
+      "SSE-S3",
+      "LEAST",
+      "SSE-C",
+      "AWS",
+      "aws",
+      "KMS",
+      "SSE",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "S3 Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "S3 Glacier",
+        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
+      },
+      {
+        "term": "S3 objects",
+        "meaning": "ข้อมูลหนึ่งรายการใน S3 ประกอบด้วยเนื้อหาและ object key ภายใน bucket"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "Glacier",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "KMS key",
+        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
+      },
+      {
+        "term": "SSE-KMS",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดยใช้ AWS KMS key จัดการกุญแจ"
+      },
+      {
+        "term": "SSE-S3",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดย AWS จัดการ encryption keys ให้"
+      },
+      {
+        "term": "SSE-C",
+        "meaning": "S3 Server-Side Encryption with Customer-Provided Keys; client ส่ง key ไปกับ request และต้องเก็บ key เอง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SSE",
+        "meaning": "Server-Side Encryption คือการเข้ารหัสข้อมูลโดยบริการปลายทาง เช่น S3"
+      }
+    ]
+  },
+  "257": {
+    "stemTh": "แอปพลิเคชันที่เก็บข้อมูลมีเดียจะอัปโหลดภาพถ่ายของผู้ใช้ไปยัง Amazon S3 เพื่อประมวลผลโดย AWS Lambda\nฟังก์ชั่น สถานะของแอปพลิเคชันถูกจัดเก็บไว้ในตาราง Amazon DynamoDB ผู้ใช้รายงานว่า\nรูปภาพที่อัปโหลดบางรูปไม่ได้รับการประมวลผลอย่างถูกต้อง ผู้พัฒนาแอพพลิเคชั่นติดตาม\nบันทึกและพบว่า Lambda กำลังประสบปัญหาการประมวลผลภาพเมื่อมีผู้ใช้หลายพันคน\nอัพโหลดรูปภาพพร้อมกัน ปัญหาเป็นผลมาจากข้อจำกัดการทำงานพร้อมกันของ Lambda และ\nประสิทธิภาพของ DynamoDB เมื่อบันทึกข้อมูล\nการผสมผสานการดำเนินการใดที่สถาปนิกโซลูชันควรใช้เพื่อเพิ่มประสิทธิภาพ\nและ reliability ของแอปพลิเคชัน? (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "ประเมินและปรับ RCU สำหรับตาราง DynamoDB",
+      "B": "ประเมินและปรับ WCU สำหรับตาราง DynamoDB",
+      "C": "เพิ่มเลเยอร์ Amazon ElastiCache เพื่อเพิ่มประสิทธิภาพการทำงานของ ฟังก์ชัน Lambda",
+      "D": "เพิ่ม Amazon Simple Queue Service (Amazon SQS) queue และ\nประมวลผลตรรกะใหม่ระหว่างฟังก์ชัน Amazon S3 และฟังก์ชัน Lambda",
+      "E": "ใช้ S3 Transfer Acceleration เพื่อให้เวลาแฝงที่ต่ำกว่าแก่ผู้ใช้"
+    },
+    "answerTh": "คำตอบ B และ D ปรับ DynamoDB write capacity ให้รองรับ concurrent records และวาง SQS buffer ระหว่าง S3 events กับ Lambda เพื่อ smooth burst, ควบคุม consumer concurrency และ retry/reprocess failed photos",
+    "distractorsTh": {
+      "A": "อาการหลักเกิดจาก writes/data saves จึงต้องตรวจ WCUs ไม่ใช่เฉพาะ reads",
+      "C": "cache ไม่ได้เพิ่ม write throughput หรือแก้ Lambda concurrency",
+      "E": "Transfer Acceleration ลด upload latency ไม่แก้ backend processing concurrency/data write bottlenecks"
+    },
+    "shortNoteTh": "• SQS decouples S3 event producers from Lambda consumers\n• Lambda event source mapping concurrency/batch size can be tuned\n• DynamoDB write capacity/on-demand mode, hot partitions and throttling must be reviewed\n• S3 notifications may duplicate; make photo processing idempotent and configure DLQ",
+    "overviewTh": "S3 upload event → queue SQS → Lambda event source mapping processes with controlled concurrency → adjust DynamoDB WCU/on-demand and partition keys → retry/DLQ for failures",
+    "overviewFlow": [
+      "User photo upload to S3",
+      "S3 event → SQS",
+      "Concurrency-controlled Lambda",
+      "DynamoDB writes with capacity"
+    ],
+    "memoryTipTh": "พร้อมกันจน Lambda throttle และ DynamoDB write ตัน = SQS buffer + ปรับ WCU/write capacity",
+    "references": [
+      {
+        "label": "Lambda SQS event source scaling",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
+      },
+      {
+        "label": "DynamoDB write capacity",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Transfer Acceleration",
+      "Amazon ElastiCache",
+      "Amazon DynamoDB",
+      "ElastiCache",
+      "Reliability",
+      "Amazon SQS",
+      "AWS Lambda",
+      "Amazon S3",
+      "DynamoDB",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "AWS",
+      "aws",
+      "SQS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "เร่ง transfer ระยะไกลผ่าน AWS edge locations ไป bucket endpoint"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Reliability",
+        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "258": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้งานแอปพลิเคชันในศูนย์ข้อมูล on-premises แอปพลิเคชั่นนี้ให้ผู้ใช้\nความสามารถในการอัพโหลดไฟล์มีเดีย ไฟล์ยังคงอยู่ในไฟล์เซิร์ฟเวอร์ เว็บแอปพลิเคชั่นมีมากมาย\nผู้ใช้ แอปพลิเคชันเซิร์ฟเวอร์มีการใช้งานมากเกินไป ซึ่งทำให้การอัปโหลดข้อมูลล้มเหลวในบางครั้ง ที่\nบริษัทมักเพิ่มพื้นที่เก็บข้อมูลใหม่ให้กับไฟล์เซิร์ฟเวอร์ บริษัทต้องการแก้ไขปัญหาเหล่านี้\nความท้าทายโดยการย้ายแอปพลิเคชันไปที่ AWS\nผู้ใช้จากทั่วสหรัฐอเมริกาและแคนาดาเข้าถึงแอปพลิเคชัน รับรองความถูกต้องเท่านั้น\nผู้ใช้ควรมีความสามารถในการเข้าถึงแอปพลิเคชันเพื่ออัปโหลดไฟล์ บริษัทจะ\nพิจารณาโซลูชันที่ปรับโครงสร้างแอปพลิเคชันใหม่ และบริษัทจำเป็นต้องเร่งดำเนินการ\nการพัฒนาแอปพลิเคชัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "ใช้ AWS Application Migration Service เพื่อย้ายแอปพลิเคชันเซิร์ฟเวอร์ไปยัง Amazon\nอินสแตนซ์ EC2 สร้าง Auto Scaling group สำหรับอินสแตนซ์ EC2 ใช้แอปพลิเคชัน\nLoad Balancer เพื่อกระจายคำขอ แก้ไขแอปพลิเคชันเพื่อใช้ Amazon S3\nคงไฟล์ไว้ ใช้ Amazon Cognito เพื่อตรวจสอบสิทธิ์ผู้ใช้",
+      "B": "ใช้ AWS Application Migration Service เพื่อย้ายแอปพลิเคชันเซิร์ฟเวอร์ไปยัง Amazon\nอินสแตนซ์ EC2 สร้าง Auto Scaling group สำหรับอินสแตนซ์ EC2 ใช้แอปพลิเคชัน\nLoad Balancer เพื่อกระจายคำขอ ตั้งค่า AWS IAM Identity Center (AWS Single\nSign-On) เพื่อให้ผู้ใช้สามารถลงชื่อเข้าใช้แอปพลิเคชันได้ แก้ไขแอปพลิเคชันเป็น\nใช้ Amazon S3 เพื่อคงไฟล์ไว้",
+      "C": "สร้าง static website สำหรับอัปโหลดไฟล์สื่อ เก็บ static assets ใน Amazon S3 ใช้ AWS AppSync สร้าง API และใช้ AWS Lambda resolvers อัปโหลดไฟล์สื่อไปยัง Amazon S3 ใช้ Amazon Cognito ยืนยันตัวตนผู้ใช้",
+      "D": "ใช้ AWS ขยายเพื่อสร้างเว็บไซต์แบบคงที่สำหรับการอัปโหลดไฟล์มีเดีย\nใช้ Amplify Hosting เพื่อให้บริการเว็บไซต์ผ่าน Amazon CloudFront\nใช้ Amazon S3 เพื่อจัดเก็บไฟล์มีเดียที่อัพโหลด ใช้ Amazon\nCognito เพื่อพิสูจน์ตัวตนผู้ใช้"
+    },
+    "answerTh": "คำตอบ D ใช้ AWS Amplify ช่วยพัฒนา/โฮสต์ frontend static ผ่าน CloudFront, ใช้ S3 scalable object storage สำหรับ uploads และ Amazon Cognito authentication/authorization ให้เฉพาะ users ที่ login ส่งไฟล์ได้",
+    "distractorsTh": {
+      "A": "ย้าย monolithic server ยังต้องดูแล EC2 fleet และ app scaling/patching",
+      "B": "IAM Identity Center สำหรับ workforce access ไม่ใช่ customer user authentication",
+      "C": "ทำได้แต่ต้องสร้าง/ดูแล API/AppSync resolvers เพิ่ม; Amplify ช่วยรวม frontend hosting/auth/storage integration ได้ง่ายกว่า"
+    },
+    "shortNoteTh": "• Amplify Hosting ให้ CI/CD, CDN และ static web hosting\n• Cognito User Pools จัดการ customer sign-in; Identity Pools ออก AWS credentials ให้ upload S3 หากต้องใช้ direct upload\n• S3 multipart upload/presigned URLs รองรับ large media files\n• จำกัด bucket CORS, IAM policies, object ownership, file validation and malware scanning",
+    "overviewTh": "สร้าง Amplify frontend → เชื่อม Cognito user pool → สร้าง secure upload flow ไป S3 (presigned URL/Identity Pool) → ให้ CloudFront ส่ง frontend ทั่ว US/Canada",
+    "overviewFlow": [
+      "Users authenticate with Cognito",
+      "Amplify Hosting + CloudFront",
+      "Secure direct uploads to S3",
+      "No file server scaling"
+    ],
+    "memoryTipTh": "เว็บ upload media แบบไม่อยากดูแล app server = Amplify Hosting + Cognito + S3",
+    "references": [
+      {
+        "label": "AWS Amplify Hosting",
+        "url": "https://docs.amplify.aws/react/deploy-and-host/fullstack-branching/"
+      },
+      {
+        "label": "Cognito authentication with Amplify",
+        "url": "https://docs.amplify.aws/react/build-a-backend/auth/"
+      },
+      {
+        "label": "S3 presigned uploads",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "AWS IAM Identity Center",
+      "Operational overhead",
+      "IAM Identity Center",
+      "Auto Scaling group",
+      "Amazon CloudFront",
+      "Auto scaling",
+      "Auto Scaling",
+      "Static asset",
+      "on-premises",
+      "AWS Lambda",
+      "CloudFront",
+      "Amazon S3",
+      "AppSync",
+      "AWS IAM",
+      "Cognito",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "AWS IAM Identity Center",
+        "meaning": "จัดการ sign-in และมอบหมายสิทธิ์ให้ AWS accounts หลายบัญชีจากศูนย์กลาง"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Static asset",
+        "meaning": "ไฟล์รูป, CSS, JS ที่ไม่เปลี่ยนตามผู้ใช้"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AppSync",
+        "meaning": "บริการสร้าง GraphQL APIs และเชื่อม data sources พร้อม real-time features"
+      },
+      {
+        "term": "AWS IAM",
+        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
+      },
+      {
+        "term": "Cognito",
+        "meaning": "บริการ sign-up/sign-in, user directory และ federated identity สำหรับแอป"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ec2",
+        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+      }
+    ]
+  },
+  "259": {
+    "stemTh": "บริษัทมีแอปพลิเคชันที่ใช้งานบนอินสแตนซ์ Amazon EC2 ด้านหลังแอปพลิเคชัน\nโหลดบาลานเซอร์ (ALB) อินสแตนซ์เป็นส่วนหนึ่งของ Auto Scaling group ใบสมัครก็มี\nปริมาณงานที่คาดเดาไม่ได้และขยายขนาดออกบ่อยครั้ง ทีมพัฒนาของบริษัท\nต้องการวิเคราะห์บันทึกแอปพลิเคชันเพื่อค้นหาวิธีปรับปรุงประสิทธิภาพของแอปพลิเคชัน\nอย่างไรก็ตาม บันทึกจะไม่สามารถใช้ได้อีกต่อไปหลังจากที่อินสแตนซ์ขยายขนาดแล้ว\nโซลูชันใดจะช่วยให้ทีมพัฒนาสามารถดูบันทึกแอปพลิเคชันได้หลังจาก\nเหตุการณ์การขยายขนาด?",
+    "optionsTh": {
+      "A": "เปิดใช้งานบันทึกการเข้าถึงสำหรับ ALB จัดเก็บบันทึกในที่เก็บข้อมูล Amazon S3",
+      "B": "กำหนดค่าอินสแตนซ์ EC2 เพื่อเผยแพร่บันทึกไปยัง Amazon CloudWatch\nบันทึกโดยใช้เอเจนต์ CloudWatch แบบรวม",
+      "C": "ปรับเปลี่ยน Auto Scaling group เพื่อใช้นโยบาย step scaling",
+      "D": "ควบคุมแอปพลิเคชันด้วยการติดตาม AWS X-Ray"
+    },
+    "answerTh": "คำตอบ B ให้ CloudWatch agent ส่ง application log files จากแต่ละ EC2 ไป CloudWatch Logs แบบรวมศูนย์ ทำให้ค้นและเก็บ logs ต่อได้แม้ instance ถูก scale-in",
+    "distractorsTh": {
+      "A": "ALB access logs แสดง request/load balancer details ไม่ใช่ application logs ภายใน instances",
+      "C": "เปลี่ยน scaling policy ไม่ได้ทำให้ logs persistent",
+      "D": "X-Ray เก็บ distributed traces ไม่ใช่ทดแทน application log archive"
+    },
+    "shortNoteTh": "• CloudWatch Logs agent/Unified agent tail files and forward logs\n• ตั้ง log group retention, IAM instance profile และ agent config via SSM\n• ใช้ structured JSON logs, stream naming by instance ID, query with Logs Insights\n• ตรวจ disk buffering/permissions เพื่อไม่ให้ logs หายใน network interruptions",
+    "overviewTh": "ติดตั้ง unified CloudWatch agent ผ่าน SSM → กำหนด log files/streams → ตั้ง retention และ IAM permissions → ใช้ Logs Insights วิเคราะห์หลัง instance terminate",
+    "overviewFlow": [
+      "EC2 application log files",
+      "CloudWatch unified agent",
+      "CloudWatch Logs central group",
+      "Logs persist beyond scale-in"
+    ],
+    "memoryTipTh": "instance ถูกลบแต่ต้องเก็บ app logs = ส่งออก CloudWatch Logs ด้วย unified agent",
+    "references": [
+      {
+        "label": "CloudWatch agent configuration",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Agent-Configuration-File-Details.html"
+      },
+      {
+        "label": "CloudWatch Logs Insights",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Amazon CloudWatch",
+      "Auto scaling",
+      "Auto Scaling",
+      "step scaling",
+      "Amazon EC2",
+      "CloudWatch",
+      "Amazon S3",
+      "AWS X-Ray",
+      "S3 bucket",
+      "Amazon",
+      "X-Ray",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "step scaling",
+        "meaning": "นโยบาย Auto Scaling ที่ปรับ capacity เป็นขั้นตามการเปลี่ยนของ CloudWatch alarm metric"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS X-Ray",
+        "meaning": "บริการ trace คำขอผ่าน application components เพื่อช่วยวิเคราะห์ latency และข้อผิดพลาด"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "260": {
+    "stemTh": "บริษัทดำเนินการเว็บไซต์คงที่ที่ไม่ได้รับการรับรองความถูกต้อง (www.example.com) ซึ่งรวมถึง\nแบบฟอร์มลงทะเบียนสำหรับผู้ใช้ เว็บไซต์ใช้ Amazon S3 สำหรับการโฮสต์ และใช้ Amazon\nCloudFront เป็นเครือข่ายการจัดส่งเนื้อหาที่มีการกำหนดค่า AWS WAF เมื่อลงทะเบียนแล้ว\nส่งแบบฟอร์มแล้ว เว็บไซต์เรียกปลายทาง Amazon API Gateway API ที่เรียกใช้ AWS\nฟังก์ชัน Lambda เพื่อประมวลผลเพย์โหลดและส่งต่อเพย์โหลดไปยังการเรียก API ภายนอก\nในระหว่างการทดสอบ สถาปนิกโซลูชันพบข้อผิดพลาดการแชร์ทรัพยากรข้าม origin (CORS)\nสถาปนิกโซลูชันยืนยันว่า CloudFront distribution origin มี Access-Control-\nส่วนหัว Allow-Origin ตั้งค่าเป็น www.example.com\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อแก้ไขข้อผิดพลาด?",
+    "optionsTh": {
+      "A": "เปลี่ยนการกำหนดค่า CORS บน S3 bucket เพิ่มกฎสำหรับ CORS ไปยัง\nองค์ประกอบ AllowedOrigin สำหรับ www.example.com.",
+      "B": "เปิดใช้งานการตั้งค่า CORS ใน AWS WAF สร้างกฎ ACL ของเว็บที่ Access-\nส่วนหัว Control-Allow-Origin ถูกตั้งค่าเป็น www.example.com.",
+      "C": "เปิดใช้งานการตั้งค่า CORS บนตำแหน่งข้อมูล API Gateway API รับรองว่า\nตำแหน่งข้อมูล API ได้รับการกำหนดค่าให้ส่งคืนการตอบกลับทั้งหมดที่มี\nตั้งค่าส่วนหัว Access-Control-Allow-Origin เป็น www.example.com.",
+      "D": "เปิดใช้งานการตั้งค่า CORS บนฟังก์ชัน Lambda ตรวจสอบให้แน่ใจว่ารหัสส่งคืนของ\nฟังก์ชั่นมีส่วนหัว Access-Control-Allow-Origin ตั้งค่าเป็น www.example.com"
+    },
+    "answerTh": "คำตอบ C กำหนด CORS ที่ API Gateway สำหรับ browser origin ของเว็บ และตรวจให้ preflight OPTIONS/ทุก response รวม error responses ส่ง Access-Control-Allow-Origin ที่ตรง origin จริง",
+    "distractorsTh": {
+      "A": "CORS ที่ S3 ควบคุม S3 origin responses ไม่ใช่ API Gateway endpoint responses",
+      "B": "WAF ไม่ได้ตั้ง CORS response policy สำหรับ API",
+      "D": "Lambda response headers อย่างเดียวอาจไม่ครอบคลุม API Gateway-generated errors/preflight; ต้องกำหนด API Gateway CORS configuration ด้วย"
+    },
+    "shortNoteTh": "• CORS เป็น browser policy ตรวจ response headers จาก API endpoint ที่ถูกเรียก\n• Allow-Origin ต้อง match exact scheme/host/port เช่น https://www.example.com ไม่ใช่ hostname อย่างเดียว\n• API Gateway ต้องตอบ OPTIONS preflight และ include headers/methods/credentials as needed\n• CloudFront S3 origin header ไม่ถูกส่งแทน response ของ API Gateway",
+    "overviewTh": "ตั้ง allowed origin/method/header ที่ API Gateway → configure OPTIONS preflight → ใส่ CORS headers ใน Lambda integration responses และ Gateway errors → ทดสอบจาก browser origin จริง",
+    "overviewFlow": [
+      "Browser from website origin",
+      "API Gateway CORS/preflight",
+      "Lambda integration response headers",
+      "External API forwarding"
+    ],
+    "memoryTipTh": "ฟอร์มเรียก API Gateway แล้ว CORS error = ตั้ง CORS ที่ API Gateway response และ OPTIONS ไม่ใช่ S3/CloudFront origin",
+    "references": [
+      {
+        "label": "API Gateway CORS",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html"
+      },
+      {
+        "label": "CORS protocol",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFront distribution",
+      "Amazon API Gateway",
+      "AllowedOrigin",
+      "API Gateway",
+      "CloudFront",
+      "Amazon S3",
+      "S3 bucket",
+      "AWS WAF",
+      "web ACL",
+      "Amazon",
+      "Lambda",
+      "Origin",
+      "CORS",
+      "ACL",
+      "API",
+      "AWS",
+      "aws",
+      "WAF",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "AllowedOrigin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "CloudFront",
+        "meaning": "บริการ CDN ของ AWS สำหรับ cache และส่งเนื้อหาจาก edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "Lambda",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "CORS",
+        "meaning": "กฎ browser ที่ควบคุมว่าเว็บ origin ใดเรียก resource/API ข้าม origin ได้"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  }
+}

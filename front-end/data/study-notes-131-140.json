@@ -1,0 +1,1173 @@
+{
+  "131": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS Organizations สำหรับการตั้งค่าหลายบัญชีใน AWS Cloud บริษัท\nใช้ AWS Control Tower สำหรับการกำกับดูแล และใช้ AWS Transit Gateway สำหรับการเชื่อมต่อ VPC\nข้ามบัญชี\nในบัญชีแอปพลิเคชัน AWS ทีมงานแอปพลิเคชันของบริษัทได้ปรับใช้แอปพลิเคชันเว็บ\nที่ใช้ AWS Lambda และ Amazon RDS ผู้บริหารฐานข้อมูลของบริษัทมี\nแยกบัญชี DBA และใช้บัญชีเพื่อจัดการฐานข้อมูลทั้งหมดจากส่วนกลางทั่วทั้ง\nองค์กร ผู้ดูแลระบบฐานข้อมูลใช้อินสแตนซ์ Amazon EC2 ที่ถูกปรับใช้ใน\nบัญชี DBA เพื่อเข้าถึงฐานข้อมูล RDS ที่ปรับใช้กับบัญชีแอปพลิเคชัน\nทีมแอปพลิเคชันได้จัดเก็บข้อมูลรับรองฐานข้อมูลไว้เป็นความลับใน AWS Secrets Manager\nบัญชีแอปพลิเคชัน ทีมแอปพลิเคชันกำลังแบ่งปันความลับกับฐานข้อมูลด้วยตนเอง\nผู้ดูแลระบบ ข้อมูลลับจะถูกเข้ารหัสโดยคีย์ที่ได้รับการจัดการเริ่มต้น AWS สำหรับข้อมูลลับ\nผู้จัดการในบัญชีแอปพลิเคชัน สถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันนั้น\nช่วยให้ผู้ดูแลระบบฐานข้อมูลสามารถเข้าถึงฐานข้อมูลและไม่จำเป็นต้องดำเนินการด้วยตนเอง\nแบ่งปันความลับ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ใช้ AWS Resource Access Manager (AWS RAM) เพื่อแบ่งปันความลับจาก\nบัญชีแอปพลิเคชันด้วยบัญชี DBA ในบัญชี DBA ให้สร้าง IAM role นั้น\nมีชื่อว่า DBA-Admin มอบสิทธิ์ที่จำเป็นแก่บทบาทในการเข้าถึงการแชร์\nความลับ แนบบทบาท DBA-Admin เข้ากับอินสแตนซ์ EC2 เพื่อเข้าถึง cross-\naccount Secrets.",
+      "B": "ในบัญชีแอปพลิเคชัน ให้สร้าง IAM role ที่ชื่อ DBA-\nSecret. มอบสิทธิ์ที่จำเป็นแก่บทบาทในการเข้าถึงข้อมูลลับ\nในบัญชี DBA ให้สร้าง IAM role ที่ชื่อว่า DBA-Admin\nมอบสิทธิ์ที่จำเป็นแก่บทบาทผู้ดูแลระบบ DBA เพื่อรับสิทธิ์\nบทบาท DBA-Secret ในบัญชีแอปพลิเคชัน แนบ DBA-Admin\nบทบาทของอินสแตนซ์ EC2 สำหรับการเข้าถึงความลับ cross-account",
+      "C": "ในบัญชี DBA ให้สร้าง IAM role ที่ชื่อว่า DBA-Admin มอบบทบาทให้\nสิทธิ์ที่จำเป็นในการเข้าถึงข้อมูลลับและคีย์ที่ได้รับการจัดการเริ่มต้นของ AWS ใน\nบัญชีแอปพลิเคชัน ในบัญชีแอปพลิเคชัน ให้แนบนโยบายตามทรัพยากรไปที่\nกุญแจสำคัญในการอนุญาตการเข้าถึงจากบัญชี DBA แนบบทบาท DBA-Admin กับ EC2\nอินสแตนซ์สำหรับการเข้าถึงความลับ cross-account",
+      "D": "ในบัญชี DBA ให้สร้าง IAM role ที่ชื่อว่า DBA-Admin มอบบทบาทให้\nสิทธิ์ที่จำเป็นในการเข้าถึงความลับในบัญชีแอปพลิเคชัน แนบ SCP\nไปยังบัญชีแอปพลิเคชันเพื่อให้สามารถเข้าถึงข้อมูลลับจากบัญชี DBA\nแนบบทบาท DBA-Admin กับอินสแตนซ์ EC2 เพื่อเข้าถึง cross-account\nความลับ"
+    },
+    "answerTh": "คำตอบ B สร้าง role ฝั่งเจ้าของ secret ให้สิทธิ์ secretsmanager:GetSecretValue และ trust DBA role/account; จาก DBA EC2 ใช้ instance profile role ที่มี sts:AssumeRole ไปยัง DBA-Secret เพื่อดึง secret ด้วย temporary credentials",
+    "distractorsTh": {
+      "A": "Secrets Manager cross-account access ไม่ได้แชร์ด้วย RAM แบบตัวเลือก และต้องจัดการ resource policy/key permissions ที่ถูกต้อง",
+      "C": "AWS managed KMS key ไม่รองรับการแก้ key policy ข้ามบัญชีแบบ customer managed key; secret ที่แชร์ข้ามบัญชีมักต้องใช้ customer managed KMS key",
+      "D": "SCP เป็น guardrail ไม่ได้ grant cross-account access และไม่ได้แทน role trust/resource policy"
+    },
+    "shortNoteTh": "• Cross-account Secrets Manager ใช้ customer-managed KMS key สำหรับ decrypt ข้ามบัญชี\n• Resource policy ของ secret และ identity policy ต้องอนุญาต principal ที่เหมาะสม\n• AWS managed key policy ไม่สามารถปรับแบบ customer-managed key ได้\n• EC2 instance profile → AssumeRole → temporary credentials ลดการแจก secrets ด้วยมือ",
+    "overviewTh": "สร้าง customer-managed KMS key ใน app account → encrypt secret ด้วย key นี้ → ให้ DBA-Secret role มี read/decrypt และ trust DBA-Admin → EC2 instance profile assume DBA-Secret",
+    "overviewFlow": [
+      "DBA EC2 instance profile",
+      "AssumeRole to app account",
+      "Secrets Manager GetSecretValue",
+      "Decrypt with cross-account customer key"
+    ],
+    "memoryTipTh": "secret ข้ามบัญชี: role assume ได้ แต่ KMS ต้องใช้ customer-managed key พร้อม policy ทั้งสองฝั่ง",
+    "sourceCaveatTh": "ตัวเลือก/เฉลย B ละรายละเอียดสำคัญ: AWS Secrets Manager secret ข้ามบัญชีที่ใช้ encryption ต้องใช้ customer-managed KMS key เพราะ AWS managed aws/secretsmanager key ใช้แชร์ข้ามบัญชีไม่ได้; ต้องเปลี่ยน key ก่อน",
+    "references": [
+      {
+        "label": "Cross-account Secrets Manager access",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
+      },
+      {
+        "label": "Secrets Manager KMS keys",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/security-encryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Secrets Manager",
+      "AWS Transit Gateway",
+      "AWS Control Tower",
+      "AWS Organizations",
+      "Transit Gateway",
+      "Control Tower",
+      "cross-account",
+      "Organizations",
+      "Amazon EC2",
+      "Amazon RDS",
+      "AWS Lambda",
+      "IAM role",
+      "AWS RAM",
+      "Amazon",
+      "Lambda",
+      "Secret",
+      "DBA-",
+      "AWS",
+      "aws",
+      "DBA",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "RAM",
+      "RDS",
+      "SCP",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Secrets Manager",
+        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
+      },
+      {
+        "term": "AWS Transit Gateway",
+        "meaning": "regional hub เชื่อม VPCs, VPNs และ Direct Connect ผ่าน attachments"
+      },
+      {
+        "term": "AWS Control Tower",
+        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "cross-account",
+        "meaning": "การเข้าถึงหรือแชร์ resource ระหว่าง AWS accounts โดยใช้ policy และ trust ที่เหมาะสม"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "AWS RAM",
+        "meaning": "บริการแชร์ AWS resources อย่างควบคุมได้ระหว่าง accounts หรือหน่วยงาน"
+      },
+      {
+        "term": "Secret",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "132": {
+    "stemTh": "บริษัทจัดการบัญชี AWS หลายบัญชีโดยใช้ AWS Organizations ภายใต้รูท OU\nบริษัทมีสอง OUs: การวิจัยและ DataOps\nเนื่องจากข้อกำหนดด้านกฎระเบียบทรัพยากรทั้งหมดที่บริษัทนำไปใช้ในองค์กร\nต้องอยู่ใน ap-northeast-1 Region นอกจากนี้ อินสแตนซ์ EC2 ที่บริษัทปรับใช้\nใน DataOps OU ต้องใช้รายการประเภทอินสแตนซ์ที่กำหนดไว้ล่วงหน้า\nสถาปนิกโซลูชันต้องใช้โซลูชันที่ใช้ข้อจำกัดเหล่านี้ การแก้ปัญหา\nต้องเพิ่มประสิทธิภาพการดำเนินงานให้สูงสุดและต้องลดการบำรุงรักษาอย่างต่อเนื่องให้เหลือน้อยที่สุด\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "สร้าง IAM role ในบัญชีเดียวภายใต้ DataOps OU ใช้ ec2:InstanceType\nคีย์เงื่อนไขในนโยบายอินไลน์เกี่ยวกับบทบาทเพื่อจำกัดการเข้าถึงประเภทอินสแตนซ์เฉพาะ",
+      "B": "สร้างผู้ใช้ IAM ในบัญชีทั้งหมดภายใต้รูท OU ใช้ aws:RequestedRegion\nคีย์เงื่อนไขในนโยบายอินไลน์สำหรับผู้ใช้แต่ละรายเพื่อจำกัดการเข้าถึง AWS Regions ทั้งหมด\nยกเว้น ap-northeast-1.",
+      "C": "สร้าง SCP แล้วใช้ aws:RequestedRegion condition key จำกัดการเข้าถึง AWS Regions ทั้งหมด ยกเว้น ap-northeast-1 จากนั้นผูก SCP กับ root OU",
+      "D": "สร้าง SCP ใช้คีย์เงื่อนไข ec2:Region เพื่อจำกัดการเข้าถึง AWS Regions ทั้งหมด\nยกเว้น ap-northeast-1 ใช้ SCP กับรูท OU, DataOps OU และ\nการวิจัย OU.",
+      "E": "สร้าง SCP ใช้คีย์เงื่อนไข ec2:InstanceType เพื่อจำกัด\nเข้าถึงประเภทอินสแตนซ์เฉพาะ ใช้ SCP กับ DataOps OU"
+    },
+    "answerTh": "คำตอบ C และ E ใช้ SCP กลาง: เงื่อนไข aws:RequestedRegion ที่ root ใช้จำกัดการเรียก API ทุกบัญชีในองค์กร และ SCP อีกฉบับจำกัด ec2:InstanceType เฉพาะ DataOps OU",
+    "distractorsTh": {
+      "A": "ควบคุมเพียง role เดียวและ account เดียว ไม่ครอบคลุมผู้ใช้/roles ทั้ง OU",
+      "B": "ต้องสร้างและดูแล IAM users/policies ซ้ำทุก account",
+      "D": "condition key ec2:Region ไม่ใช่ key ที่ใช้แทน aws:RequestedRegion สำหรับ policy ตามโจทย์ และการ attach ซ้ำทุก OU เพิ่มงาน"
+    },
+    "shortNoteTh": "• aws:RequestedRegion จำกัด Region ที่เรียก API ได้ แต่บาง global services ต้องย исключ/allow list เพื่อไม่ให้กระทบการทำงาน\n• SCP จำกัด maximum permissions และไม่ grant สิทธิ์\n• ผูก SCP กับ root เพื่อครอบคลุม accounts; ผูก instance-type SCP เฉพาะ DataOps OU\n• ตรวจ exceptions สำหรับบริการ global เช่น IAM/CloudFront ตาม requirement",
+    "overviewTh": "สร้าง Region guardrail SCP ที่ root → ทดสอบ global-service exceptions → สร้าง EC2 type SCP ที่ DataOps OU → validate ด้วย policy simulator/ทดสอบ deployment",
+    "overviewFlow": [
+      "Organizations root Region SCP",
+      "All accounts limited to ap-northeast-1",
+      "DataOps OU instance-type SCP",
+      "Validate exceptions and deployments"
+    ],
+    "memoryTipTh": "ข้อจำกัดทั่วองค์กรใช้ SCP ที่ root; ข้อจำกัดเฉพาะทีมใช้ SCP ที่ OU",
+    "references": [
+      {
+        "label": "aws:RequestedRegion condition key",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-requestedregion"
+      },
+      {
+        "label": "SCP examples",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "RequestedRegion",
+      "Organizations",
+      "InstanceType",
+      "IAM role",
+      "DataOps",
+      "Regions",
+      "Region",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "OUs",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "RequestedRegion",
+        "meaning": "IAM global condition key สำหรับจำกัด Region ปลายทางของ AWS API request"
+      },
+      {
+        "term": "InstanceType",
+        "meaning": "ชื่อ field/condition key ที่ระบุชนิด EC2 instance เช่นตระกูลและขนาดเครื่อง"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "DataOps",
+        "meaning": "แนวปฏิบัติและ automation สำหรับพัฒนา ทดสอบ และดูแล data pipelines"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ec2",
+        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "OUs",
+        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "133": {
+    "stemTh": "บริษัทแห่งหนึ่งรันแอปพลิเคชัน serverless ใน AWS Region เดียว การเข้าถึงแอปพลิเคชัน\nURL ภายนอกและแยก metadata จากไซต์เหล่านั้น บริษัทใช้ Amazon Simple\nหัวข้อบริการการแจ้งเตือน (Amazon SNS) เพื่อเผยแพร่ URL ไปยังบริการ Amazon Simple Queue\n(Amazon SQS) queue. ฟังก์ชัน AWS Lambda ใช้ queue เป็นแหล่งเหตุการณ์และ\nประมวลผล URL จาก queue ผลลัพธ์จะถูกบันทึกลงในบัคเก็ต Amazon S3\nบริษัทต้องการประมวลผล URL แต่ละตัวใน Regions อื่นๆ เพื่อเปรียบเทียบความแตกต่างที่เป็นไปได้\nการแปลไซต์ URL จะต้องเผยแพร่จาก Region ที่มีอยู่ ต้องเขียนผลลัพธ์ถึง\nS3 bucket ที่มีอยู่ใน Region ปัจจุบัน\nการเปลี่ยนแปลงใดที่รวมกันจะทำให้เกิดการปรับใช้หลาย Region ที่ตรงตามข้อกำหนดเหล่านี้\nข้อกำหนด? (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "ปรับใช้ SQS queue ด้วยฟังก์ชัน Lambda กับ Regions อื่นๆ",
+      "B": "สมัครสมาชิก SNS topic ในแต่ละ Region ไปยัง SQS queue.",
+      "C": "สมัครสมาชิก SQS queue ในแต่ละ Region ไปยัง SNS topic.",
+      "D": "กำหนดค่า SQS queue เพื่อเผยแพร่ URL ไปยัง SNS หัวข้อในแต่ละ Region.",
+      "E": "ปรับใช้ฟังก์ชัน SNS topic และ Lambda กับ Regions อื่นๆ"
+    },
+    "answerTh": "คำตอบ A และ C สร้าง queue+Lambda consumer ในแต่ละ Region แล้ว subscribe regional queues เหล่านั้นกับ SNS topic ต้นทางโดยรองรับ cross-region subscription/permissions; เมื่อรับ message แล้ว Lambda ในแต่ละ Region ประมวลผลและเขียนผลกลับ S3 bucket ที่ Region เดิมผ่านสิทธิ์เครือข่ายและ IAM ที่ตั้งไว้",
+    "distractorsTh": {
+      "B": "SNS topic ที่ Region ต้นทางเป็น publisher; การ subscribe SQS ไปยัง SNS topic ทำผ่าน queue subscription จากฝั่ง queue ไม่ใช่ SNS ในแต่ละ Region ชี้ไป queue เดิมตามที่เขียน",
+      "D": "SQS ไม่ได้ทำหน้าที่ publish ไปยัง SNS topic โดยตรงในรูปแบบนี้",
+      "E": "แอปต้องคง SNS publishing ใน Region เดิม; ไม่จำเป็นต้องสร้าง SNS topic ซ้ำ"
+    },
+    "shortNoteTh": "• SNS topic หนึ่งสามารถ fan-out ไป SQS subscriptions หลาย Region เมื่อกำหนด permissions/protocol ถูกต้อง\n• แต่ละ Region มี Lambda/SQS local processing stack\n• S3 ผลลัพธ์เขียนกลับ Region ต้นทางได้ผ่าน S3 API; ใช้ endpoint/network และ IAM policies ให้เหมาะ\n• พิจารณา duplicate delivery/idempotency และ latency/cost ข้าม Region",
+    "overviewTh": "SNS topic ต้นทาง publish URL → regional SQS queues รับสำเนา → regional Lambda ประมวลผล site → เขียน result เข้า central S3 bucket",
+    "overviewFlow": [
+      "SNS topic in source Region",
+      "Regional SQS subscriptions",
+      "Lambda processing in each Region",
+      "Write results to original S3 bucket"
+    ],
+    "memoryTipTh": "ต้องรับ event จาก SNS เดิมไปประมวลผลหลาย Region: queue และ consumer กระจายไปแต่ละ Region แล้ว subscribe topic",
+    "references": [
+      {
+        "label": "SNS with SQS subscriptions",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+      },
+      {
+        "label": "Cross-region SNS delivery",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-cross-region-delivery.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon SNS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "deployment",
+      "serverless",
+      "Serverless",
+      "Amazon S3",
+      "S3 bucket",
+      "SNS topic",
+      "Metadata",
+      "Regions",
+      "Amazon",
+      "Lambda",
+      "Region",
+      "queue",
+      "AWS",
+      "aws",
+      "SNS",
+      "SQS",
+      "URL",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "SNS topic",
+        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "URL",
+        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+      }
+    ]
+  },
+  "134": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้งานแอปพลิเคชัน ETL ไร้สถานะที่เป็นกรรมสิทธิ์บนอินสแตนซ์ Amazon EC2 Linux ที่\nแอปพลิเคชันเป็นไบนารี Linux และซอร์สโค้ดไม่สามารถแก้ไขได้ แอปพลิเคชันเป็นแบบเดี่ยว -\nแบบเธรด ใช้ GB 2 ตัวของ RAM และ CPU เข้มข้นสูง แอปพลิเคชันมีกำหนดเวลาให้ทำงาน\nทุก 4 ชั่วโมงและวิ่งได้นานถึง 20 นาที สถาปนิกด้านโซลูชั่นต้องการแก้ไข\nสถาปัตยกรรมสำหรับการแก้ปัญหา\nสถาปนิกโซลูชันควรใช้กลยุทธ์ใด",
+    "optionsTh": {
+      "A": "ใช้ AWS Lambda เพื่อรันแอปพลิเคชัน ใช้ Amazon CloudWatch Logs เพื่อเรียกใช้\nฟังก์ชัน Lambda ทุก 4 ชั่วโมง",
+      "B": "ใช้ AWS Batch เพื่อเรียกใช้แอปพลิเคชัน ใช้เครื่องสถานะ AWS Step Functions เพื่อ\nเรียกใช้งาน AWS Batch ทุกๆ 4 ชั่วโมง",
+      "C": "ใช้ AWS Fargate เพื่อรันแอปพลิเคชัน ใช้ Amazon EventBridge\n(เหตุการณ์ Amazon CloudWatch) เพื่อเรียกใช้งาน Fargate ทุกๆ 4\nชั่วโมง",
+      "D": "ใช้ Amazon EC2 Spot Instances เพื่อรันแอปพลิเคชัน ใช้ AWS CodeDeploy เพื่อ\nปรับใช้และรันแอปพลิเคชันทุก 4 ชั่วโมง"
+    },
+    "answerTh": "คำตอบ C containerize Linux binary ที่แก้ไม่ได้ แล้วเรียก ECS/Fargate task ตาม schedule ผ่าน EventBridge Scheduler เหมาะกับงานเป็นช่วงสั้นและลดการดูแล server; เลือก CPU/memory task size ให้เหมาะกับงาน single-thread",
+    "distractorsTh": {
+      "A": "Lambda มี execution/runtime constraints และโจทย์เลือก Fargate เพื่อรัน binary ใน container โดยไม่แก้ source",
+      "B": "AWS Batch เหมาะกับ batch jobs จำนวนมากหรือ queue/scheduling ที่ซับซ้อน แต่โจทย์นี้ periodic single task ใช้ Fargate + schedule ตรงกว่า",
+      "D": "ต้องจัดการ EC2 fleet, patching/AMI และ deployment มากกว่า; Spot อาจถูก interrupt"
+    },
+    "shortNoteTh": "• Fargate task เหมาะกับ containerized periodic workload โดยไม่ดูแล host\n• EventBridge Scheduler สั่ง RunTask ตาม cron/rate expression\n• CPU-bound single-thread ควรเพิ่ม vCPU ต่อ task ไม่ใช่เพิ่ม threads โดยอัตโนมัติ\n• พิจารณา timeout, retry, idempotency และ log/exit status",
+    "overviewTh": "สร้าง ECS task definition จาก Linux binary image → เลือก Fargate CPU/memory → ตั้ง EventBridge Scheduler ทุก 4 ชั่วโมงให้เรียก RunTask → ส่ง logs ไป CloudWatch",
+    "overviewFlow": [
+      "Containerize Linux binary",
+      "ECS Fargate task",
+      "EventBridge schedule every 4 hours",
+      "CloudWatch logs and retries"
+    ],
+    "memoryTipTh": "binary เดิม รันเป็นช่วง ไม่มี server ให้ดูแล = Fargate task + EventBridge Scheduler",
+    "references": [
+      {
+        "label": "EventBridge Scheduler ECS target",
+        "url": "https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-templated.html"
+      },
+      {
+        "label": "Fargate task sizing",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-cpu-memory-error.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Step Functions",
+      "Amazon CloudWatch",
+      "CloudWatch Logs",
+      "AWS CodeDeploy",
+      "Spot Instances",
+      "Step Functions",
+      "AWS Fargate",
+      "EventBridge",
+      "Amazon EC2",
+      "AWS Lambda",
+      "CloudWatch",
+      "CodeDeploy",
+      "Fargate",
+      "Amazon",
+      "Lambda",
+      "Linux",
+      "Spot",
+      "AWS",
+      "aws",
+      "CPU",
+      "ec2",
+      "EC2",
+      "ETL",
+      "RAM",
+      "GB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ automate การ deploy application ไปยัง compute targets และกำหนด traffic shifting/rollback ได้"
+      },
+      {
+        "term": "Spot Instances",
+        "meaning": "กำลังประมวลผล EC2 ที่ใช้ capacity ส่วนเกินในราคาต่ำกว่า แต่ AWS อาจเรียกคืนได้"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "Spot",
+        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      },
+      {
+        "term": "ETL",
+        "meaning": "Extract, Transform, Load คือขั้นตอนดึง แปลง และนำข้อมูลเข้าเป้าหมาย"
+      },
+      {
+        "term": "RAM",
+        "meaning": "หน่วยความจำหลักที่ใช้เก็บข้อมูลระหว่างโปรแกรมทำงาน"
+      },
+      {
+        "term": "GB",
+        "meaning": "กิกะไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุ"
+      }
+    ]
+  },
+  "135": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างภาคต่อสำหรับเกมออนไลน์ยอดนิยม ผู้ใช้จำนวนมากจากทั่วทุกมุม\nโลกจะเล่นเกมภายในสัปดาห์แรกหลังจากเปิดตัว ปัจจุบันตัวเกมประกอบไปด้วย\nส่วนประกอบต่อไปนี้ปรับใช้ใน AWS Region เดียว:\nที่เก็บข้อมูล Amazon S3 ที่เก็บเนื้อหาของเกม\nตาราง Amazon DynamoDB ที่เก็บคะแนนผู้เล่น\nสถาปนิกโซลูชันจำเป็นต้องออกแบบโซลูชัน multi-Region ซึ่งจะช่วยลดเวลาแฝง ปรับปรุง\nreliability และต้องใช้ความพยายามน้อยที่สุดในการดำเนินการ\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้าง Amazon CloudFront distribution เพื่อรองรับสินทรัพย์จาก S3\nถัง กำหนดค่า S3 Cross-Region Replication สร้างใหม่\nตาราง DynamoDB ใน Region ใหม่ ใช้ตารางใหม่เป็นแบบจำลอง\nเป้าหมายสำหรับ DynamoDB global tables.",
+      "B": "สร้าง Amazon CloudFront distribution เพื่อรองรับสินทรัพย์จาก S3 bucket\nกำหนดค่าการจำลอง S3 Same-Region สร้างตาราง DynamoDB ใหม่ในรูปแบบใหม่\nRegion. กำหนดค่าการจำลองแบบอะซิงโครนัสระหว่างตาราง DynamoDB โดยใช้\nAWS Database Migration Service (AWS DMS) พร้อมการเปลี่ยนแปลงการจับข้อมูล (CDC)",
+      "C": "สร้าง S3 bucket อื่นใน Region ใหม่และกำหนดค่า S3 Cross-Region Replication\nระหว่างถัง สร้าง Amazon CloudFront distribution และกำหนดค่า origin\nเฟลโอเวอร์ที่มีสองต้นทางที่เข้าถึง S3 buckets ในแต่ละ Region กำหนดค่า\nDynamoDB global tables โดยเปิดใช้งานสตรีม Amazon DynamoDB และเพิ่มแบบจำลอง\nตารางใน Region.",
+      "D": "สร้าง S3 bucket อื่นในไซน์ Region และกำหนดค่า S3 Same-Region\nการจำลองแบบระหว่างที่เก็บข้อมูล สร้าง Amazon CloudFront distribution และ\nกำหนดค่า origin failover ด้วยสองต้นทางที่เข้าถึง S3 buckets สร้างใหม่\nตาราง DynamoDB ใน Region ใหม่ ใช้ตารางใหม่เป็นเป้าหมายเรพลิกาสำหรับ DynamoDB\nตารางทั่วโลก"
+    },
+    "answerTh": "คำตอบ A: CloudFront cache assets ใกล้ผู้เล่นทั่วโลก; S3 CRR ทำสำเนา assets ไป Region อื่นเพื่อ durability/DR; DynamoDB Global Tables replicate scores หลาย Region และรองรับ local low-latency reads/writes",
+    "distractorsTh": {
+      "B": "SRR ไม่ได้กระจาย bucket ข้าม Region และ DMS CDC เป็นงาน replication เองที่ไม่จำเป็นเมื่อใช้ Global Tables",
+      "C": "อธิบาย S3 CRR และ DynamoDB Global Tables ได้ใกล้เคียง แต่การพึ่ง origin failover เพิ่ม configuration; เฉลยเลือก distribution จาก S3 origin ปัจจุบันและ CloudFront caching",
+      "D": "SRR อยู่ Region เดิม จึงไม่ช่วย multi-Region reliability"
+    },
+    "shortNoteTh": "• CloudFront edge caching ลด latency ของ static assets\n• S3 CRR ต้องเปิด versioning บน source/destination และกำหนด replication permissions\n• DynamoDB Global Tables ทำ multi-Region replication แบบ managed\n• Global Tables เป็น multi-active; ออกแบบ conflict/consistency และเลือก consistency mode ตาม engine/version",
+    "overviewTh": "กระจาย static assets ผ่าน CloudFront → เปิด S3 CRR ไป bucket อีก Region → เพิ่ม replica Region ให้ DynamoDB Global Table → ให้แอปใช้ regional endpoints ใกล้ผู้เล่น",
+    "overviewFlow": [
+      "Players worldwide → CloudFront",
+      "S3 assets + cross-Region replication",
+      "DynamoDB Global Tables replicas",
+      "Regional application access"
+    ],
+    "memoryTipTh": "ผู้เล่นทั่วโลก: CloudFront สำหรับไฟล์, S3 CRR สำหรับสำเนา, DynamoDB Global Tables สำหรับข้อมูลเกม",
+    "references": [
+      {
+        "label": "S3 replication",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+      },
+      {
+        "label": "DynamoDB Global Tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Cross-Region Replication",
+      "CloudFront distribution",
+      "DynamoDB global tables",
+      "Amazon CloudFront",
+      "Amazon DynamoDB",
+      "Origin failover",
+      "cross-Region",
+      "Reliability",
+      "CloudFront",
+      "S3 buckets",
+      "Amazon S3",
+      "S3 bucket",
+      "DynamoDB",
+      "AWS DMS",
+      "Amazon",
+      "Origin",
+      "Region",
+      "AWS",
+      "aws",
+      "CDC",
+      "DMS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Cross-Region Replication",
+        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "DynamoDB global tables",
+        "meaning": "ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Origin failover",
+        "meaning": "CloudFront ลอง secondary origin สำหรับ GET/HEAD/OPTIONS เมื่อ primary ส่ง error ที่ตั้งไว้"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "Reliability",
+        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
+      },
+      {
+        "term": "S3 buckets",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CDC",
+        "meaning": "Change Data Capture คือการอ่านและส่งต่อเฉพาะการเปลี่ยนแปลงข้อมูลจากฐานข้อมูลต้นทาง"
+      }
+    ]
+  },
+  "136": {
+    "stemTh": "บริษัทแห่งหนึ่งมีแอปพลิเคชันเว็บไซต์ on-premises ที่ให้ข้อมูลด้านอสังหาริมทรัพย์\nผู้เช่าและผู้ซื้อที่มีศักยภาพ เว็บไซต์ใช้แบ็กเอนด์ Java และ NoSQL MongoDB\nฐานข้อมูลเพื่อเก็บข้อมูลสมาชิก\nบริษัทจำเป็นต้องย้ายแอปพลิเคชันทั้งหมดไปยัง AWS ที่มีโครงสร้างคล้ายกัน ที่\nจะต้องปรับใช้แอปพลิเคชันสำหรับ high availability และบริษัทไม่สามารถทำการเปลี่ยนแปลงได้\nใบสมัคร\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ใช้คลัสเตอร์ Amazon Aurora DB เป็นฐานข้อมูลสำหรับข้อมูลสมาชิก ปรับใช้\nอินสแตนซ์ Amazon EC2 ใน Auto Scaling group ข้ามหลาย Availability Zones สำหรับ\nแอปพลิเคชันแบ็กเอนด์ Java",
+      "B": "ใช้ MongoDB บนอินสแตนซ์ Amazon EC2 เป็นฐานข้อมูลสำหรับข้อมูลสมาชิก\nปรับใช้อินสแตนซ์ EC2 ใน Auto Scaling group ใน Availability Zone เดียวสำหรับ Java\nแอปพลิเคชันแบ็กเอนด์",
+      "C": "กำหนดค่า Amazon DocumentDB (ที่เข้ากันได้กับ MongoDB) ด้วย\nขนาดอินสแตนซ์ที่เหมาะสมในหลาย Availability Zones เป็น\nฐานข้อมูลสำหรับข้อมูลสมาชิก ปรับใช้อินสแตนซ์ Amazon EC2 ในไฟล์\nAuto Scaling group ข้าม Availability Zones หลายรายการสำหรับ Java\nแอปพลิเคชันแบ็กเอนด์",
+      "D": "กำหนดค่า Amazon DocumentDB (ด้วยความเข้ากันได้กับ MongoDB) ในความจุ on-demand\nโหมดในหลาย Availability Zones เป็นฐานข้อมูลสำหรับข้อมูลสมาชิก ปรับใช้\nอินสแตนซ์ Amazon EC2 ใน Auto Scaling group ข้ามหลาย Availability Zones สำหรับ\nแอปพลิเคชันแบ็กเอนด์ Java"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon DocumentDB แบบ provisioned cluster ที่กระจาย instance/replicas หลาย AZ และวาง Java app ใน EC2 Auto Scaling group หลาย AZ เพื่อให้ backend และ database มี high availability",
+    "distractorsTh": {
+      "A": "Aurora เป็น relational engine ไม่ใช่ MongoDB-compatible replacement",
+      "B": "MongoDB บน EC2 และ app AZ เดียวเพิ่มงานดูแลและยังมี single point of failure",
+      "D": "DocumentDB ไม่ได้มี serverless/on-demand capacity mode ตามตัวเลือกนี้; เลือก instance-based cluster"
+    },
+    "shortNoteTh": "• DocumentDB รองรับ MongoDB-compatible APIs แต่ไม่ใช่ MongoDB เต็มรูปแบบ\n• ตรวจ compatibility ของ commands, drivers, indexes และ transactions ก่อน migration แม้ห้ามแก้โค้ด\n• DocumentDB cluster มี primary และ replicas ข้าม AZ สำหรับ failover/read scaling\n• EC2 Auto Scaling + ALB ช่วย HA ของ Java tier",
+    "overviewTh": "ทดสอบ compatibility ของแอปกับ DocumentDB → สร้าง cluster ข้าม AZ → migrate data → deploy Java EC2 ASG หลาย AZ หลัง ALB → ทดสอบ failover",
+    "overviewFlow": [
+      "Java application load balancer",
+      "EC2 Auto Scaling across AZs",
+      "DocumentDB primary + replicas",
+      "MongoDB-compatible connection"
+    ],
+    "memoryTipTh": "MongoDB-compatible managed database + HA โดยไม่ดูแล DB hosts = DocumentDB provisioned cluster ข้าม AZ",
+    "sourceCaveatTh": "DocumentDB มีความเข้ากันได้กับ MongoDB API แต่ไม่รับประกัน drop-in compatibility ทุก feature; เงื่อนไขห้ามแก้แอปควรตรวจ compatibility matrix และทดสอบ driver/query ก่อนย้ายจริง",
+    "references": [
+      {
+        "label": "Amazon DocumentDB overview",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what_is.html"
+      },
+      {
+        "label": "DocumentDB compatibility",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/mongo-apis.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Availability Zones",
+      "Availability Zone",
+      "High availability",
+      "Amazon Aurora",
+      "Auto scaling",
+      "Auto Scaling",
+      "on-premises",
+      "Amazon EC2",
+      "On-Demand",
+      "Amazon",
+      "Aurora",
+      "NoSQL",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "High availability",
+        "meaning": "production มักใช้ NAT Gateway ต่อ AZ และ route local workloads ไป NAT ใน AZ เดียวกัน; แต่โจทย์ต้องแจ้ง IP เดียวจึงเป็น trade-off"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "NoSQL",
+        "meaning": "กลุ่มฐานข้อมูลที่ไม่ยึด relational tables แบบดั้งเดิม เช่น key-value, document, graph หรือ wide-column"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "137": {
+    "stemTh": "บริษัทการตลาดดิจิทัลแห่งหนึ่งมีบัญชี AWS หลายบัญชีที่เป็นของทีมต่างๆ ที่\nทีมงานสร้างสรรค์ใช้บัคเก็ต Amazon S3 ในบัญชี AWS เพื่อจัดเก็บรูปภาพและ\nไฟล์สื่อที่ใช้เป็นเนื้อหาสำหรับแคมเปญการตลาดของบริษัท ทีมงานสร้างสรรค์\nต้องการแบ่งปัน S3 bucket กับทีมกลยุทธ์เพื่อให้ทีมกลยุทธ์สามารถดูได้\nวัตถุ\nสถาปนิกโซลูชันได้สร้าง IAM role ที่ชื่อว่า Strategy_reviewer ใน Strategy\nบัญชี สถาปนิกโซลูชันยังได้ตั้งค่าบริการการจัดการคีย์ AWS แบบกำหนดเอง (AWS\nKMS) คีย์ในบัญชี Creative และเชื่อมโยงคีย์กับ S3 bucket อย่างไรก็ตาม\nเมื่อผู้ใช้จากบัญชี Strategy ถือว่า IAM role และพยายามเข้าถึงอ็อบเจ็กต์ใน S3\nที่เก็บข้อมูล พวกเขาได้รับข้อผิดพลาดการเข้าถึงถูกปฏิเสธ\nสถาปนิกโซลูชันต้องตรวจสอบให้แน่ใจว่าผู้ใช้ในบัญชี Strategy สามารถเข้าถึง S3 ได้\nถัง โซลูชันต้องให้สิทธิ์ขั้นต่ำแก่ผู้ใช้เหล่านี้เท่านั้น\nต้องการ.\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "สร้าง bucket policy ที่มีสิทธิ์ในการอ่านสำหรับ S3\nถัง ตั้งค่าหลักของ bucket policy เป็น ID บัญชีของ\nบัญชีกลยุทธ์",
+      "B": "อัปเดต Strategy_reviewer IAM role เพื่อให้สิทธิ์เต็มรูปแบบสำหรับ S3 bucket และ\nเพื่อให้สิทธิ์ในการถอดรหัสสำหรับคีย์ KMS ที่กำหนดเอง",
+      "C": "อัปเดตนโยบายคีย์ KMS ที่กำหนดเองในบัญชี Creative เพื่อให้สิทธิ์\nถอดรหัสสิทธิ์ใน Strategy_reviewer IAM role.",
+      "D": "สร้าง bucket policy ที่มีสิทธิ์ในการอ่านสำหรับ S3 bucket ตั้งค่า\nหลักการของ bucket policy ให้กับผู้ใช้ที่ไม่ระบุชื่อ",
+      "E": "อัปเดตนโยบายคีย์ KMS ที่กำหนดเองในบัญชี Creative เพื่อให้สิทธิ์การเข้ารหัส\nการอนุญาตสำหรับ Strategy_reviewer IAM role.",
+      "F": "อัปเดต Strategy_reviewer IAM role เพื่อให้สิทธิ์ในการอ่านสำหรับ\nS3 bucket และเพื่อให้สิทธิ์ในการถอดรหัสสำหรับ KMS ที่กำหนดเอง\nที่สำคัญ"
+    },
+    "answerTh": "คำตอบ A, C, F: bucket policy ต้องอนุญาต principal จาก Strategy account, IAM role ต้องมี S3 read และ kms:Decrypt, และ KMS key policy ฝั่ง Creative ต้องยอมให้ role ใช้ key สำหรับ decrypt",
+    "distractorsTh": {
+      "B": "full access เกิน least privilege; ต้องให้เฉพาะ read/list และ decrypt ที่จำเป็น",
+      "D": "anonymous access เปิดข้อมูลสาธารณะและไม่ปลอดภัย",
+      "E": "ผู้ใช้ต้องอ่าน object ที่เข้ารหัสจึงต้อง decrypt ไม่จำเป็นต้อง encrypt"
+    },
+    "shortNoteTh": "• Cross-account S3/KMS ต้องอนุญาตทั้ง identity policy และ resource/key policy\n• S3 actions โดยทั่วไป: s3:ListBucket บน bucket, s3:GetObject บน object ARN\n• SSE-KMS reads ต้อง kms:Decrypt; จำกัด encryption context/key ARN ตามต้องการ\n• Bucket policy principal เป็น role ARN ได้เพื่อลด scope กว่าทั้ง account",
+    "overviewTh": "เพิ่ม strategy_reviewer ให้ S3 List/Get + kms:Decrypt → bucket policy อนุญาต role/account Strategy → key policy อนุญาต decrypt → ตรวจ object ownership/encryption context",
+    "overviewFlow": [
+      "Assume strategy_reviewer role",
+      "S3 bucket policy allows read",
+      "IAM role allows Get/List + Decrypt",
+      "KMS key policy grants decrypt"
+    ],
+    "memoryTipTh": "อ่าน S3 SSE-KMS ข้ามบัญชี = S3 read + KMS decrypt + resource policies ทั้ง bucket และ key",
+    "references": [
+      {
+        "label": "S3 cross-account access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-auth-workflow-object-operation.html"
+      },
+      {
+        "label": "KMS cross-account use",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Bucket policy",
+      "Amazon S3",
+      "S3 bucket",
+      "IAM role",
+      "KMS key",
+      "Amazon",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "KMS",
+      "ID",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "KMS key",
+        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "KMS",
+        "meaning": "บริการจัดการกุญแจเข้ารหัสของ AWS (Key Management Service)"
+      }
+    ]
+  },
+  "138": {
+    "stemTh": "บริษัทด้านวิทยาศาสตร์ชีวภาพแห่งหนึ่งใช้เครื่องมือโอเพ่นซอร์สผสมผสานกันเพื่อจัดการการวิเคราะห์ข้อมูล\nเวิร์กโฟลว์และ Docker containers ทำงานบนเซิร์ฟเวอร์ในศูนย์ข้อมูล on-premises เพื่อประมวลผล\nข้อมูลจีโนม ข้อมูลลำดับถูกสร้างและจัดเก็บไว้ใน Local Storage Area Network (SAN)\nจากนั้นข้อมูลก็จะถูกประมวลผล ทีมวิจัยและพัฒนากำลังมีศักยภาพเต็มเปี่ยม\nและได้ตัดสินใจที่จะออกแบบสถาปัตยกรรมแพลตฟอร์มการวิเคราะห์จีโนมิกส์ใหม่บน AWS เพื่อปรับขนาดตาม\nตามความต้องการปริมาณงานและลดเวลาดำเนินการจากสัปดาห์เหลือเป็นวัน\nบริษัทมีการเชื่อมต่อความเร็วสูง AWS Direct Connect ซีเควนเซอร์จะสร้าง\nข้อมูลประมาณ 200 GB สำหรับแต่ละจีโนม และงานแต่ละงานอาจใช้เวลาหลายชั่วโมงในการประมวลผล\nข้อมูลที่มีความสามารถในการคำนวณในอุดมคติ ผลลัพธ์สุดท้ายจะถูกจัดเก็บไว้ใน Amazon S3 บริษัท\nคาดว่าจะมีคำของาน 10-15 ครั้งต่อวัน\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้อุปกรณ์ AWS Snowball Edge ที่กำหนดเวลาไว้เป็นประจำเพื่อถ่ายโอนข้อมูลลำดับ\nลงใน AWS เมื่อ AWS ได้รับอุปกรณ์ Snowball Edge และข้อมูลถูกโหลดเข้าไป\nAmazon S3 ให้ใช้เหตุการณ์ S3 เพื่อทริกเกอร์ฟังก์ชัน AWS Lambda เพื่อประมวลผลข้อมูล",
+      "B": "ใช้ AWS Data Pipeline เพื่อถ่ายโอนข้อมูลลำดับไปยัง Amazon S3 ใช้เหตุการณ์ S3\nเพื่อทริกเกอร์ Amazon EC2 Auto Scaling group เพื่อเรียกใช้อินสแตนซ์ AMI EC2 แบบกำหนดเอง\nเรียกใช้ Docker containers เพื่อประมวลผลข้อมูล",
+      "C": "ใช้ AWS DataSync เพื่อถ่ายโอนข้อมูลลำดับไปยัง Amazon S3\nใช้เหตุการณ์ S3 เพื่อทริกเกอร์ฟังก์ชัน AWS Lambda ที่เริ่มต้น AWS\nเวิร์กโฟลว์ Step Functions จัดเก็บอิมเมจ Docker ใน Amazon Elastic\nContainer Registry (Amazon ECR) และทริกเกอร์ AWS Batch เพื่อรัน\nและประมวลผลข้อมูลลำดับ",
+      "D": "ใช้ AWS Storage Gateway file gateway เพื่อถ่ายโอนข้อมูลลำดับไปยัง Amazon\nS3. ใช้เหตุการณ์ S3 เพื่อทริกเกอร์งานแบทช์ AWS ที่ดำเนินการบน Amazon EC2\nอินสแตนซ์ที่รัน Docker containers เพื่อประมวลผลข้อมูล"
+    },
+    "answerTh": "คำตอบ C ใช้ DataSync โอนข้อมูลจาก SAN ผ่าน Direct Connect ไป S3, S3 event เริ่ม workflow ผ่าน Lambda/Step Functions และ AWS Batch จัดคิว/ปรับ compute สำหรับ containerized jobs โดยเก็บ image ใน ECR เหมาะกับงาน batch หลายชั่วโมงและจำนวนงานแปรผัน",
+    "distractorsTh": {
+      "A": "Snowball transfer ไม่ทันกับ 10–15 งานต่อวันผ่าน Direct Connect และ Lambda มีข้อจำกัด execution duration สำหรับงานหลายชั่วโมง",
+      "B": "Data Pipeline เป็นบริการเก่ากว่าและต้องดูแล EC2 fleet/queue เองมากขึ้น",
+      "D": "File Gateway เป็น file interface แต่ Batch + EC2 ยังคงต้องดูแล compute; DataSync และ Batch เป็น managed path ที่ตรงกว่า"
+    },
+    "shortNoteTh": "• DataSync เร่ง/จัดการ transfer จาก NFS/SMB/object/file systems ไป S3\n• AWS Batch จัดคิว jobs, compute environments และ container execution\n• ECR เก็บ Docker images; Step Functions เหมาะกับ orchestration/การติดตาม workflow\n• S3 notifications อาจส่งซ้ำ/ไม่เรียงลำดับ ควร idempotent; 200 GB ต่อ genome ต้องพิจารณา partition/throughput",
+    "overviewTh": "SAN → DataSync ผ่าน Direct Connect → S3 raw data → event เรียก workflow → AWS Batch เปิด container จาก ECR → ผลลัพธ์ลง S3",
+    "overviewFlow": [
+      "SAN genomic files",
+      "DataSync → S3",
+      "S3 event → Step Functions",
+      "AWS Batch + ECR container → output S3"
+    ],
+    "memoryTipTh": "ไฟล์ใหญ่เข้ามาเป็นชุด + container job หลายชั่วโมง = DataSync เข้า S3 แล้ว AWS Batch ประมวลผล",
+    "references": [
+      {
+        "label": "AWS DataSync",
+        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+      },
+      {
+        "label": "AWS Batch overview",
+        "url": "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+      },
+      {
+        "label": "AWS Batch multi-node jobs",
+        "url": "https://docs.aws.amazon.com/batch/latest/userguide/multi-node-parallel-jobs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Storage Gateway File Gateway",
+      "EC2 Auto Scaling group",
+      "Auto Scaling group",
+      "AWS Direct Connect",
+      "AWS Snowball Edge",
+      "EC2 Auto Scaling",
+      "Direct Connect",
+      "Step Functions",
+      "Auto scaling",
+      "Auto Scaling",
+      "AWS DataSync",
+      "Docker image",
+      "File Gateway",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon ECR",
+      "AWS Lambda",
+      "Containers",
+      "Amazon S3",
+      "container",
+      "DataSync",
+      "pipeline",
+      "Amazon",
+      "Lambda",
+      "AMI",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECR",
+      "SAN",
+      "GB",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Storage Gateway File Gateway",
+        "meaning": "ให้ file interface ไปยัง object storage พร้อม local cache"
+      },
+      {
+        "term": "EC2 Auto Scaling group",
+        "meaning": "ปรับจำนวน EC2 ตาม demand และกระจายในหลาย AZ"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
+      },
+      {
+        "term": "Step Functions",
+        "meaning": "บริการสร้าง workflow ที่ประสานขั้นตอนและจัดการสถานะ/การลองใหม่"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
+      },
+      {
+        "term": "Docker image",
+        "meaning": "แพ็กเกจ immutable ที่บรรจุ filesystem และ metadata สำหรับสร้าง container"
+      },
+      {
+        "term": "File Gateway",
+        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECR",
+        "meaning": "container image registry แบบ managed สำหรับจัดเก็บและดึง Docker/OCI images"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Containers",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "pipeline",
+        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SAN",
+        "meaning": "Storage Area Network คือเครือข่ายเฉพาะสำหรับเชื่อม storage แบบ block ให้ servers"
+      },
+      {
+        "term": "GB",
+        "meaning": "กิกะไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุ"
+      }
+    ]
+  },
+  "139": {
+    "stemTh": "บริษัทรันแอปพลิเคชันการจัดการเนื้อหาบนอินสแตนซ์ Windows Amazon EC2 เดียว\nในสภาพแวดล้อมการพัฒนา แอปพลิเคชันอ่านและเขียนเนื้อหาแบบคงที่ไปยัง 2 TB\nวอลุ่ม Amazon Elastic Block Store (Amazon EBS) ที่แนบกับอินสแตนซ์เป็นรูท\nอุปกรณ์ บริษัทวางแผนที่จะปรับใช้แอปพลิเคชันนี้ในการผลิตให้มีความพร้อมใช้งานสูงและ\nโซลูชันที่ทนทานต่อข้อผิดพลาดที่ทำงานบนอินสแตนซ์ EC2 อย่างน้อยสามอินสแตนซ์ในความพร้อมใช้งานหลายรายการ\nโซน\nสถาปนิกโซลูชันต้องออกแบบโซลูชันที่รวมอินสแตนซ์ทั้งหมดที่รันแอปพลิเคชัน\nไปยังโดเมน Active Directory โซลูชันยังต้องใช้ ACL ของ Windows เพื่อควบคุม\nการเข้าถึงเนื้อหาไฟล์ แอปพลิเคชันจะต้องรักษาเนื้อหาเดียวกันทุกประการเสมอ\nเรียกใช้อินสแตนซ์ ณ จุดใดเวลาหนึ่ง\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้โดยมีค่าใช้จ่ายในการจัดการน้อยที่สุด",
+    "optionsTh": {
+      "A": "สร้างการแบ่งใช้ไฟล์ Amazon Elastic File System (Amazon EFS) สร้าง Auto Scaling\nกลุ่มที่ขยายครอบคลุมสาม Availability Zones และรักษาขนาดขั้นต่ำไว้ที่\nสามกรณี ใช้สคริปต์ข้อมูลผู้ใช้เพื่อติดตั้งแอปพลิเคชันเข้าร่วม\nอินสแตนซ์ไปยังโดเมน AD และเมานต์การแชร์ไฟล์ EFS",
+      "B": "สร้าง AMI ใหม่จากอินสแตนซ์ EC2 ปัจจุบันที่กำลังทำงานอยู่ สร้าง Amazon\nระบบไฟล์ FSx for Lustre สร้าง Auto Scaling group ที่ขยายไปถึงสาม\nAvailability Zones และรักษาขนาดขั้นต่ำสามอินสแตนซ์ ใช้งานผู้ใช้\nสคริปต์ข้อมูลเพื่อเข้าร่วมอินสแตนซ์กับโดเมน AD และเมานต์ไฟล์ FSx for Lustre\nsystem.",
+      "C": "สร้างระบบไฟล์ Amazon FSx for Windows File Server สร้าง\nAuto Scaling group ที่ขยายข้ามสาม Availability Zones และ\nรักษาขนาดขั้นต่ำสามอินสแตนซ์ ใช้งานข้อมูลผู้ใช้\nสคริปต์เพื่อติดตั้งแอปพลิเคชันและเมานต์ FSx สำหรับไฟล์ Windows\nระบบไฟล์เซิร์ฟเวอร์ ดำเนินการเข้าร่วมโดเมนอย่างราบรื่นเพื่อเข้าร่วมอินสแตนซ์\nไปยังโดเมน AD",
+      "D": "สร้าง AMI ใหม่จากอินสแตนซ์ EC2 ปัจจุบันที่กำลังทำงานอยู่ สร้าง Amazon\nระบบไฟล์ Elastic File System (Amazon EFS) สร้าง Auto Scaling group นั้น\nขยายข้ามสาม Availability Zones และรักษาขนาดขั้นต่ำไว้ที่สาม\nอินสแตนซ์ ดำเนินการรวมโดเมนที่ราบรื่นเพื่อเข้าร่วมอินสแตนซ์กับโดเมน AD"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon FSx for Windows File Server เป็น shared Windows file system รองรับ SMB, Active Directory integration และ Windows ACLs; ให้ EC2 Auto Scaling instances ข้าม AZ ติดตั้งแอปและ mount share เดียวกัน",
+    "distractorsTh": {
+      "A": "EFS เป็น NFS filesystem ไม่ใช่ Windows SMB/ACL solution สำหรับแอป Windows ตามโจทย์",
+      "B": "FSx for Lustre เหมาะกับ HPC/Linux workloads และไม่ใช่ SMB/Windows ACL file share",
+      "D": "EFS ไม่ได้ให้ Windows SMB semantics และการ clone AMI ไม่ทำให้ข้อมูล writes ซิงก์กัน"
+    },
+    "shortNoteTh": "• FSx for Windows File Server ให้ SMB shares และ Windows ACL/NTFS permissions\n• ใช้ AD integration สำหรับ domain authentication\n• Multi-AZ deployment รองรับ availability; client instances mount shared filesystem\n• ย้าย content จาก EBS เดิมเข้า FSx และตรวจ locking/permissions/app paths ก่อน cutover",
+    "overviewTh": "สร้าง FSx for Windows File Server แบบ Multi-AZ และ join AD → ย้าย static content → ตั้ง share/ACL → deploy app EC2 ASG หลาย AZ และ mount share ด้วย user data",
+    "overviewFlow": [
+      "FSx for Windows shared SMB storage",
+      "Active Directory + Windows ACLs",
+      "EC2 Auto Scaling across AZs",
+      "All instances read/write shared files"
+    ],
+    "memoryTipTh": "หลาย Windows servers ต้องเห็นไฟล์ชุดเดียวและใช้ AD ACL = FSx for Windows File Server",
+    "references": [
+      {
+        "label": "FSx for Windows File Server",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+      },
+      {
+        "label": "Multi-AZ FSx deployment",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon FSx for Windows File Server",
+      "Auto Scaling group",
+      "Availability Zones",
+      "Availability Zone",
+      "Active Directory",
+      "FSx for Lustre",
+      "Auto scaling",
+      "Auto Scaling",
+      "Amazon EBS",
+      "Amazon EC2",
+      "Amazon EFS",
+      "Amazon FSx",
+      "Windows",
+      "Amazon",
+      "LEAST",
+      "ACL",
+      "AMI",
+      "EBS",
+      "ec2",
+      "EC2",
+      "EFS",
+      "FSx",
+      "AD",
+      "TB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon FSx for Windows File Server",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "FSx for Lustre",
+        "meaning": "parallel file system ประสิทธิภาพสูงสำหรับงาน HPC/analytics"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "Amazon FSx",
+        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "AD",
+        "meaning": "Active Directory คือ directory service สำหรับจัดการผู้ใช้ กลุ่ม และการยืนยันตัวตนในองค์กร"
+      },
+      {
+        "term": "TB",
+        "meaning": "เทราไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุที่ใหญ่กว่า GB"
+      }
+    ]
+  },
+  "140": {
+    "stemTh": "บริษัทที่ใช้ซอฟต์แวร์เป็นบริการ (SaaS) มอบโซลูชันการจัดการเคสให้กับ\nลูกค้า A3 เป็นส่วนหนึ่งของโซลูชัน บริษัทใช้ Simple Mail Transfer แบบสแตนด์อโลน\nเซิร์ฟเวอร์โปรโตคอล (SMTP) เพื่อส่งข้อความอีเมลจากแอปพลิเคชัน แอปพลิเคชันยังจัดเก็บ\nเทมเพลตอีเมลสำหรับข้อความอีเมลตอบรับที่เติมข้อมูลลูกค้าไว้ก่อนหน้านี้\nแอปพลิเคชันจะส่งข้อความอีเมลถึงลูกค้า\nบริษัทวางแผนที่จะย้ายฟังก์ชันการรับส่งข้อความนี้ไปยัง AWS Cloud และจำเป็นต้องย้าย\nย่อ operational overhead ให้เล็กสุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "ตั้งค่าเซิร์ฟเวอร์ SMTP บนอินสแตนซ์ Amazon EC2 โดยใช้ AMI จาก AWS\nตลาด. จัดเก็บเทมเพลตอีเมลไว้ในบัคเก็ต Amazon S3 สร้าง AWS\nฟังก์ชัน Lambda เพื่อดึงข้อมูลเทมเพลตจาก S3 bucket และรวม\nข้อมูลลูกค้าจากแอปพลิเคชันด้วยเทมเพลต ใช้ SDK ใน Lambda\nฟังก์ชั่นส่งข้อความอีเมล",
+      "B": "ตั้งค่า Amazon Simple Email Service (Amazon SES) เพื่อส่งข้อความอีเมล เก็บของ\nเทมเพลตอีเมลในที่เก็บข้อมูล Amazon S3 สร้างฟังก์ชัน AWS Lambda เพื่อดึงข้อมูล\nเทมเพลตจาก S3 bucket และเพื่อรวมข้อมูลลูกค้าจากแอปพลิเคชัน\nด้วยเทมเพลต ใช้ SDK ในฟังก์ชัน Lambda เพื่อส่งข้อความอีเมล",
+      "C": "ตั้งค่าเซิร์ฟเวอร์ SMTP บนอินสแตนซ์ Amazon EC2 โดยใช้ AMI จาก AWS\nตลาด. เก็บเทมเพลตอีเมลไว้ใน Amazon Simple Email Service (Amazon SES)\nพร้อมพารามิเตอร์สำหรับข้อมูลลูกค้า สร้างฟังก์ชัน AWS Lambda เพื่อเรียกใช้\nเทมเพลต SES และเพื่อส่งข้อมูลลูกค้าเพื่อแทนที่พารามิเตอร์ ใช้ AWS\nเซิร์ฟเวอร์ SMTP ของ Marketplace เพื่อส่งข้อความอีเมล",
+      "D": "ตั้งค่า Amazon Simple Email Service (Amazon SES) เพื่อส่งอีเมล\nข้อความ จัดเก็บเทมเพลตอีเมลบน Amazon SES พร้อมพารามิเตอร์\nสำหรับข้อมูลลูกค้า สร้างฟังก์ชัน AWS Lambda เพื่อเรียกใช้\nการดำเนินการ SendTemplatedEmail API และส่งข้อมูลลูกค้าไปยัง\nแทนที่พารามิเตอร์และปลายทางอีเมล"
+    },
+    "answerTh": "คำตอบ D ใช้ Amazon SES เป็น managed email delivery service เก็บ template พร้อม placeholders และเรียก SendTemplatedEmail จาก Lambda เพื่อแทนค่าข้อมูลลูกค้าและส่งอีเมล โดยไม่ต้องดูแล SMTP hosts หรือประกอบ template เอง",
+    "distractorsTh": {
+      "A": "ยังต้องดูแล SMTP servers บน EC2 และ code สำหรับ template rendering",
+      "B": "ใช้ SES ได้แต่ต้องจัดการ template ใน S3 และ merge เอง เพิ่มงานเมื่อ SES รองรับ templates อยู่แล้ว",
+      "C": "ยังคงพึ่ง SMTP server EC2 และตัวเลือกบอกใช้ SES template แต่ส่งผ่าน SMTP ซึ่งไม่ใช้ templated API โดยตรง"
+    },
+    "shortNoteTh": "• SES มี email templates พร้อม placeholders และ SendTemplatedEmail API\n• Lambda เรียก SES SDK ด้วย template name, destination, template data\n• ต้อง verify sender/domain และจัดการ SES sandbox/production access, bounce/complaint handling\n• ใช้ IAM role จำกัด ses:SendTemplatedEmail เฉพาะ identity/resources ที่ต้องใช้",
+    "overviewTh": "สร้าง/verify SES identity → สร้าง template → Lambda รับข้อมูลและเรียก SendTemplatedEmail → ตั้ง IAM permission, bounce/complaint monitoring และ production sending access",
+    "overviewFlow": [
+      "Customer event/data",
+      "Lambda fills SES template data",
+      "SES SendTemplatedEmail",
+      "Recipient gets acknowledgement"
+    ],
+    "memoryTipTh": "ส่งเมลแบบ template ไม่อยากดูแล SMTP = SES template + SendTemplatedEmail",
+    "references": [
+      {
+        "label": "SES templated email",
+        "url": "https://docs.aws.amazon.com/ses/latest/dg/send-personalized-email-api.html"
+      },
+      {
+        "label": "SES SendTemplatedEmail API",
+        "url": "https://docs.aws.amazon.com/ses/latest/APIReference/API_SendTemplatedEmail.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Operational overhead",
+      "SendTemplatedEmail",
+      "Amazon EC2",
+      "AWS Lambda",
+      "Amazon S3",
+      "S3 bucket",
+      "Amazon",
+      "Lambda",
+      "MOST",
+      "SaaS",
+      "SMTP",
+      "AMI",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "SDK",
+      "SES",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "SendTemplatedEmail",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "SaaS",
+        "meaning": "software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API"
+      },
+      {
+        "term": "SMTP",
+        "meaning": "โปรโตคอลส่งอีเมลระหว่าง client และ mail servers"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SDK",
+        "meaning": "Software Development Kit คือชุดไลบรารีและเครื่องมือให้โปรแกรมเรียกบริการ"
+      },
+      {
+        "term": "SES",
+        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+      }
+    ]
+  }
+}

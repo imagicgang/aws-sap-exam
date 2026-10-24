@@ -1,0 +1,981 @@
+{
+  "521": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังเปลี่ยนแปลงวิธีจัดการกับการแพตช์อินสแตนซ์ Amazon EC2 ในตัวมันเอง\nบัญชีแอปพลิเคชัน ขณะนี้บริษัทได้ทำการแพตช์อินสแตนซ์ผ่านทางอินเทอร์เน็ตโดยใช้ NAT\nเกตเวย์ใน VPC ในบัญชีแอปพลิเคชัน\nบริษัทมีอินสแตนซ์ EC2 ที่ตั้งค่าเป็นแหล่งเก็บข้อมูลแพตช์ใน VPC ส่วนตัวโดยเฉพาะ\nในบัญชีหลัก ทางบริษัทต้องการใช้ AWS Systems Manager Patch Manager และ\nที่เก็บซอร์สแพตช์ในบัญชีหลักเพื่อแพตช์อินสแตนซ์ EC2 ในแอปพลิเคชัน\nบัญชี บริษัทจะต้องป้องกันอินสแตนซ์ EC2 ทั้งหมดในบัญชีแอปพลิเคชัน\nการเข้าถึงอินเทอร์เน็ต\nอินสแตนซ์ EC2 ในบัญชีแอปพลิเคชันจำเป็นต้องเข้าถึง Amazon S3 โดยที่แอปพลิเคชัน\nข้อมูลถูกเก็บไว้ อินสแตนซ์ EC2 เหล่านี้จำเป็นต้องเชื่อมต่อกับ Systems Manager และแพตช์\nที่เก็บข้อมูลต้นทางใน VPC ส่วนตัวในบัญชีหลัก\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้าง network ACL ที่บล็อกการรับส่งข้อมูลขาออกบนพอร์ต 80 เชื่อมโยงเครือข่าย\nACL พร้อมซับเน็ตทั้งหมดในบัญชีแอปพลิเคชัน ในบัญชีแอปพลิเคชันและ\nบัญชีหลัก ให้ปรับใช้หนึ่งอินสแตนซ์ EC2 ที่รันเซิร์ฟเวอร์ VPN แบบกำหนดเอง สร้าง VPN\ntunnel เพื่อเข้าถึง VPC ส่วนตัว อัปเดต route table ในบัญชีแอปพลิเคชัน",
+      "B": "สร้าง VIF ส่วนตัวสำหรับ Systems Manager และ Amazon S3 ลบ NAT gateway\nจาก VPC ในบัญชีแอปพลิเคชัน สร้าง transit gateway เพื่อเข้าถึงแพตช์\nอินสแตนซ์ EC2 ของแหล่งเก็บข้อมูลต้นทางในบัญชีหลัก อัพเดต route table ใน\nบัญชีหลัก",
+      "C": "สร้างจุดสิ้นสุด VPC สำหรับ Systems Manager และ Amazon S3 ลบ\nNAT gateway จาก VPC ในบัญชีแอปพลิเคชัน สร้างก\nการเชื่อมต่อ VPC peering เพื่อเข้าถึงแหล่งเก็บข้อมูลแพตช์ EC2\nอินสแตนซ์ในบัญชีหลัก อัพเดต route tables ในทั้งสองอย่าง\nบัญชี",
+      "D": "สร้าง network ACL ที่บล็อกการรับส่งข้อมูลขาเข้าบนพอร์ต 80 เชื่อมโยงเครือข่าย\nACL พร้อมซับเน็ตทั้งหมดในบัญชีแอปพลิเคชัน สร้าง transit gateway เพื่อเข้าถึง\nอินสแตนซ์ EC2 ที่เก็บซอร์สแพตช์ในบัญชีหลัก อัพเดต route tables ใน\nทั้งสองบัญชี"
+    },
+    "answerTh": "คำตอบ C: VPC endpoints ให้ EC2 ต่อ SSM/S3 ผ่าน private path; ลบ NAT/ไม่มี internet route ป้องกัน internet access; VPC peering กับ routes/security groups เชื่อม patch source repository แบบ private",
+    "distractorsTh": {
+      "A": "NACL block port 80 ไม่ได้ห้าม internet ทั้งหมดและ custom VPN servers เพิ่มงานดูแล",
+      "B": "private VIF ไม่ใช่ endpoint สำหรับ SSM/S3 service APIs; TGW มีค่าใช้จ่ายสูงกว่า peering สำหรับสอง VPC ที่ต้องเชื่อมกัน",
+      "D": "block inbound port ไม่ได้หยุด outbound internet และ TGW เกินความจำเป็น"
+    },
+    "shortNoteTh": "• S3 ใช้ gateway endpoint; Systems Manager ใช้ interface endpoints ที่จำเป็น เช่น ssm/ssmmessages/ec2messages ตาม Region/agent • VPC peering ไม่ transitive; เชื่อมเพียงสอง VPC • ลบ default route/NAT และตรวจ IPv6 egress ด้วย • endpoint policies, SGs และ routes ต้องครบ",
+    "overviewTh": "สร้าง S3 gateway endpoint และ SSM interface endpoints ใน application VPC; ลบ NAT gateway/default internet routes; peer กับ core VPC แล้วตั้ง routes, SG/NACL ให้เข้าถึงเฉพาะ patch repository instances",
+    "overviewFlow": [
+      "Application EC2",
+      "SSM/S3 VPC endpoints",
+      "VPC peering",
+      "Core account private patch repository",
+      "No NAT/internet route"
+    ],
+    "memoryTipTh": "ห้าม internet แต่ต้องเรียก AWS APIs ใช้ VPC endpoints; private VPC-to-VPC แบบตรงและเล็กใช้ peering",
+    "references": [
+      {
+        "label": "Systems Manager VPC endpoints",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html"
+      },
+      {
+        "label": "S3 gateway endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "VPC peering",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Systems Manager Patch Manager",
+      "AWS Systems Manager",
+      "Systems Manager",
+      "Transit Gateway",
+      "Route tables",
+      "VPC endpoint",
+      "NAT Gateway",
+      "Network ACL",
+      "Private VIF",
+      "Route table",
+      "VPC peering",
+      "Amazon EC2",
+      "repository",
+      "Amazon S3",
+      "Amazon",
+      "ACL",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "NAT",
+      "VIF",
+      "VPC",
+      "VPN",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Systems Manager Patch Manager",
+        "meaning": "จัดการ patch baselines, patching schedules และ compliance"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "Route tables",
+        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "Network ACL",
+        "meaning": "กฎ firewall ระดับ subnet แบบ stateless ซึ่งตรวจ inbound และ outbound แยกกัน"
+      },
+      {
+        "term": "Private VIF",
+        "meaning": "เชื่อม on-premises เข้าถึง private AWS resources ผ่าน VGW หรือ DX gateway"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "repository",
+        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "VIF",
+        "meaning": "Virtual Interface ของ Direct Connect ใช้เชื่อม private/public AWS services หรือ transit gateway ตามชนิด interface"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      }
+    ]
+  },
+  "522": {
+    "stemTh": "บริษัทแห่งหนึ่งในสหรัฐอเมริกา (US) ได้เข้าซื้อกิจการบริษัทในยุโรป ทั้งสองบริษัทใช้\nคลาวด์ AWS บริษัทในสหรัฐฯ ได้สร้างแอปพลิเคชันใหม่ที่มีสถาปัตยกรรมไมโครเซอร์วิส\nบริษัทในสหรัฐฯ กำลังโฮสต์แอปพลิเคชันนี้ใน VPCs ห้าเครื่องใน us-east-2 Region ที่\nแอปพลิเคชันจะต้องสามารถเข้าถึงทรัพยากรในหนึ่ง VPC ใน eu-west-1 Region\nอย่างไรก็ตาม แอปพลิเคชันจะต้องไม่สามารถเข้าถึง VPCs อื่นใดได้\nVPCs ใน Regions ทั้งสองไม่มีช่วง CIDR ที่ทับซ้อนกัน บัญชีทั้งหมดเรียบร้อยแล้ว\nรวมเป็นองค์กรเดียวใน AWS Organizations\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "สร้าง transit gateway หนึ่งเครื่องใน eu-west-1 แนบ VPCs ใน us-east-2 และ VPC ใน\neu-west-1 ไปยัง transit gateway สร้างรายการเส้นทางที่จำเป็นในแต่ละ VPC\nว่าการรับส่งข้อมูลถูกกำหนดเส้นทางผ่าน transit gateway.",
+      "B": "สร้าง transit gateway หนึ่งรายการในแต่ละ Region แนบซับเน็ตที่เกี่ยวข้องเข้ากับภูมิภาค\ntransit gateway. สร้างรายการเส้นทางที่จำเป็นใน route tables ที่เกี่ยวข้องสำหรับ\nแต่ละซับเน็ตเพื่อให้การรับส่งข้อมูลถูกกำหนดเส้นทางผ่านภูมิภาค transit gateway เพียร์ที่\nเกตเวย์การขนส่งสองรายการ",
+      "C": "สร้างการกำหนดค่าการเชื่อมต่อ VPC peering แบบเมชแบบเต็มระหว่าง VPCs ทั้งหมด สร้าง\nรายการเส้นทางที่จำเป็นในแต่ละ VPC เพื่อให้การรับส่งข้อมูลถูกกำหนดเส้นทางผ่าน VPC\nการเชื่อมต่อแบบ peering",
+      "D": "สร้างการเชื่อมต่อ VPC peering หนึ่งการเชื่อมต่อสำหรับแต่ละ VPC ใน us-east-2 ไปยัง\nVPC ใน eu-west-1 สร้างรายการเส้นทางที่จำเป็นในแต่ละ VPC\nว่าการรับส่งข้อมูลถูกกำหนดเส้นทางผ่านการเชื่อมต่อ VPC peering"
+    },
+    "answerTh": "คำตอบ D: ต้องเชื่อมหลาย VPC ต้นทางไป VPC ปลายทางเดียวเท่านั้น; VPC peering ข้าม Region แบบ point-to-point คุ้มกว่า TGW และจำกัด connectivity ได้ตาม route/security rules",
+    "distractorsTh": {
+      "A": "Transit Gateway ไม่สามารถ attach VPC ข้าม Region โดยตรง; ต้องมี TGW ต่อ Region แล้ว peer",
+      "B": "ทำได้แต่เพิ่มค่า TGW/peering และ complexity เกินข้อกำหนดหนึ่งปลายทาง",
+      "C": "full mesh เพิ่มจำนวน connections มากและเปิดการเชื่อมต่อ VPC ที่ไม่จำเป็น"
+    },
+    "shortNoteTh": "• VPC peering เป็น non-transitive และเชื่อม CIDR ที่ไม่ overlap • ต้องสร้าง connection ต่อ source VPC • route tables/security groups จำกัดการเข้าถึง resources ใน destination VPC • ถ้าจำนวน VPC เพิ่มหรือมี central inspection อาจพิจารณา TGW",
+    "overviewTh": "สร้าง cross-Region VPC peering จาก 5 source VPCs ไปยัง target VPC เดียว; accept connections, ใส่ reciprocal routes และจำกัด destination security groups ให้เฉพาะ application subnets/ports",
+    "overviewFlow": [
+      "Five us-east-2 VPCs",
+      "Five point-to-point cross-Region peerings",
+      "One eu-west-1 target VPC"
+    ],
+    "memoryTipTh": "หลาย VPC ไปปลายทางเดียวและต้องประหยัด ใช้ peering ต่อ VPC; เลือก TGW เมื่อ scale/central routing คุ้มกว่า",
+    "references": [
+      {
+        "label": "VPC peering connections",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "Transit Gateway",
+      "Organizations",
+      "Route tables",
+      "Route table",
+      "VPC peering",
+      "Regions",
+      "Region",
+      "CIDR",
+      "MOST",
+      "VPCs",
+      "AWS",
+      "aws",
+      "VPC",
+      "US"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "Route tables",
+        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "CIDR",
+        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "523": {
+    "stemTh": "บริษัทท่องเที่ยวแห่งหนึ่งสร้างเว็บแอปพลิเคชันที่ใช้บริการอีเมลอย่างง่าย Amazon (Amazon SES)\nเพื่อส่งการแจ้งเตือนทางอีเมลไปยังผู้ใช้ บริษัทจำเป็นต้องเปิดใช้งานการบันทึกเพื่อช่วยแก้ไขปัญหา\nปัญหาการส่งอีเมล บริษัทยังต้องการความสามารถในการทำการค้นหาที่มีพื้นฐานมาจาก\nผู้รับ เรื่อง และเวลาที่ส่ง\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "สร้างชุดการกำหนดค่า Amazon SES ด้วย Amazon Data Firehose\nเป็นจุดหมายปลายทาง เลือกที่จะส่งบันทึกไปยังที่เก็บข้อมูล Amazon S3",
+      "B": "เปิดใช้งานการบันทึก AWS CloudTrail ระบุบัคเก็ต Amazon S3 เป็นปลายทาง\nบันทึก",
+      "C": "ใช้ Amazon Athena เพื่อสอบถามบันทึกในที่เก็บข้อมูล Amazon S3 สำหรับ\nผู้รับ เรื่อง และเวลาที่ส่ง",
+      "D": "สร้างกลุ่มบันทึก Amazon CloudWatch กำหนดค่า Amazon SES เพื่อส่งบันทึกไปยัง\nlog group.",
+      "E": "ใช้ Amazon Athena เพื่อสืบค้นบันทึกใน Amazon CloudWatch สำหรับผู้รับ หัวเรื่อง\nและเวลาส่งไป"
+    },
+    "answerTh": "คำตอบ A และ C: SES configuration set ส่ง email event/delivery data ผ่าน Firehose ไป S3; Athena query records ตาม recipient, subject และ timestamp",
+    "distractorsTh": {
+      "B": "CloudTrail เก็บ API/control-plane activity ไม่ใช่ email delivery events/message details ที่ใช้ค้นหา",
+      "D": "ตัวเลือกนี้ไม่ใช่ SES event destination ตาม architecture ที่โจทย์ระบุ",
+      "E": "Athena connector เพิ่ม complexity และต้นทาง logs ที่ตัวเลือก D ไม่ได้ตั้งค่า SES event publishing ถูกทาง"
+    },
+    "shortNoteTh": "• Configuration set กำหนด event destination สำหรับ sends/delivery/bounce/complaint • เลือก event fields ที่ต้องใช้และจัด S3 partitioning • จำกัด recipient/subject logs เพราะอาจมี PII • Athena ใช้ Glue schema/catalog query แบบ SQL",
+    "overviewTh": "สร้าง configuration set, เปิด event types ที่ต้อง troubleshoot และตั้ง Kinesis Data Firehose destination ไป S3; สร้าง Athena table/partition projection แล้ว query recipient, subject, sent timestamp",
+    "overviewFlow": [
+      "Amazon SES send",
+      "Configuration set events",
+      "Kinesis Data Firehose",
+      "S3 event logs",
+      "Athena searches/reports"
+    ],
+    "memoryTipTh": "ต้องค้น delivery event details จาก SES ด้วย SQL ให้ส่ง configuration set events ไป S3 แล้ว query Athena",
+    "references": [
+      {
+        "label": "SES event destinations",
+        "url": "https://docs.aws.amazon.com/ses/latest/dg/event-publishing-add-event-destination.html"
+      },
+      {
+        "label": "Firehose to S3",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon CloudWatch",
+      "AWS CloudTrail",
+      "Amazon Athena",
+      "CloudTrail",
+      "CloudWatch",
+      "Amazon S3",
+      "S3 bucket",
+      "Firehose",
+      "Amazon",
+      "Athena",
+      "AWS",
+      "aws",
+      "SES",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Firehose",
+        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SES",
+        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+      }
+    ]
+  },
+  "524": {
+    "stemTh": "บริษัทย้ายไปยัง AWS และใช้ AWS Business Support ทางบริษัทต้องการติดตาม\nความคุ้มค่าของอินสแตนซ์ Amazon EC2 ในบัญชี AWS อินสแตนซ์ EC2 มี\nแท็กสำหรับแผนก หน่วยธุรกิจ และสภาพแวดล้อม อินสแตนซ์การพัฒนา EC2 มีระดับสูง\nต้นทุนแต่การใช้งานต่ำ\nบริษัทจำเป็นต้องตรวจจับและหยุดอินสแตนซ์ EC2 การพัฒนาที่มีการใช้งานน้อยเกินไป อินสแตนซ์\nจะถูกใช้งานน้อยเกินไป หากมีการใช้งาน CPU เฉลี่ยรายวัน 10% หรือน้อยกว่า และเครือข่าย MB 5 รายการหรือน้อยกว่า\nI/O อย่างน้อย 4 วันจาก 14 วันที่ผ่านมา\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "กำหนดค่าแดชบอร์ด Amazon CloudWatch เพื่อตรวจสอบการใช้งานอินสแตนซ์ EC2\nบนแท็กสำหรับแผนก หน่วยธุรกิจ และสภาพแวดล้อม สร้าง Amazon\nกฎ EventBridge ที่เรียกใช้ฟังก์ชัน AWS Lambda เพื่อหยุดการใช้งานน้อยเกินไป\nการพัฒนาอินสแตนซ์ EC2",
+      "B": "กำหนดค่า AWS Systems Manager เพื่อติดตามการใช้งานและรายงานอินสแตนซ์ EC2\nอินสแตนซ์ที่ใช้งานน้อยเกินไปกับ Amazon CloudWatch กรองข้อมูล CloudWatch ด้วยแท็กสำหรับ\nฝ่าย หน่วยธุรกิจ และสิ่งแวดล้อม สร้างกฎ Amazon EventBridge นั้น\nเรียกใช้ฟังก์ชัน AWS Lambda เพื่อหยุดการพัฒนาอินสแตนซ์ EC2 ที่มีการใช้งานน้อยเกินไป",
+      "C": "สร้างกฎ Amazon EventBridge เพื่อตรวจจับการใช้งานต่ำของ EC2\nอินสแตนซ์ที่รายงานโดย AWS Trusted Advisor กำหนดค่ากฎเป็น\nเรียกใช้ฟังก์ชัน AWS Lambda ที่กรองข้อมูลตามแท็ก\nหน่วยธุรกิจ และสิ่งแวดล้อม และหยุดการใช้งานน้อยเกินไป\nการพัฒนาอินสแตนซ์ EC2",
+      "D": "สร้างฟังก์ชัน AWS Lambda เพื่อรันทุกวันเพื่อดึงข้อมูลการใช้งานสำหรับ EC2 ทั้งหมด\nอินสแตนซ์ บันทึกข้อมูลลงในตาราง Amazon DynamoDB สร้าง Amazon\nแดชบอร์ด QuickSight ที่ใช้ตาราง DynamoDB เป็นแหล่งข้อมูลเพื่อระบุและ\nหยุดอินสแตนซ์ EC2 การพัฒนาที่ใช้งานน้อยเกินไป"
+    },
+    "answerTh": "คำตอบ C: Trusted Advisor low utilization checks มี EC2 recommendations และ EventBridge integration ช่วย trigger automation; Lambda กรอง development tags/เกณฑ์ แล้วหยุดเฉพาะ resources ที่ตรง",
+    "distractorsTh": {
+      "A": "CloudWatch dashboard เป็น visualization ไม่ใช่ managed recommendation engine; ต้องเขียน custom history/threshold logic",
+      "B": "Systems Manager Fleet Manager ไม่คำนวณ utilization window/threshold ตามที่ระบุ",
+      "D": "ต้องสร้าง polling, storage, dashboard, evaluation pipeline เอง เพิ่มงานมาก"
+    },
+    "shortNoteTh": "• Trusted Advisor availability/features ขึ้นกับ support plan และ current AWS account experience; ใช้ recommendations/event updates ตามที่รองรับ • ตรวจ tag scope/metrics window/instance state ก่อน stop • ใช้ dry-run/approval safeguards และ protect production instances • stopping ไม่ลดค่า EBS/public IPv4 บางประเภททั้งหมด",
+    "overviewTh": "subscribe to Trusted Advisor recommendation updates ผ่าน EventBridge; Lambda ตรวจ recommendation, tag Environment=development และช่วง metric ตาม policy ก่อนเรียก StopInstances; ส่งผลไป audit log/แจ้งทีม",
+    "overviewFlow": [
+      "Trusted Advisor low-utilization recommendation",
+      "EventBridge",
+      "Lambda filters by tags + threshold",
+      "Stop approved development EC2"
+    ],
+    "memoryTipTh": "มี Business Support และต้องใช้ managed EC2 low-utilization recommendations ให้เริ่ม Trusted Advisor แล้ว automate เฉพาะ dev tags",
+    "references": [
+      {
+        "label": "Trusted Advisor recommendations in EventBridge",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/cloudwatch-events-ta.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Operational overhead",
+      "AWS Systems Manager",
+      "AWS Trusted Advisor",
+      "Amazon CloudWatch",
+      "Amazon DynamoDB",
+      "Systems Manager",
+      "Trusted Advisor",
+      "EventBridge",
+      "Amazon EC2",
+      "AWS Lambda",
+      "CloudWatch",
+      "QuickSight",
+      "DynamoDB",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "AWS",
+      "aws",
+      "CPU",
+      "ec2",
+      "EC2",
+      "MB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "QuickSight",
+        "meaning": "BI/analytics สำหรับแสดงข้อมูลที่มี source รองรับ"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      },
+      {
+        "term": "MB",
+        "meaning": "เมกะไบต์ หน่วยวัดขนาดข้อมูล"
+      }
+    ]
+  },
+  "525": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังโฮสต์แอปพลิเคชันบน AWS สำหรับโปรเจ็กต์ที่จะดำเนินการในอีก 3 ปีข้างหน้า ที่\nแอปพลิเคชันประกอบด้วย Amazon EC2 On-Demand Instances จำนวน 20 ตัวที่ลงทะเบียนไว้ในเป้าหมาย\nกลุ่มสำหรับ Network Load Balancer (NLB) อินสแตนซ์จะกระจายอยู่ในความพร้อมใช้งานสองรายการ\nโซน แอปพลิเคชันไม่มีสถานะและทำงานตลอด 24 ชั่วโมง 7 วันต่อสัปดาห์\nบริษัทได้รับรายงานจากผู้ใช้ที่กำลังประสบปัญหาการตอบสนองช้าจาก\nใบสมัคร หน่วยวัดประสิทธิภาพแสดงว่าอินสแตนซ์อยู่ที่การใช้งาน CPU 10% ระหว่าง\nการใช้งานแอปพลิเคชันปกติ อย่างไรก็ตาม การใช้งาน CPU จะเพิ่มขึ้นเป็น 100% ในช่วงเวลาที่ยุ่ง ซึ่ง\nโดยทั่วไปจะใช้เวลาสองสามชั่วโมง\nบริษัทต้องการสถาปัตยกรรมใหม่เพื่อแก้ไขปัญหาการตอบสนองช้าจาก\nใบสมัคร\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "สร้าง Auto Scaling group แนบ Auto Scaling group เข้ากับ target group ของ\nNLB. ตั้งค่าความจุขั้นต่ำเป็น 20 และความจุที่ต้องการเป็น 28 ซื้อ\nReserved Instances สำหรับ 20 อินสแตนซ์",
+      "B": "สร้าง Spot Fleet ที่มีประเภทคำขอ ตั้งค่า TotalTargetCapacity\nพารามิเตอร์เป็น 20 ตั้งค่าพารามิเตอร์ DefaultTargetCapacityType เป็น On-Demand\nระบุ NLB เมื่อสร้าง Spot Fleet",
+      "C": "สร้าง Spot Fleet ที่มีประเภทคำขอในการบำรุงรักษา ตั้งค่า TotalTargetCapacity\nพารามิเตอร์เป็น 20 ตั้งค่าพารามิเตอร์ DefaultTargetCapacityType เป็น Spot แทนที่\nNLB พร้อมด้วย Application Load Balancer.",
+      "D": "สร้าง Auto Scaling group ติด Auto Scaling group เข้ากับ\ntarget group ของ NLB ตั้งค่าความจุขั้นต่ำเป็น 4 และ\nความจุสูงสุดถึง 28 ซื้อ Reserved Instances สำหรับสี่\nอินสแตนซ์"
+    },
+    "answerTh": "คำตอบ D: ลด baseline จาก 20 เป็น 4 เมื่อ utilization ต่ำ แล้วให้ ASG scale out ได้ถึง 28 ช่วง peak; ซื้อ Reserved Instances สำหรับ steady baseline และจ่ายส่วน peak ตามต้องใช้",
+    "distractorsTh": {
+      "A": "คง min20 ทำให้จ่ายค่า instance ที่ปกติใช้ CPU เพียง 10% แม้มี autoscaling",
+      "B": "Spot Fleet request ไม่รักษา capacity และตั้ง On-Demand 20 ไม่ได้ scale แก้ traffic peak ตามโจทย์",
+      "C": "Spot interruption เสี่ยง availability และการเปลี่ยน NLB เป็น ALB ไม่ได้แก้ scaling semantics ของ stateless app ตามที่ต้องการ"
+    },
+    "shortNoteTh": "• ASG min/desired/max กำหนด floor/initial/ceiling; เพิ่ม target tracking/step scaling policy เพื่อให้ scale ตาม demand • RI/Savings Plan เป็น billing discount ไม่ใช่ capacity reservation (ยกเว้น zonal capacity reservation benefits บางกรณี) • ตรวจ NLB target registration/health checks และ warm-up",
+    "overviewTh": "ตั้ง ASG min=4/max=28 หลัง NLB, ใช้ dynamic scaling จาก request/CPU metrics; cover baseline 4 instances ด้วย commitment ที่เหมาะสม และตรวจ peak scale-out response/capacity",
+    "overviewFlow": [
+      "Normal load → 4-instance ASG baseline",
+      "Peak demand → ASG scales toward 28",
+      "NLB distributes requests",
+      "Commitment discounts steady baseline"
+    ],
+    "memoryTipTh": "โหลดปกติต่ำแต่ peak สูง ใช้ ASG ต่ำสุดพอรับ baseline, scale out ช่วง peak แล้ว commitment เฉพาะ baseline",
+    "references": [
+      {
+        "label": "EC2 Auto Scaling policies",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html"
+      },
+      {
+        "label": "Reserved Instances overview",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "DefaultTargetCapacityType",
+      "Network Load Balancer",
+      "On-Demand Instances",
+      "TotalTargetCapacity",
+      "Auto Scaling group",
+      "Reserved Instances",
+      "Auto scaling",
+      "Auto Scaling",
+      "Target group",
+      "Amazon EC2",
+      "On-Demand",
+      "Amazon",
+      "MOST",
+      "Spot",
+      "AWS",
+      "aws",
+      "CPU",
+      "ec2",
+      "EC2",
+      "NLB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "DefaultTargetCapacityType",
+        "meaning": "คุณสมบัติ ECS capacity provider strategy ที่กำหนดชนิด capacity เริ่มต้นให้ task placement"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "On-Demand Instances",
+        "meaning": "จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว"
+      },
+      {
+        "term": "TotalTargetCapacity",
+        "meaning": "ค่ารวม capacity เป้าหมายของ fleet ตาม units ที่กำหนด"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Reserved Instances",
+        "meaning": "ทางเลือกกำหนด commitment ระยะยาวเพื่อรับส่วนลดค่าใช้จ่าย compute ที่เข้าเงื่อนไข"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Target group",
+        "meaning": "รายชื่อ backend targets และ health checks"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "Spot",
+        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      }
+    ]
+  },
+  "526": {
+    "stemTh": "Accompany กำลังสร้างแอปพลิเคชันเพื่อรวบรวมและส่งข้อมูลเซ็นเซอร์จากโรงงาน ที่\nแอปพลิเคชันจะใช้ AWS IoT Core เพื่อส่งข้อมูลจากอุปกรณ์หลายร้อยเครื่องไปยังข้อมูล Amazon S3\nทะเลสาบ บริษัทจะต้องทำให้ข้อมูลสมบูรณ์ก่อนที่จะโหลดข้อมูลลงใน Amazon S3\nแอปพลิเคชันจะส่งข้อมูลเซ็นเซอร์ทุกๆ 5 วินาที ข้อมูลเซ็นเซอร์ใหม่จะต้องเป็น\nมีอยู่ใน Amazon S3 น้อยกว่า 30 นาทีหลังจากที่แอปพลิเคชันรวบรวมข้อมูล ไม่มีอย่างอื่น\nแอปพลิเคชันกำลังประมวลผลข้อมูลเซ็นเซอร์จาก AWS IoT Core\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "สร้างหัวข้อใน AWS IoT Core เพื่อนำเข้าข้อมูลเซ็นเซอร์ สร้าง\nฟังก์ชัน AWS Lambda เพื่อเพิ่มข้อมูลและเขียนข้อมูลลงไป\nAmazon S3. กำหนดค่าการดำเนินการของกฎ AWS IoT เพื่อเรียกใช้ Lambda\nfunction.",
+      "B": "ใช้ AWS IoT Core Basic Ingest เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อเขียนข้อมูลไปยัง Amazon Kinesis Data Firehose ตั้งค่าข้อมูล Kinesis\nช่วงเวลาบัฟเฟอร์ Firehose เป็น 900 วินาที ใช้ Kinesis Data Firehose เพื่อเรียกใช้\nฟังก์ชัน AWS Lambda เพื่อเพิ่มข้อมูล กำหนดค่าข้อมูล Kinesis Firehose เพื่อส่งมอบ\nข้อมูลไปยัง Amazon S3.",
+      "C": "สร้างหัวข้อใน AWS IoT Core เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อส่งข้อมูลไปยังตาราง Timestream ของ Amazon สร้าง AWS Lambda\nฟังก์ชั่นอ่านข้อมูลจาก Timestream กำหนดค่าฟังก์ชัน Lambda เพื่อเพิ่มคุณค่า\nและเขียนข้อมูลไปที่ Amazon S3.",
+      "D": "ใช้ AWS loT Core Basic Ingest เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อเขียนข้อมูลไปยัง Amazon Kinesis Data Streams สร้างคอนซูเมอร์ AWS\nฟังก์ชัน Lambda เพื่อประมวลผลข้อมูลจาก Kinesis Data Streams และเพื่อเพิ่มคุณค่าให้กับ\nข้อมูล เรียกใช้การดำเนินการ S3 PutObject API จากฟังก์ชัน Lambda เพื่อเขียนข้อมูล\nถึง Amazon S3"
+    },
+    "answerTh": "คำตอบ A ตามเฉลย: IoT rule เรียก Lambda โดยตรงและ Lambda เขียน S3 ได้ภายใน SLA; ไม่ต้องเพิ่ม Firehose/Kinesis/Timestream เมื่อไม่มี consumer อื่นและต้นทุนเป็นเกณฑ์หลัก",
+    "distractorsTh": {
+      "B": "Firehose เพิ่มบริการ/ค่าใช้จ่าย; 900 วินาทีอยู่ใน SLA แต่ buffer ไม่จำเป็นสำหรับ topology นี้",
+      "C": "Timestream เพิ่มฐานข้อมูลและ read pipeline ที่ไม่จำเป็น",
+      "D": "Kinesis Data Streams มีค่า shard/consumer และ buffering complexity ที่เกิน requirement"
+    },
+    "shortNoteTh": "• Lambda direct invocation จาก IoT rule เหมาะกับปริมาณ/ขนาด payload ที่รองรับและงานสั้น • IoT Core rule action retries/error actions ต้องตั้งค่า • เขียนหนึ่ง object ต่อ message อาจสร้าง small-file/PUT cost; หาก volume สูงมาก Firehose buffering อาจถูกกว่า แม้เฉลยตั้งต้นเน้น minimum services • ทำ idempotency สำหรับ retry",
+    "overviewTh": "IoT Core topic รับ telemetry, rule เลือกข้อมูลและเรียก Lambda; Lambda enrich แล้ว PutObject ลง S3 ด้วย key partitioned ตาม device/time และมี retry/error handling",
+    "overviewFlow": [
+      "Sensors every 5 seconds",
+      "AWS IoT Core topic/rule",
+      "Lambda enrich",
+      "Amazon S3 data lake"
+    ],
+    "memoryTipTh": "ต้อง enrich IoT payload และไม่มี consumer อื่น ถ้าปริมาณเหมาะสมให้ IoT Rule เรียก Lambda ตรงเพื่อลดบริการ",
+    "references": [
+      {
+        "label": "IoT rule Lambda action",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/lambda-rule.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Kinesis Data Streams",
+      "Amazon Kinesis",
+      "AWS IoT Core",
+      "S3 PutObject",
+      "AWS Lambda",
+      "Amazon S3",
+      "PutObject",
+      "Firehose",
+      "Kinesis",
+      "Amazon",
+      "Lambda",
+      "MOST",
+      "API",
+      "AWS",
+      "aws",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "durable streaming ingestion buffer แยก producers จาก consumers"
+      },
+      {
+        "term": "Amazon Kinesis",
+        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+      },
+      {
+        "term": "AWS IoT Core",
+        "meaning": "managed IoT message broker/device connectivity service"
+      },
+      {
+        "term": "S3 PutObject",
+        "meaning": "ต้องมี permission เขียน object ไป bucket; จำกัด bucket/prefix เท่าที่จำเป็น"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "PutObject",
+        "meaning": "เขียน object ใน destination bucket"
+      },
+      {
+        "term": "Firehose",
+        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "527": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังรวบรวมข้อมูลจากอุปกรณ์ IoT ชุดใหญ่ ข้อมูลถูกจัดเก็บไว้ใน Amazon S3\nทะเลสาบข้อมูล นักวิทยาศาสตร์ข้อมูลทำการวิเคราะห์บนอินสแตนซ์ Amazon EC2 ที่ทำงานสาธารณะสองแห่ง\nซับเน็ตใน VPC ในบัญชี AWS แยกต่างหาก\nนักวิทยาศาสตร์ข้อมูลจำเป็นต้องเข้าถึง Data Lake จากอินสแตนซ์ EC2 อินสแตนซ์ EC2\nมีบทบาทที่ได้รับมอบหมายพร้อมสิทธิ์ในการเข้าถึง Amazon S3 แล้ว\nตามนโยบายของบริษัท เฉพาะเครือข่ายที่ได้รับอนุญาตเท่านั้นที่ได้รับอนุญาตให้เข้าถึง IoT\nข้อมูล\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "สร้างเกตเวย์ VPC endpoint สำหรับ Amazon S3 ในนักวิทยาศาสตร์ข้อมูล\nVPC.",
+      "B": "สร้างจุดเข้าใช้งาน S3 ในบัญชี AWS ของนักวิทยาศาสตร์ข้อมูลสำหรับ Data Lake",
+      "C": "อัปเดตบทบาทอินสแตนซ์ EC2 เพิ่มนโยบายโดยมีเงื่อนไขว่าอนุญาตให้\nการดำเนินการ s3:GetObject เมื่อค่าสำหรับคีย์เงื่อนไข s3:DataAccessPointArn เป็น\nจุดเชื่อมต่อที่ถูกต้อง ARN.",
+      "D": "อัปเดต VPC route table เพื่อกำหนดเส้นทางการรับส่งข้อมูล S3 ไปยังจุดเชื่อมต่อ S3",
+      "E": "เพิ่ม S3 bucket policy โดยมีเงื่อนไขที่อนุญาต s3:GetObject\nการดำเนินการเมื่อค่าสำหรับคีย์เงื่อนไข s3:DataAccessPointArn เป็น\nARN จุดเข้าใช้งานที่ถูกต้อง"
+    },
+    "answerTh": "คำตอบ A และ E ตามเฉลย: gateway endpoint บังคับ/ให้ S3 access ผ่าน VPC path; bucket policy ใช้ aws:SourceVpce หรือเงื่อนไข access point ARN จำกัดคำขอให้มาจาก authorized access path ตาม policy",
+    "distractorsTh": {
+      "B": "access point ช่วยแยก policy/endpoint แต่ไม่ใช่ขั้นตอนหลักที่เฉลยเลือกและต้องตั้ง resource policy เพิ่ม",
+      "C": "identity policy ฝั่ง role คุม resource context แต่ไม่บังคับ network boundary ใน bucket policy ได้เท่ากัน",
+      "D": "route table ชี้ S3 traffic ไป gateway endpoint prefix list ไม่ได้ชี้ไป access point ARN"
+    },
+    "shortNoteTh": "• S3 gateway endpoint ไม่ต้องมี public internet/NAT และ route table ใช้ prefix list • จำกัด network source ด้วย bucket policy aws:SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ",
+    "overviewTh": "สร้าง S3 gateway endpoint และ associate route tables ของ private/public subnets; เพิ่ม bucket policy อนุญาตเฉพาะ endpoint/access path ที่อนุมัติ พร้อมคง IAM role permissions และทดสอบจาก network อื่นว่าถูกปฏิเสธ",
+    "overviewFlow": [
+      "Data scientist EC2",
+      "S3 gateway VPC endpoint",
+      "Bucket policy network condition",
+      "S3 data lake"
+    ],
+    "memoryTipTh": "จำกัด bucket ตามเครือข่าย ใช้ S3 VPC endpoint + bucket policy SourceVpce; access point ARN ต้องมี access point จริง",
+    "references": [
+      {
+        "label": "S3 gateway endpoint policies",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "S3 condition keys",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "DataAccessPointArn",
+      "S3 bucket policy",
+      "Bucket policy",
+      "VPC endpoint",
+      "Route table",
+      "Amazon EC2",
+      "Amazon S3",
+      "GetObject",
+      "S3 bucket",
+      "Amazon",
+      "ARN",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "VPC",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "DataAccessPointArn",
+        "meaning": "ฟิลด์ ARN ที่ระบุ S3 Access Point ซึ่งแยกจุดเข้าถึงและ policy จาก bucket"
+      },
+      {
+        "term": "S3 bucket policy",
+        "meaning": "resource-based policy ที่ระบุ Principal"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "GetObject",
+        "meaning": "อ่าน object ใน source bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "ARN",
+        "meaning": "Amazon Resource Name คือรหัสระบุ AWS resource แบบเฉพาะ รวม account/Region/resource ตามชนิดบริการ"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "528": {
+    "stemTh": "บริษัทต้องการย้ายเว็บไซต์ของตนไปที่ AWS เว็บไซต์ใช้ containers ที่มีการปรับใช้\nใน on-premises ซึ่งเป็นคลัสเตอร์ Kubernetes ที่จัดการด้วยตนเอง ข้อมูลทั้งหมดสำหรับเว็บไซต์จะถูกเก็บไว้ในที่-\nฐานข้อมูล PostgreSQL ของสถานที่\nบริษัทได้ตัดสินใจย้ายคลัสเตอร์ on-premises Kubernetes ไปยัง Amazon Elastic\nคลัสเตอร์ Kubernetes Service (Amazon EKS) คลัสเตอร์ EKS จะใช้กลุ่ม EKS managed node\nด้วยจำนวนโหนดคงที่ บริษัทจะย้ายฐานข้อมูล on-premises ไปยัง\nAmazon RDS สำหรับฐานข้อมูล PostgreSQL\nสถาปนิกโซลูชันจำเป็นต้องประเมินต้นทุนรวมในการเป็นเจ้าของ (TCO) สำหรับปริมาณงานนี้\nก่อนการโยกย้าย\nโซลูชันใดที่จะให้ข้อมูล TCO ที่จำเป็น",
+    "optionsTh": {
+      "A": "ขอสิทธิ์เข้าถึง Migration Evaluator เรียกใช้ตัวประเมินการย้ายข้อมูล\nรวบรวมและนำเข้าข้อมูล กำหนดค่าสถานการณ์ ส่งออกด่วน\nรายงานข้อมูลเชิงลึกจาก Migration Evaluator",
+      "B": "เปิดตัว AWS Database Migration Service (AWS DMS) สำหรับฐานข้อมูล on-premises\nสร้างรายงานการประเมิน สร้างการประมาณการใน AWS Pricing Calculator สำหรับ\nต้นทุนของการย้าย EKS",
+      "C": "เตรียมใช้งาน AWS Application Migration Service เพิ่มเซิร์ฟเวอร์ on-premises เป็นแหล่งที่มา\nเซิร์ฟเวอร์ เปิดตัวอินสแตนซ์ทดสอบ ส่งออกรายงาน TCO จาก Application Migration\nService.",
+      "D": "เข้าถึงหน้าเว็บ AWS Cloud Economics Center เพื่อประเมิน AWS Cloud Value\nกรอบการทำงาน สร้าง AWS Cost and Usage report จาก Cloud Value Framework"
+    },
+    "answerTh": "คำตอบ A: Migration Evaluator เก็บ on-prem utilization/inventory, สร้าง migration scenario และจัดทำ Quick Insights TCO report เพื่อเปรียบเทียบค่าใช้จ่ายปัจจุบันกับ AWS",
+    "distractorsTh": {
+      "B": "DMS assess database migration compatibility ไม่ได้ประเมิน compute fleet TCO ครบ",
+      "C": "MGN ย้าย servers ไม่ได้สร้าง workload TCO report",
+      "D": "Cloud Value Framework เป็นกรอบประเมินประโยชน์ทางธุรกิจ ไม่ใช่ TCO tool/report ของ workload"
+    },
+    "shortNoteTh": "• Collector ต้องเก็บข้อมูล usage อย่างเพียงพอและอาจใช้ credentials/inventory sources • Scenario ต้องระบุ target architecture/cost assumptions เช่น EKS nodes, RDS sizes, licensing/storage/network • ตรวจราคา Region และ commitment assumptions ก่อนใช้ report เป็น budget",
+    "overviewTh": "ตั้ง Migration Evaluator assessment, deploy collector ตาม environment, เก็บ usage/inventory, สร้าง target scenario สำหรับ EKS managed node groups กับ RDS PostgreSQL แล้ว export Quick Insights report",
+    "overviewFlow": [
+      "On-prem inventory/utilization",
+      "Migration Evaluator Collector",
+      "AWS migration scenario",
+      "Quick Insights TCO report"
+    ],
+    "memoryTipTh": "ต้องการภาพรวม TCO workload ก่อนย้าย ใช้ Migration Evaluator; DMS/MGN เป็นเครื่องมือ migration execution/assessment เฉพาะด้าน",
+    "references": [
+      {
+        "label": "Migration Evaluator",
+        "url": "https://docs.aws.amazon.com/migration-evaluator/latest/userguide/what-is-migration-evaluator.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Cost and Usage Report",
+      "Managed node",
+      "on-premises",
+      "Amazon EKS",
+      "Amazon RDS",
+      "Containers",
+      "PostgreSQL",
+      "container",
+      "AWS DMS",
+      "Amazon",
+      "AWS",
+      "aws",
+      "DMS",
+      "EKS",
+      "RDS",
+      "TCO"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Cost and Usage Report",
+        "meaning": "รายละเอียดการใช้งานและค่าใช้จ่ายระดับ line item ส่งออกไป S3"
+      },
+      {
+        "term": "Managed node",
+        "meaning": "EC2 หรือเครื่อง on-premises/hybrid ที่ลง SSM Agent และลงทะเบียนกับ Systems Manager"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "Containers",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "TCO",
+        "meaning": "Total Cost of Ownership คือค่าใช้จ่ายรวมตลอดอายุการใช้งาน รวมทั้งบริการและงานปฏิบัติการ"
+      }
+    ]
+  },
+  "529": {
+    "stemTh": "บริษัทจัดงานดำเนินแพลตฟอร์มจำหน่ายตั๋วบน AWS ลูกค้าของบริษัทกำหนดค่าและ\nกำหนดเวลากิจกรรมบนแพลตฟอร์ม เหตุการณ์ดังกล่าวส่งผลให้มีการเข้าชมเพิ่มขึ้นอย่างมาก\nแพลตฟอร์ม บริษัททราบวันและเวลาจัดกิจกรรมของลูกค้าแต่ละราย\nบริษัทรันแพลตฟอร์มบนคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS)\nคลัสเตอร์ ECS ประกอบด้วย Amazon EC2 On-Demand Instances ที่อยู่ใน Auto Scaling\nกลุ่ม Auto Scaling group ใช้นโยบาย predictive scaling\nคลัสเตอร์ ECS ส่งคำขอบ่อยครั้งไปยังบัคเก็ต Amazon S3 เพื่อดาวน์โหลดเนื้อหาตั๋ว\nคลัสเตอร์ ECS และ S3 bucket อยู่ใน AWS Region เดียวกันและบัญชี AWS เดียวกัน\nการรับส่งข้อมูลระหว่างคลัสเตอร์ ECS และ S3 bucket จะไหลผ่าน NAT gateway\nบริษัทจำเป็นต้องปรับต้นทุนของแพลตฟอร์มให้เหมาะสมโดยไม่ทำให้แพลตฟอร์มลดลง\nความพร้อมใช้งาน\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสอง)",
+    "optionsTh": {
+      "A": "สร้างเกตเวย์ VPC endpoint สำหรับ S3 bucket.",
+      "B": "เพิ่ม ECS capacity provider อื่นที่ใช้ Auto Scaling group ของ Spot Instances\nกำหนดค่ากลยุทธ์ capacity provider ใหม่เพื่อให้มีน้ำหนักเท่ากันกับที่มีอยู่\nกลยุทธ์ capacity provider",
+      "C": "สร้าง On-Demand Capacity Reservations สำหรับประเภทอินสแตนซ์ที่เกี่ยวข้องในช่วงเวลานั้น\nระยะเวลาของนโยบาย scheduled scaling",
+      "D": "เปิดใช้งาน S3 Transfer Acceleration บน S3 bucket.",
+      "E": "แทนที่นโยบาย predictive scaling ด้วยนโยบาย scheduled scaling\nสำหรับเหตุการณ์ที่กำหนดไว้"
+    },
+    "answerTh": "คำตอบ A และ E: S3 gateway endpoint ตัด NAT data processing charges สำหรับ S3 traffic; เมื่อทราบเวลา event ล่วงหน้า scheduled scaling เตรียม capacity ก่อนโหลดพุ่งและลด overprovisioning จากการคาดการณ์",
+    "distractorsTh": {
+      "B": "Spot อาจถูก reclaim และเพิ่ม availability risk สำหรับ ticket sales; capacity provider weighting ไม่รับประกันจำนวน task distribution แบบที่ต้องการ",
+      "C": "Capacity Reservations กัน capacity แต่ไม่ใช่ต้นทุนลดและไม่จำเป็นหาก ASG scale ได้",
+      "D": "Transfer Acceleration เพิ่มค่าใช้จ่ายและออกแบบสำหรับ upload/download ระยะไกล ไม่ใช่ internal same-Region S3 requests"
+    },
+    "shortNoteTh": "• S3 gateway endpoint ใช้ private route ใน VPC และไม่ผ่าน NAT • Scheduled scaling ตั้ง desired/min/max ตามช่วงเวลาที่ทราบล่วงหน้า • predictive scaling ใช้ historical patterns; scheduled เหมาะกับ events ที่มี calendar ชัด • scale-out lead time และ ECS task startup ต้องทดสอบเพื่อ availability",
+    "overviewTh": "เพิ่ม S3 gateway endpoint ใน route tables ของ ECS subnets; สร้าง scheduled scaling actions ตามปฏิทิน event ให้ fleet scale ก่อนเริ่มขายและ scale down หลัง peak โดยรักษา minimum capacity ตาม SLA",
+    "overviewFlow": [
+      "ECS tasks",
+      "S3 gateway endpoint",
+      "S3 ticket assets without NAT",
+      "Scheduled ASG scaling before known events"
+    ],
+    "memoryTipTh": "S3 ผ่าน NAT แพงให้เพิ่ม gateway endpoint; โหลดมีวันเวลารู้ล่วงหน้าใช้ scheduled scaling",
+    "references": [
+      {
+        "label": "S3 gateway endpoint",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "ASG scheduled scaling",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Transfer Acceleration",
+      "Capacity Reservations",
+      "Capacity Reservation",
+      "On-Demand Instances",
+      "Auto Scaling group",
+      "predictive scaling",
+      "capacity provider",
+      "scheduled scaling",
+      "Spot Instances",
+      "Auto scaling",
+      "Auto Scaling",
+      "VPC endpoint",
+      "NAT Gateway",
+      "Amazon EC2",
+      "Amazon ECS",
+      "Amazon S3",
+      "container",
+      "On-Demand",
+      "S3 bucket",
+      "Amazon",
+      "Region",
+      "Spot",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "NAT",
+      "VPC",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "เร่ง transfer ระยะไกลผ่าน AWS edge locations ไป bucket endpoint"
+      },
+      {
+        "term": "Capacity Reservations",
+        "meaning": "จองความจุ On-Demand ใน AZ เฉพาะ ไม่ใช่ส่วนลดราคา"
+      },
+      {
+        "term": "On-Demand Instances",
+        "meaning": "จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "predictive scaling",
+        "meaning": "นโยบาย Auto Scaling ที่คาดการณ์โหลดจากรูปแบบย้อนหลังแล้วปรับ capacity ล่วงหน้า"
+      },
+      {
+        "term": "capacity provider",
+        "meaning": "การตั้งค่า ECS ที่กำหนดแหล่ง compute capacity เช่น Fargate หรือ Auto Scaling group ให้ tasks ใช้งาน"
+      },
+      {
+        "term": "scheduled scaling",
+        "meaning": "นโยบาย Auto Scaling ที่ปรับ capacity ตามวันและเวลาที่กำหนดไว้ล่วงหน้า"
+      },
+      {
+        "term": "Spot Instances",
+        "meaning": "กำลังประมวลผล EC2 ที่ใช้ capacity ส่วนเกินในราคาต่ำกว่า แต่ AWS อาจเรียกคืนได้"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "Spot",
+        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  }
+}

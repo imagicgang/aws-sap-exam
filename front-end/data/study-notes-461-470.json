@@ -1,0 +1,1125 @@
+{
+  "461": {
+    "stemTh": "บริษัทจำเป็นต้องย้ายเว็บไซต์จากศูนย์ข้อมูล on-premises ไปยัง AWS เว็บไซต์\nประกอบด้วย Load Balancer ซึ่งเป็นระบบจัดการเนื้อหา (CMS) ที่ทำงานบนระบบปฏิบัติการ Linux\nและฐานข้อมูล MySQL\nCMS ต้องการพื้นที่จัดเก็บข้อมูลที่เข้ากันได้กับ NFS แบบถาวรสำหรับระบบไฟล์ โซลูชั่นใหม่เกี่ยวกับ\nAWS ต้องสามารถปรับขนาดจาก 2 อินสแตนซ์ Amazon EC2 เป็น 30 อินสแตนซ์ Amazon EC2 ใน\nการตอบสนองต่อการรับส่งข้อมูลที่คาดเดาไม่ได้เพิ่มขึ้น โซลูชันใหม่นี้จะต้องไม่มีการเปลี่ยนแปลงใดๆ\nเว็บไซต์และต้องป้องกันข้อมูลสูญหาย\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้างระบบไฟล์ Amazon Elastic File System (Amazon EFS)\nปรับใช้ CMS กับ AWS Elastic Beanstalk ด้วยโหลดแอปพลิเคชัน\nบาลานเซอร์และ Auto Scaling group ใช้ .ebextensions เพื่อเมานต์\nระบบไฟล์ EFS ไปยังอินสแตนซ์ EC2 สร้าง Amazon Aurora\nฐานข้อมูล MySQL ที่แยกจาก Elastic Beanstalk\nสภาพแวดล้อม",
+      "B": "สร้าง Amazon Elastic Block Store (Amazon EBS) วอลุ่มแบบหลายแนบ ปรับใช้\nCMS เป็น AWS Elastic Beanstalk พร้อมด้วย Network Load Balancer และ Auto Scaling\nกลุ่ม ใช้ .ebextensions เพื่อเมานต์ EBS volume กับอินสแตนซ์ EC2 สร้าง\nAmazon RDS สำหรับฐานข้อมูล MySQL ในระบบไฟล์ Elastic Beanstalk environment.",
+      "C": "สร้าง Amazon Elastic File System (Amazon EFS) file system แล้วสร้าง launch template และ Auto Scaling group สำหรับเปิด EC2 instances เพื่อรองรับ CMS สร้าง Network Load Balancer กระจาย traffic และสร้าง Amazon Aurora MySQL database ใช้ EC2 Auto Scaling scale-in lifecycle hook เพื่อ mount EFS file system ให้ EC2 instances",
+      "D": "สร้าง Amazon Elastic Block Store (Amazon EBS) ไดรฟ์ข้อมูลแบบหลายไฟล์แนบ สร้างก\nเรียกใช้เทมเพลตและ Auto Scaling group เพื่อเปิดใช้อินสแตนซ์ EC2 เพื่อรองรับ\nซีเอ็มเอส. สร้าง Application Load Balancer เพื่อกระจายการรับส่งข้อมูล สร้าง Amazon\nElastiCache สำหรับคลัสเตอร์ Redis เพื่อรองรับฐานข้อมูล MySQL ใช้ข้อมูลผู้ใช้ EC2 เพื่อ\nแนบ EBS volume กับอินสแตนซ์ EC2"
+    },
+    "answerTh": "คำตอบ A: EFS เป็น shared NFS storage ที่หลาย EC2 ใช้ร่วมกันได้, Elastic Beanstalk จัดการ deployment/ALB/Auto Scaling และ .ebextensions ทำ mount โดยไม่แก้โค้ด CMS; แยกฐานข้อมูล Aurora ออกจาก environment ลด coupling และข้อมูลฐานข้อมูลต้องใช้ Multi-AZ/backup ตาม RPO เพื่อป้องกัน data loss",
+    "distractorsTh": {
+      "B": "EBS Multi-Attach ไม่ใช่ shared NFS; RDS ใน Beanstalk environment ผูก lifecycle ของฐานข้อมูลกับแอปและ NLB ไม่เหมาะกับเว็บ HTTP",
+      "C": "lifecycle hook ตอน scale-in ใช้จัดการ instance ก่อน terminate ไม่ใช่ขั้นตอน mount ตอนเปิดเครื่อง; NLB ไม่ใช่ตัวเลือกเว็บมาตรฐานเท่า ALB",
+      "D": "ElastiCache ไม่ใช่ MySQL database of record และ EBS Multi-Attach ไม่ได้ให้ shared NFS semantics"
+    },
+    "shortNoteTh": "• EFS ให้ shared NFS mount สำหรับ Linux instances • Elastic Beanstalk สร้าง/ดูแล environment และ Auto Scaling • .ebextensions ใช้ปรับ EC2 environment ระหว่าง provisioning • ALB รองรับ HTTP/HTTPS routing • ป้องกัน data loss ด้วย Multi-AZ, backups และ recovery testing ซึ่งโจทย์ไม่ได้ระบุรายละเอียด",
+    "overviewTh": "ให้ Beanstalk จัดการเว็บ fleet หลัง ALB, mount EFS ผ่าน environment configuration ให้ทุก instance เห็นไฟล์ชุดเดียวกัน และใช้ Aurora MySQL เป็น data tier แยกต่างหาก; กำหนด HA/backup policy ให้ตรง RPO/RTO",
+    "overviewFlow": [
+      "Users",
+      "ALB",
+      "Elastic Beanstalk Auto Scaling EC2",
+      "Shared EFS (NFS)",
+      "Aurora MySQL"
+    ],
+    "memoryTipTh": "หลาย Linux web instances ต้องแชร์ไฟล์แบบ NFS ให้นึกถึง EFS; Beanstalk ช่วยดูแล web fleet",
+    "references": [
+      {
+        "label": "EFS overview",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+      },
+      {
+        "label": "Elastic Beanstalk configuration files",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/ebextensions.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Beanstalk environment",
+      "Application Load Balancer",
+      "Network Load Balancer",
+      "Auto Scaling group",
+      "Elastic Beanstalk",
+      "EC2 Auto Scaling",
+      "Amazon Aurora",
+      "Aurora MySQL",
+      "Auto scaling",
+      "Auto Scaling",
+      "ElastiCache",
+      "on-premises",
+      "Amazon EBS",
+      "Amazon EC2",
+      "Amazon EFS",
+      "Amazon RDS",
+      "EBS volume",
+      "Amazon",
+      "Aurora",
+      "Linux",
+      "MySQL",
+      "Redis",
+      "NFS-",
+      "AWS",
+      "aws",
+      "CMS",
+      "EBS",
+      "ec2",
+      "EC2",
+      "EFS",
+      "NFS",
+      "RDS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Elastic Beanstalk environment",
+        "meaning": "managed application environment ที่มี URL แยกกัน"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Elastic Beanstalk",
+        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Aurora MySQL",
+        "meaning": "managed MySQL-compatible relational database"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "ElastiCache",
+        "meaning": "บริการ cache ในหน่วยความจำแบบ managed ของ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "EBS volume",
+        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "Redis",
+        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CMS",
+        "meaning": "Content Management System คือระบบสร้าง จัดเก็บ และเผยแพร่เนื้อหา"
+      },
+      {
+        "term": "NFS",
+        "meaning": "โปรโตคอลแชร์ไฟล์ผ่านเครือข่ายที่ใช้แพร่หลายในระบบ Unix/Linux"
+      }
+    ]
+  },
+  "462": {
+    "stemTh": "บริษัทจำเป็นต้องดำเนินการกู้คืนความเสียหายสำหรับแอปพลิเคชันที่สำคัญที่ทำงานในแอปพลิเคชันเดียว\nAWS Region. ผู้ใช้แอปพลิเคชันโต้ตอบกับส่วนหน้าของเว็บที่โฮสต์บน Amazon EC2\nอินสแตนซ์ที่อยู่ด้านหลัง Application Load Balancer (ALB) แอปพลิเคชันเขียนไปยัง Amazon RDS\nสำหรับอินสแตนซ์ MySQL DB แอปพลิเคชันยังส่งออกเอกสารที่ผ่านการประมวลผลซึ่งจัดเก็บไว้ใน\nที่เก็บข้อมูล Amazon S3\nทีมการเงินของบริษัทสอบถามฐานข้อมูลโดยตรงเพื่อเรียกใช้รายงาน ในช่วงที่ยุ่งวุ่นวาย\nข้อความค้นหาเหล่านี้ใช้ทรัพยากรและส่งผลเสียต่อประสิทธิภาพของแอปพลิเคชัน\nสถาปนิกโซลูชันจะต้องออกแบบโซลูชันที่จะให้ความยืดหยุ่นในระหว่างเกิดภัยพิบัติ ที่\nโซลูชันจะต้องลดการสูญเสียข้อมูลให้เหลือน้อยที่สุดและต้องแก้ไขปัญหาประสิทธิภาพที่เป็นผลจาก\nคำถามของทีมการเงิน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ย้ายฐานข้อมูลไปยัง Amazon DynamoDB และใช้ DynamoDB global tables\nแนะนำให้ทีมการเงินสืบค้นตารางสากลใน Region ที่แยกต่างหาก สร้าง AWS\nฟังก์ชัน Lambda เพื่อซิงโครไนซ์เนื้อหาของ S3 bucket ดั้งเดิมเป็นระยะๆ\nS3 bucket ใหม่ใน Region ที่แยกจากกัน เรียกใช้อินสแตนซ์ EC2 และสร้าง ALB ใน\nแยก Region กำหนดค่าแอปพลิเคชันให้ชี้ไปที่ S3 bucket.",
+      "B": "เปิดตัวอินสแตนซ์ EC2 เพิ่มเติมที่โฮสต์แอปพลิเคชันใน Region ที่แยกต่างหาก เพิ่ม\nอินสแตนซ์เพิ่มเติมสำหรับ AL ที่มีอยู่ ใน Region ที่แยกจากกัน ให้สร้าง read replica\nของอินสแตนซ์ RDS DB แนะนำให้ทีมการเงินดำเนินการสอบถามกับการอ่าน\nแบบจำลอง ใช้ S3 Cross-Region Replication (CRR) จาก S3 bucket ดั้งเดิมไปเป็นใหม่\nS3 bucket ใน Region ที่แยกจากกัน ในระหว่างเกิดภัยพิบัติ ให้เลื่อนระดับ read replica เป็น\nอินสแตนซ์ DB แบบสแตนด์อโลน กำหนดค่าแอปพลิเคชันให้ชี้ไปที่ S3 bucket ใหม่ และ\nไปยัง read replica.",
+      "C": "QC สร้าง read replica ของอินสแตนซ์ RDS DB ใน Region ที่แยกต่างหาก\nแนะนำให้ทีมการเงินดำเนินการสืบค้นกับ read replica\nสร้าง AMI ของอินสแตนซ์ EC2 ที่โฮสต์ส่วนหน้าของแอปพลิเคชัน\nคัดลอก AMI ไปยัง Region ที่แยกจากกัน ใช้ S3 Cross-Region\nการจำลอง (CRR) จาก S3 bucket ดั้งเดิมไปเป็น S3 bucket ใหม่ใน\nแยก Region ในระหว่างเกิดภัยพิบัติ ให้เลื่อนระดับ read replica เป็น\nอินสแตนซ์ DB แบบสแตนด์อโลน เปิดใช้อินสแตนซ์ EC2 จาก AMI และ\nสร้าง ALB เพื่อนำเสนอแอปพลิเคชันแก่ผู้ใช้ กำหนดค่า\nแอปพลิเคชันเพื่อชี้ไปที่ S3 bucket.",
+      "D": "สร้างสแนปชอตรายชั่วโมงของอินสแตนซ์ RDS DB คัดลอกสแน็ปช็อตไปยังแยกต่างหาก\nRegion. เพิ่มคลัสเตอร์ Amazon ElastiCache ด้านหน้าฐานข้อมูล RDS ที่มีอยู่\nสร้าง AMI ของอินสแตนซ์ EC2 ที่โฮสต์ส่วนหน้าของแอปพลิเคชัน คัดลอก AMI ไปที่\nแยก Region ใช้ S3 Cross-Region Replication (CRR) จาก S3 ดั้งเดิม\nที่เก็บข้อมูลไปยัง S3 bucket ใหม่ใน Region ที่แยกจากกัน ระหว่างเกิดภัยพิบัติ ให้ฟื้นฟู\nฐานข้อมูลจาก RDS snapshot ล่าสุด เปิดใช้อินสแตนซ์ EC2 จาก AMI และ\nสร้าง ALB เพื่อนำเสนอแอปพลิเคชันแก่ผู้ใช้ปลายทาง กำหนดค่าแอปพลิเคชันเป็น\nชี้ไปที่ S3 bucket ใหม่"
+    },
+    "answerTh": "คำตอบ C: cross-Region read replica แยก report queries จาก primary และสามารถ promote เป็น standalone DB ตอน disaster; AMI ช่วยสร้าง frontend ใน DR Region และ S3 CRR คัดลอกเอกสารไป bucket ปลายทางอย่างต่อเนื่อง",
+    "distractorsTh": {
+      "A": "เปลี่ยน relational MySQL เป็น DynamoDB เป็นการ redesign ใหญ่ และ Lambda sync S3 เพิ่มงาน/lag ที่ไม่จำเป็น",
+      "B": "ข้อความตัวเลือกผิดรูปแบบ แต่เสนอเพิ่ม EC2 ไป ALB เดิมข้าม Region ซึ่งใช้ ALB ข้าม Region ไม่ได้; ยังขาดการเตรียม frontend DR แบบชัดเจน",
+      "D": "snapshot รายชั่วโมงมี RPO สูงกว่า replication และ ElastiCache ไม่ได้แก้ DR หรือแยก finance queries โดยตรง"
+    },
+    "shortNoteTh": "• RDS read replica รับ read workload และ cross-Region replica ช่วย DR แต่ replication เป็น asynchronous จึงยังมี lag • promote replica ตัดบทบาท replica • S3 CRR ต้องเปิด versioning ทั้งสอง bucket • AMI เก็บ image/config ของ EC2 สำหรับ launch ซ้ำ",
+    "overviewTh": "ใช้ replica เป็นทางอ่านรายงานในภาวะปกติ และเตรียม AMI กับ ALB ใน Region สำรอง; S3 CRR คัดลอกไฟล์ไปอีก Region; เมื่อ primary Region ใช้ไม่ได้ promote DB replica แล้วชี้แอปไป DB และ S3 ปลายทาง",
+    "overviewFlow": [
+      "Primary Region: ALB/EC2 → RDS MySQL",
+      "RDS cross-Region read replica (finance reads)",
+      "S3 CRR → DR bucket",
+      "Copied AMIs → DR EC2 + ALB; promote replica during disaster"
+    ],
+    "memoryTipTh": "ต้องทั้งแยก read load และ DR ให้เริ่มจาก read replica; disaster ให้ promote แล้วเปิด frontend จาก AMI",
+    "references": [
+      {
+        "label": "Working with RDS read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      },
+      {
+        "label": "S3 replication",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Cross-Region Replication (CRR)",
+      "Application Load Balancer",
+      "Cross-Region Replication",
+      "DynamoDB global tables",
+      "Amazon ElastiCache",
+      "Amazon DynamoDB",
+      "cross-Region",
+      "Read replica",
+      "ElastiCache",
+      "Amazon EC2",
+      "Amazon RDS",
+      "Amazon S3",
+      "S3 bucket",
+      "DynamoDB",
+      "Snapshot",
+      "Amazon",
+      "Lambda",
+      "RDS DB",
+      "Region",
+      "MySQL",
+      "ALB",
+      "AMI",
+      "AWS",
+      "aws",
+      "CRR",
+      "ec2",
+      "EC2",
+      "RDS",
+      "DB",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Cross-Region Replication (CRR)",
+        "meaning": "replicate new/updated objects ระหว่าง buckets ในคนละ Region เมื่อกำหนด versioning และ permissions"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Cross-Region Replication",
+        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+      },
+      {
+        "term": "DynamoDB global tables",
+        "meaning": "ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Lambda",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
+      },
+      {
+        "term": "RDS DB",
+        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CRR",
+        "meaning": "Cross-Region Replication คือการ replicate S3 objects ไป bucket ใน Region อื่น"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "463": {
+    "stemTh": "บริษัทแห่งหนึ่งมีบริการมากมายที่ทำงานอยู่ในศูนย์ข้อมูล on-premises ศูนย์ข้อมูลนั้น\nเชื่อมต่อกับ AWS โดยใช้ AWS Direct Connect (DX) และ IPSec VPN ข้อมูลการบริการคือ\nมีความละเอียดอ่อนและการเชื่อมต่อไม่สามารถท่องอินเทอร์เน็ตได้ บริษัทต้องการขยายไปสู่ก\nส่วนตลาดใหม่และเริ่มนำเสนอบริการให้กับบริษัทอื่น ๆ ที่ใช้ AWS\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้าง VPC Endpoint Service ที่ยอมรับการรับส่งข้อมูล TCP และโฮสต์ไว้เบื้องหลัง\nNetwork Load Balancer และทำให้บริการพร้อมใช้งานบน DX.",
+      "B": "สร้าง VPC Endpoint Service ที่ยอมรับการรับส่งข้อมูล HTTP หรือ HTTPS โฮสต์ไว้เบื้องหลัง\nApplication Load Balancer และทำให้บริการพร้อมใช้งานบน DX.",
+      "C": "แนบ internet gateway เข้ากับ VPC และตรวจสอบให้แน่ใจว่าการควบคุมการเข้าถึงเครือข่ายและ\nกฎ security group อนุญาตการรับส่งข้อมูลขาเข้าและขาออกที่เกี่ยวข้อง",
+      "D": "แนบ NAT gateway เข้ากับ VPC และตรวจสอบให้แน่ใจว่าการควบคุมการเข้าถึงเครือข่ายและ\nกฎ security group อนุญาตการรับส่งข้อมูลขาเข้าและขาออกที่เกี่ยวข้อง"
+    },
+    "answerTh": "คำตอบ A ตามตัวเลือก: เปิดบริการ TCP หลัง NLB เป็น PrivateLink endpoint service ให้ consumer accounts สร้าง interface endpoints โดย traffic ไม่ต้องผ่าน public internet; การเชื่อมต่อบริการ on-prem ผ่าน DX ต้องพิจารณา PrivateLink service connectivity pattern และ endpoint ที่อยู่ใน VPC",
+    "distractorsTh": {
+      "B": "VPC Endpoint Service แบบ NLB เป็นรูปแบบมาตรฐานในคำถามนี้; อย่าสับสนกับ ALB target support ที่เพิ่มภายหลังและการตั้งค่าเฉพาะ",
+      "C": "Internet Gateway เปิดเส้นทาง internet ซึ่งขัด requirement",
+      "D": "NAT Gateway ใช้ให้ resource private subnet ออกไปข้างนอก ไม่ได้เผยแพร่ private service ให้ลูกค้า"
+    },
+    "shortNoteTh": "• AWS PrivateLink ให้ consumer เข้าถึง provider service ผ่าน interface endpoint/private IP • Endpoint service แบบคลาสสิกผูกกับ NLB • Direct Connect เป็น private network path ระหว่างองค์กรกับ AWS; อย่าสรุปว่าการมี DX อย่างเดียวทำให้ on-prem เข้า endpoint service ของ VPC ได้โดยอัตโนมัติ ต้องออกแบบ private connectivity ให้ครบ",
+    "overviewTh": "วาง service endpoint หลัง NLB เป็น provider service และให้ AWS customers ที่ได้รับอนุญาตเชื่อมต่อผ่าน interface endpoints; รักษา traffic บน private network path ตาม topology และ routing ที่รองรับ",
+    "overviewFlow": [
+      "Service provider NLB",
+      "PrivateLink endpoint service",
+      "Consumer interface endpoint",
+      "Private TCP connection"
+    ],
+    "memoryTipTh": "แชร์ TCP service แบบ private ข้าม VPC/account ให้นึกถึง PrivateLink + NLB; IGW/NAT ไม่ใช่ service publishing",
+    "references": [
+      {
+        "label": "Create a VPC endpoint service",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-endpoint-service.html"
+      },
+      {
+        "label": "AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Network Load Balancer",
+      "Security group rule",
+      "AWS Direct Connect",
+      "Endpoint service",
+      "Internet Gateway",
+      "Direct Connect",
+      "Security group",
+      "VPC endpoint",
+      "NAT Gateway",
+      "on-premises",
+      "HTTPS",
+      "HTTP",
+      "AWS",
+      "aws",
+      "NAT",
+      "TCP",
+      "VPC",
+      "VPN",
+      "DX"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Security group rule",
+        "meaning": "อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "Endpoint service",
+        "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
+      },
+      {
+        "term": "Internet Gateway",
+        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
+      },
+      {
+        "term": "Security group",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "HTTPS",
+        "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "TCP",
+        "meaning": "transport protocol ที่ใช้ port และ connection; NLB รองรับ Layer 4"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "DX",
+        "meaning": "ลิงก์เครือข่ายส่วนตัวระหว่างองค์กรกับ AWS"
+      }
+    ]
+  },
+  "464": {
+    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS Organizations เพื่อจัดการบัญชี AWS สถาปนิกโซลูชันต้อง\nออกแบบโซลูชันที่อนุญาตให้เฉพาะบทบาทผู้ดูแลระบบเท่านั้นที่สามารถใช้การดำเนินการ IAM อย่างไรก็ตาม\nสถาปนิกโซลูชันไม่สามารถเข้าถึงบัญชี AWS ทั้งหมดทั่วทั้งบริษัท\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้าง SCP ที่ใช้กับบัญชี AWS ทั้งหมดเพื่ออนุญาตการดำเนินการของ IAM สำหรับ\nบทบาทของผู้ดูแลระบบ ใช้ SCP กับรูท OU.",
+      "B": "กำหนดค่า AWS CloudTrail เพื่อเรียกใช้ฟังก์ชัน AWS Lambda สำหรับแต่ละเหตุการณ์ที่\nที่เกี่ยวข้องกับการดำเนินการ IAM กำหนดค่าฟังก์ชันเพื่อปฏิเสธการดำเนินการหากผู้ใช้ที่\nเรียกใช้การดำเนินการไม่ใช่ผู้ดูแลระบบ",
+      "C": "สร้าง SCP ที่ใช้กับบัญชี AWS ทั้งหมดเพื่อปฏิเสธ IAM\nการดำเนินการสำหรับผู้ใช้ทั้งหมด ยกเว้นผู้ที่มีบทบาทผู้ดูแลระบบ สมัคร\nSCP ไปที่รูท OU.",
+      "D": "ตั้งค่า IAM permissions boundary ที่อนุญาตการดำเนินการของ IAM แนบสิทธิ์\nขอบเขตของบทบาทของผู้ดูแลระบบทุกคนในบัญชี AWS ทั้งหมด"
+    },
+    "answerTh": "คำตอบ C: SCP ที่ root OU บังคับ permission ceiling กับ accounts ลูกทั้งหมด จึงไม่ต้องแก้ IAM policy ทีละ account; ใช้ explicit deny กับ principal ที่ไม่เข้าเงื่อนไขและทดสอบผลกระทบก่อน rollout",
+    "distractorsTh": {
+      "A": "SCP ใช้ allow-list ต้องระวังการ allow IAM actions โดยไม่ตั้ง baseline allow; SCP ไม่ได้ grant permissions และการออกแบบ allow-only อาจปิดบริการอื่นโดยไม่ตั้งใจ",
+      "B": "ตรวจหลัง API event ไม่สามารถยกเลิก action ที่สำเร็จแล้ว และเพิ่ม latency/ระบบที่ต้องดูแล",
+      "D": "ต้องเข้าถึงและแก้ role ในทุก account ซึ่งตรงข้ามกับข้อจำกัด"
+    },
+    "shortNoteTh": "• SCP เป็น guardrail สูงสุดสำหรับ principals ใน member accounts ไม่ได้ grant permission • explicit deny มี precedence • root OU inheritance ครอบคลุม descendants • ตรวจวิธีระบุ admin role ให้แน่น เช่น principal ARN/role path และยกเว้น service-linked roles ตามความจำเป็น",
+    "overviewTh": "แนบ policy ที่ root OU เพื่อบังคับทุก account ใน Organization; เขียน condition ให้ deny IAM actions สำหรับ principal ที่ไม่ตรงกับ admin-role pattern แล้วทดสอบใน OU ทดลอง เพราะ policy ผิดอาจกระทบการจัดการ account",
+    "overviewFlow": [
+      "AWS Organizations root OU",
+      "SCP guardrail",
+      "Member accounts",
+      "Only approved admin roles may call IAM APIs"
+    ],
+    "memoryTipTh": "ควบคุมข้าม account โดยไม่มีสิทธิ์เข้าแต่ละ account ใช้ Organizations SCP; SCP จำกัด ไม่ได้ grant",
+    "references": [
+      {
+        "label": "SCP effects on permissions",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "IAM permissions boundary",
+      "Operational overhead",
+      "AWS Organizations",
+      "AWS CloudTrail",
+      "Organizations",
+      "AWS Lambda",
+      "CloudTrail",
+      "Lambda",
+      "LEAST",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "IAM permissions boundary",
+        "meaning": "เพดานสูงสุดของ permissions ที่ identity-based policies ให้ได้"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "465": {
+    "stemTh": "บริษัทใช้องค์กรใน AWS Organizations เพื่อจัดการบัญชี AWS หลายบัญชี ที่\nบริษัทโฮสต์แอปพลิเคชันบางตัวใน VPC ใน shared services account ของบริษัท\nบริษัทได้แนบ transit gateway เข้ากับ VPC ใน shared services account\nบริษัทกำลังพัฒนาขีดความสามารถใหม่และได้สร้างสภาพแวดล้อมการพัฒนานั้น\nต้องการเข้าถึงแอปพลิเคชันที่อยู่ใน shared services account บริษัท\nตั้งใจที่จะลบและสร้างทรัพยากรขึ้นใหม่บ่อยครั้งในบัญชีการพัฒนา บริษัท\nยังต้องการให้ทีมพัฒนาสามารถสร้างการเชื่อมต่อของทีมกับ\nshared services account ตามต้องการ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้าง transit gateway ในบัญชีการพัฒนา สร้างการเพียร์ transit gateway\nร้องขอไปยัง shared services account กำหนดค่าบริการที่ใช้ร่วมกัน transit gateway\nเพื่อยอมรับการเชื่อมต่อแบบเพียร์โดยอัตโนมัติ",
+      "B": "เปิดการยอมรับอัตโนมัติสำหรับ transit gateway ในการแบ่งปัน\nบัญชีบริการ ใช้ AWS Resource Access Manager (AWS RAM) เพื่อ\nแชร์ทรัพยากร transit gateway ใน shared services account ด้วย\nบัญชีการพัฒนา ยอมรับทรัพยากรในการพัฒนา\nบัญชี สร้างไฟล์แนบ transit gateway ในการพัฒนา\naccount.",
+      "C": "เปิดการยอมรับอัตโนมัติสำหรับ transit gateway ใน shared services account\nสร้าง VPC endpoint ใช้ endpoint policy เพื่อให้สิทธิ์กับ VPC\nจุดสิ้นสุดสำหรับบัญชีการพัฒนา กำหนดค่า endpoint service เป็น\nยอมรับคำขอเชื่อมต่อโดยอัตโนมัติ ระบุรายละเอียดปลายทางให้กับ\nทีมพัฒนา",
+      "D": "สร้างกฎ Amazon EventBridge เพื่อเรียกใช้ฟังก์ชัน AWS Lambda ที่ยอมรับ\nไฟล์แนบ transit gateway เมื่อบัญชีการพัฒนาสร้างไฟล์แนบ\nคำขอ ใช้ AWS Network Manager เพื่อแชร์ transit gateway ในแชร์\nบัญชีบริการด้วยบัญชีการพัฒนา ยอมรับ transit gateway ใน\nบัญชีการพัฒนา"
+    },
+    "answerTh": "คำตอบ B: แชร์ Transit Gateway ด้วย AWS RAM ทำให้ account ฝั่ง dev สร้าง VPC attachment เข้ากับ TGW ที่แชร์ได้ตามต้องการ; auto-accept ลดขั้นตอนอนุมัติ attachment ใน shared TGW",
+    "distractorsTh": {
+      "A": "TGW peering เชื่อม TGW สองตัว ไม่ได้ให้ dev สร้าง attachment ไปยัง shared TGW ที่มีอยู่",
+      "C": "PrivateLink endpoint ให้เข้าถึง service เฉพาะ ไม่ใช่ network connectivity ทั่ว VPC",
+      "D": "Network Manager ไม่ใช่กลไกแชร์ TGW resource; EventBridge/Lambda เพิ่ม automation ที่ไม่จำเป็น"
+    },
+    "shortNoteTh": "• AWS RAM แชร์ TGW ข้าม account/Organization • VPC attachment เชื่อม VPC กับ TGW • auto-accept ทำงานกับ attachment จาก principals ที่อนุญาต/ทรัพยากรที่แชร์ตามการตั้งค่า • ต้องตั้ง route tables และ association/propagation ด้วย",
+    "overviewTh": "แชร์ TGW จาก shared-services account ผ่าน RAM ให้ dev account; ทีม dev สร้าง VPC attachment ใหม่ได้เมื่อ environment ถูกสร้าง และลบได้เมื่อทำเสร็จ; shared account controls routes and segmentation",
+    "overviewFlow": [
+      "Shared services TGW",
+      "AWS RAM resource share",
+      "Dev account VPC attachment",
+      "TGW route table → shared application VPC"
+    ],
+    "memoryTipTh": "ต้องให้ account อื่นสร้าง attachment กับ TGW เดิมซ้ำได้ ใช้ RAM share TGW",
+    "references": [
+      {
+        "label": "Share a transit gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-transit-gateways.html#tgw-sharing"
+      },
+      {
+        "label": "Transit gateway attachments",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-attachments.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Shared services account",
+      "AWS Organizations",
+      "Endpoint service",
+      "Endpoint policy",
+      "Transit Gateway",
+      "Organizations",
+      "VPC endpoint",
+      "EventBridge",
+      "AWS Lambda",
+      "AWS RAM",
+      "Amazon",
+      "Lambda",
+      "AWS",
+      "aws",
+      "RAM",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Shared services account",
+        "meaning": "account กลางสำหรับบริการส่วนกลางของ OU/องค์กร"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Endpoint service",
+        "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
+      },
+      {
+        "term": "Endpoint policy",
+        "meaning": "จำกัด S3 principals/actions/resources ที่ผ่าน endpoint; ยังต้องสอดคล้องกับ IAM และ bucket policies"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "AWS RAM",
+        "meaning": "บริการแชร์ AWS resources อย่างควบคุมได้ระหว่าง accounts หรือหน่วยงาน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "466": {
+    "stemTh": "บริษัทต้องการย้ายปริมาณงาน Microsoft เสมือนจากศูนย์ข้อมูล on-premises ไปที่\nAWS. บริษัทได้ทำการทดสอบปริมาณงานตัวอย่างบางส่วนบน AWS เรียบร้อยแล้ว บริษัทอีกด้วย\nได้สร้างการเชื่อมต่อ AWS Site-to-Site VPN กับ VPC สถาปนิกด้านโซลูชันจำเป็นต้องมี\nสร้างรายงานต้นทุนรวมในการเป็นเจ้าของ (TCO) สำหรับการโยกย้ายปริมาณงานทั้งหมดจาก\nศูนย์ข้อมูล\nSimple Network Management Protocol (SNMP) ได้รับการเปิดใช้งานบน VM แต่ละตัวในศูนย์ข้อมูล\nบริษัทไม่สามารถเพิ่ม VM ในศูนย์ข้อมูลและไม่สามารถติดตั้งซอฟต์แวร์เพิ่มเติมได้\nVM ข้อมูลการค้นพบจะต้องนำเข้าไปยัง AWS Migration Hub โดยอัตโนมัติ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้บริการ AWS Application Migration Service แบบไร้ตัวแทนและ AWS Migration\nคำแนะนำกลยุทธ์ฮับเพื่อสร้างรายงาน TCO",
+      "B": "เปิดใช้อินสแตนซ์ Windows Amazon EC2 ติดตั้งการโยกย้าย\nตัวรวบรวมแบบไม่มีเอเจนต์ของ Evaluator บนอินสแตนซ์ EC2 กำหนดค่าการโยกย้าย\nผู้ประเมินเพื่อสร้างรายงาน TCO",
+      "C": "เปิดใช้อินสแตนซ์ Windows Amazon EC2 ติดตั้ง Migration Evaluator แบบไม่ใช้เอเจนต์\nตัวรวบรวมบนอินสแตนซ์ EC2 กำหนดค่า Migration Hub เพื่อสร้างรายงาน TCO",
+      "D": "ใช้เครื่องมือประเมินความพร้อมในการย้ายข้อมูล AWS ภายใน VPC กำหนดค่า\nMigration Evaluator เพื่อสร้างรายงาน TCO"
+    },
+    "answerTh": "คำตอบ B: Migration Evaluator agentless collector ดึง inventory/performance data ผ่าน SNMP โดยไม่ลง agent ที่ VM แล้วใช้ Migration Evaluator วิเคราะห์ค่าใช้จ่ายและสร้าง TCO report; discovery import ไป Migration Hub ตาม workflow integration ที่รองรับ",
+    "distractorsTh": {
+      "A": "Application Migration Service เน้นย้าย server ไม่ใช่ TCO assessment จาก SNMP",
+      "C": "TCO report เป็นหน้าที่ Migration Evaluator ไม่ใช่ Migration Hub",
+      "D": "Migration Readiness Assessment ประเมินความพร้อม ไม่ใช่ collector สำหรับเก็บ SNMP และทำ TCO โดยตรง"
+    },
+    "shortNoteTh": "• Migration Evaluator เก็บ utilization/inventory และทำ business case/TCO • agentless collector ใช้ข้อมูลจาก hypervisor/network/SNMP ตาม configuration • Migration Hub ติดตาม migration discovery/progress; แต่ละบริการมีหน้าที่ต่างกัน",
+    "overviewTh": "รัน collector บน Windows EC2 ที่เข้าถึงระบบ on-prem ผ่าน VPN; ดึงข้อมูลจาก VMs ผ่าน SNMP โดยไม่ติดตั้ง software เพิ่ม แล้วส่งชุดข้อมูลไป Migration Evaluator เพื่อทำ business case/TCO และเชื่อมข้อมูลเข้ากับ Migration Hub ตามขั้นตอนนำเข้า",
+    "overviewFlow": [
+      "On-prem Windows VMs with SNMP",
+      "Site-to-Site VPN",
+      "Migration Evaluator agentless collector on EC2",
+      "TCO report / Migration Hub inventory"
+    ],
+    "memoryTipTh": "ต้องประเมิน TCO โดยห้ามลง agent บน VM ใช้ Migration Evaluator agentless collector",
+    "references": [
+      {
+        "label": "Migration Evaluator",
+        "url": "https://docs.aws.amazon.com/migration-evaluator/latest/userguide/what-is-migration-evaluator.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Migration Hub",
+      "Site-to-Site VPN",
+      "Migration Hub",
+      "on-premises",
+      "Amazon EC2",
+      "Windows",
+      "Amazon",
+      "SNMP",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "TCO",
+      "VMS",
+      "VPC",
+      "VPN",
+      "VM"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Migration Hub",
+        "meaning": "ศูนย์กลางติดตาม migration และจัดกลุ่ม servers เป็น applications"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "SNMP",
+        "meaning": "โปรโตคอลติดตามและจัดการอุปกรณ์เครือข่าย"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "TCO",
+        "meaning": "Total Cost of Ownership คือค่าใช้จ่ายรวมตลอดอายุการใช้งาน รวมทั้งบริการและงานปฏิบัติการ"
+      },
+      {
+        "term": "VMS",
+        "meaning": "ระบบหรือกลุ่ม Virtual Machines ที่จัดการและรัน workload เสมือน"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "VM",
+        "meaning": "Virtual Machine คือเครื่องคอมพิวเตอร์จำลองที่รันระบบปฏิบัติการและ workload แยกจากเครื่องจริง"
+      }
+    ]
+  },
+  "467": {
+    "stemTh": "บริษัทที่กำลังพัฒนาเกมบนมือถือกำลังสร้างเนื้อหาเกมใน AWS สองเครื่อง\nRegions. เนื้อหาเกมให้บริการจากชุดอินสแตนซ์ Amazon EC2 ที่อยู่ด้านหลังแอปพลิเคชัน\nโหลดบาลานเซอร์ (ALB) ในแต่ละ Region บริษัทต้องการให้ดึงข้อมูลเนื้อหาเกมจาก\nRegion ที่ใกล้เคียงที่สุด หากเนื้อหาของเกมไม่พร้อมใช้งานใน Region ที่ใกล้เคียงที่สุด เนื้อหาเหล่านั้นควรจะเป็นเช่นนั้น\nดึงมาจาก Region อื่น\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้าง Amazon CloudFront distribution สร้าง origin group โดยมีหนึ่ง origin สำหรับ\nALB แต่ละตัว ตั้งค่าต้นทางรายการใดรายการหนึ่งเป็นรายการหลัก",
+      "B": "สร้าง Amazon Route 53 health check สำหรับแต่ละ ALCสร้าง Route 53 failover\nบันทึกเส้นทางที่ชี้ไปที่ ALB ทั้งสอง ตั้งค่า Evaluate Target Health เป็น Yes",
+      "C": "สร้างการแจกแจง Amazon CloudFront สองรายการ โดยแต่ละรายการมี ALB หนึ่งรายการเป็น origin สร้าง\nบันทึก Amazon Route 53 failover routing ชี้ไปที่ CloudFront สองตัว\nการแจกแจง ตั้งค่า Evaluate Target Health เป็น ใช่",
+      "D": "สร้าง Amazon Route 53 health check สำหรับแต่ละ ALB สร้างก\nบันทึกนามแฝงของเวลาแฝง Route 53 ที่ชี้ไปที่ ALB ทั้งสอง ตั้งค่า\nประเมินค่าสุขภาพเป้าหมายเป็นใช่"
+    },
+    "answerTh": "คำตอบ D ตามโจทย์: Route 53 latency-based routing เลือก Region ที่มี latency ต่ำ พร้อม health checks ถอน endpoint ที่ unhealthy ออก เพื่อให้ DNS เลือก Region ที่ยังพร้อมใช้งาน",
+    "distractorsTh": {
+      "A": "CloudFront origin group ทำ primary/secondary failover ไม่ได้เลือก origin ตาม latency ของผู้ใช้แบบ routing policy นี้",
+      "B": "failover routing เลือก primary/secondary ไม่ได้เลือก latency ต่ำสุดโดยปกติ",
+      "C": "การทำ CloudFront สอง distributions ไม่จำเป็น และ failover DNS ไม่ได้ตอบโจทย์ latency routing เท่า latency records"
+    },
+    "shortNoteTh": "• Route 53 latency-based routing เลือก endpoint ตาม latency ที่วัดจาก DNS resolver location • health checks/Evaluate Target Health ช่วยเอา unhealthy endpoint ออกจากคำตอบ • DNS caching ทำให้ failover ไม่ได้เกิดทันทีทุก client • CloudFront เป็น CDN ที่อาจเหมาะกับ static assets เช่นกัน แต่ไม่ใช่คำตอบตามตัวเลือก",
+    "overviewTh": "สร้าง latency alias records สำหรับ ALB แต่ละ Region และ health check ต่อ endpoint; Route 53 ตอบ Region ที่เหมาะและ healthy; client ที่ cache DNS อาจยังเห็นค่าเดิมจน TTL หมด",
+    "overviewFlow": [
+      "Player DNS query",
+      "Route 53 latency + health status",
+      "Healthy regional ALB",
+      "EC2 asset servers"
+    ],
+    "memoryTipTh": "ต้องการ Region latency ต่ำพร้อม health-based fallback ใช้ Route 53 latency records + health checks",
+    "references": [
+      {
+        "label": "Route 53 latency routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
+      },
+      {
+        "label": "Alias Evaluate Target Health",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Route 53 failover routing",
+      "CloudFront distribution",
+      "Amazon CloudFront",
+      "Route 53 failover",
+      "failover routing",
+      "Failover routing",
+      "Amazon Route 53",
+      "health check",
+      "Health check",
+      "Origin group",
+      "Amazon EC2",
+      "CloudFront",
+      "Route 53",
+      "Regions",
+      "Amazon",
+      "Origin",
+      "Region",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Route 53 failover routing",
+        "meaning": "กำหนด primary และ secondary แล้วสลับเมื่อ health check แจ้งว่า primary ใช้งานไม่ได้"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Route 53 failover",
+        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "Origin group",
+        "meaning": "primary และ secondary origin พร้อม failover criteria"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "468": {
+    "stemTh": "บริษัทติดตั้ง workloads ใน AWS หลายบัญชี แต่ละบัญชีมี VPC ซึ่งเผยแพร่ VPC Flow Logs เป็นไฟล์ข้อความไปยัง Amazon S3 bucket ส่วนกลาง และบีบอัดแต่ละไฟล์ด้วย gzip บริษัทต้องเก็บ log files ไว้โดยไม่มีกำหนด วิศวกรความปลอดภัยใช้ Amazon Athena query VPC Flow Logs เป็นครั้งคราว แต่ประสิทธิภาพ query ลดลงเมื่อจำนวน logs เพิ่มขึ้น Solutions Architect ต้องปรับปรุงประสิทธิภาพการวิเคราะห์ logs พร้อมลดพื้นที่จัดเก็บที่ VPC Flow Logs ใช้ วิธีใดให้ประสิทธิภาพดีขึ้นมากที่สุด?",
+    "optionsTh": {
+      "A": "สร้าง AWS Lambda function เพื่อคลายการบีบอัดไฟล์ gzip แล้วบีบอัดใหม่ด้วย bzip2 จากนั้น subscribe Lambda function กับ S3 event notification ชนิด s3:ObjectCreated:Put ของ bucket",
+      "B": "เปิด S3 Transfer Acceleration ให้ bucket และสร้าง S3 Lifecycle configuration เพื่อย้ายไฟล์ไปยัง S3 Intelligent-Tiering ทันทีหลังอัปโหลด",
+      "C": "ปรับ VPC Flow Logs configuration ให้จัดเก็บไฟล์เป็น Apache Parquet และกำหนด partition รายชั่วโมงสำหรับ log files",
+      "D": "สร้าง Athena workgroup ใหม่โดยไม่กำหนด data usage control limits แล้วใช้ Athena engine version 2"
+    },
+    "answerTh": "คำตอบ C: Parquet เก็บข้อมูลแบบ columnar ทำให้ Athena อ่านเฉพาะคอลัมน์ที่ query และบีบอัดได้ดี; hourly partitions ช่วยจำกัดไฟล์/ช่วงเวลาที่ต้องสแกน จึงลดทั้งเวลาและพื้นที่",
+    "distractorsTh": {
+      "A": "bzip2 อาจบีบอัดได้แต่ไม่ได้เป็น columnar format ที่ Athena อ่านเฉพาะคอลัมน์ได้ และ Lambda เพิ่ม pipeline",
+      "B": "Transfer Acceleration เร่ง upload จากไกล; storage class ไม่ทำให้ Athena query layout ดีขึ้น",
+      "D": "การเปลี่ยน workgroup/engine ไม่แก้ format ที่ทำให้ scan ข้อมูลเกินจำเป็น"
+    },
+    "shortNoteTh": "• Parquet เป็น columnar format; ใช้กับ Athena/Glue ได้ดี • Partition ควรสอดคล้องกับ query predicates เช่น account/Region/date/hour และอย่าทำ partition จนเล็กเกินไป • VPC Flow Logs มีตัวเลือก Parquet และ hourly partitioning ใน delivery configuration",
+    "overviewTh": "กำหนด Flow Logs ให้ส่งเป็น Parquet พร้อม partitions รายชั่วโมง; ปรับ Athena table/partition metadata ให้ตรงกับ prefix แล้วเขียน query ที่กรองช่วงเวลา/account เพื่อให้ scan เฉพาะข้อมูลที่ต้องใช้",
+    "overviewFlowTh": "Flow Logs → Parquet + hourly partitions → S3 → Athena scans matching columns/partitions only",
+    "memoryTipTh": "Athena ช้าและ scan text เยอะ ให้แก้ที่ data layout: Parquet + partition pruning",
+    "references": [
+      {
+        "label": "Publish VPC Flow Logs to S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-s3.html"
+      },
+      {
+        "label": "Athena columnar storage",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Transfer Acceleration",
+      "S3 Intelligent-Tiering",
+      "S3 event notification",
+      "Intelligent-Tiering",
+      "Amazon Athena",
+      "ObjectCreated",
+      "VPC Flow Logs",
+      "S3 Lifecycle",
+      "AWS Lambda",
+      "Amazon S3",
+      "S3 bucket",
+      "LARGEST",
+      "Amazon",
+      "Athena",
+      "Lambda",
+      "Retain",
+      "AWS",
+      "aws",
+      "VPC",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "เร่ง transfer ระยะไกลผ่าน AWS edge locations ไป bucket endpoint"
+      },
+      {
+        "term": "S3 Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "trigger Lambda เมื่อ object ถูกสร้าง"
+      },
+      {
+        "term": "Intelligent-Tiering",
+        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
+      },
+      {
+        "term": "ObjectCreated",
+        "meaning": "ชนิด S3 event ที่เกิดเมื่อสร้าง object เช่น Put, Copy หรือ multipart upload completion"
+      },
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "เก็บ metadata ของ IP traffic เข้า/ออก network interfaces, subnets หรือ VPCs"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ],
+    "overviewFlow": [
+      "VPC Flow Logs",
+      "Amazon S3 · Parquet + hourly partitions",
+      "Athena เลือกเฉพาะ partitions ที่ตรงกับเงื่อนไข",
+      "อ่านเฉพาะ columns ที่ query",
+      "สแกนข้อมูลน้อยลง · query เร็วขึ้น · ใช้พื้นที่น้อยลง"
+    ]
+  },
+  "469": {
+    "stemTh": "บริษัทต้องการสร้างการเชื่อมต่อเฉพาะระหว่างโครงสร้างพื้นฐาน on-premises\nและ AWS บริษัทกำลังตั้งค่าการเชื่อมต่อ Gbps AWS Direct Connect 1 รายการกับบัญชีของตน\nVPC. สถาปัตยกรรมประกอบด้วย transit gateway และ Direct Connect gateway เพื่อเชื่อมต่อ\nหลาย VPCs และโครงสร้างพื้นฐาน on-premises\nบริษัทต้องเชื่อมต่อกับทรัพยากร VPC ผ่าน VIF การขนส่งโดยใช้ Direct Connect\nการเชื่อมต่อ\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "อัปเดตการเชื่อมต่อ Gbps Direct Connect 1 รายการเป็น 10 Gbps.",
+      "B": "โฆษณาคำนำหน้าเครือข่าย on-premises ผ่านทางการส่งผ่าน VIF.",
+      "C": "โฆษณาคำนำหน้า VPC ตั้งแต่ Direct Connect gateway ไปจนถึง\nเครือข่าย on-premises ผ่านการส่งผ่าน VIF.",
+      "D": "อัปเดตแอตทริบิวต์โหมดการเข้ารหัส MACsec ของการเชื่อมต่อ Direct Connect เป็น\nmust_encrypt.",
+      "E": "เชื่อมโยงชื่อคีย์การเชื่อมต่อ MACsec/คีย์การเชื่อมโยงการเชื่อมต่อ (CKN/CAK)\nจับคู่กับการเชื่อมต่อ Direct Connect"
+    },
+    "answerTh": "คำตอบ B และ C: BGP ต้องแลกเปลี่ยนเส้นทางทั้ง prefixes ฝั่ง on-prem และฝั่ง AWS ผ่าน transit VIF/DX gateway จึงเกิด bidirectional routing",
+    "distractorsTh": {
+      "A": "ไม่ต้องเพิ่ม bandwidth เพื่อให้ route ทำงาน; 1 Gbps รองรับ transit VIF ได้",
+      "D": "MACsec เป็น encryption เพิ่มเติมที่ไม่ใช่ข้อกำหนดของ routing และอาจไม่มีให้ใช้กับ 1 Gbps connection",
+      "E": "CKN/CAK ใช้ตั้งค่า MACsec ไม่เกี่ยวกับการประกาศ route"
+    },
+    "shortNoteTh": "• Transit VIF เชื่อม DX ไป Direct Connect gateway และ Transit Gateway • BGP แลกเปลี่ยน prefixes ระหว่างเครือข่าย • ต้องมี association/allowed prefixes ที่ DX gateway และ route table ที่ TGW ถูกต้อง • MACsec เป็น layer-2 encryption เฉพาะ connection ที่รองรับ",
+    "overviewTh": "ตั้ง transit VIF บน DX connection, เชื่อมกับ Direct Connect gateway ที่ associate กับ TGW; ให้ BGP advertise on-prem prefixes เข้าสู่ AWS และ DX gateway advertise allowed VPC prefixes กลับไป on-prem; ตรวจ TGW routes/security controls",
+    "overviewFlow": [
+      "On-prem prefixes ↔ BGP transit VIF",
+      "Direct Connect gateway",
+      "Transit Gateway",
+      "VPC prefixes"
+    ],
+    "memoryTipTh": "DX ต่อได้แต่คุยกันไม่ได้ ให้เช็ค BGP prefixes ไปและกลับก่อนคิดเพิ่มความเร็วหรือเปิด MACsec",
+    "references": [
+      {
+        "label": "Transit virtual interfaces",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/create-transit-vif.html"
+      },
+      {
+        "label": "Direct Connect gateways",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Direct Connect gateway",
+      "AWS Direct Connect",
+      "Transit Gateway",
+      "Direct Connect",
+      "on-premises",
+      "GBps",
+      "VPCs",
+      "AWS",
+      "aws",
+      "CAK",
+      "CKN",
+      "VIF",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Direct Connect gateway",
+        "meaning": "เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "GBps",
+        "meaning": "กิกะไบต์ต่อวินาที เป็นหน่วยอัตราการรับส่งข้อมูล"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CAK",
+        "meaning": "Connectivity Association Key ใช้กับ MACsec บน Direct Connect เพื่อปกป้องการเชื่อมต่อ"
+      },
+      {
+        "term": "VIF",
+        "meaning": "Virtual Interface ของ Direct Connect ใช้เชื่อม private/public AWS services หรือ transit gateway ตามชนิด interface"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "470": {
+    "stemTh": "บริษัทแห่งหนึ่งต้องการใช้ Amazon WorkSpaces ร่วมกับอุปกรณ์ธินไคลเอ็นต์เพื่อทดแทน\nเดสก์ท็อปที่มีอายุมาก พนักงานใช้เดสก์ท็อปเพื่อเข้าถึงแอปพลิเคชันที่ทำงานร่วมกับการทดลองทางคลินิก\nข้อมูล นโยบายความปลอดภัยขององค์กรระบุว่าการเข้าถึงแอปพลิเคชันจะต้องถูกจำกัดไว้เพียงเท่านั้น\nที่ตั้งสำนักงานสาขาของบริษัท บริษัทกำลังพิจารณาเพิ่มสาขาเพิ่มเติม\nสำนักงานในอีก 6 เดือนข้างหน้า\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้พร้อมประสิทธิภาพการดำเนินงานสูงสุด?",
+    "optionsTh": {
+      "A": "สร้างกฎกลุ่มควบคุมการเข้าถึง IP พร้อมด้วยรายการที่อยู่สาธารณะ\nจากสำนักงานสาขา เชื่อมโยงกลุ่มควบคุมการเข้าถึง IP กับ\nไดเร็กทอรี WorkSpaces",
+      "B": "ใช้ AWS Firewall Manager เพื่อสร้างกฎ ACL ของเว็บด้วย IPSet พร้อมด้วยรายการ\nคำปราศรัยสาธารณะจากที่ตั้งสำนักงานสาขา เชื่อมโยง ACL ของเว็บกับ\nไดเรกทอรี WorkSpaces",
+      "C": "ใช้ AWS Certificate Manager (ACM) เพื่อออกใบรับรองอุปกรณ์ที่เชื่อถือได้ให้กับ\nเครื่องจักรที่ติดตั้งในที่ตั้งสำนักงานสาขา เปิดใช้งานการเข้าถึงแบบจำกัดบน\nไดเรกทอรี WorkSpaces",
+      "D": "สร้างอิมเมจ WorkSpace แบบกำหนดเองด้วยไฟร์วอลล์ Windows ที่กำหนดค่าเพื่อจำกัด\nการเข้าถึงที่อยู่สาธารณะของสำนักงานสาขา ใช้รูปภาพเพื่อปรับใช้\nพื้นที่ทำงาน"
+    },
+    "answerTh": "คำตอบ A: WorkSpaces IP access control group จำกัด client connections ตาม public IP ranges และผูกกับ directory; เพิ่มสาขาโดยแก้กลุ่ม IP ส่วนกลาง",
+    "distractorsTh": {
+      "B": "AWS WAF web ACL ใช้กรอง web requests ไม่ได้ผูกเพื่อควบคุม WorkSpaces directory",
+      "C": "trusted device access จำกัดตาม device certificate ไม่ใช่สถานที่/IP ของ branch ตามโจทย์",
+      "D": "Windows Firewall ใน image ป้องกัน traffic ภายใน WorkSpace หลังเชื่อมต่อ ไม่ใช่ควบคุม client connection source IP ที่ directory"
+    },
+    "shortNoteTh": "• WorkSpaces IP access control groups กำหนด CIDR ที่อนุญาตให้เชื่อมต่อ directory • ตรวจ public egress IP ของแต่ละสำนักงานและข้อจำกัดจำนวน rules • การควบคุม network location ไม่แทน MFA/identity access control",
+    "overviewTh": "เก็บ public CIDRs ของสาขาใน IP access control group แล้วผูกกับ WorkSpaces directory; เมื่อเพิ่มสาขาให้เพิ่ม CIDR ที่ผ่านอนุมัติใน group เดียว",
+    "overviewFlow": [
+      "Office egress public IP",
+      "WorkSpaces IP access control group",
+      "WorkSpaces directory",
+      "User session allowed"
+    ],
+    "memoryTipTh": "จำกัด WorkSpaces ตามตำแหน่งสำนักงานจาก source IP ใช้ IP access control group",
+    "references": [
+      {
+        "label": "WorkSpaces IP access control groups",
+        "url": "https://docs.aws.amazon.com/workspaces/latest/adminguide/amazon-workspaces-ip-access-control-groups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon WorkSpaces",
+      "Firewall Manager",
+      "WorkSpaces",
+      "WorkSpace",
+      "web ACL",
+      "Windows",
+      "Amazon",
+      "MOST",
+      "ACL",
+      "ACM",
+      "AWS",
+      "aws",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon WorkSpaces",
+        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+      },
+      {
+        "term": "Firewall Manager",
+        "meaning": "centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "ACM",
+        "meaning": "จัดการ TLS certificates; Subject Alternative Name (SAN) เพิ่ม domain names ที่ certificate ครอบคลุม"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  }
+}

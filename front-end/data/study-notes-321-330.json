@@ -1,0 +1,1077 @@
+{
+  "321": {
+    "stemTh": "บริษัทวิจัยแห่งหนึ่งกำลังดำเนินการจำลองรายวันใน AWS Cloud เพื่อตอบสนองความต้องการที่สูง ที่\nการจำลองทำงานบนอินสแตนซ์ Amazon EC2 หลายร้อยรายการซึ่งอิงตาม Amazon Linux 2\nในบางครั้ง การจำลองอาจติดขัดและต้องใช้วิศวกรปฏิบัติการระบบคลาวด์ในการแก้ปัญหา\nปัญหาโดยการเชื่อมต่อกับอินสแตนซ์ EC2 ผ่าน SSH นโยบายของบริษัทระบุว่าไม่มี EC2\nอินสแตนซ์สามารถใช้คีย์ SSH เดียวกันได้ และการเชื่อมต่อทั้งหมดจะต้องบันทึกใน AWS CloudTrail\nสถาปนิกโซลูชันจะสามารถตอบสนองความต้องการเหล่านี้ได้อย่างไร",
+    "optionsTh": {
+      "A": "เปิดตัวอินสแตนซ์ EC2 ใหม่ และสร้างคีย์ SSH แต่ละรายการสำหรับแต่ละอินสแตนซ์\nเก็บคีย์ SSH ไว้ใน AWS Secrets Manager สร้าง IAM policy ใหม่และแนบไปกับ\nIAM role ของวิศวกรพร้อมด้วยคำสั่ง Allow สำหรับการดำเนินการ GetSecretValue สั่งสอน\nวิศวกรจะดึงคีย์ SSH จาก Secrets Manager เมื่อเชื่อมต่อผ่าน\nไคลเอนต์ SSH ใด ๆ",
+      "B": "สร้าง AWS Systems Manager document เพื่อรันคำสั่งบนอินสแตนซ์ EC2 เพื่อตั้งค่า\nคีย์ SSH ใหม่ที่ไม่ซ้ำใคร สร้าง IAM policy ใหม่และแนบไปกับ IAM ของวิศวกร\nบทบาทพร้อมกับคำสั่ง Allow เพื่อรันเอกสาร Systems Manager สั่งสอน\nวิศวกรเพื่อเรียกใช้เอกสารเพื่อตั้งค่าคีย์ SSH และเชื่อมต่อผ่าน SSH ใด ๆ\nclient.",
+      "C": "เปิดตัวอินสแตนซ์ EC2 ใหม่โดยไม่ต้องตั้งค่าคีย์ SSH ใดๆ สำหรับ\nอินสแตนซ์ ตั้งค่า EC2 Instance Connect ในแต่ละอินสแตนซ์ สร้างก\nใหม่ IAM policy และแนบไปกับ IAM role ของวิศวกรพร้อม Allow\nคำสั่งสำหรับการดำเนินการ SendSSHPublicKey สั่งสอนวิศวกรให้\nเชื่อมต่อกับอินสแตนซ์โดยใช้ไคลเอ็นต์ SSH ที่ใช้เบราว์เซอร์จาก\nคอนโซล EC2",
+      "D": "ตั้งค่า AWS Secrets Manager เพื่อจัดเก็บคีย์ EC2 SSH สร้าง AWS Lambda ใหม่\nเพื่อสร้างคีย์ SSH ใหม่และเรียก AWS Systems Manager Session Manager\nเพื่อตั้งค่าคีย์ SSH บนอินสแตนซ์ EC2 กำหนดค่า Secrets Manager เพื่อใช้\nฟังก์ชัน Lambda สำหรับการหมุนอัตโนมัติวันละครั้ง สั่งให้วิศวกรไปเอาของ\nคีย์ SSH จาก Secrets Manager เมื่อเชื่อมต่อผ่านไคลเอ็นต์ SSH ใดๆ"
+    },
+    "answerTh": "คำตอบ C ใช้ EC2 Instance Connect ส่ง public key ชั่วคราวของผู้เชื่อมต่อไปยัง instance แล้วเปิด SSH ผ่าน browser; API call SendSSHPublicKey ถูกบันทึกใน CloudTrail และไม่ต้องแชร์ static private key",
+    "distractorsTh": {
+      "A": "private key ที่ engineer ดึงมาใช้เพิ่มความเสี่ยงการจัดเก็บ/คัดลอก และ CloudTrail ไม่ได้บันทึก SSH session ภายในทั้งหมด",
+      "B": "ตั้ง key ถาวรแล้วใช้ SSH client ยังต้องจัดการ key และการเชื่อมต่อ; มีขั้นตอน automation ต่อ instance โดยไม่จำเป็น",
+      "D": "rotation รายวันไม่ได้แก้ข้อกำหนด key เฉพาะการเชื่อมต่อ และ Lambda/session manager integration เพิ่มความซับซ้อน"
+    },
+    "shortNoteTh": "• EC2 Instance Connect อัปโหลด public key ชั่วคราว ซึ่งอยู่บน instance ได้ 60 วินาทีเพื่อเริ่ม SSH\n• SendSSHPublicKey API event แสดงผู้ใช้, instance, OS username และ key ใน CloudTrail\n• EC2 Instance Connect browser client ยังต้องมี network path และ security group อนุญาต SSH จากทางที่เหมาะสม\n• CloudTrail audit การเรียก API/เริ่มเชื่อมต่อ ไม่ใช่ transcript ของคำสั่ง shell",
+    "overviewTh": "launch instance โดยไม่ฝัง key pair แบบถาวร ติดตั้ง/ตั้งค่า EC2 Instance Connect และจำกัด IAM policy ให้ engineer ส่ง key ได้เฉพาะ instance/tag ที่ได้รับอนุญาต เมื่อเชื่อมต่อ key ชั่วคราวถูกส่งผ่าน API แล้ว CloudTrail เก็บ audit event",
+    "overviewFlow": [
+      "Engineer IAM role",
+      "EC2 console browser SSH",
+      "SendSSHPublicKey temporary key",
+      "Linux EC2 instance",
+      "CloudTrail records connection API"
+    ],
+    "memoryTipTh": "ต้องการ SSH แบบไม่แจก static key พร้อม audit API: EC2 Instance Connect + SendSSHPublicKey + CloudTrail",
+    "references": [
+      {
+        "label": "Connect using EC2 Instance Connect",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-connect-methods.html"
+      },
+      {
+        "label": "Audit EC2 Instance Connect",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/monitor-with-cloudtrail.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Systems Manager Session Manager",
+      "Systems Manager Session Manager",
+      "Systems Manager document",
+      "EC2 Instance Connect",
+      "AWS Secrets Manager",
+      "AWS Systems Manager",
+      "Systems Manager",
+      "AWS CloudTrail",
+      "GetSecretValue",
+      "Amazon EC2",
+      "AWS Lambda",
+      "CloudTrail",
+      "IAM policy",
+      "IAM role",
+      "Amazon",
+      "Lambda",
+      "Secret",
+      "Linux",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "SSH"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Systems Manager Session Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Systems Manager document",
+        "meaning": "เอกสารคำสั่ง/automation ที่รันบน managed node"
+      },
+      {
+        "term": "EC2 Instance Connect",
+        "meaning": "ช่วยจัดการ SSH public keys แต่ยังเป็น SSH"
+      },
+      {
+        "term": "AWS Secrets Manager",
+        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
+      },
+      {
+        "term": "GetSecretValue",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "Secret",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SSH",
+        "meaning": "โปรโตคอลเชื่อมต่อและบริหารเครื่องระยะไกลแบบเข้ารหัส"
+      }
+    ]
+  },
+  "322": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายแอปพลิเคชันธนาคารบนมือถือเพื่อทำงานบนอินสแตนซ์ Amazon EC2 ใน VPC\nแอปพลิเคชันบริการแบ็กเอนด์ทำงานในศูนย์ข้อมูล on-premises ศูนย์ข้อมูลมี AWS\nการเชื่อมต่อ Direct Connect เข้ากับ AWS แอปพลิเคชันที่ทำงานใน VPC จำเป็นต้องแก้ไข DNS\nคำขอไปยังโดเมน on-premises Active Directory ที่ทำงานอยู่ในศูนย์ข้อมูล\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้โดยมีค่าใช้จ่ายด้านการดูแลระบบน้อยที่สุด",
+    "optionsTh": {
+      "A": "จัดเตรียมชุดของอินสแตนซ์ EC2 บน Availability Zones สองตัวใน VPC เป็นการแคช\nเซิร์ฟเวอร์ DNS เพื่อแก้ไขแบบสอบถาม DNS จากแอปพลิเคชันเซิร์ฟเวอร์ภายใน VPC.",
+      "B": "จัดเตรียม Amazon Route 53 private hosted zone กำหนดค่าระเบียน NS ที่ชี้ไปที่\nเซิร์ฟเวอร์ on-premises DNS",
+      "C": "สร้างจุดปลาย DNS โดยใช้ Amazon Route 53 Resolver เพิ่ม\nกฎ conditional forwarding เพื่อแก้ไขเนมสเปซ DNS ระหว่าง\nศูนย์ข้อมูล on-premises และ VPC.",
+      "D": "จัดเตรียมตัวควบคุมโดเมน Active Directory ใหม่ใน VPC ด้วยความน่าเชื่อถือแบบสองทิศทาง\nระหว่างโดเมนใหม่นี้กับโดเมน on-premises Active Directory"
+    },
+    "answerTh": "คำตอบ C ใช้ Route 53 Resolver forwarding เพื่อส่ง query สำหรับ AD namespace ไป DNS on-premises ผ่าน Direct Connect โดยไม่ต้องสร้างและ patch DNS servers เอง",
+    "distractorsTh": {
+      "A": "DNS servers บน EC2 ต้อง patch, scale, monitor และทำ HA เอง",
+      "B": "private hosted zone เก็บ record ภายใน Route 53 แต่ NS record อย่างเดียวไม่ได้สร้าง conditional forwarding จาก VPC resolver ไป on-prem DNS ตามที่ต้องการ",
+      "D": "เพิ่ม domain controller และ trust ซึ่งเป็นงาน directory administration เกินความจำเป็นเมื่อโจทย์ต้องการเพียง DNS resolution"
+    },
+    "shortNoteTh": "• Resolver inbound endpoint รับ query จากเครือข่าย on-premises เข้าสู่ VPC/Route 53 Resolver\n• Resolver outbound endpoint ส่ง query จาก VPC ไปยัง DNS server ปลายทาง เช่น AD DNS on-premises\n• Conditional forwarding rule จับคู่ namespace กับ outbound endpoint/target DNS servers\n• ใช้ inbound/outbound ตามทิศทางของ query และเชื่อม routing/security group ผ่าน Direct Connect ให้ครบ",
+    "overviewTh": "สร้าง Resolver outbound endpoint ใน subnets หลาย AZ แล้วกำหนด forwarding rule สำหรับ AD domain ให้ส่งไปยัง DNS servers on-prem; VPC clients ใช้ AmazonProvidedDNS ตามปกติและ Resolver ส่งเฉพาะ namespace ที่ตรง rule ผ่าน Direct Connect",
+    "overviewFlow": [
+      "EC2 in VPC",
+      "Route 53 Resolver outbound endpoint",
+      "Conditional forwarding rule for AD domain",
+      "Direct Connect",
+      "On-premises AD DNS"
+    ],
+    "memoryTipTh": "VPC query DNS ที่ on-prem: Resolver outbound endpoint + forwarding rule; on-prem query private zone ใน AWS ใช้ inbound endpoint",
+    "references": [
+      {
+        "label": "Route 53 Resolver endpoints",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html"
+      },
+      {
+        "label": "Resolver forwarding rules",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-rules.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Conditional forwarding",
+      "Private hosted zone",
+      "Availability Zones",
+      "Availability Zone",
+      "Route 53 Resolver",
+      "Active Directory",
+      "Amazon Route 53",
+      "Direct Connect",
+      "on-premises",
+      "Amazon EC2",
+      "Route 53",
+      "Amazon",
+      "LEAST",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2",
+      "VPC",
+      "NS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Conditional forwarding",
+        "meaning": "ส่งคำถามเฉพาะโดเมนไปยัง DNS ปลายทางที่กำหนด"
+      },
+      {
+        "term": "Private hosted zone",
+        "meaning": "zone ของ Route 53 สำหรับชื่อ DNS ที่ต้อง resolve จาก VPC ที่ผูกไว้"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "Route 53 Resolver",
+        "meaning": "DNS service สำหรับชี้ domain ไป custom endpoint"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Direct Connect",
+        "meaning": "ลิงก์เครือข่ายส่วนตัวระหว่างองค์กรกับ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "NS",
+        "meaning": "Name Server คือ DNS server ที่ให้ข้อมูล authoritative ของโดเมน"
+      }
+    ]
+  },
+  "323": {
+    "stemTh": "บริษัทประมวลผลข้อมูลด้านสิ่งแวดล้อม ทางบริษัทได้ติดตั้งเซนเซอร์เพื่อจัดให้มี\nกระแสข้อมูลอย่างต่อเนื่องจากพื้นที่ต่างๆ ในเมือง ข้อมูลมีอยู่ในรูปแบบ JSON\nบริษัทต้องการใช้โซลูชัน AWS เพื่อส่งข้อมูลไปยังฐานข้อมูลที่ไม่ต้องการ\nสคีมาคงที่สำหรับการจัดเก็บ ข้อมูลจะต้องถูกส่งแบบเรียลไทม์\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ใช้ Amazon Kinesis Data Firehose เพื่อส่งข้อมูลไปยัง Amazon Redshift.",
+      "B": "ใช้ Amazon Kinesis Data Streams เพื่อส่งข้อมูลไปยัง Amazon\nDynamoDB.",
+      "C": "ใช้ Amazon Managed Streaming สำหรับ Apache Kafka (Amazon MSK) เพื่อส่งข้อมูลไปที่\nAmazon Aurora.",
+      "D": "ใช้ Amazon Kinesis Data Firehose เพื่อส่งข้อมูลไปยังคีย์สเปซ Amazon (สำหรับ Apache\nคาสซานดรา)"
+    },
+    "answerTh": "คำตอบ B ใช้ Kinesis Data Streams รับ stream แบบ real time และเขียน record ที่มี JSON attributes เข้า DynamoDB ซึ่งเป็น NoSQL database แบบ flexible schema",
+    "distractorsTh": {
+      "A": "Redshift เป็น data warehouse ที่ใช้ schema/table และเหมาะกับ analytics มากกว่าที่เก็บ item แบบ schema-flexible",
+      "C": "Aurora เป็น relational database ที่ต้องกำหนด schema และเพิ่มภาระจัดการ stream pipeline",
+      "D": "Keyspaces เป็น wide-column Cassandra-compatible database แต่ Firehose delivery destination ตามตัวเลือกนี้ไม่ใช่การต่อ stream-to-database แบบที่ตรงและเรียบง่ายเท่า Streams + DynamoDB"
+    },
+    "shortNoteTh": "• Kinesis Data Streams ให้ consumer อ่าน record จาก stream แบบ low-latency และควบคุม processing ได้\n• DynamoDB เป็น key-value/document database ที่ item มี attributes ต่างกันได้ ไม่ต้องกำหนดทุก field ล่วงหน้า\n• Firehose เป็น managed delivery service สำหรับ buffer/transform/load ไป destination ที่รองรับ\n• ออกแบบ partition key, idempotency และ retry เพื่อรับมือ hot key/duplicate events",
+    "overviewTh": "sensor ส่ง JSON events เข้า Kinesis Data Streams; consumer เช่น Lambda อ่าน shard records แล้วเขียนแต่ละ event ลง DynamoDB table ตาม partition key ที่เหมาะสม จึงรองรับ ingestion ใกล้ real time และข้อมูลที่ attributes เปลี่ยนได้",
+    "overviewFlow": [
+      "City sensors JSON",
+      "Kinesis Data Streams",
+      "Stream consumer",
+      "DynamoDB flexible-schema items"
+    ],
+    "memoryTipTh": "ข้อมูล sensor มาเป็น stream และ database ไม่บังคับ schema ให้นึกถึง Kinesis Data Streams + DynamoDB",
+    "references": [
+      {
+        "label": "Kinesis Data Streams",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+      },
+      {
+        "label": "DynamoDB core components and items",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Kinesis Data Streams",
+      "Amazon Redshift",
+      "Amazon Kinesis",
+      "Amazon Aurora",
+      "DynamoDB",
+      "Firehose",
+      "Redshift",
+      "Kinesis",
+      "Amazon",
+      "Aurora",
+      "Kafka",
+      "JSON",
+      "AWS",
+      "aws",
+      "MSK"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "durable streaming ingestion buffer แยก producers จาก consumers"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+      },
+      {
+        "term": "Amazon Kinesis",
+        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ของ AWS"
+      },
+      {
+        "term": "Firehose",
+        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
+      },
+      {
+        "term": "Kafka",
+        "meaning": "แพลตฟอร์ม distributed event streaming ที่จัดเก็บ event streams และให้ consumer อ่าน"
+      },
+      {
+        "term": "JSON",
+        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "MSK",
+        "meaning": "Amazon Managed Streaming for Apache Kafka คือบริการ Kafka แบบ managed บน AWS"
+      }
+    ]
+  },
+  "324": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายแอปพลิเคชันรุ่นเก่าจากศูนย์ข้อมูล on-premises ไปยัง AWS ที่\nแอปพลิเคชันใช้ MongoDB เป็นฐานข้อมูลคีย์-ค่า ตามเทคนิคของบริษัท\nแนวทางปฏิบัติ อินสแตนซ์ Amazon EC2 ทั้งหมดจะต้องโฮสต์ใน private subnet โดยไม่มีอินเทอร์เน็ต\nการเชื่อมต่อ นอกจากนี้ การเชื่อมต่อทั้งหมดระหว่างแอปพลิเคชันและฐานข้อมูลจะต้องได้รับการเข้ารหัส\nฐานข้อมูลจะต้องสามารถปรับขนาดได้ตามความต้องการ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้างตาราง Amazon DocumentDB ใหม่ (ที่มีความเข้ากันได้กับ MongoDB) สำหรับ\nแอปพลิเคชันที่มีโวลุ่ม IOPS ที่จัดเตรียมไว้ ใช้ตำแหน่งข้อมูลอินสแตนซ์เพื่อเชื่อมต่อ\nAmazon DocumentDB.",
+      "B": "สร้าง Amazon DynamoDB tables ใหม่สำหรับแอปพลิเคชันโดยใช้ on-demand capacity แล้วใช้ gateway VPC endpoint สำหรับ DynamoDB เพื่อเชื่อมต่อกับ tables",
+      "C": "สร้างตาราง Amazon DynamoDB ใหม่สำหรับแอปพลิเคชันที่มีความจุ on-demand\nใช้ interface VPC endpoint สำหรับ DynamoDB เพื่อเชื่อมต่อกับตาราง DynamoDB",
+      "D": "สร้างตาราง Amazon DocumentDB ใหม่ (ที่เข้ากันได้กับ MongoDB) สำหรับ\nแอปพลิเคชันที่มีโวลุ่ม IOPS ที่จัดเตรียมไว้ ใช้ cluster endpoint เพื่อเชื่อมต่อ\nAmazon DocumentDB."
+    },
+    "answerTh": "คำตอบ B ใช้ DynamoDB on-demand ที่ปรับ capacity ตาม request และ gateway VPC endpoint ให้ private subnet เรียก DynamoDB ผ่าน private AWS network โดยไม่ต้องออก internet",
+    "distractorsTh": {
+      "A": "DocumentDB ไม่มีรูปแบบตาราง/instance endpoint ตามที่ระบุและ Provisioned IOPS ไม่ใช่ capacity model ของมัน; การย้ายยังต้องรักษา MongoDB-compatible document model",
+      "C": "DynamoDB รองรับ gateway endpoint ซึ่งเป็น endpoint ที่ใช้ทั่วไปและไม่มีค่าใช้จ่ายรายชั่วโมง; interface endpoint เพิ่มค่าใช้จ่ายและไม่จำเป็นในโจทย์",
+      "D": "DocumentDB ใช้ cluster endpoint สำหรับ connection แต่ไม่ได้มีคำว่า tables/Provisioned IOPS ตามข้อเสนอ และต้องดูแล cluster capacity มากกว่า on-demand DynamoDB"
+    },
+    "shortNoteTh": "• DynamoDB on-demand จ่ายตาม request และปรับ throughput ตาม traffic โดยอัตโนมัติภายใต้ service limits\n• DynamoDB gateway endpoint ผูกกับ route table ของ VPC และเข้าถึง service ผ่าน AWS network โดยไม่ใช้ NAT/IGW\n• API requests ใช้ HTTPS/TLS; endpoint policy/IAM ควบคุมสิทธิ์\n• DynamoDB เป็น key-value/document store; MongoDB query semantics ต้องปรับ application และ data model",
+    "overviewTh": "วาง EC2 ใน private subnet แล้วเพิ่ม DynamoDB gateway endpoint ใน route tables ของ subnet; application เรียก DynamoDB ผ่าน HTTPS และ IAM role ได้โดยไม่ต้องมี internet gateway/NAT สำหรับ traffic นี้ ใช้ on-demand capacity รองรับ demand ที่เปลี่ยน",
+    "overviewFlow": [
+      "Private EC2 application",
+      "DynamoDB gateway VPC endpoint",
+      "AWS private network over TLS",
+      "DynamoDB on-demand table"
+    ],
+    "memoryTipTh": "private subnet เรียก DynamoDB โดยไม่ออก internet ใช้ gateway endpoint; capacity ผันผวนใช้ on-demand",
+    "references": [
+      {
+        "label": "DynamoDB gateway endpoints",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/vpc-endpoints-dynamodb.html"
+      },
+      {
+        "label": "DynamoDB on-demand capacity",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Interface VPC endpoint",
+      "Cluster endpoint",
+      "Amazon DynamoDB",
+      "Private subnet",
+      "VPC endpoint",
+      "on-premises",
+      "Amazon EC2",
+      "On-Demand",
+      "DynamoDB",
+      "Amazon",
+      "IOPS",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Interface VPC endpoint",
+        "meaning": "ฝั่ง consumer สร้าง ENIs/private IPs ใน subnets เพื่อเรียก service"
+      },
+      {
+        "term": "Cluster endpoint",
+        "meaning": "writer endpoint ของ Aurora สำหรับ write/read-write traffic"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "IOPS",
+        "meaning": "จำนวน input/output operations ต่อวินาที ใช้วัดอัตราการทำงานของ storage"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "325": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชันบนอินสแตนซ์ Amazon EC2 ใน AWS Cloud ที่\nแอปพลิเคชันใช้ฐานข้อมูล MongoDB โดยมีชุดแบบจำลองเป็นชั้นข้อมูล มอนโกดีบี\nฐานข้อมูลได้รับการติดตั้งบนระบบในศูนย์ข้อมูล on-premises ของบริษัท และสามารถเข้าถึงได้\nผ่านการเชื่อมต่อ AWS Direct Connect กับสภาพแวดล้อมของศูนย์ข้อมูล\nสถาปนิกโซลูชันต้องย้ายฐานข้อมูล on-premises MongoDB ไปยัง Amazon\nDocumentDB (พร้อมความเข้ากันได้กับ MongoDB)\nสถาปนิกโซลูชันควรเลือกใช้กลยุทธ์ใดเพื่อดำเนินการย้ายข้อมูลนี้",
+    "optionsTh": {
+      "A": "สร้างกลุ่มอินสแตนซ์ EC2 ติดตั้ง MongoDB Community Edition บน EC2\nอินสแตนซ์และสร้างฐานข้อมูล กำหนดค่าการจำลองแบบซิงโครนัสอย่างต่อเนื่องด้วย\nฐานข้อมูลที่ทำงานอยู่ในศูนย์ข้อมูล on-premises",
+      "B": "สร้างการจำลองแบบ AWS Database Migration Service (AWS DMS)\nตัวอย่าง สร้างจุดปลายต้นทางสำหรับ on-premises MongoDB\nฐานข้อมูลโดยใช้การเปลี่ยนแปลงการจับข้อมูล (CDC) สร้างเป้าหมาย\nจุดสิ้นสุดสำหรับฐานข้อมูล Amazon DocumentDB สร้างและเรียกใช้\nงานการย้าย DMS",
+      "C": "สร้างไปป์ไลน์การย้ายข้อมูลโดยใช้ AWS Data Pipeline กำหนดโหนดข้อมูลสำหรับ\nฐานข้อมูล on-premises MongoDB และฐานข้อมูล Amazon DocumentDB สร้างก\nscheduled task เพื่อรันไปป์ไลน์ข้อมูล",
+      "D": "สร้าง source endpoint สำหรับ on-premises MongoDB database โดยใช้ AWS Glue crawlers แล้วกำหนด continuous asynchronous replication ระหว่าง MongoDB database กับ Amazon DocumentDB database"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS Database Migration Service ทำ initial load และ change data capture จาก MongoDB source ไป Amazon DocumentDB เพื่อคัดลอกข้อมูลต่อเนื่องระหว่างเตรียม cutover",
+    "distractorsTh": {
+      "A": "สร้างและดูแล MongoDB fleet บน EC2 เพิ่ม operational overhead และไม่ได้ย้ายเข้าบริการเป้าหมาย DocumentDB โดยตรง",
+      "C": "Data Pipeline เป็น orchestration สำหรับ batch data movement ไม่ใช่กลไก migration/CDC ที่เหมาะกับ MongoDB ไป DocumentDB",
+      "D": "Glue crawler ใช้ catalog schema ไม่ได้เป็น replication source endpoint หรือทำ continuous database CDC ตามที่กล่าว"
+    },
+    "shortNoteTh": "• DMS full load ย้ายข้อมูลตั้งต้น; CDC อ่าน ongoing changes เพื่อทำ target ให้ตาม source\n• ตรวจ compatibility ของ MongoDB features, data types, indexes และ DocumentDB version ก่อน migration\n• ใช้ Direct Connect สำหรับ network path ระหว่าง DMS replication instance กับ on-prem source\n• วางแผน validation, replication lag, write freeze/cutover และ rollback",
+    "overviewTh": "สร้าง DMS replication instance ที่ network reach ได้ทั้ง on-prem MongoDB และ DocumentDB ใน AWS ตั้ง source/target endpoints และ migration task แบบ full load + CDC ตามการตั้งค่าที่รองรับ แล้วตรวจข้อมูล/lag ก่อนเปลี่ยนแอปไป target",
+    "overviewFlow": [
+      "On-prem MongoDB replica set",
+      "Direct Connect",
+      "DMS replication instance: full load + CDC",
+      "Amazon DocumentDB",
+      "Application cutover"
+    ],
+    "memoryTipTh": "ย้ายฐานข้อมูลพร้อมตามการเปลี่ยนแปลงก่อน cutover: DMS full load + CDC",
+    "references": [
+      {
+        "label": "DMS MongoDB source endpoint",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.MongoDB.html"
+      },
+      {
+        "label": "DMS DocumentDB target endpoint",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.DocumentDB.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Direct Connect",
+      "Direct Connect",
+      "Scheduled task",
+      "on-premises",
+      "Amazon EC2",
+      "AWS Glue",
+      "pipeline",
+      "AWS DMS",
+      "Amazon",
+      "Glue",
+      "AWS",
+      "aws",
+      "CDC",
+      "DMS",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "Scheduled task",
+        "meaning": "ตั้ง DataSync ให้รันเป็นรอบ เช่น ทุกวัน"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Glue",
+        "meaning": "บริการ integration แบบ serverless สำหรับค้นหา เตรียม และแปลงข้อมูล"
+      },
+      {
+        "term": "pipeline",
+        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CDC",
+        "meaning": "Change Data Capture คือการอ่านและส่งต่อเฉพาะการเปลี่ยนแปลงข้อมูลจากฐานข้อมูลต้นทาง"
+      }
+    ]
+  },
+  "326": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังออกแบบสถาปัตยกรรมแอปพลิเคชันใหม่เพื่อให้ทำงานบน AWS โครงสร้างพื้นฐานของบริษัท\nรวมอินสแตนซ์ Amazon EC2 หลายรายการ ทีมพัฒนาของบริษัทมีความต้องการที่แตกต่างกัน\nระดับการเข้าถึง บริษัทต้องการนำนโยบายที่ต้องการใช้ Windows EC2 ทั้งหมด\nอินสแตนซ์ที่จะเข้าร่วมกับโดเมน Active Directory บน AWS บริษัทก็ต้องการเช่นกัน\nใช้กระบวนการรักษาความปลอดภัยที่ได้รับการปรับปรุง เช่น การตรวจสอบสิทธิ์แบบหลายปัจจัย (MFA) ที่\nบริษัทต้องการใช้บริการ AWS ที่มีการจัดการในทุกที่ที่เป็นไปได้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้างบริการไดเรกทอรี AWS สำหรับ Microsoft Active Directory\nการดำเนินการ เรียกใช้งานพื้นที่ทำงาน Amazon เชื่อมต่อและใช้งาน\nพื้นที่ทำงานสำหรับงานการกำหนดค่าความปลอดภัยของโดเมน",
+      "B": "สร้าง AWS Directory Service สำหรับการใช้งาน Microsoft Active Directory\nเรียกใช้อินสแตนซ์ EC2 เชื่อมต่อและใช้อินสแตนซ์ EC2 เพื่อความปลอดภัยของโดเมน\nงานการกำหนดค่า",
+      "C": "สร้าง AWS Directory Service Simple AD เรียกใช้อินสแตนซ์ EC2\nเชื่อมต่อและใช้อินสแตนซ์ EC2 สำหรับงานการกำหนดค่าความปลอดภัยของโดเมน",
+      "D": "สร้าง AWS Directory Service การใช้งาน AD อย่างง่าย เรียกใช้ Amazon\nพื้นที่ทำงาน เชื่อมต่อและใช้พื้นที่ทำงานสำหรับการกำหนดค่าความปลอดภัยของโดเมน\nงาน"
+    },
+    "answerTh": "คำตอบ A ใช้ AWS Managed Microsoft AD ซึ่งรองรับฟีเจอร์ Microsoft AD สำหรับ domain join และนโยบาย/การควบคุมระดับองค์กร พร้อมใช้ WorkSpaces เป็น desktop สำหรับผู้ดูแลจัดการ domain โดยไม่ต้องดูแล workstation server เอง",
+    "distractorsTh": {
+      "B": "Managed Microsoft AD เหมาะ แต่การใช้ EC2 เป็น management workstation เพิ่มการดูแลและไม่ใช่ตัวเลือก managed desktop ตามโจทย์",
+      "C": "Simple AD มีความสามารถ/compatibility จำกัดกว่า Microsoft AD และ EC2 ยังคงต้องจัดการเอง",
+      "D": "WorkSpaces เป็น managed desktop แต่ Simple AD ไม่เหมาะเมื่อจำเป็นต้องใช้ Windows domain security features ที่ต้องการ"
+    },
+    "shortNoteTh": "• AWS Managed Microsoft AD เป็น Microsoft AD ที่ AWS ดูแล domain controllers และรองรับ Group Policy/AD features\n• Amazon WorkSpaces ให้ virtual desktop แบบ managed; ต้องกำหนด user access/MFA ตามวิธี identity ที่ใช้\n• Domain join ของ EC2 ต้องมี DNS/network reachability ไป directory และกำหนด IAM/Directory permissions\n• MFA ของผู้ดูแลควรบังคับผ่าน identity provider/console access; การเปิด AD อย่างเดียวไม่ได้เปิด MFA ให้อัตโนมัติ",
+    "overviewTh": "สร้าง AWS Managed Microsoft AD ใน VPC ที่เชื่อมต่อกับ workloads แล้วใช้ WorkSpaces เป็น admin workstation ที่ join domain สำหรับจัดการ Group Policy และ domain security; Windows EC2 join domain ผ่าน directory DNS และ network path ที่เหมาะสม ส่วน MFA ควบคุมผ่าน federated identity/access workflow",
+    "overviewFlow": [
+      "Admin with MFA",
+      "Amazon WorkSpaces management desktop",
+      "AWS Managed Microsoft AD",
+      "Windows EC2 joined to domain"
+    ],
+    "memoryTipTh": "ต้องการ Microsoft AD features และอยากใช้ managed desktop สำหรับงาน admin: Managed Microsoft AD + WorkSpaces",
+    "references": [
+      {
+        "label": "AWS Managed Microsoft AD",
+        "url": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_microsoft_ad.html"
+      },
+      {
+        "label": "Amazon WorkSpaces",
+        "url": "https://docs.aws.amazon.com/workspaces/latest/adminguide/what_is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Active Directory",
+      "Amazon EC2",
+      "WorkSpace",
+      "Windows",
+      "Amazon",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "MFA",
+      "AD"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "WorkSpace",
+        "meaning": "Amazon WorkSpaces virtual desktop ที่ให้ผู้ใช้เข้าถึง desktop บน AWS"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "MFA",
+        "meaning": "การยืนยันตัวตนหลายปัจจัย โดยใช้หลักฐานมากกว่าหนึ่งประเภท"
+      },
+      {
+        "term": "AD",
+        "meaning": "Active Directory คือ directory service สำหรับจัดการผู้ใช้ กลุ่ม และการยืนยันตัวตนในองค์กร"
+      }
+    ]
+  },
+  "327": {
+    "stemTh": "บริษัทต้องการย้ายแอปพลิเคชัน on-premises ไปยัง AWS ฐานข้อมูลสำหรับ\nแอปพลิเคชันจัดเก็บข้อมูลผลิตภัณฑ์ที่มีโครงสร้างและข้อมูลเซสชันผู้ใช้ชั่วคราว บริษัท\nจำเป็นต้องแยกข้อมูลผลิตภัณฑ์ออกจากข้อมูลเซสชันผู้ใช้ บริษัทก็จำเป็นต้อง\nใช้การจำลองแบบใน AWS Region อื่นสำหรับการกู้คืนระบบ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วยประสิทธิภาพสูงสุด",
+    "optionsTh": {
+      "A": "สร้างอินสแตนซ์ Amazon RDS DB พร้อมสคีมาแยกต่างหากเพื่อโฮสต์ข้อมูลผลิตภัณฑ์\nและข้อมูลเซสชันของผู้ใช้ กำหนดค่า read replica สำหรับอินสแตนซ์ DB ในอีกรายการหนึ่ง\nRegion.",
+      "B": "สร้างอินสแตนซ์ Amazon RDS DB เพื่อโฮสต์ข้อมูลผลิตภัณฑ์\nกำหนดค่า read replica สำหรับอินสแตนซ์ DB ใน Region อื่น สร้าง\nพื้นที่เก็บข้อมูลระดับโลกใน Amazon ElastiCache สำหรับ Memcached เพื่อโฮสต์\nข้อมูลเซสชันผู้ใช้",
+      "C": "สร้าง Amazon DynamoDB global tables สองตัว ใช้ตารางสากลหนึ่งตารางเพื่อโฮสต์ผลิตภัณฑ์\nข้อมูล ใช้ตารางสากลอื่นเพื่อโฮสต์ข้อมูลเซสชันผู้ใช้ ใช้ DynamoDB\nตัวเร่งความเร็ว (DAX) สำหรับการแคช",
+      "D": "สร้างอินสแตนซ์ Amazon RDS DB เพื่อโฮสต์ข้อมูลผลิตภัณฑ์ กำหนดค่า read replica\nสำหรับอินสแตนซ์ DB ใน Region อื่น สร้างตารางสากล Amazon DynamoDB ไปที่\nโฮสต์ข้อมูลเซสชันผู้ใช้"
+    },
+    "answerTh": "เฉลยต้นฉบับระบุ B แต่มีข้อผิดพลาดทางเทคนิค: ElastiCache Global Datastore รองรับ Valkey/Redis OSS ไม่รองรับ Memcached ตามชื่อในตัวเลือก หากตั้งใจหมายถึง Redis Global Datastore, B จะได้ session store latency ต่ำและแยก product relational data ออก; ถ้ายึดตัวเลือกตามตัวอักษร D เป็นตัวเลือกที่ทำได้จริงกว่า",
+    "distractorsTh": {
+      "A": "แยก schema อย่างเดียวไม่ได้แยก workload/capacity และ session write traffic ไปปนกับ product database; cross-Region read replica ไม่ได้ช่วยเขียน session แบบ global",
+      "C": "DynamoDB global tables ทั้งคู่ทำงานได้และ DAX เร่ง read แต่ product data อาจต้องเปลี่ยนจาก relational model ทั้งหมด จึงเป็น redesign มากกว่า",
+      "D": "วิธีนี้แยก data tier และใช้ DynamoDB global table สำหรับ session ได้จริง แต่ latency อาจสูงกว่า in-memory cache; อย่างไรก็ดีเป็นตัวเลือกที่ถูกต้องตามบริการที่ระบุเมื่อ B เขียนว่า Memcached"
+    },
+    "shortNoteTh": "• ElastiCache Global Datastore สำหรับ cross-Region replication ใช้กับ Valkey/Redis OSS ไม่ใช่ Memcached\n• Redis เหมาะกับ low-latency session cache และ Global Datastore ทำ async replication ไป Region อื่น\n• DynamoDB global tables ให้ multi-Region replication และเป็นตัวเลือก session store ที่ durable กว่า cache\n• RDS read replica เหมาะกับ product read/DR แต่เป็น asynchronous และไม่ใช่ active multi-writer",
+    "overviewTh": "หากโจทย์ตั้งใจให้ใช้ in-memory session store ข้าม Region ให้แทนคำว่า Memcached ใน B ด้วย ElastiCache for Redis OSS/Valkey Global Datastore แล้วเก็บ product data ใน RDS และทำ read replica ข้าม Region หากเลือกจากข้อความที่พิมพ์จริง ให้พิจารณา D เพราะ DynamoDB global table รองรับ replication ข้าม Region; ต้นฉบับควรแก้คำว่า Memcached ก่อนใช้เป็นเฉลยเด็ดขาด",
+    "overviewFlow": [
+      "Product data → RDS primary → cross-Region read replica",
+      "Session data → Redis/Valkey Global Datastore (if B typo corrected)",
+      "Alternative literal option: DynamoDB global table for sessions"
+    ],
+    "memoryTipTh": "session ที่ต้อง latency ต่ำข้าม Region ให้นึกถึง Redis/Valkey Global Datastore; ตรวจ engine ให้ถูก เพราะ Memcached ไม่มี Global Datastore",
+    "references": [
+      {
+        "label": "ElastiCache Global Datastore supported engines",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Redis-Global-Datastore.html"
+      },
+      {
+        "label": "ElastiCache engine options",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+      },
+      {
+        "label": "DynamoDB global tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "DynamoDB global tables",
+      "Amazon ElastiCache",
+      "Amazon DynamoDB",
+      "Read replica",
+      "ElastiCache",
+      "on-premises",
+      "Amazon RDS",
+      "DynamoDB",
+      "HIGHEST",
+      "Amazon",
+      "RDS DB",
+      "Region",
+      "AWS",
+      "aws",
+      "DAX",
+      "RDS",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "DynamoDB global tables",
+        "meaning": "ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "RDS DB",
+        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DAX",
+        "meaning": "in-memory cache ที่ลด latency และจำนวน read requests ที่ไปถึง DynamoDB"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "328": {
+    "stemTh": "บริษัทจัดโครงสร้างหลายบัญชีบน AWS โดยใช้ AWS Control Tower ที่\nบริษัทกำลังใช้ AWS Organizations, AWS Config และ AWS Trusted Advisor บริษัทมี\nOU เฉพาะสำหรับบัญชีการพัฒนาที่นักพัฒนาใช้ในการทดลองกับ AWS ที่\nบริษัทมีนักพัฒนาหลายร้อยคน และนักพัฒนาแต่ละคนก็มีการพัฒนาเป็นรายบุคคล\nบัญชี\nบริษัทต้องการเพิ่มประสิทธิภาพต้นทุนในบัญชีการพัฒนาเหล่านี้ อินสแตนซ์ Amazon EC2\nและอินสแตนซ์ Amazon RDS ในบัญชีเหล่านี้ต้องสามารถขยายได้ บริษัทต้องการ\nไม่อนุญาตให้ใช้บริการอื่น ๆ ที่ไม่เกี่ยวข้อง\nสถาปนิกโซลูชันควรแนะนำอะไรบ้างเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้าง SCP แบบกำหนดเองใน AWS Organizations เพื่ออนุญาตให้ปรับใช้เฉพาะการระเบิดได้เท่านั้น\nอินสแตนซ์และไม่อนุญาตให้ใช้บริการที่ไม่เกี่ยวข้อง ใช้ SCP กับ\nการพัฒนา OU.",
+      "B": "สร้าง detective control แบบกำหนดเอง (guardrail) ใน AWS Control Tower กำหนดค่า\ncontrol (guardrail) เพื่ออนุญาตการใช้งานเฉพาะอินสแตนซ์ที่ขยายได้ และไม่อนุญาตให้อนุญาต\nบริการที่ไม่เกี่ยวข้อง ใช้การควบคุม (guardrail) กับการพัฒนา OU.",
+      "C": "สร้างการควบคุมเชิงป้องกันแบบกำหนดเอง (guardrail) ใน AWS Control Tower\nกำหนดค่าตัวควบคุม (guardrail) เพื่ออนุญาตการใช้งานเท่านั้น\nอินสแตนซ์ที่ขยายได้และไม่อนุญาตให้ใช้บริการที่ไม่เกี่ยวข้อง\nใช้การควบคุม (guardrail) กับการพัฒนา OU.",
+      "D": "สร้าง AWS Config rule ในบัญชี AWS Control Tower กำหนดค่า AWS\nกำหนดค่ากฎเพื่ออนุญาตการใช้งานเฉพาะอินสแตนซ์ที่ขยายได้ และไม่อนุญาตให้อนุญาต\nบริการที่ไม่เกี่ยวข้อง ปรับใช้ AWS Config rule กับการพัฒนา OU โดย\nโดยใช้ AWS CloudFormation StackSets"
+    },
+    "answerTh": "คำตอบ C ตามกรอบโจทย์ต้องใช้ preventive control เพราะต้องป้องกันการสร้างทรัพยากรที่ไม่ตรงนโยบายตั้งแต่ต้น แล้วนำไปใช้กับ development OU เพื่อครอบคลุมบัญชีใน OU",
+    "distractorsTh": {
+      "A": "SCP ทำ prevention ได้ แต่โจทย์ถาม control ที่ใช้ใน Control Tower; custom SCP ไม่ได้ถูกติดตั้งเป็น Control Tower control โดยตรงตามคำอธิบายตัวเลือก",
+      "B": "Detective control ตรวจพบหลังเกิดเหตุ ไม่ได้ป้องกันการสร้าง instance/service ที่ไม่อนุญาต",
+      "D": "AWS Config เป็นการตรวจ compliance หลังสร้าง resource และต้องเพิ่ม remediation/StackSets จึงไม่ใช่ preventive control"
+    },
+    "shortNoteTh": "• Preventive controls บังคับใช้ด้วย policy และปฏิเสธ action ที่ไม่อนุญาต\n• Detective controls ใช้ AWS Config rules เพื่อตรวจและรายงาน resource ที่ไม่เป็นไปตามข้อกำหนด\n• SCP เป็น permission boundary สูงสุดของ account ใน Organizations ไม่ได้ให้สิทธิ์เอง; allow-list policy ต้องออกแบบไม่ล็อกงานที่จำเป็น\n• custom Control Tower controls อาจอาศัย SCP/RCP หรือ CloudFormation Hooks ตามชนิด control และรูปแบบที่รองรับ",
+    "overviewTh": "ใช้ preventive control กับ development OU เพื่อจำกัด resource APIs และ instance type ที่อนุญาต แล้วตรวจนโยบายไม่ให้ขัดกับ Control Tower baseline, deployment tooling และบริการจำเป็น เช่น logging/monitoring; ให้ developer accounts รับข้อจำกัดผ่าน OU inheritance",
+    "overviewFlow": [
+      "Control Tower development OU",
+      "Preventive policy control",
+      "Member developer accounts",
+      "Only approved burstable EC2/RDS and required services"
+    ],
+    "memoryTipTh": "ต้องบล็อกก่อนเกิด: preventive; ต้องเห็น/แจ้งหลังเกิด: detective; ต้อง enforce policy กับ OU ใช้ preventive control",
+    "references": [
+      {
+        "label": "Control Tower control types",
+        "url": "https://docs.aws.amazon.com/controltower/latest/userguide/how-controls-work.html"
+      },
+      {
+        "label": "Custom Control Tower controls",
+        "url": "https://docs.aws.amazon.com/controltower/latest/userguide/custom-control.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFormation StackSets",
+      "AWS Trusted Advisor",
+      "AWS CloudFormation",
+      "AWS Control Tower",
+      "AWS Organizations",
+      "Detective control",
+      "AWS Config rule",
+      "Trusted Advisor",
+      "CloudFormation",
+      "Control Tower",
+      "Organizations",
+      "Amazon EC2",
+      "Amazon RDS",
+      "AWS Config",
+      "deployment",
+      "Guardrail",
+      "StackSets",
+      "Amazon",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "RDS",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "CloudFormation StackSets",
+        "meaning": "deploy CloudFormation stacks ไปหลาย accounts/Regions จาก administrator account"
+      },
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "AWS Control Tower",
+        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Detective control",
+        "meaning": "ตรวจและรายงาน resource configuration ที่ไม่สอดคล้อง"
+      },
+      {
+        "term": "AWS Config rule",
+        "meaning": "ประเมิน configuration เช่น RDS storage encryption"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "Guardrail",
+        "meaning": "governance control ที่อิง Organizations SCP หรือ AWS Config rules"
+      },
+      {
+        "term": "StackSets",
+        "meaning": "deploy stacks หลาย accounts/Regions จาก administrator account"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "329": {
+    "stemTh": "บริษัทผู้ให้บริการทางการเงินใช้งานแอปพลิเคชันหลายระดับที่ซับซ้อนบนอินสแตนซ์ Amazon EC2\nและฟังก์ชัน AWS Lambda แอปพลิเคชันจัดเก็บข้อมูลชั่วคราวใน Amazon S3 S3\nออบเจ็กต์ใช้งานได้เพียง 45 นาทีและจะถูกลบหลังจาก 24 ชั่วโมง\nบริษัทปรับใช้แอปพลิเคชันแต่ละเวอร์ชันด้วยการเปิดตัว AWS CloudFormation\nสแต็ค สแต็กจะสร้างทรัพยากรทั้งหมดที่จำเป็นสำหรับการเรียกใช้แอปพลิเคชัน เมื่อ\nบริษัทปรับใช้และตรวจสอบแอปพลิเคชันเวอร์ชันใหม่ บริษัทจะลบออก\nCloudFormation สแต็กของเวอร์ชันเก่า\nบริษัทเพิ่งพยายามลบสแต็ก CloudFormation ของแอปพลิเคชันเวอร์ชันเก่า\nแต่การดำเนินการล้มเหลว การวิเคราะห์แสดงให้เห็นว่า CloudFormation ไม่สามารถลบ S3 ที่มีอยู่ได้\nถัง สถาปนิกโซลูชันจำเป็นต้องแก้ไขปัญหานี้โดยไม่ต้องทำการเปลี่ยนแปลงที่สำคัญกับ\nสถาปัตยกรรมของแอปพลิเคชัน\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้ฟังก์ชัน Lambda ที่จะลบไฟล์ทั้งหมดออกจาก S3 ที่กำหนด\nถัง รวมฟังก์ชัน Lambda นี้เป็นทรัพยากรที่กำหนดเองลงใน\nสแต็ก CloudFormation ตรวจสอบให้แน่ใจว่าทรัพยากรที่กำหนดเองมี\nขึ้นอยู่กับแอตทริบิวต์ที่ชี้ไปยังทรัพยากรของ S3 bucket",
+      "B": "แก้ไขเทมเพลต CloudFormation เพื่อจัดเตรียม Amazon Elastic File System\n(Amazon EFS) เพื่อจัดเก็บไฟล์ชั่วคราวที่นั่นแทนใน Amazon S3\nกำหนดค่าฟังก์ชัน Lambda ให้รันใน VPC เดียวกันกับระบบไฟล์ ติด\nระบบไฟล์ไปยังอินสแตนซ์ EC2 และฟังก์ชัน Lambda",
+      "C": "ปรับเปลี่ยนสแต็กการจัดวาง CloudF เพื่อสร้างกฎ S3 Lifecycle ที่ทำให้ออบเจ็กต์ทั้งหมดหมดอายุ\n45 นาทีหลังการสร้าง เพิ่มแอตทริบิวต์ DependsOn ที่ชี้ไปที่ S3 bucket's\nresources.",
+      "D": "Modify สแต็ก CloudFormation เพื่อแนบแอตทริบิวต์ DeletionPolicy ที่มีค่าเป็น\nลบไปที่ S3 bucket"
+    },
+    "answerTh": "คำตอบ A เพิ่ม custom resource ที่ทำงานตอน stack deletion เพื่อล้าง objects ก่อน CloudFormation ลบ bucket; DependsOn ทำให้ custom resource ถูกสร้างหลัง bucket และถูกลบก่อน bucket ตามลำดับย้อนกลับ",
+    "distractorsTh": {
+      "B": "เปลี่ยน storage architecture และทำให้ Lambda/EC2 ต้อง mount file system โดยไม่จำเป็น",
+      "C": "Lifecycle expiration ทำงานแบบ asynchronous และไม่ได้รับประกัน bucket ว่างในเวลาที่ CloudFormation ลบ stack; DependsOn อย่างเดียวไม่ได้รอ lifecycle",
+      "D": "DeletionPolicy Delete ยังคงลบ bucket ไม่ได้ถ้ายังมี object อยู่ใน bucket"
+    },
+    "shortNoteTh": "• CloudFormation ไม่ลบ non-empty S3 bucket โดยอัตโนมัติ\n• Custom resource รับ Delete event และสามารถลบ objects/bucket contents ก่อน stack ลบ resource\n• DependsOn กำหนด create order; delete order จะกลับด้าน จึงให้ cleanup resource ทำงานก่อน bucket\n• Lambda ต้องจัดการ pagination, versions/delete markers หากเปิด versioning, errors และ timeout/retry",
+    "overviewTh": "เพิ่ม Lambda-backed custom resource ใน stack ให้ตอนลบเรียก ListObjectsV2/DeleteObjects จน bucket ว่าง แล้วส่งผลลัพธ์กลับ CloudFormation; วาง DependsOn bucket เพื่อให้ cleanup เกิดก่อน bucket deletion และใช้ execution role จำกัดเฉพาะ bucket นั้น",
+    "overviewFlow": [
+      "Delete old CloudFormation stack",
+      "Custom resource invokes cleanup Lambda",
+      "Delete all bucket objects",
+      "CloudFormation deletes now-empty S3 bucket"
+    ],
+    "memoryTipTh": "CloudFormation ลบ S3 bucket ไม่ได้เพราะมี object: cleanup custom resource ก่อนลบ bucket; DeletionPolicy ไม่ได้ empty bucket",
+    "references": [
+      {
+        "label": "CloudFormation custom resources",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-custom-resources.html"
+      },
+      {
+        "label": "CloudFormation DependsOn",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-dependson.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudFormation",
+      "CloudFormation",
+      "DeletionPolicy",
+      "S3 Lifecycle",
+      "Amazon EC2",
+      "Amazon EFS",
+      "AWS Lambda",
+      "Amazon S3",
+      "DependsOn",
+      "S3 bucket",
+      "Amazon",
+      "Lambda",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "EFS",
+      "VPC",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "DeletionPolicy",
+        "meaning": "เก็บ resource ไว้เมื่อ stack ลบ เพื่อหลีกเลี่ยงการลบฐานข้อมูล"
+      },
+      {
+        "term": "S3 Lifecycle",
+        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "DependsOn",
+        "meaning": "คุณสมบัติ CloudFormation ที่ระบุลำดับ dependency ระหว่าง resources"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "330": {
+    "stemTh": "บริษัทแห่งหนึ่งได้พัฒนาเกมมือถือ แบ็กเอนด์สำหรับเกมทำงานบนระบบเสมือนหลายระบบ\nเครื่องจักรที่อยู่ในศูนย์ข้อมูล on-premises ตรรกะทางธุรกิจถูกเปิดเผยโดยใช้ REST\nAPI พร้อมหลายฟังก์ชัน ข้อมูลเซสชันของผู้เล่นจะถูกจัดเก็บไว้ในที่จัดเก็บไฟล์ส่วนกลาง แบ็กเอนด์\nบริการใช้คีย์ API ที่แตกต่างกันสำหรับ throttling และเพื่อแยกความแตกต่างระหว่างการรับส่งข้อมูลสดและทดสอบ\nโหลดบนแบ็กเอนด์เกมจะแตกต่างกันไปตลอดทั้งวัน ในช่วงชั่วโมงเร่งด่วนเซิร์ฟเวอร์\nความจุไม่เพียงพอ นอกจากนี้ยังมีปัญหาด้านเวลาแฝงเมื่อดึงข้อมูลเซสชันของผู้เล่น\nฝ่ายบริหารได้ขอให้สถาปนิกโซลูชันนำเสนอสถาปัตยกรรมคลาวด์ที่สามารถจัดการได้\nโหลดที่แตกต่างกันของเกมและให้การเข้าถึงข้อมูลที่มีความหน่วงต่ำ ไม่ควรมีโมเดล API\nเปลี่ยนไป\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้งาน REST API โดยใช้ Network Load Balancer (NLB) รันตรรกะทางธุรกิจ\nบนอินสแตนซ์ Amazon EC2 ที่อยู่ด้านหลัง NLB จัดเก็บข้อมูลเซสชันของผู้เล่นใน Amazon\nAurora Serverless.",
+      "B": "ปรับใช้ REST API โดยใช้ Application Load Balancer (ALB) ดำเนินธุรกิจ\nตรรกะใน AWS Lambda จัดเก็บข้อมูลเซสชันของผู้เล่นใน Amazon DynamoDB ด้วย on-\nความจุความต้องการ",
+      "C": "ใช้งาน REST API โดยใช้ Amazon API Gateway ดำเนินธุรกิจ\nตรรกะใน AWS Lambda จัดเก็บข้อมูลเซสชันของผู้เล่นใน Amazon DynamoDB\nด้วยความจุ on-demand",
+      "D": "ใช้งาน REST API โดยใช้ AWS AppSync รันตรรกะทางธุรกิจใน AWS Lambda\nจัดเก็บข้อมูลเซสชันของผู้เล่นใน Amazon Aurora Serverless"
+    },
+    "answerTh": "คำตอบ C ใช้ API Gateway คง REST API model พร้อม API keys/usage plans สำหรับแยกและ throttle consumer, Lambda scale ตาม request และ DynamoDB on-demand ให้ session access แบบ low-latency โดยไม่ต้องดูแล file server",
+    "distractorsTh": {
+      "A": "NLB ไม่ได้ให้ API key usage plan สำหรับ REST API และ single EC2 instance เป็นคอขวด; Aurora Serverless ไม่ใช่ session key-value store ที่ตรงที่สุด",
+      "B": "ALB กับ Lambda รองรับ routing บางรูปแบบแต่ไม่ให้ API Gateway usage plans/API keys แบบที่โจทย์ใช้อยู่; จึงเปลี่ยน API management model",
+      "D": "AppSync เน้น GraphQL API ซึ่งเปลี่ยน API model จาก REST และ Aurora Serverless เพิ่ม relational database operations สำหรับ session"
+    },
+    "shortNoteTh": "• API Gateway REST API รองรับ API keys, usage plans, quota/throttling\n• Lambda ปรับ concurrency ตาม invocation และไม่ต้องดูแล server fleet\n• DynamoDB on-demand รองรับ key-value access และปรับ capacity ตาม traffic\n• หากต้องใช้ session data ที่มี shared mutable state ออกแบบ key/TTL และความสอดคล้องให้ชัด; API key ไม่ควรใช้แทน user authentication",
+    "overviewTh": "คง endpoint และ REST semantics ด้วย API Gateway, แยก API keys/usage plans สำหรับ live และ test traffic แล้ว invoke Lambda handlers; เก็บ session ด้วย DynamoDB key-value items ให้ retrieval เป็น direct key lookup และ on-demand capacity รับ peak โดยอัตโนมัติ",
+    "overviewFlow": [
+      "Mobile clients",
+      "API Gateway REST API + separate API keys/usage plans",
+      "Lambda business logic",
+      "DynamoDB on-demand session store"
+    ],
+    "memoryTipTh": "ต้องคง REST API พร้อม API keys/throttling แล้ว scale serverless: API Gateway + Lambda; session lookup เร็วใช้ DynamoDB key-value",
+    "references": [
+      {
+        "label": "API Gateway usage plans",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+      },
+      {
+        "label": "Lambda scaling",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/scaling-behavior.html"
+      },
+      {
+        "label": "DynamoDB on-demand",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Network Load Balancer",
+      "Amazon API Gateway",
+      "Aurora Serverless",
+      "Amazon DynamoDB",
+      "Amazon Aurora",
+      "API Gateway",
+      "on-premises",
+      "Amazon EC2",
+      "AWS Lambda",
+      "serverless",
+      "Serverless",
+      "Throttling",
+      "throttling",
+      "On-Demand",
+      "DynamoDB",
+      "REST API",
+      "AppSync",
+      "Amazon",
+      "Aurora",
+      "Lambda",
+      "REST",
+      "ALB",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "NLB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Aurora Serverless",
+        "meaning": "managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "Throttling",
+        "meaning": "การจำกัดอัตราคำขอเพื่อป้องกันระบบรับ traffic เกินที่กำหนด"
+      },
+      {
+        "term": "On-Demand",
+        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+      },
+      {
+        "term": "REST API",
+        "meaning": "API ที่ใช้ HTTP methods/resources"
+      },
+      {
+        "term": "AppSync",
+        "meaning": "บริการสร้าง GraphQL APIs และเชื่อม data sources พร้อม real-time features"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      }
+    ]
+  }
+}

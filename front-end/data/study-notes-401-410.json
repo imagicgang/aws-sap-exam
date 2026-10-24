@@ -1,0 +1,1021 @@
+{
+  "401": {
+    "stemTh": "บริษัทต้องการออกแบบโซลูชันการกู้คืนความเสียหาย (DR) สำหรับแอปพลิเคชันที่ทำงานในรูปแบบ\nศูนย์ข้อมูลของบริษัท แอปพลิเคชันเขียนไปยังการแชร์ไฟล์ SMB และสร้างสำเนาบนไฟล์\nการแชร์ไฟล์ครั้งที่สอง การแชร์ไฟล์ทั้งสองอยู่ในศูนย์ข้อมูล แอปพลิเคชันใช้ไฟล์สองประเภท:\nไฟล์ metadata และไฟล์รูปภาพ\nบริษัทต้องการจัดเก็บสำเนาไว้ที่ AWS บริษัทต้องการความสามารถในการใช้งาน SMB เพื่อ\nเข้าถึงข้อมูลจากศูนย์ข้อมูลหรือ AWS หากเกิดภัยพิบัติ การคัดลอกข้อมูลนั้น\nเข้าถึงได้ยากแต่ต้องพร้อมใช้งานภายใน 5 นาที",
+    "optionsTh": {
+      "A": "ปรับใช้ AWS Outposts พร้อมที่เก็บข้อมูล Amazon S3 กำหนดค่า Windows Amazon EC2\nอินสแตนซ์บน Outposts เป็นไฟล์เซิร์ฟเวอร์",
+      "B": "ปรับใช้ Amazon FSx File Gateway กำหนดค่า Amazon FSx สำหรับ\nเซิร์ฟเวอร์ไฟล์ Windows ระบบไฟล์ Multi-AZ ที่ใช้ที่เก็บข้อมูล SSD",
+      "C": "ปรับใช้ Amazon S3 File Gateway กำหนดค่า S3 File Gateway เพื่อใช้ Amazon S3\nการเข้าถึงแบบมาตรฐานไม่บ่อย (S3 Standard-IA) สำหรับไฟล์ metadata และใช้ S3\nGlacier Deep Archive สำหรับไฟล์รูปภาพ",
+      "D": "ปรับใช้ Amazon S3 File Gateway กำหนดค่า S3 File Gateway เพื่อใช้ Amazon S3\nการเข้าถึงแบบมาตรฐานไม่บ่อยนัก (S3 Standard-IA) สำหรับไฟล์ metadata และไฟล์รูปภาพ"
+    },
+    "answerTh": "คำตอบ B ใช้ FSx File Gateway เพื่อให้ clients ใช้ SMB share กับ FSx for Windows File Server ที่อยู่ใน AWS พร้อม local cache/SMB access; FSx Multi-AZ ให้ความพร้อมใช้งานและ SSD ทำให้ข้อมูลเข้าถึงได้ภายในเวลาที่กำหนด",
+    "distractorsTh": {
+      "A": "Outposts มีค่าใช้จ่ายและ operational footprint สูง และ S3 เป็น object storage ไม่ใช่ SMB share โดยตรง",
+      "C": "Glacier Deep Archive retrieval ใช้เวลาหลายชั่วโมง ไม่พร้อมภายใน 5 นาที",
+      "D": "S3 Standard-IA ไม่ได้ให้ SMB semantics/Windows file shares โดยตรงแบบ FSx File Gateway และต้องจัดการ share/file metadata อีกชั้น"
+    },
+    "shortNoteTh": "• FSx File Gateway ให้ local caching access ไปยัง FSx for Windows File Server shares ผ่าน SMB\n• FSx for Windows รองรับ Windows ACL/AD integration และ Multi-AZ deployment\n• SSD storage ช่วย latency/IOPS; gateway cache ลดรอบการอ่านจาก Region\n• ตรวจ service availability/lifecycle และ gateway support ใน Region ปัจจุบันก่อนสร้างระบบใหม่",
+    "overviewTh": "สร้าง FSx for Windows File Server Multi-AZ ใน AWS แล้วตั้ง FSx File Gateway ให้ cache share และ expose SMB path ให้ทั้ง on-prem และ workloads ใน AWS ใช้ได้ เมื่อ disaster ให้ client เปลี่ยนไป share ที่ AWS โดยข้อมูลพร้อมใช้งานโดยไม่ต้อง restore จาก archive tier",
+    "overviewFlow": [
+      "On-prem SMB primary share",
+      "FSx File Gateway cache/SMB access",
+      "FSx for Windows File Server Multi-AZ in AWS",
+      "AWS workloads access same SMB data"
+    ],
+    "memoryTipTh": "ต้องการ Windows SMB share พร้อม cache และ failover ไป AWS เร็ว: FSx File Gateway + FSx for Windows; Deep Archive ไม่ถึง 5 นาที",
+    "references": [
+      {
+        "label": "Amazon FSx File Gateway",
+        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/WhatIsStorageGateway.html"
+      },
+      {
+        "label": "FSx for Windows File Server",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Glacier Deep Archive",
+      "File Gateway",
+      "Amazon EC2",
+      "Amazon FSx",
+      "Amazon S3",
+      "Metadata",
+      "Multi-AZ",
+      "Glacier",
+      "Windows",
+      "Amazon",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "FSx",
+      "SMB",
+      "SSD",
+      "AZ",
+      "DR",
+      "IA",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+      },
+      {
+        "term": "File Gateway",
+        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon FSx",
+        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+      },
+      {
+        "term": "Multi-AZ",
+        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
+      },
+      {
+        "term": "Glacier",
+        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SMB",
+        "meaning": "โปรโตคอลแชร์ไฟล์และทรัพยากรเครือข่ายที่ใช้ทั่วไปใน Windows"
+      },
+      {
+        "term": "SSD",
+        "meaning": "Solid State Drive คืออุปกรณ์จัดเก็บข้อมูลแบบ flash memory"
+      },
+      {
+        "term": "AZ",
+        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
+      },
+      {
+        "term": "DR",
+        "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+      },
+      {
+        "term": "IA",
+        "meaning": "Infrequent Access คือ storage class สำหรับข้อมูลที่เรียกใช้น้อยและคิดค่าจัดเก็บ/เรียกคืนตามเงื่อนไข"
+      }
+    ]
+  },
+  "402": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างโซลูชันที่สามารถย้ายพนักงาน 400 คนไปทำงานจากระยะไกลได้\nสภาพแวดล้อมในกรณีที่เกิดภัยพิบัติที่ไม่คาดคิด เดสก์ท็อปของผู้ใช้มีส่วนผสมของ Windows\nและระบบปฏิบัติการ Linux ซอฟต์แวร์หลายประเภท เช่น เว็บเบราว์เซอร์ และโปรแกรมรับส่งเมล\nติดตั้งไว้บนเดสก์ท็อปแต่ละตัว\nสถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันที่สามารถรวมเข้ากับบริษัทได้\non-premises Active Directory เพื่ออนุญาตให้พนักงานใช้ข้อมูลประจำตัวที่มีอยู่ ที่\nโซลูชันต้องมีการรับรองความถูกต้องแบบหลายปัจจัย (MFA) และต้องจำลองประสบการณ์ผู้ใช้\nจากเดสก์ท็อปที่มีอยู่\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใช้ Amazon WorkSpaces สำหรับบริการเดสก์ท็อประบบคลาวด์ ตั้งค่าการเชื่อมต่อ VPN ไปที่\nเครือข่าย on-premises สร้าง AD Connector และเชื่อมต่อกับ on-premises\nActive Directory. เปิดใช้งาน MFA สำหรับ Amazon WorkSpaces โดยใช้ AWS\nคอนโซลการจัดการ",
+      "B": "ใช้ Amazon AppStream 2.0 เป็นบริการสตรีมมิ่งแอปพลิเคชัน กำหนดค่าเดสก์ท็อป\nวิวสำหรับพนักงาน. ตั้งค่าการเชื่อมต่อ VPN กับเครือข่าย on-premises ตั้งค่า\nActive Directory Federation Services (AD FS) ในสถานที่ เชื่อมต่อเครือข่าย VPC\nไปยัง AD FS ผ่านการเชื่อมต่อ VPN",
+      "C": "ใช้ Amazon WorkSpaces สำหรับบริการเดสก์ท็อประบบคลาวด์ ตั้งค่า VPN\nการเชื่อมต่อกับเครือข่าย on-premises สร้าง AD Connector และ\nเชื่อมต่อกับ on-premises Active Directory. กำหนดค่า RADIUS\nเซิร์ฟเวอร์สำหรับ MFA.",
+      "D": "ใช้ Amazon AppStream 2.0 เป็นบริการสตรีมมิ่งแอปพลิเคชัน ตั้งค่าแอคทีฟ\nบริการสหพันธ์ไดเรกทอรีในสถานที่ กำหนดค่า MFA เพื่อให้สิทธิ์การเข้าถึงแก่ผู้ใช้\nแอพสตรีม 2.0"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon WorkSpaces ให้ full cloud desktop ที่ใกล้ประสบการณ์เดิม, AD Connector ให้ใช้ on-prem AD credentials และ RADIUS integration บังคับ MFA",
+    "distractorsTh": {
+      "A": "WorkSpaces ต้องตั้ง MFA ผ่าน RADIUS server/IdP integration ไม่ได้เปิดด้วย console toggle อย่างเดียวตามตัวเลือก",
+      "B": "AppStream เน้น application streaming ไม่ใช่ full desktop experience ที่ mirror desktop เดิมตามโจทย์",
+      "D": "AppStream ส่งแอปเป็น stream ไม่ได้ให้ desktop session เต็มรูปแบบ และไม่ระบุการเชื่อม directory อย่างครบถ้วน"
+    },
+    "shortNoteTh": "• WorkSpaces ให้ managed virtual desktops และรองรับ Windows/Linux bundles ตาม Region/feature\n• AD Connector proxy authentication queries ไปยัง on-prem AD ไม่ได้เก็บ user directory ใน AWS\n• WorkSpaces MFA ใช้ RADIUS server ที่เชื่อมกับ MFA provider\n• Site-to-Site VPN ต้องมี bandwidth, DNS, directory connectivity และ HA เพียงพอสำหรับ 400 concurrent users",
+    "overviewTh": "ตั้ง WorkSpaces directory ผ่าน AD Connector ใน VPC ที่เชื่อม on-prem AD ด้วย Site-to-Site VPN และกำหนด RADIUS MFA; provision Windows/Linux WorkSpaces ตาม user groups พร้อมทดสอบ authentication, desktop apps และ concurrent capacity",
+    "overviewFlow": [
+      "Employees",
+      "Amazon WorkSpaces desktop",
+      "AD Connector",
+      "On-prem Active Directory + RADIUS MFA",
+      "Site-to-Site VPN"
+    ],
+    "memoryTipTh": "ต้องการ full desktop + existing AD + MFA ใช้ WorkSpaces + AD Connector + RADIUS MFA",
+    "references": [
+      {
+        "label": "WorkSpaces MFA",
+        "url": "https://docs.aws.amazon.com/workspaces/latest/adminguide/amazon-workspaces-mfa.html"
+      },
+      {
+        "label": "AD Connector",
+        "url": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon WorkSpaces",
+      "Active Directory",
+      "AD Connector",
+      "on-premises",
+      "WorkSpaces",
+      "AppStream",
+      "WorkSpace",
+      "Windows",
+      "Amazon",
+      "RADIUS",
+      "Linux",
+      "AWS",
+      "aws",
+      "MFA",
+      "VPC",
+      "VPN",
+      "AD",
+      "FS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon WorkSpaces",
+        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "AD Connector",
+        "meaning": "directory gateway/proxy ที่ส่ง authentication requests ไปยัง on-premises AD; ไม่เก็บ directory data ใน AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "AppStream",
+        "meaning": "บริการ stream desktop applications ไปยังผู้ใช้ผ่าน browser"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "RADIUS",
+        "meaning": "โปรโตคอลรวมศูนย์ authentication, authorization และ accounting สำหรับ network access"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "MFA",
+        "meaning": "การยืนยันตัวตนหลายปัจจัย โดยใช้หลักฐานมากกว่าหนึ่งประเภท"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "AD",
+        "meaning": "Active Directory คือ directory service สำหรับจัดการผู้ใช้ กลุ่ม และการยืนยันตัวตนในองค์กร"
+      },
+      {
+        "term": "FS",
+        "meaning": "File system คือระบบจัดระเบียบไฟล์และ directory บน storage"
+      }
+    ]
+  },
+  "403": {
+    "stemTh": "บริษัทแห่งหนึ่งได้ติดตั้งศูนย์ติดต่อ Amazon Connect ตัวแทนคอนแทคเซ็นเตอร์ได้แก่\nรายงานการโทรที่สร้างจากคอมพิวเตอร์จำนวนมาก บริษัทมีความกังวลเกี่ยวกับ\nต้นทุนและประสิทธิผลของการโทรเหล่านี้ บริษัทต้องการโซลูชั่นที่จะช่วยให้ตัวแทน\nเพื่อตั้งค่าสถานะการโทรว่าเป็นสแปมและบล็อกหมายเลขไม่ให้ไปหาตัวแทนในนั้นโดยอัตโนมัติ\nอนาคต\nโซลูชันที่มีประสิทธิภาพในการดำเนินงานมากที่สุดเพื่อตอบสนองความต้องการเหล่านี้คืออะไร",
+    "optionsTh": {
+      "A": "ปรับแต่งแผงควบคุมหน้าสัมผัส (CCP) โดยเพิ่มการเรียกธง\nปุ่มที่จะเรียกใช้ฟังก์ชัน AWS Lambda ที่เรียกใช้\nอัปเดต ContactAttributes API ใช้ตาราง Amazon DynamoDB เพื่อ\nเก็บหมายเลขสแปม แก้ไขโฟลว์ผู้ติดต่อเพื่อค้นหา\nอัปเดตแอตทริบิวต์แล้วและใช้ฟังก์ชัน Lambda เพื่ออ่านและเขียน\nตาราง DynamoDB",
+      "B": "ใช้คอนแทคเลนส์สำหรับกฎการเชื่อมต่อ Amazon ที่จะค้นหาการโทรสแปม ใช้อัน\nตาราง Amazon DynamoDB สำหรับจัดเก็บหมายเลขสแปม แก้ไขโฟลว์ผู้ติดต่อเพื่อดู\nสำหรับกฎและเรียกใช้ฟังก์ชัน AWS Lambda เพื่ออ่านและเขียนลงใน DynamoDB\ntable.",
+      "C": "ใช้ตาราง Amazon DynamoDB เพื่อจัดเก็บหมายเลขสแปม สร้างการเชื่อมต่อที่รวดเร็ว\nที่ตัวแทนสามารถโอนสายสแปมไปจากแผงควบคุมการติดต่อ (CCP)\nแก้ไขโฟลว์การติดต่อแบบเชื่อมต่อด่วนเพื่อเรียกใช้ฟังก์ชัน AWS Lambda เพื่อเขียนถึง\nตาราง DynamoDB",
+      "D": "ปรับเปลี่ยนโฟลว์การติดต่อเริ่มต้นเพื่อขออินพุตผู้โทร หากตัวแทนไม่ได้รับ\nอินพุต ตัวแทนควรทำเครื่องหมายผู้โทรว่าเป็นสแปม ใช้ตาราง Amazon DynamoDB เพื่อ\nเก็บหมายเลขสแปม ใช้ฟังก์ชัน AWS Lambda เพื่ออ่านและเขียนลงในไฟล์\nตาราง DynamoDB"
+    },
+    "answerTh": "คำตอบ A เพิ่มการทำงานตรงกับ agent ผ่าน CCP, ใช้ contact attributes/ Lambda บันทึก caller number ลง DynamoDB และตรวจตารางใน contact flow ก่อน route เพื่อ block หรือส่งไป treatment flow",
+    "distractorsTh": {
+      "B": "Contact Lens วิเคราะห์/จัดประเภท contact แต่ไม่ให้ agent กด flag เพื่อเพิ่ม number blocklist แบบตรงตัว",
+      "C": "ต้อง transfer call ไปยัง quick connect เพิ่มขั้นตอน agent และไม่สะดวกเท่าปุ่ม flag ใน CCP",
+      "D": "การไม่มีเสียง/input ไม่ได้แปลว่าเป็น spam อย่างน่าเชื่อถือและอาจ block ลูกค้าจริง"
+    },
+    "shortNoteTh": "• Amazon Connect CCP เป็น agent UI ที่ customize/extend ได้\n• UpdateContactAttributes บันทึก metadata กับ contact; Lambda สามารถเขียน durable spam number เข้า DynamoDB\n• Contact flow เรียก Lambda ตรวจ phone number ก่อน queue/agent routing\n• Normalize phone numbers เป็น E.164 และป้องกัน false positives/allowlist/agent override",
+    "overviewTh": "เพิ่มปุ่มใน CCP ให้ agent ยืนยัน spam และเขียนหมายเลขแบบ normalized ไป DynamoDB ผ่าน Lambda; contact flow เรียก Lambda lookup ก่อนโอนสาย หากพบใน blocklist ให้ตัดสาย/ส่ง IVR treatment โดยบันทึก audit trail",
+    "overviewFlow": [
+      "Agent flags call in CCP",
+      "Lambda updates contact attributes and DynamoDB blocklist",
+      "Future call enters contact flow",
+      "Lookup match → block before agent queue"
+    ],
+    "memoryTipTh": "agent คัด spam แล้ว block เบอร์ถัดไป: CCP button + contact attributes + DynamoDB lookup in contact flow",
+    "references": [
+      {
+        "label": "Amazon Connect contact attributes",
+        "url": "https://docs.aws.amazon.com/connect/latest/adminguide/connect-attrib-list.html"
+      },
+      {
+        "label": "Invoke Lambda from contact flow",
+        "url": "https://docs.aws.amazon.com/connect/latest/adminguide/connect-lambda-functions.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "UpdateContactAttributes",
+      "Amazon DynamoDB",
+      "AWS Lambda",
+      "DynamoDB",
+      "Amazon",
+      "Lambda",
+      "MOST",
+      "API",
+      "AWS",
+      "aws",
+      "CCP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "UpdateContactAttributes",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CCP",
+        "meaning": "ตัวย่อที่ขึ้นกับบริบทของโจทย์ ไม่ใช่ชื่อ AWS service ที่ระบุได้โดยลำพัง"
+      }
+    ]
+  },
+  "404": {
+    "stemTh": "บริษัทแห่งหนึ่งได้ติดตั้งเซ็นเซอร์เพื่อรวบรวมข้อมูลเกี่ยวกับพารามิเตอร์ด้านสิ่งแวดล้อมดังกล่าว\nเป็นความชื้นและแสงสว่างทั่วทั้งโรงงานของบริษัท บริษัทจำเป็นต้องสตรีมและ\nวิเคราะห์ข้อมูลใน AWS Cloud แบบเรียลไทม์ หากพารามิเตอร์ตัวใดตัวหนึ่งหลุดออกจากที่ยอมรับได้\nทีมงานปฏิบัติการโรงงานจะต้องได้รับการแจ้งเตือนทันที\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สตรีมข้อมูลไปยังสตรีมการจัดส่ง Amazon Kinesis Data Firehose ใช้ขั้นตอน AWS\nฟังก์ชันที่ใช้และวิเคราะห์ข้อมูลในการส่ง Kinesis Data Firehose\nสตรีม ใช้ Amazon Simple Notification Service (Amazon SNS) เพื่อแจ้งเตือน\nทีมงานปฏิบัติการ",
+      "B": "สตรีมข้อมูลไปยัง Amazon Managed Streaming สำหรับ Apache Kafka (Amazon MSK)\nคลัสเตอร์ ตั้งค่าทริกเกอร์ใน Amazon MSK เพื่อเรียกใช้งาน AWS Fargate เพื่อวิเคราะห์\nข้อมูล ใช้ Amazon Simple Email Service (Amazon SES) เพื่อแจ้งทีมปฏิบัติการ",
+      "C": "สตรีมข้อมูลไปยังสตรีมข้อมูล Amazon Kinesis สร้าง AWS\nฟังก์ชัน Lambda เพื่อใช้สตรีมข้อมูล Kinesis และวิเคราะห์\nข้อมูล ใช้บริการแจ้งเตือนอย่างง่าย Amazon (Amazon SNS) เพื่อ\nแจ้งทีมปฏิบัติการ",
+      "D": "สตรีมข้อมูลไปยังแอปพลิเคชัน Amazon Kinesis Data Analytics ใช้แบบอัตโนมัติ\nบริการปรับขนาดและบรรจุใน Amazon Elastic Container Service (Amazon ECS)\nเพื่อบริโภคและวิเคราะห์ข้อมูล ใช้บริการอีเมลอย่างง่าย Amazon (Amazon SES) เพื่อ\nแจ้งให้ทีมปฏิบัติการทราบ"
+    },
+    "answerTh": "คำตอบ C ใช้ Kinesis Data Streams รับ sensor events แบบ real time, Lambda อ่านและตรวจ threshold ต่อเนื่อง แล้ว publish notification เข้า SNS ให้ operations team",
+    "distractorsTh": {
+      "A": "Firehose ออกแบบส่งข้อมูลไป destination แบบ buffered delivery ไม่ได้ให้ consumer process event โดยตรงเหมือน Kinesis Data Streams",
+      "B": "MSK/Fargate เพิ่มการดูแลและ SES ส่งอีเมล ไม่ใช่ตัวเลือก notification แบบง่ายและทันทีเท่า SNS",
+      "D": "ECS consumer เพิ่ม cluster/service management; Step-like analytics service ไม่ต้องใช้ ECS แยก และ SES ส่ง email แทน managed pub/sub notification"
+    },
+    "shortNoteTh": "• Kinesis Data Streams รองรับ real-time ingestion และ Lambda event source mapping เป็น consumer\n• Lambda ตรวจ threshold, enrich/aggregate และ publish ไป SNS topic\n• SNS ส่ง email/SMS/mobile push ไปยัง subscriptions ที่ตั้งไว้\n• ตั้ง shard/on-demand capacity, retry/DLQ, deduplication และ alarm ตาม volume/latency",
+    "overviewTh": "ส่ง sensor records เข้า Kinesis Data Streams; Lambda consumer อ่าน records และเทียบ humidity/light กับ configured acceptable ranges หากพบ outlier ให้ publish SNS alert ไป operations subscriptions พร้อมข้อมูล station/time/value",
+    "overviewFlow": [
+      "Factory sensors",
+      "Kinesis Data Streams",
+      "Lambda real-time threshold analysis",
+      "SNS notification to operations team"
+    ],
+    "memoryTipTh": "real-time stream + rule check + notification: Kinesis Data Streams → Lambda → SNS",
+    "references": [
+      {
+        "label": "Lambda with Kinesis Data Streams",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html"
+      },
+      {
+        "label": "Amazon SNS",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Kinesis",
+      "AWS Fargate",
+      "Amazon ECS",
+      "Amazon SNS",
+      "container",
+      "Firehose",
+      "Fargate",
+      "Kinesis",
+      "Amazon",
+      "Lambda",
+      "Kafka",
+      "AWS",
+      "aws",
+      "ECS",
+      "MSK",
+      "SES",
+      "SNS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis",
+        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "Firehose",
+        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
+      },
+      {
+        "term": "Lambda",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
+      },
+      {
+        "term": "Kafka",
+        "meaning": "แพลตฟอร์ม distributed event streaming ที่จัดเก็บ event streams และให้ consumer อ่าน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "MSK",
+        "meaning": "Amazon Managed Streaming for Apache Kafka คือบริการ Kafka แบบ managed บน AWS"
+      },
+      {
+        "term": "SES",
+        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+      }
+    ]
+  },
+  "405": {
+    "stemTh": "บริษัทกำลังเตรียมปรับใช้คลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS)\nสำหรับภาระงาน บริษัทคาดว่าคลัสเตอร์จะรองรับจำนวนที่ไม่สามารถคาดเดาได้\nพ็อดไร้สัญชาติ พ็อดจำนวนมากจะถูกสร้างขึ้นในช่วงเวลาสั้นๆ ตามภาระงาน\nจะปรับขนาดจำนวนเรพลิกาที่เวิร์กโหลดใช้โดยอัตโนมัติ\nโซลูชันใดจะเพิ่มความยืดหยุ่นของโหนดให้สูงสุด",
+    "optionsTh": {
+      "A": "ใช้เทมเพลตการเปิดใช้งานแยกต่างหากเพื่อปรับใช้ระนาบควบคุม EKS ในคลัสเตอร์ที่สอง\nที่แยกจากกลุ่มโหนดเวิร์กโหลด",
+      "B": "อัพเดตกลุ่มโหนดเวิร์กโหลด ใช้กลุ่มโหนดจำนวนน้อยและใหญ่กว่า\nอินสแตนซ์ในกลุ่มโหนด",
+      "C": "กำหนดค่า Kubernetes Cluster Autoscaler เพื่อให้แน่ใจว่าความสามารถในการประมวลผลของ\nกลุ่มโหนดภาระงานยังคงมีการจัดสรรไม่เพียงพอ",
+      "D": "กำหนดค่าภาระงานเพื่อใช้ข้อจำกัดการแพร่กระจายโทโพโลยีที่\nอิงตาม Availability Zone"
+    },
+    "answerTh": "คำตอบ D ใช้ topology spread constraints กระจาย replicas ข้าม AZs ลดโอกาสที่ AZ/node failure จะทำให้ pods ทั้งหมดของ workload หายพร้อมกัน",
+    "distractorsTh": {
+      "A": "EKS control plane ถูกจัดการโดย AWS; launch template ไม่ได้ deploy control plane ไป cluster อีกตัว",
+      "B": "instance ใหญ่ไม่กระจาย failure domain และ node group น้อยลงอาจลด placement flexibility",
+      "C": "ตั้งใจ underprovision capacity ทำให้ pods pending และลด availability ระหว่าง scale burst"
+    },
+    "shortNoteTh": "• topologySpreadConstraints กระจาย pods ตาม topology key เช่น topology.kubernetes.io/zone\n• ตั้ง maxSkew, whenUnsatisfiable และ selectors ให้เหมาะกับ app availability\n• Node capacity/autoscaler ต้องรองรับ pods ที่ถูกกระจายข้าม AZ\n• Stateless replicas ควรมี readiness/liveness probes และ disruption budgets ตาม service SLO",
+    "overviewTh": "กำหนด pod topology spread constraints สำหรับ AZs ใน node pool ให้ Kubernetes scheduler กระจาย replicas อย่างสมดุล; เมื่อ workload scale เพิ่ม scheduler และ node autoscaling วาง capacity ใน AZs ต่างกัน ทำให้ failure ใน AZ เดียวไม่ตัด replicas ทั้งชุด",
+    "overviewFlow": [
+      "Stateless pod replicas",
+      "Kubernetes scheduler topology spread",
+      "AZ-a nodes",
+      "AZ-b nodes",
+      "AZ-c nodes"
+    ],
+    "memoryTipTh": "ต้องทน node/AZ failure ใน Kubernetes กระจาย replicas ด้วย topology spread constraints",
+    "references": [
+      {
+        "label": "Kubernetes Pod topology spread constraints",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+      },
+      {
+        "label": "EKS best practices for reliability",
+        "url": "https://docs.aws.amazon.com/eks/latest/best-practices/reliability.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Availability Zone",
+      "Amazon EKS",
+      "MAXIMIZE",
+      "Amazon",
+      "EKS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Availability Zone",
+        "meaning": "ตำแหน่งศูนย์ข้อมูลที่แยกจาก AZ อื่นภายใน Region เดียวกัน เพื่อช่วยออกแบบความทนทาน"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      }
+    ]
+  },
+  "406": {
+    "stemTh": "บริษัทจำเป็นต้องใช้แผนการกู้คืนระบบ (DR) สำหรับเว็บแอปพลิเคชัน ที่\nแอปพลิเคชันทำงานใน AWS Region เดียว\nแอปพลิเคชันใช้ไมโครเซอร์วิสที่ทำงานใน containers containers โฮสต์อยู่บน AWS\nFargate ในบริการคอนเทนเนอร์แบบยืดหยุ่น Amazon (Amazon ECS) แอปพลิเคชันมี Amazon\nRDS สำหรับอินสแตนซ์ MySQL DB เป็นชั้นข้อมูล และใช้ Amazon Route 53 สำหรับความละเอียด DNS อ\nAmazon CloudWatch alarm เรียกใช้กฎ Amazon EventBridge ถ้าแอปพลิเคชันประสบปัญหา\nความล้มเหลว\nสถาปนิกโซลูชันจะต้องออกแบบโซลูชัน DR เพื่อให้การกู้คืนแอปพลิเคชันแยกจากกัน\nRegion. โซลูชันต้องลดเวลาที่จำเป็นในการกู้คืนจากความล้มเหลวให้เหลือน้อยที่สุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ตั้งค่าคลัสเตอร์ ECS ที่สองและบริการ ECS บน Fargate ใน Region ที่แยกต่างหาก สร้าง\nฟังก์ชัน AWS Lambda เพื่อดำเนินการต่อไปนี้: ใช้ snapshot ของ RDS\nอินสแตนซ์ DB คัดลอก snapshot ไปยัง Region ที่แยกจากกัน สร้างอินสแตนซ์ RDS DB ใหม่\nจาก snapshot และอัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยังคลัสเตอร์ ECS ที่สอง\nอัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะเรียกใช้ฟังก์ชัน Lambda",
+      "B": "สร้างฟังก์ชัน AWS Lambda ที่สร้างคลัสเตอร์ ECS ที่สองและบริการ ECS ใน\nแยก Region กำหนดค่าฟังก์ชัน Lambda เพื่อดำเนินการต่อไปนี้:\nนำ snapshot ของอินสแตนซ์ RDS DB คัดลอก snapshot ไปยัง Region ที่แยกจากกัน\nสร้างอินสแตนซ์ RDS DB ใหม่จาก snapshot และอัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูล\nไปยังคลัสเตอร์ ECS ที่สอง อัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะเรียกใช้\nฟังก์ชัน Lambda",
+      "C": "ตั้งค่าคลัสเตอร์ ECS ที่สองและบริการ ECS บน Fargate ใน\nแยก Region. สร้าง cross-Region read replica ของ RDS DB\nอินสแตนซ์ใน Region ที่แยกจากกัน สร้างฟังก์ชัน AWS Lambda เพื่อ\nเลื่อนระดับ read replica ไปยังฐานข้อมูลหลัก กำหนดค่า\nฟังก์ชัน Lambda เพื่ออัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยังวินาที\nคลัสเตอร์ ECS อัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะ\nเรียกใช้ฟังก์ชัน Lambda",
+      "D": "ตั้งค่าคลัสเตอร์ ECS ที่สองและบริการ ECS บน Fargate ใน Region ที่แยกต่างหาก เอา\nsnapshot ของอินสแตนซ์ RDS DB แปลง snapshot เป็น Amazon DynamoDB\nตารางทั่วโลก สร้างฟังก์ชัน AWS Lambda เพื่ออัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง\n\nคลัสเตอร์ ECS ที่สอง อัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะเรียกใช้\nฟังก์ชัน Lambda"
+    },
+    "answerTh": "คำตอบ C เตรียม compute ใน Region สำรองและ cross-Region read replica ที่รับ replication ต่อเนื่องไว้ล่วงหน้า เมื่อเกิดเหตุ promote replica และเปลี่ยน Route 53 ทำให้ไม่ต้องรอสร้าง DB จาก snapshot",
+    "distractorsTh": {
+      "A": "การสร้าง snapshot/copy/restore หลัง outage ใช้เวลานานและทำให้ RTO สูง",
+      "B": "การสร้างทั้ง ECS cluster/service และ DB หลัง incident เพิ่ม provisioning latency และ failure points",
+      "D": "RDS snapshot แปลงเป็น DynamoDB global table ไม่ได้; เป็น database engine/model คนละแบบ"
+    },
+    "shortNoteTh": "• Cross-Region read replica ทำ replication แบบ asynchronous และต้อง monitor lag\n• Promote replica ทำให้เป็น writable primary; endpoint/secret/DNS ต้องเปลี่ยนอย่างปลอดภัย\n• Warm standby Fargate service ควรมี task count/capacity ต่ำสุดพร้อม scale ขึ้น\n• EventBridge/Lambda failover automation ต้องมี idempotency, approval/guardrails และ alarm integration",
+    "overviewTh": "deploy ECS Fargate cluster/service และ networking ใน DR Region ล่วงหน้า สร้าง RDS MySQL cross-Region read replica ตรวจ replication lag; เมื่อ alarm ประกาศ disaster Lambda promote DB, อัปเดต app secret/endpoint และเปลี่ยน Route 53 ให้ชี้ DR service",
+    "overviewFlow": [
+      "Primary ECS + RDS MySQL",
+      "Cross-Region RDS read replica",
+      "Warm DR ECS Fargate service",
+      "Alarm → EventBridge → Lambda promotes DB",
+      "Route 53 shifts traffic"
+    ],
+    "memoryTipTh": "ลด RTO ข้าม Region: เตรียม compute และ read replica ไว้ก่อน แล้ว promote/DNS switch เมื่อ fail",
+    "references": [
+      {
+        "label": "RDS cross-Region read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html"
+      },
+      {
+        "label": "ECS Fargate",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+      },
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Cross-Region read replica",
+      "Amazon CloudWatch",
+      "CloudWatch alarm",
+      "Amazon DynamoDB",
+      "Amazon Route 53",
+      "cross-Region",
+      "Read replica",
+      "EventBridge",
+      "Amazon ECS",
+      "AWS Lambda",
+      "CloudWatch",
+      "Containers",
+      "container",
+      "DynamoDB",
+      "Route 53",
+      "Snapshot",
+      "Fargate",
+      "Amazon",
+      "Lambda",
+      "RDS DB",
+      "Region",
+      "ALARM",
+      "MySQL",
+      "AWS",
+      "aws",
+      "DNS",
+      "ECS",
+      "RDS",
+      "DB",
+      "DR"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Cross-Region read replica",
+        "meaning": "สำเนาใน Region แยก ช่วย recovery เมื่อ primary Region ล่ม"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "CloudWatch alarm",
+        "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Containers",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับ container ไม่ต้องดูแลเครื่อง EC2 เอง"
+      },
+      {
+        "term": "RDS DB",
+        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "ALARM",
+        "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ของ AWS"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      },
+      {
+        "term": "DR",
+        "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+      }
+    ]
+  },
+  "407": {
+    "stemTh": "บริษัทมีบัญชี AWS ที่อยู่ในองค์กรใน AWS Organizations บริษัท\nต้องการติดตามการใช้งาน Amazon EC2 เป็นตัวชี้วัด ทีมงานสถาปัตยกรรมของบริษัทจะต้องได้รับ\nแจ้งเตือนรายวันหากการใช้งาน EC2 สูงกว่าการใช้งานเฉลี่ย EC2 มากกว่า 10% จาก 30 ครั้งล่าสุด\nวัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "กำหนดค่า AWS Budgets ใน management account ขององค์กร\nระบุประเภทการใช้งานของชั่วโมงทำงานของ EC2 ระบุช่วงเวลารายวัน ชุด\nจำนวนงบประมาณจะมากกว่าการใช้งานเฉลี่ยที่รายงานไว้ 10%\nในช่วง 30 วันที่ผ่านมาตั้งแต่ AWS Cost Explorer กำหนดค่าการแจ้งเตือนไปที่\nแจ้งทีมสถาปัตยกรรมหากตรงตามเกณฑ์การใช้งาน",
+      "B": "กำหนดค่า AWS Cost Anomaly Detection ใน management account ขององค์กร\nกำหนดค่าประเภทจอภาพของบริการ AWS ใช้ตัวกรองของ Amazon EC2 กำหนดค่า\nสมัครสมาชิกแจ้งเตือนเพื่อแจ้งให้ทีมงานสถาปัตยกรรมทราบหากการใช้งานเกิน 10%\nการใช้งานโดยเฉลี่ยในช่วง 30 วันที่ผ่านมา",
+      "C": "เปิดใช้งาน AWS Trusted Advisor ใน management account ขององค์กร กำหนดค่าก\nการแจ้งเตือนคำแนะนำในการเพิ่มประสิทธิภาพต้นทุนเพื่อแจ้งให้ทีมสถาปัตยกรรมทราบหากการใช้งาน EC2 เป็น 10%\nมากกว่าการใช้งานเฉลี่ยที่รายงานในช่วง 30 วันที่ผ่านมา",
+      "D": "กำหนดค่า Amazon Detective ใน management account ขององค์กร กำหนดค่า\nความผิดปกติในการใช้งาน EC2 แจ้งเตือนให้ทีมสถาปัตยกรรมทราบหาก Detective ระบุการใช้งาน\nความผิดปกติมากกว่า 10%"
+    },
+    "answerTh": "คำตอบ A ตั้ง AWS Budgets แบบ usage budget สำหรับ EC2 running hours จากค่าเฉลี่ย 30 วันที่อ่านจาก Cost Explorer แล้วกำหนด daily period/alert threshold 110% เพื่อแจ้งเมื่อเกิน usage target",
+    "distractorsTh": {
+      "B": "Cost Anomaly Detection ใช้ตรวจค่าใช้จ่ายผิดปกติด้วย ML ไม่ได้ตั้ง exact fixed 10% over rolling 30-day average usage ตามโจทย์ได้ตรง ๆ",
+      "C": "Trusted Advisor ให้ recommendations/checks ไม่ใช่ custom daily EC2 running-hour threshold alert",
+      "D": "Detective ใช้ตรวจสอบ security findings/relationships ไม่ได้ monitor billing or EC2 usage metrics"
+    },
+    "shortNoteTh": "• AWS Budgets สร้าง cost/usage budgets และ threshold notifications\n• Cost Explorer ใช้ดู usage history เพื่อคำนวณ baseline 30 วัน\n• Period daily ช่วยตรวจตามวัน; budget alert อาจมี reporting/processing delay ไม่ใช่ real-time metric alarm\n• ใช้ Organizations management account สำหรับ consolidated visibility และระบุ recipients ของ alert",
+    "overviewTh": "คำนวณ EC2 running hours เฉลี่ย 30 วันจาก Cost Explorer แล้วสร้าง usage budget ใน Organizations management account โดยตั้ง threshold 10% เหนือ baseline, daily period และ email/SNS alert ให้ architecture team",
+    "overviewFlow": [
+      "Last 30 days EC2 running hours",
+      "Cost Explorer baseline",
+      "AWS Budgets daily usage threshold at +10%",
+      "Architecture team alert"
+    ],
+    "memoryTipTh": "ต้องการ alert ตามปริมาณ usage ที่ตั้ง threshold เอง ใช้ AWS Budgets; cost anomaly ใช้หา spend ที่ผิดปกติ",
+    "references": [
+      {
+        "label": "AWS Budgets usage budgets",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html"
+      },
+      {
+        "label": "Cost Explorer usage reports",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Trusted Advisor",
+      "Management account",
+      "AWS Organizations",
+      "Trusted Advisor",
+      "Cost Explorer",
+      "Organizations",
+      "AWS Budgets",
+      "Amazon EC2",
+      "Amazon",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "Management account",
+        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Cost Explorer",
+        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
+      },
+      {
+        "term": "AWS Budgets",
+        "meaning": "ติดตาม cost/usage เทียบ threshold และแจ้งเตือน"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "408": {
+    "stemTh": "บริษัทอีคอมเมิร์ซแห่งหนึ่งกำลังปรับปรุงโครงสร้างพื้นฐานด้าน IT และกำลังวางแผนที่จะใช้บริการ AWS\nCIO ของบริษัทได้ขอให้สถาปนิกโซลูชันออกแบบโซลูชันที่เรียบง่าย พร้อมใช้งานสูง และ\nแอปพลิเคชันการประมวลผลคำสั่งควบคู่อย่างหลวมๆ แอปพลิเคชันมีหน้าที่รับและ\nประมวลผลคำสั่งซื้อก่อนที่จะเก็บไว้ในตาราง Amazon DynamoDB แอปพลิเคชันมี\nรูปแบบการรับส่งข้อมูลเป็นระยะๆ และควรสามารถปรับขนาดได้ในระหว่างแคมเปญการตลาดเพื่อประมวลผล\nคำสั่งซื้อที่มีความล่าช้าน้อยที่สุด\nข้อใดต่อไปนี้เป็นแนวทางที่เชื่อถือได้มากที่สุดเพื่อตอบสนองความต้องการ",
+    "optionsTh": {
+      "A": "รับคำสั่งซื้อในฐานข้อมูลที่โฮสต์โดย Amazon EC2 และใช้อินสแตนซ์ EC2 เพื่อ\nประมวลผลพวกเขา",
+      "B": "รับคำสั่งซื้อใน Amazon SQS queue และเรียกใช้ AWS\nฟังก์ชัน Lambda เพื่อประมวลผล",
+      "C": "รับคำสั่งซื้อโดยใช้โปรแกรม AWS Step Functions และเปิดใช้งาน Amazon ECS\nคอนเทนเนอร์เพื่อประมวลผล",
+      "D": "รับคำสั่งซื้อใน Amazon Kinesis Data Streams และใช้อินสแตนซ์ Amazon EC2 เพื่อ\nประมวลผลพวกเขา"
+    },
+    "answerTh": "คำตอบ B ใช้ SQS เป็น durable buffer ที่ decouple order ingestion จาก processing และ Lambda scale ตาม queue backlog/traffic แล้วเขียนไป DynamoDB",
+    "distractorsTh": {
+      "A": "EC2/database ต้องดูแลและเป็น tightly coupled capacity ที่ต้อง provision สำหรับ peak",
+      "C": "Step Functions/ECS เพิ่ม orchestration และ container management สำหรับงาน queue processing ที่ Lambda ทำได้ง่ายกว่า",
+      "D": "Kinesis เหมาะกับ ordered event streams/multiple consumers แต่ SQS เป็น queue ที่ตรงกับการกระจายงาน order แบบ reliable และประมวลผลทีละ message"
+    },
+    "shortNoteTh": "• SQS standard queue รองรับ buffering และ decoupling ของ microservices\n• Lambda event source mapping scale consumers ตาม backlog โดยมี concurrency controls\n• ต้องทำ processing idempotent เพราะ delivery เป็น at-least-once; ใช้ order ID เป็น idempotency key\n• กำหนด DLQ, visibility timeout, retry และ CloudWatch alarms",
+    "overviewTh": "API รับ order แล้วบันทึกลง SQS; Lambda consumers อ่านงานพร้อมกันตาม demand, validate/process และเขียน order item ลง DynamoDB; queue เก็บ backlog ชั่วคราวช่วง campaign และ DLQ เก็บงานที่ fail ซ้ำ",
+    "overviewFlow": [
+      "Order request",
+      "Amazon SQS queue",
+      "Lambda event source consumers",
+      "DynamoDB order table",
+      "DLQ for repeated failures"
+    ],
+    "memoryTipTh": "งาน bursty ที่ต้อง reliable และ loosely coupled: SQS buffer + Lambda consumer + DynamoDB",
+    "references": [
+      {
+        "label": "SQS with Lambda",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "Amazon SQS",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Kinesis Data Streams",
+      "AWS Step Functions",
+      "Amazon DynamoDB",
+      "Amazon Kinesis",
+      "Step Functions",
+      "Amazon EC2",
+      "Amazon ECS",
+      "Amazon SQS",
+      "container",
+      "DynamoDB",
+      "Kinesis",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "EC2-",
+      "MOST",
+      "AWS",
+      "aws",
+      "CIO",
+      "ec2",
+      "EC2",
+      "ECS",
+      "SQS",
+      "IT"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "durable streaming ingestion buffer แยก producers จาก consumers"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Amazon Kinesis",
+        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "Lambda",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "409": {
+    "stemTh": "บริษัทกำลังปรับใช้ฟังก์ชัน AWS Lambda ที่เข้าถึง Amazon RDS สำหรับ PostgreSQL\nฐานข้อมูล บริษัทจำเป็นต้องเปิดใช้ฟังก์ชัน Lambda ในสภาพแวดล้อม QA และใน\nสภาพแวดล้อมการผลิต\nบริษัทจะต้องไม่เปิดเผยข้อมูลประจำตัวภายในรหัสแอปพลิเคชันและต้องหมุนเวียนรหัสผ่าน\nโดยอัตโนมัติ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลสำหรับทั้งสองสภาพแวดล้อมใน AWS Systems Manager\nที่เก็บพารามิเตอร์ เข้ารหัสข้อมูลประจำตัวโดยใช้บริการการจัดการคีย์ AWS\n(AWS KMS) คีย์ ภายในโค้ดแอปพลิเคชันของฟังก์ชัน Lambda ให้ดึงไฟล์\nข้อมูลประจำตัวจากพารามิเตอร์ที่เก็บพารามิเตอร์โดยใช้ AWS SDK สำหรับ Python\n(โบโต3). เพิ่มบทบาทให้กับฟังก์ชัน Lambda เพื่อให้สามารถเข้าถึงที่เก็บพารามิเตอร์\nพารามิเตอร์",
+      "B": "จัดเก็บข้อมูลรับรองฐานข้อมูลสำหรับทั้งสองสภาพแวดล้อมใน AWS Secrets\nผู้จัดการที่มีการป้อนข้อมูลคีย์ที่แตกต่างกันสำหรับสภาพแวดล้อม QA และ\nสภาพแวดล้อมการผลิต เปิดการหมุน ให้อ้างอิงถึง\nคีย์ Secrets Manager เป็นตัวแปรสภาพแวดล้อมสำหรับ Lambda\nฟังก์ชั่น",
+      "C": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลสำหรับทั้งสองสภาพแวดล้อมใน AWS Key Management\nบริการ (AWS KMS) เปิดการหมุน จัดให้มีการอ้างอิงถึงข้อมูลรับรองที่เป็น\nเก็บไว้ใน AWS KMS เป็นตัวแปรสภาพแวดล้อมสำหรับฟังก์ชัน Lambda",
+      "D": "สร้าง S3 buckets แยกต่างหากสำหรับสภาพแวดล้อม QA และสภาพแวดล้อมการใช้งานจริง\nเปิดการเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์ AWS KMS (SSE-KMS) สำหรับ S3 buckets\nใช้รูปแบบการตั้งชื่ออ็อบเจ็กต์ที่ให้โค้ดแอปพลิเคชันของฟังก์ชัน Lambda แต่ละรายการ\nความสามารถในการดึงข้อมูลรับรองที่ถูกต้องสำหรับสภาพแวดล้อมที่สอดคล้องกันของฟังก์ชัน\nให้สิทธิ์ในการเข้าถึงบทบาทการดำเนินการของฟังก์ชัน Lambda แต่ละรายการแก่ Amazon S3"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS Secrets Manager เก็บ secret แยก QA/production, เปิด managed rotation สำหรับ RDS PostgreSQL และให้ Lambda ได้ secret ARN/reference ผ่าน configuration แล้วดึงค่าขณะ runtime ด้วย execution role",
+    "distractorsTh": {
+      "A": "Parameter Store SecureString เข้ารหัสได้ แต่ automatic database credential rotation ไม่ใช่ native rotation flow แบบ Secrets Manager",
+      "C": "KMS เก็บ/จัดการ encryption keys ไม่ได้ออกแบบเป็น secret store สำหรับ username/password; key rotation ไม่หมุน database password",
+      "D": "S3 object secrets เพิ่มการจัดการ encryption, access and rotation เอง และไม่มี native RDS credential rotation"
+    },
+    "shortNoteTh": "• Secrets Manager rotation ใช้ Lambda rotation function เปลี่ยน credential ใน RDS และ secret value\n• Environment variable ควรเก็บ secret ARN/name ไม่ใช่ plaintext password; Lambda เรียก GetSecretValue ด้วย execution role\n• แยก secret/role ระหว่าง QA และ production และจำกัด network/database permissions\n• ใช้ RDS Proxy เมื่อมี Lambda concurrency สูงเพื่อลด connection churn",
+    "overviewTh": "สร้าง Secrets Manager secrets แยกตาม environment, เปิด rotation schedule/rotation strategy สำหรับ RDS PostgreSQL, ตั้ง Lambda environment variable เป็น secret ARN และ grant GetSecretValue เฉพาะ ARN ที่เกี่ยวข้อง; function อ่าน secret ตอนเริ่มหรือใช้ extension/cache ที่เหมาะสม",
+    "overviewFlow": [
+      "Separate QA/production secrets",
+      "Secrets Manager rotation updates RDS password",
+      "Lambda execution role retrieves secret ARN",
+      "Lambda connects to PostgreSQL"
+    ],
+    "memoryTipTh": "ต้องการ database password rotation อัตโนมัติใช้ Secrets Manager; KMS encrypts keys, ไม่ได้เป็น secret store",
+    "references": [
+      {
+        "label": "Secrets Manager rotation for RDS",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+      },
+      {
+        "label": "Retrieve secrets in Lambda",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-secrets-manager.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Systems Manager",
+      "Systems Manager",
+      "Amazon RDS",
+      "AWS Lambda",
+      "PostgreSQL",
+      "S3 buckets",
+      "Amazon S3",
+      "S3 bucket",
+      "AWS KMS",
+      "KMS key",
+      "SSE-KMS",
+      "Amazon",
+      "Lambda",
+      "Secret",
+      "AWS",
+      "aws",
+      "KMS",
+      "RDS",
+      "SDK",
+      "SSE",
+      "QA",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "S3 buckets",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "KMS key",
+        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
+      },
+      {
+        "term": "SSE-KMS",
+        "meaning": "การเข้ารหัส S3 ฝั่ง server โดยใช้ AWS KMS key จัดการกุญแจ"
+      },
+      {
+        "term": "Secret",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SDK",
+        "meaning": "Software Development Kit คือชุดไลบรารีและเครื่องมือให้โปรแกรมเรียกบริการ"
+      },
+      {
+        "term": "SSE",
+        "meaning": "Server-Side Encryption คือการเข้ารหัสข้อมูลโดยบริการปลายทาง เช่น S3"
+      },
+      {
+        "term": "QA",
+        "meaning": "Quality Assurance คือกระบวนการตรวจคุณภาพซอฟต์แวร์และความสอดคล้องกับข้อกำหนด"
+      }
+    ]
+  },
+  "410": {
+    "stemTh": "บริษัทกำลังใช้ AWS Control Tower เพื่อจัดการบัญชี AWS ในองค์กรใน AWS\nOrganizations. บริษัทมี OU ที่มีบัญชี บริษัทจะต้องป้องกันใดๆ\nอินสแตนซ์ Amazon EC2 ใหม่หรือที่มีอยู่ในบัญชีของ OU จากการได้รับที่อยู่สาธารณะ IP\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "กำหนดค่าอินสแตนซ์ทั้งหมดในแต่ละบัญชีใน OU เพื่อใช้ AWS Systems Manager ใช้\nรันบุ๊กการทำงานอัตโนมัติ Systems Manager เพื่อป้องกันไม่ให้ที่อยู่สาธารณะ IP\nที่แนบมากับอินสแตนซ์",
+      "B": "ใช้การควบคุมเชิงรุก AWS Control Tower เพื่อตรวจสอบว่าอินสแตนซ์ใน\nบัญชีของ OU มีที่อยู่สาธารณะ IP ตั้งค่าคุณสมบัติ AssociatePublicIpAddress เป็น\nเท็จ แนบการควบคุมเชิงรุกเข้ากับ OU.",
+      "C": "สร้าง SCP ที่ป้องกันการเรียกใช้อินสแตนซ์ที่มีสาธารณะ\nที่อยู่ IP นอกจากนี้ ให้กำหนดค่า SCP เพื่อป้องกันไฟล์แนบ\nของที่อยู่ IP สาธารณะไปยังอินสแตนซ์ที่มีอยู่ แนบ SCP เข้ากับ OU.",
+      "D": "สร้างกฎที่กำหนดเองของ AWS Config ที่ตรวจพบอินสแตนซ์ที่มีสาธารณะ IP\nที่อยู่ กำหนดค่าการดำเนินการแก้ไขที่ใช้ฟังก์ชัน AWS Lambda เพื่อแยกออก\nที่อยู่ IP สาธารณะจากอินสแตนซ์"
+    },
+    "answerTh": "คำตอบ C ใช้ SCP ที่ OU เพื่อ preventive enforcement ข้าม accounts: deny EC2 launch เมื่อมีการ associate public IP และ deny API ที่ associate Elastic IP กับ instance ที่มีอยู่",
+    "distractorsTh": {
+      "A": "SSM remediation ทำงานหลัง instance ถูกสร้าง/เปลี่ยนแล้วและต้องติดตั้ง agent/automation; ไม่ได้บล็อกการตั้งค่าตั้งแต่ API request",
+      "B": "Proactive controls ตรวจ CloudFormation provisioning ก่อน deploy ไม่ครอบคลุมทุก EC2 API path/console launch และการตั้งค่า property นี้ไม่ใช่ preventive SCP enforcement",
+      "D": "Config rule/Lambda ตรวจและแก้หลังเกิดเหตุ มีช่วงเวลาที่ public IP อาจถูกใช้งานได้ และต้องดูแล remediation"
+    },
+    "shortNoteTh": "• SCP ที่ OU จำกัด actions สำหรับ member accounts และสืบทอดลง accounts\n• ต้องครอบคลุมการกำหนด public IPv4 auto-assign ตอน RunInstances/ENI creation และ AssociateAddress สำหรับ Elastic IP\n• SCP เป็น guardrail ไม่ให้ permission; IAM policies ยังต้องอนุญาต actions ที่จำเป็น\n• Public IPv6 addressing เป็นคนละ control path ต้องจัดการ route/security group/IPv6 policies เพิ่มตาม requirement",
+    "overviewTh": "เขียน SCP deny launch/configuration ที่ขอ public IPv4 และ deny ec2:AssociateAddress จากนั้น attach กับ OU ที่กำหนด ทดสอบ Auto Scaling, launch templates, ENI behavior และ deployment roles; ถ้าต้องห้าม public IPv6 ให้เพิ่ม controls แยก",
+    "overviewFlow": [
+      "EC2 create/associate public IP API request",
+      "Organizations SCP at OU",
+      "Policy denies public addressing",
+      "Existing/new instances remain private"
+    ],
+    "memoryTipTh": "ต้องป้องกันทุก account ใน OU ตั้งแต่ก่อนเกิด ใช้ SCP; Config/SSM เป็น detective/remediation หลังเกิด",
+    "references": [
+      {
+        "label": "SCP examples for EC2",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
+      },
+      {
+        "label": "EC2 public IP addressing",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AssociatePublicIpAddress",
+      "AWS Systems Manager",
+      "AWS Control Tower",
+      "Systems Manager",
+      "Control Tower",
+      "Organizations",
+      "Amazon EC2",
+      "AWS Config",
+      "AWS Lambda",
+      "Amazon",
+      "Lambda",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "SCP",
+      "IP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AssociatePublicIpAddress",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "AWS Control Tower",
+        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+      },
+      {
+        "term": "Organizations",
+        "meaning": "บริการจัดการหลาย AWS accounts เป็นองค์กรเดียวและกำหนด governance policy"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  }
+}

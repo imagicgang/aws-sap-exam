@@ -1,0 +1,1168 @@
+{
+  "471": {
+    "stemTh": "บริษัทใช้ AWS Organizations และรัน firewall appliances สองตัวใน centralized networking account แต่ละตัวทำงานบน Amazon EC2 instance ที่ตั้งค่า high availability ด้วยตนเอง Transit gateway เชื่อม VPC ใน centralized networking account กับ VPCs ของ member accounts firewall appliance แต่ละตัวใช้ static private IP address เพื่อ route traffic จาก member accounts ออกอินเทอร์เน็ต เหตุการณ์ล่าสุดเกิดจาก script ที่ตั้งค่าผิดและสั่ง terminate firewall appliances ทั้งสอง ระหว่างสร้างขึ้นใหม่ บริษัทเขียน script สำหรับตั้งค่า appliances ตอนเริ่มทำงาน บริษัทต้องการปรับปรุงการติดตั้งให้ทันสมัยและรองรับการ scale out เมื่อ traffic เพิ่มขึ้น แต่ยังต้องใช้ firewall appliances ตามนโยบายองค์กร ผู้ผลิตยืนยันว่า firewall code รุ่นล่าสุดทำงานร่วมกับ AWS services ได้ทั้งหมด ควรใช้ขั้นตอนใดบ้างให้คุ้มค่าที่สุด? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "deploy Gateway Load Balancer ในบัญชีเครือข่ายส่วนกลาง แล้วตั้ง endpoint service ที่ใช้ AWS PrivateLink",
+      "B": "deploy Network Load Balancer ในบัญชีเครือข่ายส่วนกลาง แล้วตั้ง endpoint service ที่ใช้ AWS PrivateLink",
+      "C": "สร้าง Auto Scaling group และเทมเพลตการเรียกทำงานที่ใช้คุณลักษณะใหม่\nสคริปต์เป็นข้อมูลผู้ใช้เพื่อกำหนดค่าอุปกรณ์ไฟร์วอลล์ สร้างเป้าหมาย\nกลุ่มที่ใช้ประเภทเป้าหมายอินสแตนซ์",
+      "D": "สร้าง Auto Scaling group กำหนด AWS Launch Wizard deployment ให้ใช้ script ใหม่เป็น user data เพื่อกำหนดค่า firewall appliances แล้วสร้าง target group ที่ใช้ IP target type",
+      "E": "สร้าง VPC endpoints ในแต่ละ member account แล้วปรับ route tables ให้ชี้ไปยัง VPC endpoints เหล่านั้น",
+      "F": "สร้าง VPC endpoints ในบัญชีเครือข่ายส่วนกลาง แล้วปรับ route tables ในแต่ละ member account ให้ชี้ไปยัง VPC endpoints เหล่านั้น"
+    },
+    "answerTh": "คำตอบ A, C, E: Gateway Load Balancer กระจาย traffic ไป virtual appliances และทำงานกับ GWLB endpoints/PrivateLink; Auto Scaling group และ launch template สร้าง/แทนที่ firewall instances อัตโนมัติ; แต่ละ member VPC มี GWLB endpoint แล้ว route traffic ผ่าน endpoint เพื่อบังคับตรวจสอบ",
+    "distractorsTh": {
+      "B": "NLB ไม่ได้ให้ transparent appliance insertion/Gateway Load Balancer endpoint semantics ที่ต้องการ",
+      "D": "Launch Wizard ไม่จำเป็นสำหรับ instance deployment นี้ และการ target type เป็น IP ไม่เหมาะกับ ASG instance lifecycle แบบตรงไปตรงมาเท่า instance target",
+      "F": "GWLB endpoint ต้องอยู่ใน consumer VPC/account ที่ route traffic ผ่านมัน; วาง endpoint กลางไม่ได้แทน endpoint ต่อ VPC ที่ใช้งาน"
+    },
+    "shortNoteTh": "• GWLB กระจาย layer-3 traffic ไป third-party virtual appliances ด้วย GENEVE encapsulation • GWLB endpoint เป็น VPC endpoint ที่ route table ใช้ส่ง traffic • ASG/launch template ให้ self-healing; startup configuration ควร idempotent และเก็บ secret ใน Secrets Manager/SSM ไม่ใส่ตรง user data",
+    "overviewTh": "สร้าง fleet ของ appliances ใน networking VPC หลัง GWLB; แชร์ endpoint service ให้ member accounts; สร้าง GWLB endpoint ในแต่ละ member VPC แล้วปรับ routes ให้ traffic ออก internet ผ่าน centralized inspection path",
+    "overviewFlow": [
+      "Member VPC route table",
+      "GWLB endpoint per VPC",
+      "PrivateLink endpoint service",
+      "Central GWLB",
+      "Autoscaling firewall fleet",
+      "Egress"
+    ],
+    "memoryTipTh": "ขยาย virtual firewall fleet แบบโปร่งใส ใช้ GWLB + GWLB endpoints + ASG; endpoint ต้องอยู่ฝั่ง VPC ที่ส่ง traffic",
+    "references": [
+      {
+        "label": "Gateway Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+      },
+      {
+        "label": "Gateway Load Balancer endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-load-balancer-endpoints.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Gateway Load Balancer",
+      "Network Load Balancer",
+      "Auto Scaling group",
+      "AWS Organizations",
+      "Endpoint service",
+      "AWS PrivateLink",
+      "Transit Gateway",
+      "Organizations",
+      "Auto scaling",
+      "Auto Scaling",
+      "Route tables",
+      "Target group",
+      "VPC endpoint",
+      "PrivateLink",
+      "Route table",
+      "Amazon EC2",
+      "deployment",
+      "CONTINUE",
+      "Amazon",
+      "MOST",
+      "VPCs",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "VPC",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Gateway Load Balancer",
+        "meaning": "Load balancer สำหรับกระจาย traffic ไปยัง virtual network appliances เช่น firewall"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Endpoint service",
+        "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
+      },
+      {
+        "term": "AWS PrivateLink",
+        "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Route tables",
+        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+      },
+      {
+        "term": "Target group",
+        "meaning": "รายชื่อ backend targets และ health checks"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "CONTINUE",
+        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "472": {
+    "stemTh": "สถาปนิกโซลูชันต้องใช้สถาปัตยกรรม multi-Region สำหรับ Amazon RDS สำหรับ\nฐานข้อมูล PostgreSQL ที่รองรับเว็บแอปพลิเคชัน ฐานข้อมูลเรียกทำงานจาก AWS\nเทมเพลต CloudFormation ที่รวมบริการและคุณลักษณะของ AWS ที่มีอยู่ในทั้ง\nหลักและรอง Regions\nฐานข้อมูลได้รับการกำหนดค่าสำหรับ automated backups และมี RTO เป็นเวลา 15 นาทีและ RPO\n2 ชั่วโมง เว็บแอปพลิเคชันได้รับการกำหนดค่าให้ใช้บันทึก Amazon Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูล\nไปยังฐานข้อมูล\nซึ่งการผสมผสานขั้นตอนต่างๆ จะส่งผลให้มีสถาปัตยกรรมที่มีความพร้อมใช้งานสูงตอบโจทย์ทุกประการ\nข้อกำหนด? (เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "สร้าง cross-Region read replica ของฐานข้อมูลในส่วนรอง\nRegion. กำหนดค่าฟังก์ชัน AWS Lambda ใน Region รอง\nเพื่อเลื่อนระดับ read replica ในระหว่างเหตุการณ์เฟลโอเวอร์",
+      "B": "ใน Region หลัก ให้สร้าง health check บนฐานข้อมูลที่จะเรียกใช้ AWS\nฟังก์ชัน Lambda เมื่อตรวจพบความล้มเหลว ตั้งโปรแกรมฟังก์ชัน Lambda เพื่อสร้างใหม่\nฐานข้อมูลจากฐานข้อมูลล่าสุด snapshot ใน Region รองและอัปเดต\nบันทึกโฮสต์ Route 53 สำหรับฐานข้อมูล",
+      "C": "สร้างฟังก์ชัน AWS Lambda เพื่อคัดลอกการสำรองข้อมูลอัตโนมัติล่าสุดไปยัง\nRegion รองทุกๆ 2 ชั่วโมง",
+      "D": "สร้าง failover routing policy ใน Route 53 สำหรับ database DNS record แล้วกำหนด primary และ secondary endpoints ให้ชี้ไปยัง endpoints ในแต่ละ Region",
+      "E": "สร้าง hot standby database ใน secondary Region แล้วใช้ AWS Lambda function กู้คืน secondary database จาก RDS automatic backup ล่าสุดเมื่อ primary database ล้มเหลว"
+    },
+    "answerTh": "คำตอบ A และ D ตามเฉลยข้อสอบ: cross-Region read replica ช่วยลด data lag และ promote ได้เร็วกว่า restore snapshot; Route 53 failover policy สลับ DNS ไป endpoint Region สำรองเมื่อ primary unhealthy",
+    "distractorsTh": {
+      "B": "สร้าง DB จาก snapshot ใช้เวลานานและ RPO ขึ้นกับรอบ backup; health check ไม่ควรให้ Lambda สร้างฐานข้อมูลแบบ cold recovery สำหรับ RTO 15 นาที",
+      "C": "คัดลอก snapshot ทุกสองชั่วโมงเป็น batch ไม่ใช่ทาง failover เร็ว และมีขั้นตอน restore",
+      "E": "restore backup หลังเหตุการณ์เป็น cold standby ไม่รับประกัน RTO 15 นาที"
+    },
+    "shortNoteTh": "• Cross-Region RDS read replica replication asynchronous จึงตรวจ lag เทียบ RPO • promotion ทำให้ replica กลายเป็น writable standalone • Route 53 DNS failover ต้องมี health checks และ DNS TTL/caching มีผลต่อเวลาสลับ • ต้องเตรียมแอปให้เชื่อม endpoint ใหม่หลัง failover; DB endpoints ไม่ได้ถูก Route 53 failover อัตโนมัติหากไม่สร้าง record/health check ที่เหมาะสม",
+    "overviewTh": "คง read replica ไว้ใน Region สำรองและ monitor replication lag; สร้าง failover DNS record/health checks ตาม topology; เมื่อ primary ล้ม ให้ promote replica, update application connection path และตรวจว่า DNS ตอบปลายทางใหม่ภายใน RTO",
+    "overviewFlow": [
+      "Primary RDS PostgreSQL",
+      "Async cross-Region replication",
+      "Standby read replica",
+      "Promote + Route 53 DNS failover"
+    ],
+    "memoryTipTh": "RTO สั้นใช้ replica ที่ promote ได้; snapshot restore เหมาะกับ DR ที่ยอมรอนานกว่า",
+    "references": [
+      {
+        "label": "RDS PostgreSQL read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PostgreSQL.Replication.ReadReplicas.html"
+      },
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Cross-Region read replica",
+      "Automated backups",
+      "failover routing",
+      "Failover routing",
+      "Amazon Route 53",
+      "CloudFormation",
+      "cross-Region",
+      "health check",
+      "Health check",
+      "Read replica",
+      "Amazon RDS",
+      "AWS Lambda",
+      "PostgreSQL",
+      "Route 53",
+      "Snapshot",
+      "Regions",
+      "Amazon",
+      "Lambda",
+      "Region",
+      "AWS",
+      "aws",
+      "DNS",
+      "RDS",
+      "RPO",
+      "RTO"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Cross-Region read replica",
+        "meaning": "สำเนาใน Region แยก ช่วย recovery เมื่อ primary Region ล่ม"
+      },
+      {
+        "term": "Automated backups",
+        "meaning": "point-in-time recovery; restore สร้าง database ใหม่และใช้เวลาตามขนาดข้อมูล"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "RPO",
+        "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
+      },
+      {
+        "term": "RTO",
+        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
+      }
+    ]
+  },
+  "473": {
+    "stemTh": "บริษัทอีคอมเมิร์ซเรียกใช้แอปพลิเคชันบน AWS แอปพลิเคชันมี Amazon API\nเกตเวย์ API ที่เรียกใช้ฟังก์ชัน AWS Lambda ข้อมูลจะถูกจัดเก็บไว้ใน Amazon RDS สำหรับ\nอินสแตนซ์ฐานข้อมูล PostgreSQL\nในช่วงการขายแฟลชครั้งล่าสุดของบริษัท การโทร API ที่เพิ่มขึ้นอย่างกะทันหันส่งผลกระทบในทางลบ\nประสิทธิภาพของแอปพลิเคชัน สถาปนิกโซลูชันได้ตรวจสอบตัววัด Amazon CloudWatch\nในช่วงเวลานั้นและสังเกตเห็นการเพิ่มขึ้นอย่างมากในการเรียกใช้และฐานข้อมูล Lambda\nการเชื่อมต่อ การใช้งาน CPU ยังอยู่ในระดับสูงบนอินสแตนซ์ DB\nสถาปนิกโซลูชันควรแนะนำอะไรเพื่อเพิ่มประสิทธิภาพการทำงานของแอปพลิเคชัน?",
+    "optionsTh": {
+      "A": "เพิ่มหน่วยความจำของฟังก์ชัน Lambda แก้ไขฟังก์ชัน Lambda เพื่อปิด\nการเชื่อมต่อฐานข้อมูลเมื่อดึงข้อมูล",
+      "B": "เพิ่ม Amazon ElastiCache สำหรับคลัสเตอร์ Redis เพื่อจัดเก็บข้อมูลที่เข้าถึงบ่อย\nจากฐานข้อมูล RDS",
+      "C": "สร้าง RDS proxy โดยใช้คอนโซล Lambda ปรับเปลี่ยน\nฟังก์ชัน Lambda เพื่อใช้ตำแหน่งข้อมูลพร็อกซี",
+      "D": "ปรับเปลี่ยนฟังก์ชัน Lambda เพื่อเชื่อมต่อกับฐานข้อมูลภายนอกฟังก์ชัน\nตัวจัดการ ตรวจสอบการเชื่อมต่อฐานข้อมูลที่มีอยู่ก่อนที่จะสร้างการเชื่อมต่อใหม่"
+    },
+    "answerTh": "คำตอบ C: RDS Proxy pool และ reuse database connections ระหว่าง Lambda invocations ลด connection storm ที่ RDS; ตั้งค่า proxy ให้ตรง engine, secrets/IAM authentication และ VPC networking",
+    "distractorsTh": {
+      "A": "เพิ่ม memory อาจเพิ่ม CPU ให้ Lambda แต่ไม่ได้แก้จำนวน connection ที่พุ่ง; ปิด connection ทุกครั้งยิ่งสร้าง connection ใหม่",
+      "B": "cache ลด read load เมื่อข้อมูลเหมาะกับ caching แต่โจทย์ชี้ connection saturation/CPU และต้องการแก้ connection management โดยตรง",
+      "D": "การเก็บ connection global นอก handler เป็น reuse pattern ที่ช่วยได้บางกรณี แต่ concurrency สูงยังเปิด connection จำนวนมาก; proxy จัดการ pooling กลางได้ดีกว่า"
+    },
+    "shortNoteTh": "• RDS Proxy เป็น managed connection pool สำหรับ RDS/Aurora • Lambda execution environment reuse ไม่รับประกันและแต่ละ concurrent environment อาจมี connection ของตัวเอง • ใช้ Secrets Manager หรือ IAM DB authentication ตามที่รองรับ • cache เป็นทางเลือกเมื่อคอขวดเป็น repeated reads",
+    "overviewTh": "Lambda เชื่อมต่อ RDS Proxy endpoint; proxy คุมจำนวน backend DB connections และ multiplex client connections เมื่อธุรกรรมเอื้อ ทำให้ burst ของ Lambda ไม่สร้าง connection ใหม่เข้า DB ทุก invocation",
+    "overviewFlow": [
+      "API Gateway",
+      "Concurrent Lambda functions",
+      "RDS Proxy connection pool",
+      "RDS PostgreSQL"
+    ],
+    "memoryTipTh": "Lambda burst ทำ DB connections เต็ม ให้ใช้ RDS Proxy; เพิ่ม memory ไม่ได้แก้ connection storm",
+    "references": [
+      {
+        "label": "RDS Proxy with Lambda",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon ElastiCache",
+      "Amazon CloudWatch",
+      "ElastiCache",
+      "Amazon RDS",
+      "AWS Lambda",
+      "CloudWatch",
+      "PostgreSQL",
+      "RDS Proxy",
+      "Amazon",
+      "Lambda",
+      "Redis",
+      "API",
+      "AWS",
+      "aws",
+      "CPU",
+      "RDS",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "RDS Proxy",
+        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+      },
+      {
+        "term": "Redis",
+        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "474": {
+    "stemTh": "บริษัทค้าปลีกแห่งหนึ่งต้องการปรับปรุงสถาปัตยกรรมแอปพลิเคชันของตน ใบสมัครของบริษัท\nลงทะเบียนคำสั่งซื้อใหม่ จัดการการคืนสินค้า และจัดทำการวิเคราะห์ แอพพลิเคชั่น\nจัดเก็บข้อมูลการค้าปลีกในฐานข้อมูล MySQL และฐานข้อมูลการวิเคราะห์ Oracle OLAP ทั้งหมด\nแอปพลิเคชันและฐานข้อมูลโฮสต์อยู่บนอินสแตนซ์ Amazon EC2\nแต่ละแอปพลิเคชันประกอบด้วยส่วนประกอบหลายอย่างที่จัดการส่วนต่างๆ ของคำสั่งซื้อ\nกระบวนการ ส่วนประกอบเหล่านี้ใช้ข้อมูลขาเข้าจากแหล่งต่างๆ งาน ETL ที่แยกต่างหากจะทำงาน\nทุกสัปดาห์และคัดลอกข้อมูลจากแต่ละแอปพลิเคชันไปยังฐานข้อมูลการวิเคราะห์\nสถาปนิกโซลูชันจะต้องออกแบบสถาปัตยกรรมใหม่ให้เป็นโซลูชันที่ขับเคลื่อนด้วยเหตุการณ์ที่ใช้\nบริการ serverless โซลูชันจะต้องจัดให้มีการวิเคราะห์ที่อัปเดตในเวลาใกล้เคียงเรียลไทม์\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ย้ายแต่ละแอปพลิเคชันเป็นไมโครเซอร์วิสไปยัง Amazon Elastic Container\nบริการ (Amazon ECS) containers ที่ใช้ AWS Fargate เก็บ MySQL ขายปลีกไว้\nฐานข้อมูลบน Amazon EC2 ย้ายฐานข้อมูลการวิเคราะห์ไปที่ Amazon Neptune ใช้\nAmazon Simple Queue Service (Amazon SQS) เพื่อส่งข้อมูลขาเข้าทั้งหมดไปยัง\nไมโครเซอร์วิสและฐานข้อมูลการวิเคราะห์",
+      "B": "สร้าง Auto Scaling group สำหรับแต่ละแอปพลิเคชัน ระบุจำนวนที่ต้องการ\nอินสแตนซ์ EC2 ในแต่ละ Auto Scaling group ย้ายฐานข้อมูลขายปลีก MySQL และ\nฐานข้อมูลการวิเคราะห์ไปยัง Amazon Aurora MySQL ใช้บริการแจ้งเตือนอย่างง่าย Amazon\n(Amazon SNS) เพื่อส่งข้อมูลขาเข้าทั้งหมดไปยังอินสแตนซ์ EC2 ที่ถูกต้องและ\nฐานข้อมูลการวิเคราะห์",
+      "C": "ย้ายแต่ละแอปพลิเคชันเป็นไมโครเซอร์วิสไปยัง Amazon Elastic\nบริการ Kubernetes (Amazon EKS) containers ที่ใช้ AWS Fargate\nย้ายฐานข้อมูล MySQL ขายปลีกไปยัง Amazon Aurora Serverless\nMySQL. ย้ายฐานข้อมูลการวิเคราะห์ไปที่ Amazon Redshift\nServerless. ใช้ Amazon EventBridge เพื่อส่งข้อมูลขาเข้าทั้งหมดไปที่\nไมโครเซอร์วิสและฐานข้อมูลการวิเคราะห์",
+      "D": "ย้ายแต่ละแอปพลิเคชันเป็นไมโครเซอร์วิสไปยัง Amazon AppStream 2.0\nย้ายฐานข้อมูลขายปลีก MySQL ไปยัง Amazon Aurora MySQL ย้ายข้อมูลการวิเคราะห์\nฐานข้อมูลไปยัง Amazon Redshift Serverless ใช้ AWS IoT Core เพื่อส่งข้อมูลขาเข้าทั้งหมด\nข้อมูลไปยังไมโครเซอร์วิสและฐานข้อมูลการวิเคราะห์"
+    },
+    "answerTh": "คำตอบ C ตามข้อสอบ: แยกแอปเป็น microservices และใช้ EventBridge ส่ง domain events; Aurora Serverless เหมาะกับ relational transactions ส่วน Redshift Serverless เป็น data warehouse สำหรับ analytics ที่อัปเดตจาก event pipeline",
+    "distractorsTh": {
+      "A": "Neptune เป็น graph database ไม่ใช่ OLAP warehouse และยังคง DB/ETL แบบเดิม",
+      "B": "ยังใช้ EC2 ที่ต้องดูแลและ Aurora MySQL ไม่ใช่ analytics warehouse; SNS อย่างเดียวไม่ใช่ event bus ที่ routing/filtering ยืดหยุ่น",
+      "D": "AppStream 2.0 ใช้สตรีม desktop applications ไม่ใช่ runtime สำหรับ microservices; IoT Core ไม่ตรง event bus ของ retail"
+    },
+    "shortNoteTh": "• EventBridge รับและ route events ตาม rules ไป targets • Redshift เป็น analytic warehouse • Aurora Serverless v1 ถูกยุติบริการแล้วตั้งแต่ 2025-03-31; ปัจจุบันใช้ Aurora Serverless v2 หรือ provisioned ตามความเหมาะสม • การให้ EventBridge เขียนเข้า Redshift มักต้องมี ingestion target/pipeline เช่น Firehose, Lambda หรือ service integration ที่รองรับ จึงอย่าคิดว่า event bus ทำ ETL/warehouse load ทั้งหมดเอง",
+    "overviewTh": "ให้ธุรกรรมส่ง events หลัง commit ไป EventBridge แล้ว route ไป consumers สำหรับ microservices และ analytics ingestion; เก็บ operational data ใน Aurora และโหลด/stream ข้อมูลเข้า Redshift Serverless ด้วย pipeline ที่เหมาะสมเพื่อ dashboards near real-time",
+    "overviewFlow": [
+      "Retail services",
+      "Aurora transactional database",
+      "Domain events → EventBridge",
+      "Analytics ingestion pipeline",
+      "Redshift Serverless"
+    ],
+    "memoryTipTh": "event-driven retail: EventBridge; OLTP ใช้ relational DB, analytics ใช้ warehouse; ตรวจชื่อรุ่น serverless ว่ายังรองรับปัจจุบัน",
+    "references": [
+      {
+        "label": "Amazon EventBridge",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html"
+      },
+      {
+        "label": "Aurora Serverless v2",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
+      },
+      {
+        "label": "Redshift Serverless",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Aurora Serverless",
+      "Amazon Redshift",
+      "Amazon Aurora",
+      "Aurora MySQL",
+      "Auto scaling",
+      "Auto Scaling",
+      "AWS IoT Core",
+      "AWS Fargate",
+      "EventBridge",
+      "Amazon EC2",
+      "Amazon ECS",
+      "Amazon EKS",
+      "Amazon SNS",
+      "Amazon SQS",
+      "Containers",
+      "serverless",
+      "Serverless",
+      "AppStream",
+      "container",
+      "Redshift",
+      "Fargate",
+      "Amazon",
+      "Aurora",
+      "Oracle",
+      "MySQL",
+      "queue",
+      "OLAP",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "EKS",
+      "ETL",
+      "SNS",
+      "SQS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Aurora Serverless",
+        "meaning": "managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Aurora MySQL",
+        "meaning": "managed MySQL-compatible relational database"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "AWS IoT Core",
+        "meaning": "managed IoT message broker/device connectivity service"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "Containers",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "AppStream",
+        "meaning": "บริการ stream desktop applications ไปยังผู้ใช้ผ่าน browser"
+      },
+      {
+        "term": "Oracle",
+        "meaning": "ระบบจัดการ relational database ของ Oracle ซึ่งสามารถรันบนบริการฐานข้อมูลที่รองรับใน AWS"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "OLAP",
+        "meaning": "Online Analytical Processing คือการ query/สรุปข้อมูลหลายมิติสำหรับงานวิเคราะห์"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ETL",
+        "meaning": "Extract, Transform, Load คือขั้นตอนดึง แปลง และนำข้อมูลเข้าเป้าหมาย"
+      }
+    ]
+  },
+  "475": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังวางแผนการย้ายจากศูนย์ข้อมูล on-premises ไปยัง AWS Cloud ที่\nบริษัท วางแผนที่จะใช้บัญชี AWS หลายบัญชีที่ได้รับการจัดการในองค์กรใน AWS\nOrganizations. บริษัทจะสร้างบัญชีจำนวนเล็กน้อยในช่วงแรกและจะเพิ่ม\nบัญชีตามความจำเป็น สถาปนิกโซลูชันต้องออกแบบโซลูชันที่เปิด AWS CloudTrail\nในบัญชี AWS ทั้งหมด\nโซลูชันที่มีประสิทธิภาพในการดำเนินงานมากที่สุดที่ตรงตามข้อกำหนดเหล่านี้คืออะไร",
+    "optionsTh": {
+      "A": "สร้างฟังก์ชัน AWS Lambda ที่สร้างเส้นทาง CloudTrail ใหม่ใน AWS ทั้งหมด\nบัญชีในองค์กร เรียกใช้ฟังก์ชัน Lambda ทุกวันโดยใช้กำหนดเวลา\nการดำเนินการใน Amazon EventBridge.",
+      "B": "สร้างเส้นทาง CloudTrail ใหม่ในการจัดการขององค์กร\nบัญชี กำหนดค่าเส้นทางเพื่อบันทึกเหตุการณ์ทั้งหมดสำหรับบัญชี AWS ทั้งหมด\nองค์กร",
+      "C": "สร้างเส้นทาง CloudTrail ใหม่ในบัญชี AWS ทั้งหมดในองค์กร สร้างเส้นทางใหม่\nเมื่อใดก็ตามที่มีการสร้างบัญชีใหม่ กำหนด SCP ที่ป้องกันการลบหรือ\nการปรับเปลี่ยนเส้นทาง ใช้ SCP กับราก OU.",
+      "D": "สร้าง AWS Systems Manager Automation runbook ที่สร้างเส้นทาง CloudTrail ใน\nบัญชี AWS ทั้งหมดในองค์กร เรียกใช้ระบบอัตโนมัติโดยใช้ระบบ\nผู้จัดการ ผู้จัดการของรัฐ"
+    },
+    "answerTh": "คำตอบ B: organization trail สร้างจาก management/delegated administrator account แล้วบันทึก management และ member-account events รวมศูนย์; account ใหม่จะอยู่ในขอบเขต trail โดยไม่ต้องรัน automation ราย account",
+    "distractorsTh": {
+      "A": "ต้องดูแล scheduled Lambda, permissions และ race conditions ตอนสร้าง account",
+      "C": "ต้อง provision trail แยกในทุก account และคอยจัดการ account ใหม่",
+      "D": "State Manager เพิ่ม workflow/การดูแลโดยไม่จำเป็นเมื่อ CloudTrail รองรับ organization trail โดยตรง"
+    },
+    "shortNoteTh": "• Organization trail ครอบคลุม accounts ใน AWS Organizations • ส่ง logs ไป S3 central bucket และควรเปิด log file validation, encryption, access controls • CloudTrail organization trail ใช้ management หรือ delegated admin account ตาม configuration",
+    "overviewTh": "สร้าง organization trail กลาง กำหนด S3 destination ที่ปลอดภัยและ logging scope (management events/data events ตามต้องการ); เมื่อเพิ่ม account ใหม่ events จะรวมเข้าสู่ trail เดียว",
+    "overviewFlow": [
+      "AWS Organizations",
+      "Organization CloudTrail trail",
+      "All member account events",
+      "Central protected S3 bucket"
+    ],
+    "memoryTipTh": "ต้องเปิด CloudTrail อัตโนมัติให้ account ที่เพิ่มในอนาคต ใช้ organization trail",
+    "references": [
+      {
+        "label": "Creating an organization trail",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Systems Manager",
+      "Systems Manager",
+      "AWS CloudTrail",
+      "Organizations",
+      "EventBridge",
+      "on-premises",
+      "AWS Lambda",
+      "CloudTrail",
+      "Amazon",
+      "Lambda",
+      "MOST",
+      "AWS",
+      "aws",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
+      },
+      {
+        "term": "Organizations",
+        "meaning": "บริการจัดการหลาย AWS accounts เป็นองค์กรเดียวและกำหนด governance policy"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "476": {
+    "stemTh": "บริษัทพัฒนาซอฟต์แวร์แห่งหนึ่งมีวิศวกรหลายคนที่ทำงานจากระยะไกล ที่\nบริษัทกำลังเรียกใช้บริการโดเมน Active Directory (AD DS) บนอินสแตนซ์ Amazon EC2\nนโยบายความปลอดภัยของบริษัทระบุว่าบริการภายในที่ไม่เปิดเผยต่อสาธารณะทั้งหมดถูกปรับใช้ใน\nVPC ต้องสามารถเข้าถึงได้ผ่าน VPN ต้องใช้การรับรองความถูกต้องแบบหลายปัจจัย (MFA)\nเข้าถึง VPNสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "สร้างการเชื่อมต่อ AWS Site-to-Site VPN กำหนดค่าการรวมระหว่าง VPN และ\nAD DS. ใช้ไคลเอนต์ Amazon WorkSpaces ที่เปิดใช้งานการสนับสนุน MFA เพื่อสร้าง\nการเชื่อมต่อ VPN",
+      "B": "สร้างจุดสิ้นสุด AWS Client VPN สร้าง AD Connector\nไดเร็กทอรีสำหรับการทำงานร่วมกับ AD DS เปิดใช้งาน MFA สำหรับ AD Connector\nใช้ AWS Client VPN เพื่อสร้างการเชื่อมต่อ VPN",
+      "C": "สร้างการเชื่อมต่อ AWS Site-to-Site VPN หลายรายการโดยใช้ AWS VPN CloudHub\nกำหนดค่าการรวมระหว่าง AWS VPN CloudHub และ AD DS ใช้โคไพล็อต AWS เพื่อ\nสร้างการเชื่อมต่อ VPN",
+      "D": "สร้างจุดสิ้นสุด WorkLink ของ Amazon กำหนดค่าการรวมระหว่าง Amazon\nWorkLink และ AD DS เปิดใช้งาน MFA ใน Amazon WorkLink ใช้ AWS Client VPN เพื่อ\nสร้างการเชื่อมต่อ VPN"
+    },
+    "answerTh": "คำตอบ B: Client VPN เป็น remote-access VPN สำหรับผู้ใช้; AD Connector ทำ proxy ไปยัง AD DS ที่มีอยู่และรองรับ MFA ผ่าน RADIUS integration ตาม configuration",
+    "distractorsTh": {
+      "A": "Site-to-Site VPN เชื่อม network กับ network ไม่ได้ให้ remote users ต่อจาก client โดยตรง; WorkSpaces client ไม่ใช่ VPN client",
+      "C": "VPN CloudHub เชื่อมหลายไซต์ ไม่ใช่ remote access solution และ Copilot ไม่ใช่ VPN client",
+      "D": "WorkLink ไม่ใช่ VPN service สำหรับ VPC private services และไม่ใช่เครื่องมือทำ MFA สำหรับ Client VPN"
+    },
+    "shortNoteTh": "• AWS Client VPN เป็น managed client-to-site OpenVPN • AD Connector เชื่อม directory workloads กับ AD DS โดยไม่ replicate user directory • MFA ใช้ RADIUS ที่เข้ากันได้; ตั้ง authorization rules/routes และ security groups ให้เข้าถึง internal services เท่าที่จำเป็น",
+    "overviewTh": "สร้าง Client VPN endpoint ใน VPC, ผูก AD Connector ที่เชื่อม AD DS และตั้ง MFA/RADIUS; เพิ่ม authorization rules, subnet associations, routes และ SGs ให้ผู้ใช้เข้าถึง private services",
+    "overviewFlow": [
+      "Remote engineer",
+      "AWS Client VPN endpoint + MFA",
+      "AD Connector → AD DS",
+      "Authorized VPC private services"
+    ],
+    "memoryTipTh": "remote users + private VPC + directory MFA ใช้ Client VPN กับ AD Connector; Site-to-Site ใช้ต่อเครือข่าย",
+    "references": [
+      {
+        "label": "Client VPN authentication",
+        "url": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/authentication-auth.html"
+      },
+      {
+        "label": "AD Connector",
+        "url": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon WorkSpaces",
+      "Active Directory",
+      "Site-to-Site VPN",
+      "AWS Client VPN",
+      "AD Connector",
+      "Amazon EC2",
+      "Client VPN",
+      "WorkSpaces",
+      "WorkSpace",
+      "CloudHub",
+      "WorkLink",
+      "Amazon",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "MFA",
+      "VPC",
+      "VPN",
+      "AD",
+      "DS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon WorkSpaces",
+        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "AWS Client VPN",
+        "meaning": "managed remote-access VPN สำหรับ laptops/users เข้า VPC"
+      },
+      {
+        "term": "AD Connector",
+        "meaning": "directory gateway/proxy ที่ส่ง authentication requests ไปยัง on-premises AD; ไม่เก็บ directory data ใน AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "CloudHub",
+        "meaning": "CloudHub เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
+      },
+      {
+        "term": "WorkLink",
+        "meaning": "WorkLink เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "MFA",
+        "meaning": "การยืนยันตัวตนหลายปัจจัย โดยใช้หลักฐานมากกว่าหนึ่งประเภท"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "AD",
+        "meaning": "Active Directory คือ directory service สำหรับจัดการผู้ใช้ กลุ่ม และการยืนยันตัวตนในองค์กร"
+      },
+      {
+        "term": "DS",
+        "meaning": "ตัวย่อที่ขึ้นกับบริบท; ใน AWS อาจหมายถึง Directory Service หรือ DataSync"
+      }
+    ]
+  },
+  "477": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานเว็บแอปพลิเคชันสามระดับในศูนย์ข้อมูล on-premises ส่วนหน้า\nให้บริการโดยเว็บเซิร์ฟเวอร์ Apache ระดับกลางเป็นแอปพลิเคชัน Java แบบเสาหิน และ\nระดับการจัดเก็บข้อมูลคือฐานข้อมูล PostgreSQL\nในช่วงโปรโมชั่นการตลาดล่าสุด ลูกค้าไม่สามารถสั่งซื้อผ่านแอปพลิเคชันได้\nเนื่องจากแอปพลิเคชันขัดข้อง การวิเคราะห์แสดงให้เห็นว่าทั้งสามระดับมีการใช้งานมากเกินไป ที่\nแอปพลิเคชันไม่ตอบสนอง และฐานข้อมูลถึงขีดจำกัดความจุเนื่องจากการอ่าน\nการดำเนินงาน บริษัทมีโปรโมชั่นที่คล้ายกันหลายรายการที่กำหนดไว้ในอนาคตอันใกล้นี้\nสถาปนิกโซลูชันต้องพัฒนาแผนสำหรับการโยกย้ายไปยัง AWS เพื่อแก้ไขปัญหาเหล่านี้ ที่\nโซลูชันจะต้องขยายขีดความสามารถสูงสุดและต้องลดความพยายามในการปฏิบัติงานให้เหลือน้อยที่สุด\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "รีแฟกเตอร์ส่วนหน้าเพื่อให้สามารถโฮสต์เนื้อหาคงที่บน Amazon\nS3. ใช้ Amazon CloudFront เพื่อให้บริการส่วนหน้าแก่ลูกค้า\nเชื่อมต่อส่วนหน้ากับแอปพลิเคชัน Java",
+      "B": "Rehost เว็บเซิร์ฟเวอร์ Apache ของส่วนหน้าบนอินสแตนซ์ Amazon EC2 ที่อยู่ใน\nAuto Scaling group. ใช้โหลดบาลานเซอร์ด้านหน้า Auto Scaling group ใช้\nAmazon Elastic File System (Amazon EFS) เพื่อโฮสต์สินทรัพย์คงที่ที่ Apache\nความต้องการของเว็บเซิร์ฟเวอร์",
+      "C": "โฮสต์แอปพลิเคชัน Java อีกครั้งใน AWS Elastic Beanstalk environment\nที่รวม auto scaling.",
+      "D": "Refactor แอปพลิเคชัน Java พัฒนาคอนเทนเนอร์ Docker เพื่อเรียกใช้แอปพลิเคชัน Java\nใช้ AWS Fargate เพื่อโฮสต์คอนเทนเนอร์",
+      "E": "ใช้ AWS Database Migration Service (AWS DMS) เพื่อเปลี่ยนแพลตฟอร์ม\nฐานข้อมูล PostgreSQL ไปยังฐานข้อมูล Amazon Aurora PostgreSQL\nใช้ Aurora Auto Scaling สำหรับ read replicas.",
+      "F": "Rehost ฐานข้อมูล PostgreSQL บนอินสแตนซ์ Amazon EC2 ที่มีสองเท่า\nหน่วยความจำเป็นเซิร์ฟเวอร์ on-premises"
+    },
+    "answerTh": "คำตอบ A, C, E: CloudFront/S3 แยก static delivery ออกจาก app fleet; Beanstalk autoscale Java tier โดยลดงานดูแล; Aurora PostgreSQL พร้อม read replica autoscaling รองรับ read spikes และ managed database ลดภาระ operations",
+    "distractorsTh": {
+      "B": "ยังดูแล Apache fleet และใช้ EFS สำหรับ static assets ซึ่งไม่จำเป็นเมื่อ S3/CloudFront เสิร์ฟได้",
+      "D": "ต้อง refactor/containerize เพิ่มและดูแล migration มากกว่า Beanstalk ที่โจทย์เน้นลด operational effort",
+      "F": "เพิ่ม RAM อย่างเดียวไม่ scale read throughput อัตโนมัติและยังต้องดูแล PostgreSQL บน EC2"
+    },
+    "shortNoteTh": "• CloudFront cache ลด origin requests และ latency • S3 เหมาะกับ static assets • Elastic Beanstalk จัดการ provisioning/deployment/Auto Scaling • Aurora read replicas scale reads; connection pooling/cache อาจเป็นอีกมาตรการตาม metrics • DMS migration ต้องประเมิน compatibility/cutover",
+    "overviewTh": "ส่ง static content จาก CloudFront/S3, ให้ Beanstalk scale Java application instances, และย้าย DB ไป Aurora PostgreSQL พร้อม read scaling; ทดสอบ promotion load และ database limits ก่อน cutover",
+    "overviewFlow": [
+      "Users → CloudFront → S3 static assets",
+      "Dynamic requests → Beanstalk Java autoscaling",
+      "Aurora PostgreSQL writer + autoscaling readers"
+    ],
+    "memoryTipTh": "เว็บล้นช่วง campaign: offload static files ไป CDN, autoscale app tier, scale database reads",
+    "references": [
+      {
+        "label": "CloudFront with S3 origins",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/GettingStarted.SimpleDistribution.html"
+      },
+      {
+        "label": "Elastic Beanstalk Auto Scaling",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.managing.as.html"
+      },
+      {
+        "label": "Aurora Auto Scaling",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Beanstalk environment",
+      "Auto Scaling group",
+      "Amazon CloudFront",
+      "Aurora PostgreSQL",
+      "Elastic Beanstalk",
+      "Amazon Aurora",
+      "Read replicas",
+      "Auto scaling",
+      "Auto Scaling",
+      "Read replica",
+      "Static asset",
+      "AWS Fargate",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon EFS",
+      "CloudFront",
+      "PostgreSQL",
+      "container",
+      "AWS DMS",
+      "Fargate",
+      "Amazon",
+      "Aurora",
+      "AWS",
+      "aws",
+      "DMS",
+      "ec2",
+      "EC2",
+      "EFS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Elastic Beanstalk environment",
+        "meaning": "managed application environment ที่มี URL แยกกัน"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Aurora PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "Elastic Beanstalk",
+        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "Read replicas",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Static asset",
+        "meaning": "ไฟล์รูป, CSS, JS ที่ไม่เปลี่ยนตามผู้ใช้"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object ของ AWS; bucket เป็นภาชนะสำหรับจัดกลุ่ม object"
+      }
+    ]
+  },
+  "478": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังปรับใช้แอปพลิเคชันใหม่บน AWS แอปพลิเคชันประกอบด้วย Amazon\nคลัสเตอร์ Elastic Kubernetes Service (Amazon EKS) และ Amazon Elastic Container Registry\nที่เก็บ (Amazon ECR) คลัสเตอร์ EKS มีกลุ่ม AWS managed node\nหลักเกณฑ์ด้านความปลอดภัยของบริษัทระบุว่าทรัพยากรทั้งหมดใน AWS จะต้องมีความต่อเนื่อง\nสแกนหาช่องโหว่ด้านความปลอดภัย\nโซลูชันใดจะตรงตามข้อกำหนดนี้กับ LEAST operational overhead?",
+    "optionsTh": {
+      "A": "Activate AWS Security Hub กำหนดค่า Security Hub เพื่อสแกนโหนด EKS และ\nพื้นที่เก็บข้อมูล ECR",
+      "B": "เปิดใช้งาน Amazon Inspector เพื่อสแกนโหนด EKS และ ECR\nrepository.",
+      "C": "เปิดตัวอินสแตนซ์ Amazon EC2 ใหม่ และติดตั้งเครื่องมือสแกนช่องโหว่จาก AWS\nตลาด. กำหนดค่าอินสแตนซ์ EC2 เพื่อสแกนโหนด EKS กำหนดค่า Amazon\nECR เพื่อทำการสแกนพื้นฐานในการพุช",
+      "D": "ติดตั้งเอเจนต์ Amazon CloudWatch บนโหนด EKS กำหนดค่า CloudWatch\nตัวแทนให้สแกนอย่างต่อเนื่อง กำหนดค่า Amazon ECR เพื่อทำการสแกนพื้นฐานเมื่อกด"
+    },
+    "answerTh": "คำตอบ B: Amazon Inspector สแกน EC2 instances รวม node instances และ ECR container images หา software vulnerabilities อย่างต่อเนื่อง โดยไม่ต้องดูแล scanner fleet",
+    "distractorsTh": {
+      "A": "Security Hub รวม findings/ตรวจ posture แต่ไม่ใช่ vulnerability scanner หลักสำหรับ node และ image",
+      "C": "ต้องดูแล scanner EC2 เพิ่ม และ basic scan on push ไม่เทียบกับ continuous enhanced scanning",
+      "D": "CloudWatch agent เก็บ telemetry ไม่ได้ทำ vulnerability scanning"
+    },
+    "shortNoteTh": "• Inspector ใช้ agent-based/agentless scanning ตาม resource type และ configuration • ECR enhanced scanning ผสาน Inspector และตั้ง continuous scan-on-push/rescan ตามช่วงเวลา • ตรวจว่า account/Region เปิด integration และ node OS/package coverage ตรงตามต้องการ",
+    "overviewTh": "เปิด Amazon Inspector ใน accounts/Regions ที่มี EKS managed nodes และ ECR; เปิด enhanced scanning สำหรับ repositories และส่ง findings ไป Security Hub หากต้องการ central view",
+    "overviewFlow": [
+      "Amazon Inspector",
+      "EC2 worker nodes",
+      "ECR container images",
+      "Continuous vulnerability findings"
+    ],
+    "memoryTipTh": "หาช่องโหว่ต่อเนื่องทั้ง EC2 และ ECR ใช้ Inspector; Security Hub รวมผล ไม่ได้สแกนแทน",
+    "references": [
+      {
+        "label": "Amazon Inspector",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
+      },
+      {
+        "label": "ECR enhanced scanning",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Operational overhead",
+      "Amazon CloudWatch",
+      "Managed node",
+      "Security Hub",
+      "Amazon EC2",
+      "Amazon ECR",
+      "Amazon EKS",
+      "CloudWatch",
+      "repository",
+      "container",
+      "Inspector",
+      "Amazon",
+      "LEAST",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECR",
+      "EKS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Managed node",
+        "meaning": "EC2 หรือเครื่อง on-premises/hybrid ที่ลง SSM Agent และลงทะเบียนกับ Systems Manager"
+      },
+      {
+        "term": "Security Hub",
+        "meaning": "Security Hub เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECR",
+        "meaning": "container image registry แบบ managed สำหรับจัดเก็บและดึง Docker/OCI images"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "repository",
+        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "Inspector",
+        "meaning": "vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "479": {
+    "stemTh": "บริษัทจำเป็นต้องปรับปรุง reliability ของแอปพลิเคชันการจองตั๋ว แอปพลิเคชันทำงานอยู่\nคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) บริษัทใช้ Amazon\nCloudFront เพื่อให้บริการแอปพลิเคชัน บริการ ECS เดียวของคลัสเตอร์ ECS คือ CloudFront\nการกระจายของ origin\nแอปพลิเคชันอนุญาตให้ผู้ใช้ที่ใช้งานอยู่เพียงจำนวนหนึ่งเท่านั้นที่สามารถเข้าสู่ขั้นตอนการซื้อตั๋วได้\nผู้ใช้เหล่านี้จะถูกระบุโดยแอตทริบิวต์ที่เข้ารหัสในโทเค็นเว็บ JSON (JWT) อื่นๆ ทั้งหมด\nผู้ใช้จะถูกเปลี่ยนเส้นทางไปยังโมดูลห้องรอจนกว่าจะมีความจุสำหรับการซื้อ\nแอปพลิเคชันกำลังประสบปัญหาโหลดสูง โมดูลห้องรอทำงานได้ตามที่ออกแบบไว้แต่\nโหลดในห้องรอกำลังรบกวนความพร้อมใช้งานของแอปพลิเคชัน\nการหยุดชะงักนี้ส่งผลเสียต่อธุรกรรมการขายตั๋วของแอปพลิเคชัน\nโซลูชันใดจะให้ reliability มากที่สุดสำหรับธุรกรรมการขายตั๋วในช่วงระยะเวลาของ\nโหลดสูงหรือไม่",
+    "optionsTh": {
+      "A": "สร้างบริการแยกต่างหากในคลัสเตอร์ ECS สำหรับห้องรอ ใช้แยก\nการกำหนดค่าการปรับขนาด ตรวจสอบให้แน่ใจว่าบริการจองตั๋วใช้ข้อมูล JWT และ\nส่งต่อคำขอไปยังบริการห้องรออย่างเหมาะสม",
+      "B": "ย้ายแอปพลิเคชันไปยังคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS)\nแยกโมดูลห้องรอออกเป็นพ็อดที่แยกจากพ็อดการออกตั๋ว ทำ\nส่วนพ็อดจองตั๋วของ StatefulSet ตรวจสอบให้แน่ใจว่าพ็อดจองตั๋วใช้ JWT\nข้อมูลและส่งต่อคำขอไปยังพ็อดห้องรออย่างเหมาะสม",
+      "C": "สร้างบริการแยกต่างหากในคลัสเตอร์ ECS สำหรับห้องรอ ใช้\nการกำหนดค่าการปรับขนาดแยกต่างหาก สร้างฟังก์ชัน CloudFront ที่\nตรวจสอบข้อมูล JWT และส่งต่อคำขอไปยังอย่างเหมาะสม\nบริการจองตั๋วหรือบริการห้องรอ",
+      "D": "ย้ายแอปพลิเคชันไปยังคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS)\nแยกโมดูลห้องรอออกเป็นพ็อดที่แยกจากพ็อดการออกตั๋ว ใช้\nAWS App Mesh โดยการจัดเตรียมตัวควบคุม App Mesh สำหรับ Kubernetes เปิดใช้งาน mTLS\nการรับรองความถูกต้องและการรับรองความถูกต้องแบบบริการต่อบริการสำหรับการสื่อสารระหว่าง\nช่องจำหน่ายตั๋วและห้องรอ ตรวจสอบให้แน่ใจว่าจุดจำหน่ายตั๋วใช้ JWT\nข้อมูลและส่งต่อคำขอไปยังห้องรออย่างเหมาะสม"
+    },
+    "answerTh": "คำตอบ C ตามเฉลย: แยก waiting room เป็น service ทำให้ scale/ทรัพยากรไม่แย่งกับ ticketing; CloudFront Function ประเมิน JWT claim ที่จำเป็นก่อนถึง origin แล้วเลือก origin/service ตามสิทธิ์/สถานะ",
+    "distractorsTh": {
+      "A": "ticket service ยังรับทุก request ก่อนส่งต่อ ทำให้ตัวที่ต้องปกป้องยังเป็นจุดรับภาระ",
+      "B": "การย้าย orchestration เพิ่มงานและ StatefulSet ไม่ใช่ตัวแก้ isolation/load routing",
+      "D": "mTLS ปกป้อง service-to-service communication แต่ไม่ได้ย้ายการตัดสินใจออกจาก ticketing path และเพิ่ม operational complexity"
+    },
+    "shortNoteTh": "• ECS services แยก task scaling และ resource pools • CloudFront Functions ทำ viewer-request logic เบา ๆ; ต้องยืนยันว่า JWT validation/cryptography และ secret/key handling รองรับข้อกำหนดจริง • หากตรวจ JWT signature/complex logic ไม่เหมาะกับ Functions ให้พิจารณ Lambda@Edge/API gateway design • แยก waiting room ให้อยู่ origin/service คนละชุด",
+    "overviewTh": "ใช้ edge logic ตรวจ claim ที่เชื่อถือได้และส่งผู้ใช้ไป origin ของ ticketing หรือ waiting room; ตั้ง CloudFront origins/behaviors ให้ map ไป ECS services แยกกัน และกำหนด autoscaling ของ waiting room แยกเพื่อไม่กระทบ sale traffic",
+    "overviewFlow": [
+      "Client → CloudFront Function checks token",
+      "Eligible → ticketing ECS service",
+      "Over capacity → separately scaled waiting-room ECS service"
+    ],
+    "memoryTipTh": "waiting room ห้ามแย่ง capacity กับ checkout ให้แยก service และ route ก่อนเข้า origin",
+    "references": [
+      {
+        "label": "CloudFront Functions events and runtime",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/functions-event-structure.html"
+      },
+      {
+        "label": "ECS service auto scaling",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Reliability",
+      "StatefulSet",
+      "Amazon ECS",
+      "Amazon EKS",
+      "CloudFront",
+      "container",
+      "Amazon",
+      "Origin",
+      "JSON",
+      "MOST",
+      "AWS",
+      "aws",
+      "ECS",
+      "EKS",
+      "JWT"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Reliability",
+        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
+      },
+      {
+        "term": "StatefulSet",
+        "meaning": "response traffic ของ allowed connection ได้รับอนุญาตกลับอัตโนมัติ"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "CloudFront",
+        "meaning": "บริการ CDN ของ AWS สำหรับ cache และส่งเนื้อหาจาก edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "JSON",
+        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "JWT",
+        "meaning": "JSON Web Token คือ token รูปแบบมาตรฐานที่บรรจุ claims และอาจมีลายเซ็นตรวจสอบความถูกต้อง"
+      }
+    ]
+  },
+  "480": {
+    "stemTh": "สถาปนิกโซลูชันกำลังสร้างเทมเพลต AWS CloudFormation จากเทมเพลตที่มีอยู่ด้วยตนเอง\nสร้างสภาพแวดล้อม AWS ที่ไม่ใช้งานจริง เทมเพลต CloudFormation สามารถถูกทำลายได้และ\nสร้างขึ้นใหม่ตามความจำเป็น สภาพแวดล้อมประกอบด้วยอินสแตนซ์ Amazon EC2 อินสแตนซ์ EC2 มี\nโปรไฟล์อินสแตนซ์ที่อินสแตนซ์ EC2 ใช้เพื่อรับบทบาทในบัญชีหลัก\nสถาปนิกโซลูชันสร้างบทบาทใหม่ในเทมเพลต CloudFormation และใช้บทบาทเดียวกัน\nชื่อ เมื่อมีการเปิดใช้เทมเพลต CloudFormation ในบัญชีย่อย อินสแตนซ์ EC2\nไม่สามารถรับบทบาทในบัญชีหลักได้อีกต่อไป เนื่องจากสิทธิ์อะไรไม่เพียงพอ\nสถาปนิกโซลูชันควรทำเพื่อแก้ไขปัญหานี้หรือไม่",
+    "optionsTh": {
+      "A": "ในบัญชีหลัก ให้แก้ไขนโยบายความน่าเชื่อถือสำหรับบทบาทที่ EC2\nอินสแตนซ์จำเป็นต้องถือว่า ตรวจสอบให้แน่ใจว่าบทบาทเป้าหมาย ARN ใน\nคำสั่งที่มีอยู่ซึ่งอนุญาตให้การดำเนินการ sts:AssumeRole ถูกต้อง\nบันทึกนโยบายความน่าเชื่อถือ",
+      "B": "ในบัญชีหลัก ให้แก้ไขนโยบายความน่าเชื่อถือสำหรับบทบาทที่อินสแตนซ์ EC2 ต้องการ\nถือว่า เพิ่มคำสั่งที่อนุญาตการดำเนินการ sts:AssumeRole สำหรับตัวการหลัก\nของบัญชีเด็ก บันทึกนโยบายความน่าเชื่อถือ",
+      "C": "อัปเดตสแต็ก CloudFormation อีกครั้ง ระบุเฉพาะ CAPABILITY_NAMED_IAM\nความสามารถ",
+      "D": "อัพเดตสแต็ก CloudFormation อีกครั้ง ระบุความสามารถ CAPABILITY_IAM และ\nความสามารถ CAPABILITY_NAMED_IAM"
+    },
+    "answerTh": "คำตอบ A: trust policy ของ parent role อาจผูกกับ unique principal ID ของ role เก่าที่ถูกลบ แม้สร้าง role ใหม่ชื่อและ ARN เดิม; แก้ trust policy โดยระบุ principal role ARN ใหม่เพื่อให้ AWS resolve principal ID ปัจจุบัน",
+    "distractorsTh": {
+      "B": "trust root account กว้างกว่าและให้ account principals ขอ assume ได้หากมี identity permission; ไม่จำกัดเฉพาะ EC2 role ตาม least privilege",
+      "C": "CAPABILITY_NAMED_IAM แจ้ง CloudFormation ว่าจะสร้าง/แก้ named IAM resources แต่ไม่แก้ trust relationship ข้าม account",
+      "D": "การประกาศ capability ไม่แก้ principal reference ที่ stale ใน parent trust policy"
+    },
+    "shortNoteTh": "• IAM principal ARN ใน trust policy ถูกแปลงเป็น principal ID ตอนบันทึกเพื่อป้องกัน privilege escalation • ลบและสร้าง role ใหม่ทำให้ principal ID เปลี่ยน แม้ ARN เดิม • แก้ trust policy โดยลบแล้วเพิ่ม ARN ใหม่ • AssumeRole ต้องผ่านทั้ง trust policy ฝั่ง target และ identity permission ฝั่ง caller",
+    "overviewTh": "ตรวจ parent role trust policy และ child instance profile role; อัปเดต principal เป็น ARN ของ role ที่สร้างใหม่ แล้วตรวจ policy ฝั่ง child ว่าอนุญาต sts:AssumeRole ไปยัง target role; ทดสอบจาก EC2 instance profile",
+    "overviewFlow": [
+      "EC2 instance profile role (child account)",
+      "sts:AssumeRole",
+      "Parent role trust policy accepts current role principal",
+      "Temporary credentials"
+    ],
+    "memoryTipTh": "role ถูกลบสร้างใหม่แต่ ARN เหมือนเดิมแล้วยัง assume ไม่ได้ ให้ refresh principal ใน trust policy เพราะ principal ID เปลี่ยน",
+    "references": [
+      {
+        "label": "IAM role trust policy and principal behavior",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html"
+      },
+      {
+        "label": "CloudFormation IAM capabilities",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-iam-template.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudFormation",
+      "CloudFormation",
+      "trust policy",
+      "Amazon EC2",
+      "AssumeRole",
+      "Amazon",
+      "ARN",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "STS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "trust policy",
+        "meaning": "ส่วนของ IAM role policy ที่กำหนดว่า principal ใดรับ role ได้"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AssumeRole",
+        "meaning": "การเรียก STS เพื่อรับ temporary credentials ของ IAM role ที่อนุญาตให้เรียกใช้"
+      },
+      {
+        "term": "ARN",
+        "meaning": "Amazon Resource Name คือรหัสระบุ AWS resource แบบเฉพาะ รวม account/Region/resource ตามชนิดบริการ"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "STS",
+        "meaning": "AWS Security Token Service ใช้ออก temporary security credentials"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1157 @@
+{
+  "161": {
+    "stemTh": "บริษัทโทรคมนาคมกำลังเรียกใช้แอปพลิเคชันบน AWS ทางบริษัทได้จัดตั้งบริษัท\nAWS Direct Connect การเชื่อมต่อระหว่างศูนย์ข้อมูล on-premises ของบริษัทกับ AWS\nบริษัทปรับใช้แอปพลิเคชันบนอินสแตนซ์ Amazon EC2 ใน Availability Zones หลายตัว\nด้านหลัง Application Load Balancer ภายใน (ALB) ลูกค้าของบริษัทเชื่อมต่อจาก\nเครือข่าย on-premises โดยใช้ HTTPS TLS สิ้นสุดใน ALB บริษัทมี\nกลุ่มเป้าหมายหลายกลุ่มและใช้การกำหนดเส้นทางตามเส้นทางเพื่อส่งต่อคำขอตามเส้นทาง URL\nบริษัทกำลังวางแผนที่จะปรับใช้อุปกรณ์ไฟร์วอลล์ on-premises กับ allow list ที่เป็น\nตามที่อยู่ IP สถาปนิกโซลูชันต้องพัฒนาโซลูชันเพื่อให้การรับส่งข้อมูลไปยัง AWS\nจากเครือข่าย on-premises เพื่อให้ไคลเอ็นต์สามารถ continue เพื่อเข้าถึงแอปพลิเคชันได้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "กำหนดค่า ALB ที่มีอยู่เพื่อใช้ที่อยู่ IP แบบคงที่ กำหนดที่อยู่ IP ในหลายรายการ\nAvailability Zones ถึง ALB เพิ่มที่อยู่ ALB IP ไปยังอุปกรณ์ไฟร์วอลล์",
+      "B": "สร้าง Network Load Balancer (NLB) เชื่อมโยง NLB กับหนึ่งรายการ\nที่อยู่ IP แบบคงที่ในหลาย Availability Zones สร้างประเภท ALB\ntarget group สำหรับ NLB และเพิ่ม AL ที่มีอยู่เพิ่ม NLB IP\nที่อยู่ไปยังอุปกรณ์ไฟร์วอลล์ อัปเดตไคลเอ็นต์ที่จะเชื่อมต่อ\nNLB.",
+      "C": "สร้าง Network Load Balancer (NLB) เชื่อมโยง LNB กับ IP แบบคงที่หนึ่งรายการ\nที่อยู่ใน Availability Zones หลายรายการ เพิ่มกลุ่มเป้าหมายที่มีอยู่ไปยัง NLB\nอัพเดตไคลเอ็นต์เพื่อเชื่อมต่อกับ NLB ลบ ALB เพิ่มที่อยู่ NLB IP ไปที่\nอุปกรณ์ไฟร์วอลล์",
+      "D": "สร้าง Gateway Load Balancer (GWLB) กำหนดที่อยู่ IP แบบคงที่ให้กับ GWLB ใน\nAvailability Zones หลายรายการ สร้าง ALB-type target group สำหรับ GWLB และเพิ่ม\nALB ที่มีอยู่ เพิ่มที่อยู่ GWLB IP ให้กับอุปกรณ์ไฟร์วอลล์ อัพเดทลูกค้า\nเพื่อเชื่อมต่อกับ GWLB"
+    },
+    "answerTh": "คำตอบ B วาง Network Load Balancer หน้า ALB เพื่อได้ static IP ต่อ AZ สำหรับ firewall allow-list และคง ALB เดิมไว้ทำ TLS termination กับ path-based routing โดย NLB ใช้ ALB-type target group",
+    "distractorsTh": {
+      "A": "ALB ไม่มี static IP ที่ผู้ใช้กำหนด/รับประกันให้ allow-list ได้",
+      "C": "NLB ไม่แทน ALB layer-7 path routing/TLS behavior โดยตรง และการลบ ALB ทำให้เสีย routing เดิม",
+      "D": "GWLB ใช้กับ network appliances ไม่ใช่ front door ปกติสำหรับ client traffic ไป ALB"
+    },
+    "shortNoteTh": "• NLB ให้ static IP ต่อ AZ และรองรับ ALB-type target group\n• NLB ส่งต่อไป ALB โดยรักษา layer 7 routing ที่ ALB ทำอยู่\n• เปิด AZ/subnet ที่จำเป็นและเพิ่มทุก NLB IP เข้า firewall\n• ตรวจ client IP preservation, TLS termination และ health checks",
+    "overviewTh": "สร้าง NLB หลาย AZ พร้อม static IP → สร้าง target group แบบ ALB แล้วลงทะเบียน ALB → อัปเดต clients ให้ใช้ NLB → firewall allow-list IP ทุก AZ",
+    "overviewFlow": [
+      "On-prem firewall allow-list",
+      "NLB static IPs across AZs",
+      "NLB ALB-type target group",
+      "Existing ALB TLS + path routing"
+    ],
+    "memoryTipTh": "ต้อง static IP แต่ยังต้องใช้ ALB path routing = NLB วางหน้า ALB",
+    "references": [
+      {
+        "label": "NLB target groups for ALB",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/application-load-balancer-target.html"
+      },
+      {
+        "label": "NLB static IP addresses",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Gateway Load Balancer",
+      "Network Load Balancer",
+      "Availability Zones",
+      "AWS Direct Connect",
+      "Availability Zone",
+      "Direct Connect",
+      "Target group",
+      "on-premises",
+      "Allow list",
+      "Amazon EC2",
+      "CONTINUE",
+      "Amazon",
+      "HTTPS",
+      "ALB-",
+      "GWLB",
+      "HTTP",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "LNB",
+      "NLB",
+      "TLS",
+      "URL",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Gateway Load Balancer",
+        "meaning": "Load balancer สำหรับกระจาย traffic ไปยัง virtual network appliances เช่น firewall"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+      },
+      {
+        "term": "Target group",
+        "meaning": "รายชื่อ backend targets และ health checks"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Allow list",
+        "meaning": "ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "CONTINUE",
+        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
+      },
+      {
+        "term": "HTTPS",
+        "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
+      },
+      {
+        "term": "ALB-",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "GWLB",
+        "meaning": "Gateway Load Balancer ใช้กระจาย network traffic ไปยัง virtual appliances เพื่อ inspection/ประมวลผล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      },
+      {
+        "term": "TLS",
+        "meaning": "โปรโตคอลเข้ารหัสและตรวจสอบตัวตนของการสื่อสารผ่านเครือข่าย"
+      },
+      {
+        "term": "URL",
+        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "162": {
+    "stemTh": "บริษัทรันแอปพลิเคชันบนฟลีตของอินสแตนซ์ Amazon EC2 ที่อยู่ในซับเน็ตส่วนตัว\nด้านหลัง Application Load Balancer ที่เชื่อมต่ออินเทอร์เน็ต (ALB) ALB คือ origin สำหรับ Amazon\nCloudFront distribution. AWS WAF web ACL ที่มีกฎที่ได้รับการจัดการ AWS ต่างๆ คือ\nเกี่ยวข้องกับ CloudFront distribution\nบริษัทต้องการโซลูชันที่จะป้องกันไม่ให้การรับส่งข้อมูลอินเทอร์เน็ตเข้าถึง ALB โดยตรง\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้าง web ACL ใหม่ที่มีกฎเดียวกันกับ web ACL ที่มีอยู่\nประกอบด้วย เชื่อมโยง web ACL ใหม่กับ ALB.",
+      "B": "เชื่อมโยง web ACL ที่มีอยู่กับ ALB.",
+      "C": "เพิ่ม security group rule ให้กับ ALB เพื่ออนุญาตการรับส่งข้อมูลจาก AWS\nจัดการ prefix list สำหรับ CloudFront เท่านั้น",
+      "D": "เพิ่ม security group rule ให้กับ ALB เพื่ออนุญาตเฉพาะที่อยู่ CloudFront IP ต่างๆ\nช่วง"
+    },
+    "answerTh": "คำตอบ C จำกัด inbound ของ ALB security group ให้มาจาก AWS managed prefix list สำหรับ CloudFront origin-facing traffic เท่านั้น เพื่อให้ requests ต้องผ่าน CloudFront และลดงานอัปเดต IP ranges เอง",
+    "distractorsTh": {
+      "A": "WAF ควบคุม HTTP filtering แต่ไม่ได้ปิด network access โดยตรงหาก ALB ยังเปิด inbound จาก Internet",
+      "B": "ACL เดียวกันผูก resource ได้ตามข้อจำกัด/ขอบเขต WAF และยังไม่ได้กันการเรียก ALB ตรงโดย network layer",
+      "D": "CloudFront IP ranges เปลี่ยนแปลงได้ การจัดการ list เองเพิ่ม operational overhead"
+    },
+    "shortNoteTh": "• ใช้ CloudFront managed prefix list ใน ALB security group\n• ตรวจ prefix list quota/region support และ rule capacity\n• เพิ่ม custom header origin secret เพิ่มอีกชั้นได้ แต่ต้อง rotate/ป้องกัน header leakage\n• ALB ยังคง internet-facing ได้ แต่ SG จำกัด source ให้ CloudFront origins",
+    "overviewTh": "สร้าง/ปรับ ALB security group ให้ inbound port 443 รับ CloudFront managed prefix list เท่านั้น → ตรวจ CloudFront origin connectivity → ลอง direct ALB access แล้วต้องถูก block",
+    "overviewFlow": [
+      "Internet clients",
+      "CloudFront with WAF",
+      "ALB SG allows CloudFront prefix list",
+      "Private EC2 targets"
+    ],
+    "memoryTipTh": "กัน bypass CloudFront/WAF: จำกัด ALB security group ให้รับจาก CloudFront prefix list เท่านั้น",
+    "references": [
+      {
+        "label": "CloudFront origin-facing managed prefix list",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html#managed-prefix-list"
+      },
+      {
+        "label": "ALB security groups",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Application Load Balancer",
+      "CloudFront distribution",
+      "Operational overhead",
+      "Security group rule",
+      "AWS WAF web ACL",
+      "Private subnet",
+      "Security group",
+      "Prefix list",
+      "Amazon EC2",
+      "CloudFront",
+      "AWS WAF",
+      "web ACL",
+      "Amazon",
+      "Origin",
+      "LEAST",
+      "ACL",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "WAF",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Security group rule",
+        "meaning": "อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ"
+      },
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "Security group",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "Prefix list",
+        "meaning": "ชุดรายการ CIDR สำหรับเขียนกฎเครือข่ายให้อ่านง่าย"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "CloudFront",
+        "meaning": "บริการ CDN ของ AWS สำหรับ cache และส่งเนื้อหาจาก edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "ACL",
+        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "163": {
+    "stemTh": "บริษัทกำลังเรียกใช้แอปพลิเคชันที่ใช้คลัสเตอร์ Amazon ElastiCache สำหรับคลัสเตอร์ Redis เป็น\nเลเยอร์แคช การตรวจสอบความปลอดภัยล่าสุดเปิดเผยว่าบริษัทได้กำหนดค่าการเข้ารหัสที่\nrest สำหรับ ElastiCache อย่างไรก็ตาม บริษัทไม่ได้กำหนดค่า ElastiCache เพื่อใช้การเข้ารหัส\nการขนส่ง นอกจากนี้ ผู้ใช้สามารถเข้าถึงแคชโดยไม่ต้องมีการตรวจสอบสิทธิ์\nสถาปนิกโซลูชันต้องทำการเปลี่ยนแปลงเพื่อกำหนดให้ต้องมีการรับรองความถูกต้องของผู้ใช้ และเพื่อให้แน่ใจว่า\nบริษัทใช้การเข้ารหัสจากต้นทางถึงปลายทาง\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้างโทเค็น AUTH เก็บโทเค็นไว้ใน AWS System Manager\nที่เก็บพารามิเตอร์เป็นพารามิเตอร์ที่เข้ารหัส สร้างคลัสเตอร์ใหม่\nด้วย AUTH และกำหนดค่าการเข้ารหัสระหว่างทาง อัปเดตแอปพลิเคชัน\nเพื่อดึงโทเค็น AUTH จากที่เก็บพารามิเตอร์เมื่อจำเป็นและ\nเพื่อใช้โทเค็น AUTH สำหรับการตรวจสอบสิทธิ์",
+      "B": "สร้างโทเค็น AUTH เก็บโทเค็นไว้ใน AWS Secrets Manager กำหนดค่า\nคลัสเตอร์ที่มีอยู่เพื่อใช้โทเค็น AUTH และกำหนดค่าการเข้ารหัสระหว่างทาง อัพเดต\nแอปพลิเคชันเพื่อดึงโทเค็น AUTH จาก Secrets Manager เมื่อจำเป็นและถึง\nใช้โทเค็น AUTH สำหรับการตรวจสอบสิทธิ์",
+      "C": "สร้างใบรับรอง SSL เก็บใบรับรองไว้ใน AWS Secrets Manager สร้างใหม่\nคลัสเตอร์และกำหนดค่าการเข้ารหัสระหว่างทาง อัปเดตแอปพลิเคชันเพื่อดึงข้อมูล SSL\nใบรับรองจาก Secrets Manager เมื่อจำเป็นและเพื่อใช้ใบรับรองสำหรับ\nการรับรองความถูกต้อง",
+      "D": "สร้างใบรับรอง SSL เก็บใบรับรองไว้ในพารามิเตอร์ AWS Systems Manager\nจัดเก็บเป็นพารามิเตอร์ขั้นสูงที่เข้ารหัส อัปเดตคลัสเตอร์ที่มีอยู่เพื่อกำหนดค่า\nการเข้ารหัสระหว่างทาง อัปเดตแอปพลิเคชันเพื่อดึงใบรับรอง SSL\nจัดเก็บพารามิเตอร์เมื่อจำเป็นและใช้ใบรับรองสำหรับการตรวจสอบสิทธิ์"
+    },
+    "answerTh": "คำตอบ A สำหรับ Redis replication group configuration ที่ต้องเปิด encryption in transit และ AUTH token มักต้องสร้าง/แทนที่ cluster หรือ replication group ตามเงื่อนไขบริการ; เก็บ token เป็น encrypted SecureString และให้แอปส่ง token ผ่าน TLS",
+    "distractorsTh": {
+      "B": "การเปลี่ยน in-transit encryption/auth settings บน cluster เดิมอาจไม่รองรับตาม configuration; ต้องสร้าง/restore replacement ที่เปิดตั้งแต่แรก",
+      "C": "TLS certificate เข้ารหัส channel แต่ไม่ใช่ Redis AUTH credential",
+      "D": "การมี certificate ไม่ได้สร้าง user authentication ของ Redis"
+    },
+    "shortNoteTh": "• TLS in-transit encryption ป้องกันข้อมูลระหว่าง client และ Redis nodes\n• Redis AUTH token หรือ RBAC users ให้ authentication; TLS ไม่ใช่ authentication เอง\n• SecureString/Secrets Manager และ IAM access จำกัดผู้เรียก secret\n• เปลี่ยน configuration อาจต้องสร้าง cluster ใหม่และ migrate data/cutover",
+    "overviewTh": "สร้าง replacement Redis replication group เปิด transit encryption + AUTH/RBAC → เก็บ credential ใน secure store → อัปเดตแอปให้ใช้ TLS และ token → migrate/cutover แล้วตรวจ connection",
+    "overviewFlow": [
+      "Encrypted credential store",
+      "Application retrieves token",
+      "TLS to Redis cluster",
+      "Redis authenticates client"
+    ],
+    "memoryTipTh": "Redis ต้องเข้ารหัสและยืนยันตัวตน: TLS สำหรับทางผ่าน + AUTH/RBAC credential สำหรับผู้ใช้",
+    "references": [
+      {
+        "label": "ElastiCache in-transit encryption",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/in-transit-encryption.html"
+      },
+      {
+        "label": "Redis AUTH",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/auth.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Secrets Manager",
+      "AWS Systems Manager",
+      "Amazon ElastiCache",
+      "Systems Manager",
+      "ElastiCache",
+      "Amazon",
+      "Secret",
+      "Redis",
+      "AUTH",
+      "REST",
+      "AWS",
+      "aws",
+      "SSL"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Secrets Manager",
+        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+      },
+      {
+        "term": "Secret",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "Redis",
+        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
+      },
+      {
+        "term": "AUTH",
+        "meaning": "ส่วนย่อของ authentication/authorization; หมายถึงการยืนยันตัวตนหรือการตรวจสิทธิ์ตามบริบท"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SSL",
+        "meaning": "ชื่อโปรโตคอลรุ่นเก่าที่ถูกแทนที่ด้วย TLS; เอกสารบางแห่งยังใช้เรียก TLS แบบไม่เป็นทางการ"
+      }
+    ]
+  },
+  "164": {
+    "stemTh": "บริษัทกำลังเรียกใช้ปริมาณงานการคำนวณโดยใช้ Amazon EC2 Spot Instances ที่อยู่ใน\nAuto Scaling group. เทมเพลตการเปิดตัวใช้กลุ่มตำแหน่งสองกลุ่มและประเภทอินสแตนซ์เดียว\nเมื่อเร็วๆ นี้ ระบบตรวจสอบรายงานความล้มเหลวในการเปิดใช้อินสแตนซ์ Auto Scaling ที่มีความสัมพันธ์กัน\nโดยมีระยะเวลารอนานขึ้นสำหรับผู้ใช้ระบบ บริษัทจำเป็นต้องปรับปรุง reliability โดยรวมของ\nภาระงาน\nโซลูชันใดจะตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "แทนที่เทมเพลตการเปิดตัวด้วยการกำหนดค่าการเปิดตัวเพื่อใช้ Auto Scaling group\nที่ใช้การเลือกประเภทอินสแตนซ์ตามแอตทริบิวต์",
+      "B": "สร้างเวอร์ชันเทมเพลตการเปิดตัวใหม่ที่ใช้ตามแอตทริบิวต์\nการเลือกประเภทอินสแตนซ์ กำหนดค่า Auto Scaling group เพื่อใช้\nเทมเพลตการเปิดตัวใหม่เวอร์ชัน",
+      "C": "อัปเดตเทมเพลตการเปิดตัว Auto Scaling group เพื่อเพิ่มจำนวนตำแหน่ง\ngroups.",
+      "D": "อัปเดตเทมเพลตการเปิดใช้งานเพื่อใช้ประเภทอินสแตนซ์ที่ใหญ่ขึ้น"
+    },
+    "answerTh": "คำตอบ B กำหนด attribute-based instance type selection ใน launch template ให้ ASG เลือก instance types หลายแบบที่ตรง CPU/memory/attributes ได้ เพิ่มโอกาสได้ Spot capacity เมื่อชนิดหนึ่งขาดตลาด",
+    "distractorsTh": {
+      "A": "Launch configurations เป็น legacy และไม่รองรับวิธีเลือก instance แบบใหม่ตามที่โจทย์ต้องการ",
+      "C": "เพิ่ม placement groups ไม่ได้แก้การขาดแคลน instance type โดยตรง และมีข้อจำกัด placement เพิ่ม",
+      "D": "ยิ่งล็อก instance type ใหญ่แบบเดียว ยิ่งจำกัด capacity pools"
+    },
+    "shortNoteTh": "• Attribute-based instance type selection ขยาย pool ของ instance types ที่ตรงกับ requirement\n• Spot diversification หลาย instance types/AZ ลดผลกระทบ capacity shortage\n• ใช้ capacity-optimized allocation strategy สำหรับ Spot ตาม workload\n• ตรวจ placement group constraints ที่อาจจำกัด capacity",
+    "overviewTh": "กำหนด vCPU/memory/architecture requirements ใน launch template → สร้าง version ใหม่ → อัปเดต ASG ให้ใช้ version นี้ → diversify Spot pools และเฝ้าดู launch failures",
+    "overviewFlow": [
+      "Define instance attributes",
+      "Launch template version",
+      "ASG selects matching types",
+      "Diversified Spot capacity pools"
+    ],
+    "memoryTipTh": "Spot launch fail เพราะยึด instance type เดียว = attribute-based selection เพื่อเปิดหลาย capacity pools",
+    "references": [
+      {
+        "label": "Attribute-based instance type selection",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/create-launch-template.html"
+      },
+      {
+        "label": "Spot allocation strategies",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/allocation-strategies.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Spot Instances",
+      "Auto scaling",
+      "Auto Scaling",
+      "Reliability",
+      "Amazon EC2",
+      "Amazon",
+      "Spot",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Spot Instances",
+        "meaning": "กำลังประมวลผล EC2 ที่ใช้ capacity ส่วนเกินในราคาต่ำกว่า แต่ AWS อาจเรียกคืนได้"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Reliability",
+        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Spot",
+        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
+      }
+    ]
+  },
+  "165": {
+    "stemTh": "บริษัทกำลังย้ายเวิร์กโหลดการประมวลผลเอกสารไปยัง AWS บริษัทได้มีการปรับปรุง\nแอปพลิเคชั่นมากมายที่ใช้ Amazon S3 API เพื่อจัดเก็บ ดึงข้อมูล และแก้ไขเอกสาร\nที่เซิร์ฟเวอร์ประมวลผลสร้างในอัตราประมาณ 5 เอกสารต่อวินาที หลังจากนั้น\nการประมวลผลเอกสารเสร็จสิ้น ลูกค้าสามารถดาวน์โหลดเอกสารได้โดยตรงจาก\nAmazon S3.\nในระหว่างการโยกย้าย บริษัทพบว่าไม่สามารถอัปเดตได้ทันที\nเซิร์ฟเวอร์ประมวลผลที่สร้างเอกสารจำนวนมากเพื่อรองรับ S3 API เซิร์ฟเวอร์ทำงานบน\nLinux และต้องการการเข้าถึงไฟล์ภายในเครื่องอย่างรวดเร็วที่เซิร์ฟเวอร์สร้างและแก้ไข เมื่อ\nเมื่อเซิร์ฟเวอร์ประมวลผลเสร็จสิ้น ไฟล์จะต้องพร้อมให้บุคคลทั่วไปดาวน์โหลดได้ภายใน 30 น\nนาที\nโซลูชันใดที่จะตอบสนองความต้องการเหล่านี้โดยใช้ความพยายามน้อยที่สุด?",
+    "optionsTh": {
+      "A": "ย้ายแอปพลิเคชันไปยังฟังก์ชัน AWS Lambda ใช้ AWS SDK สำหรับ Java\nสร้าง แก้ไข และเข้าถึงไฟล์ที่บริษัทจัดเก็บโดยตรงใน Amazon S3.",
+      "B": "ตั้งค่า Amazon S3 File Gateway และกำหนดค่าการแชร์ไฟล์ที่\nเชื่อมโยงกับที่เก็บเอกสาร เมานต์การแชร์ไฟล์บน Amazon EC2\nอินสแตนซ์โดยใช้ NFS เมื่อการเปลี่ยนแปลงเกิดขึ้นใน Amazon S3 ให้เริ่มต้น\nการเรียก RefreshCache API เพื่ออัพเดต S3 File Gateway.",
+      "C": "กำหนดค่า Amazon FSx for Lustre ด้วยนโยบายการนำเข้าและส่งออก เชื่อมโยงไฟล์ใหม่\nระบบไปที่ S3 bucket ติดตั้งไคลเอ็นต์ Luster และต่อเชื่อมที่เก็บเอกสารเข้ากับ\nอินสแตนซ์ Amazon EC2 โดยใช้ NFS.",
+      "D": "กำหนดค่า AWS DataSync เพื่อเชื่อมต่อกับอินสแตนซ์ Amazon EC2 กำหนดค่างานให้\nซิงโครไนซ์ไฟล์ที่สร้างขึ้นไปยังและจาก Amazon S3"
+    },
+    "answerTh": "คำตอบ B ใช้ S3 File Gateway ให้แอปเดิมทำงานกับ NFS file share ที่ cache บน EC2/local gateway แล้วเขียนข้อมูลกลับ S3 แบบ asynchronous โดยไม่ต้องแก้แอป",
+    "distractorsTh": {
+      "A": "ต้องแก้ application code ตาม S3 API ซึ่งโจทย์บอกว่า server ยังทำไม่ได้",
+      "C": "FSx for Lustre มี setup/metadata/cache semantics เพิ่มและไม่ใช่ทางที่ง่ายสุดสำหรับ S3-backed file interface",
+      "D": "DataSync เป็น scheduled/task-based transfer ไม่ใช่ shared mounted filesystem สำหรับ fast local file access"
+    },
+    "shortNoteTh": "• S3 File Gateway แสดง S3 objects เป็น NFS/SMB files พร้อม local cache\n• Upload buffer/cache และ bandwidth เป็นตัวกำหนดเวลาให้ไฟล์พร้อมใน S3; ตั้ง upload notification/monitoring\n• RefreshCache ใช้เมื่อ objects ถูกแก้จากภายนอก gateway เพื่อ refresh cached namespace/metadata\n• ตรวจ file locking, rename semantics และ concurrent writes",
+    "overviewTh": "ติดตั้ง S3 File Gateway → สร้าง NFS file share ชี้ S3 bucket/prefix → mount บน Linux server → คง application path เดิม → monitor upload status ให้ไฟล์ถึง S3 ภายใน SLA",
+    "overviewFlow": [
+      "Legacy Linux app writes NFS files",
+      "S3 File Gateway local cache",
+      "Asynchronous upload to S3",
+      "Customer downloads from S3"
+    ],
+    "memoryTipTh": "แอปแก้ไม่ได้และต้องเห็น S3 เป็น filesystem = S3 File Gateway",
+    "references": [
+      {
+        "label": "S3 File Gateway",
+        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/WhatIsStorageGateway.html"
+      },
+      {
+        "label": "RefreshCache API",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "FSx for Lustre",
+      "AWS DataSync",
+      "File Gateway",
+      "RefreshCache",
+      "Amazon EC2",
+      "Amazon FSx",
+      "AWS Lambda",
+      "Amazon S3",
+      "S3 bucket",
+      "DataSync",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "Linux",
+      "API",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "FSx",
+      "NFS",
+      "SDK",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "FSx for Lustre",
+        "meaning": "parallel file system ประสิทธิภาพสูงสำหรับงาน HPC/analytics"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
+      },
+      {
+        "term": "File Gateway",
+        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+      },
+      {
+        "term": "RefreshCache",
+        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon FSx",
+        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "NFS",
+        "meaning": "โปรโตคอลแชร์ไฟล์ผ่านเครือข่ายที่ใช้แพร่หลายในระบบ Unix/Linux"
+      },
+      {
+        "term": "SDK",
+        "meaning": "Software Development Kit คือชุดไลบรารีและเครื่องมือให้โปรแกรมเรียกบริการ"
+      }
+    ]
+  },
+  "166": {
+    "stemTh": "บริษัทจัดส่งกำลังใช้งานโซลูชัน serverless ใน AWS Cloud โซลูชันจัดการ\nข้อมูลผู้ใช้ ข้อมูลการจัดส่ง และรายละเอียดการซื้อที่ผ่านมา วิธีแก้ปัญหาประกอบด้วยหลายอย่าง\nไมโครเซอร์วิส ฝ่ายบริการผู้ใช้ส่วนกลางจัดเก็บข้อมูลที่ละเอียดอ่อนไว้ในตาราง Amazon DynamoDB\nไมโครเซอร์วิสอื่นๆ หลายแห่งจัดเก็บสำเนาของข้อมูลที่ละเอียดอ่อนบางส่วนไว้ในพื้นที่จัดเก็บข้อมูลที่แตกต่างกัน\nบริการ\nบริษัทต้องการความสามารถในการลบข้อมูลผู้ใช้เมื่อมีการร้องขอ ทันทีที่เซ็นทรัล\nบริการผู้ใช้จะลบผู้ใช้ ไมโครเซอร์วิสอื่นๆ ทั้งหมดจะต้องลบสำเนาของข้อมูลด้วย\nทันที\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "เปิดใช้งานสตรีม DynamoDB บนตาราง DynamoDB สร้างทริกเกอร์ AWS Lambda\nสำหรับสตรีม DynamoDB ที่จะโพสต์กิจกรรมเกี่ยวกับการลบผู้ใช้ใน Amazon\nบริการ Queue อย่างง่าย (Amazon SQS) queue กำหนดค่าไมโครเซอร์วิสแต่ละรายการเพื่อสำรวจ\nqueue และลบผู้ใช้ออกจากตาราง DynamoDB",
+      "B": "ตั้งค่าการแจ้งเตือนเหตุการณ์ DynamoDB บนตาราง DynamoDB สร้าง Amazon\nหัวข้อ Simple Notification Service (Amazon SNS) เป็นเป้าหมายสำหรับเหตุการณ์ DynamoDB\nการแจ้งเตือน กำหนดค่าไมโครเซอร์วิสแต่ละรายการเพื่อสมัครสมาชิก SNS topic และลบ\nผู้ใช้จากตาราง DynamoDB",
+      "C": "กำหนดค่าบริการผู้ใช้ส่วนกลางเพื่อโพสต์เหตุการณ์ในแบบกำหนดเอง\nAmazon บัสเหตุการณ์ EventBridge เมื่อบริษัทลบผู้ใช้\nสร้างกฎ EventBridge สำหรับไมโครเซอร์วิสแต่ละรายการเพื่อให้ตรงกับผู้ใช้\nรูปแบบเหตุการณ์การลบและเรียกใช้ตรรกะในไมโครเซอร์วิสเพื่อลบ\nผู้ใช้จากตาราง DynamoDB",
+      "D": "กำหนดค่าบริการผู้ใช้ส่วนกลางเพื่อโพสต์ข้อความบน Amazon Simple Queue\nบริการ (Amazon SQS) queue เมื่อบริษัทลบผู้ใช้ กำหนดค่าแต่ละรายการ\nmicroservice เพื่อสร้างตัวกรองเหตุการณ์บน SQS queue และลบผู้ใช้ออกจาก\nตาราง DynamoDB"
+    },
+    "answerTh": "คำตอบ C ให้ central user service publish domain event เช่น UserDeleted ไป custom EventBridge event bus แล้วตั้ง rule แยกต่อ microservice ให้เรียก logic ลบข้อมูลจาก datastore ของตนเอง",
+    "distractorsTh": {
+      "A": "DynamoDB Streams เป็นทางเลือกได้ แต่คำตอบนี้ผูก business event กับ service write และต้องออกแบบ stream fan-out/consumer coordination เพิ่ม",
+      "B": "DynamoDB ไม่มี event notifications ตามรูปแบบที่อธิบาย; stream ใช้ส่ง changes",
+      "D": "SQS queue ไม่รองรับให้ consumers หลายตัว filter message คนละแบบจาก queue เดียวโดยตรง; ต้องใช้ SNS fan-out หรือ queue แยก"
+    },
+    "shortNoteTh": "• EventBridge event bus กระจาย domain events ไปหลาย microservices ตาม rules\n• การลบแบบ eventually consistent ต้องมี retry, DLQ, audit และ reconciliation; asynchronous event ไม่รับประกันพร้อมกันทันที\n• ถ้าต้องยืนยันลบครบก่อนตอบผู้ใช้ ให้ทำ deletion workflow/orchestration และติดตาม acknowledgments\n• ใช้ idempotent delete handlers และ event IDs",
+    "overviewTh": "central service commit deletion → publish UserDeleted event → EventBridge rules route ไปแต่ละ service → consumers ลบสำเนาและส่ง completion status → retry/DLQ/reconcile failures",
+    "overviewFlow": [
+      "Central user deletion",
+      "Publish domain event",
+      "EventBridge fan-out to services",
+      "Idempotent delete + completion tracking"
+    ],
+    "memoryTipTh": "กระจาย business event ไปหลาย microservices = EventBridge; ต้องการลบแบบ synchronous ให้มี acknowledgment workflow เพิ่ม",
+    "sourceCaveatTh": "โจทย์ใช้คำว่า immediately แต่ EventBridge fan-out เป็น asynchronous/eventual delivery ไม่ได้ทำให้ทุก datastore ลบทันทีใน transaction เดียว ต้องมี workflow ติดตามการลบและ retry หากต้องรับประกัน completion ก่อนตอบคำขอ",
+    "references": [
+      {
+        "label": "EventBridge event buses",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html"
+      },
+      {
+        "label": "EventBridge retries and DLQs",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rule-retry-policy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon DynamoDB",
+      "EventBridge",
+      "Amazon SNS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "serverless",
+      "Serverless",
+      "SNS topic",
+      "DynamoDB",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "AWS",
+      "aws",
+      "SNS",
+      "SQS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "serverless",
+        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+      },
+      {
+        "term": "SNS topic",
+        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "167": {
+    "stemTh": "บริษัทกำลังใช้งานเว็บแอปพลิเคชันใน VPC เว็บแอปพลิเคชันทำงานบนกลุ่มของ\nอินสแตนซ์ Amazon EC2 ที่อยู่ด้านหลัง Application Load Balancer (ALB) ALB กำลังใช้ AWS WAF\nลูกค้าภายนอกจำเป็นต้องเชื่อมต่อกับเว็บแอปพลิเคชัน บริษัทจะต้องจัดเตรียม IP\nที่อยู่ให้กับลูกค้าภายนอกทั้งหมด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "แทนที่ ALB ด้วย Network Load Balancer (NLB) กำหนดที่อยู่ Elastic IP ให้กับ\nNLB.",
+      "B": "จัดสรรที่อยู่ Elastic IP กำหนดที่อยู่ Elastic IP ให้กับ ALPจัดเตรียม\nที่อยู่ Elastic IP ให้กับลูกค้า",
+      "C": "สร้างตัวเร่งความเร็วมาตรฐาน AWS Global Accelerator ระบุ\nALB เป็นจุดสิ้นสุดของตัวเร่งความเร็ว ระบุ IP ของคันเร่ง\nที่อยู่ให้กับลูกค้า",
+      "D": "กำหนดค่า Amazon CloudFront distribution ตั้งค่า ALB เป็น origin ปิง\nชื่อ DNS ของการแจกจ่ายเพื่อกำหนดที่อยู่ IP สาธารณะของการแจกจ่าย จัดให้มี\nที่อยู่ IP ให้กับลูกค้า"
+    },
+    "answerTh": "คำตอบ C Global Accelerator ให้ static anycast IPv4 addresses ที่คงที่และชี้ไปยัง ALB endpoint; traffic ถูกส่งผ่าน AWS global network ไป Region ที่เหมาะสม",
+    "distractorsTh": {
+      "A": "NLB มี EIP ได้แต่การแทน ALB อาจทำให้ WAF integration/layer-7 behavior ที่มีอยู่เปลี่ยนและต้อง redesign",
+      "B": "ALB ไม่รับ Elastic IP โดยตรง",
+      "D": "CloudFront edge IPs เปลี่ยนแปลงและ DNS lookup ไม่ให้ static IP สำหรับ allow-list"
+    },
+    "shortNoteTh": "• Global Accelerator static IPs เหมาะกับ clients ที่ต้อง allow-list fixed addresses\n• ALB เป็น supported endpoint และยังคง WAF association ที่ ALB/CloudFront ตาม design\n• มีค่าบริการ accelerator/data transfer; เปรียบเทียบกับความต้องการ static IP\n• จัดการ health checks/endpoint weights",
+    "overviewTh": "สร้าง standard accelerator → เพิ่ม listener → เลือก ALB endpoint group → ทดสอบ static IP routing และแชร์ IPs ให้ customer firewall allow-list",
+    "overviewFlow": [
+      "Customer firewall allow-list",
+      "Global Accelerator static IPs",
+      "AWS global network",
+      "Regional ALB + WAF"
+    ],
+    "memoryTipTh": "ต้อง IP คงที่หน้า ALB โดยคง ALB/WAF = Global Accelerator",
+    "references": [
+      {
+        "label": "Global Accelerator static IP addresses",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html"
+      },
+      {
+        "label": "Global Accelerator endpoints",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Application Load Balancer",
+      "CloudFront distribution",
+      "Network Load Balancer",
+      "Operational overhead",
+      "Global Accelerator",
+      "Amazon CloudFront",
+      "Amazon EC2",
+      "CloudFront",
+      "Elastic IP",
+      "AWS WAF",
+      "Amazon",
+      "Origin",
+      "LEAST",
+      "ALB",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2",
+      "NLB",
+      "VPC",
+      "WAF",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Global Accelerator",
+        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Elastic IP",
+        "meaning": "IPv4 public address คงที่ที่เลือกผูกให้ NLB ต่อ subnet/AZ"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "Origin",
+        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "168": {
+    "stemTh": "บริษัทแห่งหนึ่งมีบัญชี AWS สองสามบัญชีสำหรับการพัฒนา และต้องการย้ายการผลิต\nการประยุกต์ใช้งานกับ AWS บริษัทจำเป็นต้องบังคับใช้ Amazon Elastic Block Store (Amazon EBS)\nการเข้ารหัสที่บัญชีการผลิตปัจจุบัน rest และบัญชีการผลิตในอนาคตเท่านั้น ที่\nบริษัทต้องการโซลูชันที่มีพิมพ์เขียวและราวกั้นในตัว\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "ใช้ AWS CloudFormation StackSets เพื่อปรับใช้ AWS Config rules ในการใช้งานจริง\nบัญชี",
+      "B": "สร้างโซนเชื่อมโยงไปถึง AWS Control Tower ใหม่ในบัญชีนักพัฒนาที่มีอยู่\nสร้าง OUs สำหรับบัญชี เพิ่มบัญชีการผลิตและการพัฒนาไปยังการผลิต\nและการพัฒนา OUs ตามลำดับ",
+      "C": "สร้าง AWS Control Tower landing zone ใหม่ใน management account ของบริษัท แล้วเพิ่ม production account และ development account ไปยัง OU ที่ตรงกันตามลำดับ",
+      "D": "เชิญบัญชีที่มีอยู่ให้เข้าร่วมองค์กรใน AWS Organizations\nCreate SCPs to ensure compliance.",
+      "E": "สร้าง guardrail จาก management account เพื่อตรวจจับการเข้ารหัส EBS",
+      "F": "สร้าง guardrail สำหรับ production OU เพื่อตรวจจับการเข้ารหัส EBS"
+    },
+    "answerTh": "คำตอบ C, D, F สร้าง Control Tower landing zone จาก management account, นำ existing accounts เข้า Organizations และจัดเข้า OUs แล้วเปิด detective guardrail สำหรับ EBS encryption ที่ production OU เพื่อให้ครอบคลุมบัญชีปัจจุบันและบัญชีใหม่ใน OU นั้น",
+    "distractorsTh": {
+      "A": "StackSets ต้องสร้าง/ดูแล controls เองและไม่ใช้ built-in Control Tower guardrails ตามโจทย์",
+      "B": "Landing zone ควรตั้งจาก Organizations management account ไม่ใช่ developer member account",
+      "E": "ต้อง scope guardrail เฉพาะ Production OU ไม่ใช่ทั้ง management account"
+    },
+    "shortNoteTh": "• Control Tower landing zone ใช้ management account และ Organizations\n• OUs ใช้แยก production/development และรับ guardrails ตาม scope\n• Detective guardrail ตรวจจับการไม่ทำตาม policy; preventive guardrail ใช้ SCP/SCP-like controls ตามชนิด\n• EBS encryption by default ต่อ Region เป็นอีก control ที่ควรเปิดสำหรับ prevention เมื่อเหมาะสม",
+    "overviewTh": "ตั้ง Control Tower landing zone ที่ management account → invite/enroll accounts → สร้าง production/dev OUs → enable EBS encryption detective guardrail ที่ production OU",
+    "overviewFlow": [
+      "Management account landing zone",
+      "Organizations accounts + OUs",
+      "Production OU guardrail",
+      "Detect EBS encryption noncompliance"
+    ],
+    "memoryTipTh": "ต้อง built-in governance และคุมเฉพาะ production OU = Control Tower guardrail scoped ที่ OU",
+    "references": [
+      {
+        "label": "AWS Control Tower landing zone",
+        "url": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+      },
+      {
+        "label": "Control Tower controls",
+        "url": "https://docs.aws.amazon.com/controltower/latest/controlreference/controls.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFormation StackSets",
+      "AWS CloudFormation",
+      "Management account",
+      "AWS Control Tower",
+      "AWS Organizations",
+      "AWS Config rules",
+      "AWS Config rule",
+      "CloudFormation",
+      "EBS encryption",
+      "Control Tower",
+      "Organizations",
+      "Amazon EBS",
+      "AWS Config",
+      "Guardrail",
+      "StackSets",
+      "Amazon",
+      "REST",
+      "AWS",
+      "aws",
+      "EBS",
+      "OUs",
+      "SCP",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "CloudFormation StackSets",
+        "meaning": "deploy CloudFormation stacks ไปหลาย accounts/Regions จาก administrator account"
+      },
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "Management account",
+        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+      },
+      {
+        "term": "AWS Control Tower",
+        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "AWS Config rules",
+        "meaning": "ตรวจว่าทรัพยากรสอดคล้องกับกฎกำกับดูแลหรือไม่"
+      },
+      {
+        "term": "EBS encryption",
+        "meaning": "ปกป้อง volume/snapshots at rest ด้วย KMS; copy files ไป S3 เป็นคนละ backup workflow"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "Guardrail",
+        "meaning": "governance control ที่อิง Organizations SCP หรือ AWS Config rules"
+      },
+      {
+        "term": "StackSets",
+        "meaning": "deploy stacks หลาย accounts/Regions จาก administrator account"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OUs",
+        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "169": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานเว็บแอปพลิเคชัน stateful ที่สำคัญบนอินสแตนซ์ Linux Amazon EC2 สองตัว\nด้านหลัง Application Load Balancer (ALB) พร้อมด้วย Amazon RDS สำหรับฐานข้อมูล MySQL ที่\nบริษัทโฮสต์บันทึก DNS สำหรับแอปพลิเคชันใน Amazon Route 53 สถาปนิกด้านโซลูชัน\nจะต้องแนะนำวิธีแก้ปัญหาเพื่อปรับปรุงความยืดหยุ่นของแอปพลิเคชัน\nการแก้ปัญหาจะต้องเป็นไปตามวัตถุประสงค์ดังต่อไปนี้:\nระดับแอปพลิเคชัน: RPO เป็นเวลา 2 นาที RTO เป็นเวลา 30 นาที\nระดับฐานข้อมูล: RPO เป็นเวลา 5 นาที RTO เป็นเวลา 30 นาที\nบริษัทไม่ต้องการเปลี่ยนแปลงที่สำคัญกับแอปพลิเคชันที่มีอยู่\nสถาปัตยกรรม บริษัทจะต้องรับประกันเวลาแฝงที่เหมาะสมที่สุดหลังจากเกิดข้อผิดพลาด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "กำหนดให้ EC2 instances ใช้ AWS Elastic Disaster Recovery สร้าง cross-Region read replica สำหรับ RDS DB instance สร้าง ALB ใน AWS Region ที่สอง สร้าง AWS Global Accelerator endpoint และเชื่อม endpoint กับ ALB จากนั้นปรับ DNS records ให้ชี้ไปยัง Global Accelerator endpoint",
+      "B": "กำหนดให้ EC2 instances ใช้ Amazon Data Lifecycle Manager (Amazon DLM) เพื่อถ่าย snapshot ของ EBS volumes ตั้งค่า RDS automated backups และจำลอง backups ไปยัง AWS Region ที่สอง สร้าง ALB ใน Region ที่สอง สร้าง AWS Global Accelerator endpoint และเชื่อม endpoint กับ ALB จากนั้นปรับ DNS records ให้ชี้ไปยัง Global Accelerator endpoint",
+      "C": "สร้าง backup plan ใน AWS Backup สำหรับ EC2 instances และ RDS DB instance ตั้งค่าให้จำลอง backups ไปยัง AWS Region ที่สอง แล้วสร้าง ALB ใน Region ที่สอง วาง Amazon CloudFront distribution ไว้หน้า ALB และปรับ DNS records ให้ชี้ไปยัง CloudFront",
+      "D": "กำหนดให้ EC2 instances ใช้ Amazon Data Lifecycle Manager (Amazon DLM) เพื่อถ่าย snapshot ของ EBS volumes สร้าง cross-Region read replica สำหรับ RDS DB instance สร้าง ALB ใน AWS Region ที่สอง สร้าง AWS Global Accelerator endpoint และเชื่อม endpoint กับ ALB"
+    },
+    "answerTh": "คำตอบ A ใช้ AWS Elastic Disaster Recovery replicate EC2 server changes ต่อเนื่องตาม app RPO, ใช้ RDS cross-Region read replica สำหรับ database, เตรียม ALB ใน Region สำรอง และ Global Accelerator ให้ routing ไป Region ที่ healthy ด้วย latency ต่ำ",
+    "distractorsTh": {
+      "B": "snapshot/backup มี RPO ตามรอบและกู้คืน EC2/database ใช้เวลามากกว่า continuous replication",
+      "C": "CloudFront ไม่ได้แทน global failover สำหรับ stateful app/API ตามโจทย์ และ backup recovery ช้ากว่า",
+      "D": "หาก DNS ไม่ชี้ Global Accelerator ผู้ใช้ไม่ใช้ global routing endpoint และยังเข้าปลายทางเดิม"
+    },
+    "shortNoteTh": "• AWS DRS ทำ continuous block replication สำหรับ server workloads\n• RDS cross-Region read replica replication lag กำหนด achievable RPO; monitor และทดสอบ promote\n• Global Accelerator ใช้ static anycast IP และ health-based routing ช่วย latency/failover\n• เตรียม secondary networking, AMIs/launch settings, DB endpoints, secrets และ runbook",
+    "overviewTh": "ติดตั้ง DRS บน EC2 → สร้าง RDS cross-Region replica → เตรียม ALB/app capacity ใน Region สำรอง → Global Accelerator ต่อ ALBs → อัปเดต DNS และทดสอบ failover/failback",
+    "overviewFlow": [
+      "Continuous EC2 replication via DRS",
+      "Cross-Region RDS replica",
+      "Secondary ALB ready",
+      "Global Accelerator health-based failover"
+    ],
+    "memoryTipTh": "RPO นาทีสำหรับ server + RDS: DRS replicate compute, RDS replica replicate DB, Global Accelerator พาไป Region สำรอง",
+    "references": [
+      {
+        "label": "AWS Elastic Disaster Recovery",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+      },
+      {
+        "label": "RDS cross-Region read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html"
+      },
+      {
+        "label": "Global Accelerator traffic routing",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Cross-Region read replica",
+      "CloudFront distribution",
+      "Global Accelerator",
+      "Amazon CloudFront",
+      "Automated backups",
+      "Amazon Route 53",
+      "cross-Region",
+      "Read replica",
+      "Amazon EC2",
+      "Amazon RDS",
+      "CloudFront",
+      "EBS volume",
+      "Route 53",
+      "Snapshot",
+      "Stateful",
+      "Amazon",
+      "RDS DB",
+      "Region",
+      "Linux",
+      "MySQL",
+      "ALB",
+      "AWS",
+      "aws",
+      "DLM",
+      "DNS",
+      "EBS",
+      "ec2",
+      "EC2",
+      "RDS",
+      "RPO",
+      "RTO",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Cross-Region read replica",
+        "meaning": "สำเนาใน Region แยก ช่วย recovery เมื่อ primary Region ล่ม"
+      },
+      {
+        "term": "CloudFront distribution",
+        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+      },
+      {
+        "term": "Global Accelerator",
+        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Automated backups",
+        "meaning": "point-in-time recovery; restore สร้าง database ใหม่และใช้เวลาตามขนาดข้อมูล"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "cross-Region",
+        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "EBS volume",
+        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Stateful",
+        "meaning": "response traffic ของ allowed connection ได้รับอนุญาตกลับอัตโนมัติ"
+      },
+      {
+        "term": "RDS DB",
+        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DLM",
+        "meaning": "Data Lifecycle Manager ใช้ automate lifecycle ของ EBS snapshots และ AMIs ตาม policy"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "EBS",
+        "meaning": "block storage volume ที่ใช้กับ EC2 instance"
+      },
+      {
+        "term": "RPO",
+        "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
+      },
+      {
+        "term": "RTO",
+        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "170": {
+    "stemTh": "สถาปนิกโซลูชันต้องการเพิ่มประสิทธิภาพต้นทุนและปรับขนาดอินสแตนซ์ Amazon EC2 อย่างเหมาะสมใน\nบัญชี AWS เดียว สถาปนิกโซลูชันต้องการให้แน่ใจว่าอินสแตนซ์ได้รับการปรับให้เหมาะสมที่สุด\nอิงตาม CPU หน่วยความจำ และเมตริกเครือข่าย\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองรายการ)",
+    "optionsTh": {
+      "A": "ซื้อ AWS Business Support หรือ AWS Enterprise Support สำหรับบัญชี",
+      "B": "เปิด AWS Trusted Advisor และตรวจสอบ “อินสแตนซ์ Amazon EC2 ที่ใช้ประโยชน์ต่ำ”\nคำแนะนำ",
+      "C": "ติดตั้งเอเจนต์ Amazon CloudWatch และกำหนดค่าเมทริกหน่วยความจำ\nคอลเลกชันบนอินสแตนซ์ EC2",
+      "D": "กำหนดค่า AWS Compute Optimizer ในบัญชี AWS เพื่อรับ\nข้อค้นพบและคำแนะนำในการเพิ่มประสิทธิภาพ",
+      "E": "สร้างแผนประหยัดอินสแตนซ์ EC2 สำหรับ AWS Regions ตระกูลอินสแตนซ์ และ\nระบบปฏิบัติการที่น่าสนใจ"
+    },
+    "answerTh": "คำตอบ C และ D ติดตั้ง CloudWatch agent เพื่อเก็บ guest memory metrics ซึ่ง EC2 ไม่ให้เป็น default metric และเปิด Compute Optimizer ให้ใช้ CPU, memory/metrics ที่รองรับ และ network utilization ใน recommendations เพื่อช่วย rightsize",
+    "distractorsTh": {
+      "A": "Support plan ไม่ใช่เครื่องมือเก็บ utilization และไม่ได้ทำ rightsizing analysis โดยตรง",
+      "B": "Trusted Advisor low utilization ไม่ครอบคลุม memory/network recommendation ตามความต้องการในโจทย์",
+      "E": "Savings Plan ลดราคา แต่ไม่ได้วิเคราะห์/rightsizing instances"
+    },
+    "shortNoteTh": "• Compute Optimizer วิเคราะห์ utilization/instance configuration และให้ recommendations\n• CloudWatch agent เก็บ memory utilization ภายใน guest OS\n• ต้องเก็บ metric history ให้พอและดู peak/seasonality ก่อน resize\n• Rightsizing recommendation ไม่ได้แทน load/performance test",
+    "overviewTh": "ติดตั้ง/configure CloudWatch agent ส่ง memory metrics → เปิด Compute Optimizer → รอช่วงข้อมูลเพียงพอ → ตรวจ CPU/memory/network findings → ทดลองปรับขนาดแล้ว monitor",
+    "overviewFlow": [
+      "CloudWatch CPU/network metrics",
+      "Agent memory metrics",
+      "Compute Optimizer analysis",
+      "Validate rightsize recommendation"
+    ],
+    "memoryTipTh": "ต้องวิเคราะห์ CPU+memory+network: CloudWatch agent เก็บ memory และ Compute Optimizer แนะนำขนาด",
+    "references": [
+      {
+        "label": "Compute Optimizer requirements",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/requirements.html"
+      },
+      {
+        "label": "CloudWatch agent metrics",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Compute Optimizer",
+      "AWS Trusted Advisor",
+      "Amazon CloudWatch",
+      "Trusted Advisor",
+      "Amazon EC2",
+      "CloudWatch",
+      "Regions",
+      "Amazon",
+      "Region",
+      "AWS",
+      "aws",
+      "CPU",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Compute Optimizer",
+        "meaning": "วิเคราะห์ utilization และให้ right-sizing recommendations"
+      },
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      }
+    ]
+  }
+}

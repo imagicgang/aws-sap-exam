@@ -1,0 +1,1088 @@
+{
+  "101": {
+    "stemTh": "บริษัทกำลังใช้งานแอปพลิเคชันบน AWS ในสภาพแวดล้อมแบบหลายบัญชี ของบริษัท\nทีมขายและทีมการตลาดใช้บัญชี AWS แยกต่างหากใน AWS Organizations\nทีมขายจัดเก็บข้อมูลหลายเพตะไบต์ในบัคเก็ต Amazon S3 ทีมการตลาดใช้\nAmazon QuickSight สำหรับการแสดงภาพข้อมูล ทีมการตลาดจำเป็นต้องเข้าถึงข้อมูลที่\nระบุร้านค้าของทีมใน S3 bucket บริษัทได้เข้ารหัส S3 bucket ด้วยคีย์ AWS\nคีย์บริการการจัดการ (AWS KMS) ทีมการตลาดได้สร้างบริการ IAM แล้ว\nบทบาทสำหรับ QuickSight เพื่อให้การเข้าถึง QuickSight ในบัญชีการตลาด AWS บริษัท\nต้องการโซลูชันที่ให้การเข้าถึงข้อมูลใน S3 bucket ทั่วทั้ง AWS ได้อย่างปลอดภัย\nบัญชี\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้าง S3 bucket ใหม่ในบัญชีการตลาด สร้างกฎการจำลองแบบ S3 ในไฟล์\nบัญชีการขายเพื่อคัดลอกออบเจ็กต์ไปยัง S3 bucket ใหม่ในบัญชีการตลาด\nอัปเดตสิทธิ์ QuickSight ในบัญชีการตลาดเพื่อให้สิทธิ์การเข้าถึง\nใหม่ S3 bucket.",
+      "B": "สร้าง SCP เพื่อให้สิทธิ์การเข้าถึง S3 bucket แก่บัญชีการตลาด ใช้ AWS\nResource Access Manager (AWS RAM) เพื่อแชร์คีย์ KMS จากบัญชี Sates\nด้วยบัญชีการตลาด อัพเดตสิทธิ์ QuickSight ในด้านการตลาด\nบัญชีเพื่อให้สิทธิ์การเข้าถึง S3 bucket.",
+      "C": "อัปเดต S3 bucket policy ในบัญชีการตลาดเพื่อให้สิทธิ์การเข้าถึง\nบทบาท QuickSight สร้างสิทธิ์ KMS สำหรับคีย์การเข้ารหัสที่ใช้ใน S3\nถัง ให้สิทธิ์ถอดรหัสแก่บทบาท QuickSight อัพเดต QuickSight\nการอนุญาตในบัญชีการตลาดเพื่อให้สิทธิ์การเข้าถึง S3 bucket.",
+      "D": "สร้าง IAM role ในบัญชีการขายและให้สิทธิ์การเข้าถึง S3\nถัง จากบัญชีการตลาด ถือว่า IAM role เป็นยอดขาย\nบัญชีเพื่อเข้าถึง S3 bucket อัพเดตการโรต QuickSight เป็น\nสร้างความสัมพันธ์ที่น่าเชื่อถือกับ IAM role ใหม่ในบัญชีการขาย"
+    },
+    "answerTh": "คำตอบ D ตามเฉลย: สร้าง IAM role ใน sales account ที่ให้ QuickSight อ่าน S3 และถอดรหัส KMS แล้วให้ QuickSight ใน marketing ใช้ role ข้ามบัญชีด้วย AssumeRole; ต้องตั้งทั้ง trust ฝั่ง role ปลายทางและสิทธิ์ sts:AssumeRole ของ principal ฝั่ง QuickSight ให้ตรงกัน",
+    "distractorsTh": {
+      "A": "ทำ S3 replication สร้างสำเนาและ pipeline ที่ต้องดูแลเพิ่ม ไม่จำเป็นเมื่ออ่าน cross-account ได้",
+      "B": "SCP ใช้จำกัดสิทธิ์ ไม่ได้ grant S3 access และ RAM ไม่ได้ใช้แชร์ KMS key ด้วยวิธีนี้",
+      "C": "bucket policy ที่แก้ใน marketing account ไม่มีผลกับ bucket ที่ sales account เป็นเจ้าของ; KMS grant อย่างเดียวก็ไม่ให้สิทธิ์อ่าน S3"
+    },
+    "shortNoteTh": "• Cross-account assume role ต้องมี trust policy ที่ sales role เชื่อถือ caller และ identity policy ฝั่ง QuickSight อนุญาต sts:AssumeRole\n• Role ปลายทางต้องมี s3:GetObject/s3:ListBucket และ kms:Decrypt\n• KMS key policy/grant ต้องอนุญาต target role\n• QuickSight service-role assumption ต้องกำหนดตาม supported cross-account setup",
+    "overviewTh": "QuickSight service role ใน marketing → sts:AssumeRole ไป sales role → S3 GetObject/ListBucket → KMS Decrypt; ตั้ง trust policy, caller identity policy, S3 permissions, key policy/grant และ QuickSight permissions ให้ครบ",
+    "overviewFlow": [
+      "QuickSight role (marketing)",
+      "S3 cross-account read permission",
+      "KMS decrypt permission",
+      "QuickSight dataset access"
+    ],
+    "memoryTipTh": "S3/KMS ข้าม account ได้สองแบบ: grant service role โดยตรง หรือ assume role ฝั่ง bucket; เฉลยข้อนี้เลือก assume role และต้องตั้งสิทธิ์สองฝั่ง",
+    "sourceCaveatTh": "คำตอบ C ตามเฉลยในข้อสอบ แต่ bucket policy ที่แก้ใน marketing account ไม่สามารถควบคุม bucket ที่เป็นเจ้าของใน sales account ได้; ในการใช้งานจริง resource policy ต้องแก้ที่ bucket/key ฝั่ง sales และ QuickSight role ต้องเป็น principal ที่ถูกต้อง ตัวเลือกจึงเขียนรายละเอียดผิดบัญชี",
+    "references": [
+      {
+        "label": "QuickSight access to S3",
+        "url": "https://docs.aws.amazon.com/quicksight/latest/user/working-with-aws-data-sources.html"
+      },
+      {
+        "label": "S3 cross-account access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-auth-workflow-object-operation.html"
+      },
+      {
+        "label": "KMS key policies",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Least operational overhead",
+      "Operational overhead",
+      "Amazon QuickSight",
+      "AWS Organizations",
+      "S3 bucket policy",
+      "Bucket policy",
+      "Organizations",
+      "QuickSight",
+      "Amazon S3",
+      "S3 bucket",
+      "IAM role",
+      "AWS KMS",
+      "AWS RAM",
+      "KMS key",
+      "Amazon",
+      "LEAST",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "KMS",
+      "RAM",
+      "SCP",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Amazon QuickSight",
+        "meaning": "บริการ business intelligence สำหรับสร้าง visualization, dashboards และรายงาน"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "S3 bucket policy",
+        "meaning": "resource-based policy ที่ระบุ Principal"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "AWS RAM",
+        "meaning": "บริการแชร์ AWS resources อย่างควบคุมได้ระหว่าง accounts หรือหน่วยงาน"
+      },
+      {
+        "term": "KMS key",
+        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      }
+    ]
+  },
+  "102": {
+    "stemTh": "บริษัทแห่งหนึ่งกำลังวางแผนที่จะย้ายแอปพลิเคชันที่สำคัญทางธุรกิจจากข้อมูล on-premises\nศูนย์กลางไปที่ AWS บริษัทมีการติดตั้ง on-premises ของ Microsoft SQL Server เสมอ\nบนคลัสเตอร์ บริษัทต้องการย้ายไปยังบริการฐานข้อมูลที่มีการจัดการ AWS โซลูชั่น\nสถาปนิกจะต้องออกแบบการย้ายฐานข้อมูลที่แตกต่างกันบน AWS\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "ย้ายฐานข้อมูล SQL Server ไปยัง Amazon RDS สำหรับ MySQL โดยใช้การสำรองข้อมูลและ\nคืนค่ายูทิลิตี้",
+      "B": "ใช้อุปกรณ์ AWS Snowball Edge Storage Optimized เพื่อถ่ายโอนข้อมูลไปยัง Amazon S3\nตั้งค่า Amazon RDS สำหรับ MySQL ใช้การรวม S3 กับคุณลักษณะ SQL Server เช่น\nBULK INSERT.",
+      "C": "ใช้เครื่องมือแปลงสคีมา AWS เพื่อแปลฐานข้อมูล\nสคีมาของ Amazon RDS สำหรับ MySQL จากนั้นใช้ฐานข้อมูล AWS\nMigration Service (AWS DMS) เพื่อย้ายข้อมูลจาก on-premises\nฐานข้อมูลไปยัง Amazon RDS.",
+      "D": "ใช้ AWS DataSync เพื่อย้ายข้อมูลผ่านเครือข่ายระหว่างที่เก็บข้อมูล on-premises\nและ Amazon S3 ตั้งค่า Amazon RDS สำหรับ MySQL ใช้การรวม S3 กับ SQL Server\nคุณสมบัติต่างๆ เช่น BULK INSERT"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Schema Conversion Tool (SCT) วิเคราะห์และแปลง schema/code ที่เข้ากันได้จาก SQL Server เป็น MySQL จากนั้นใช้ AWS DMS ทำ full load และอาจทำ CDC เพื่อย้ายข้อมูลโดยลด downtime ตามความเหมาะสม",
+    "distractorsTh": {
+      "A": "backup/restore native ไม่ได้แปลง engine จาก SQL Server เป็น MySQL โดยตรง",
+      "B": "Snowball/S3 เหมาะกับการขนย้ายไฟล์ปริมาณมาก ไม่ได้แก้การแปลง schema และ BULK INSERT เป็นความสามารถฝั่ง SQL Server",
+      "D": "DataSync ขนย้ายไฟล์ ไม่ได้ทำ database schema conversion หรือ CDC"
+    },
+    "shortNoteTh": "• SCT: schema/code conversion ระหว่าง database engines\n• DMS: migrate/replicate row data และทำ CDC ได้\n• Heterogeneous migration: ประเมิน conversion ที่ SCT แปลงอัตโนมัติไม่ได้ แล้วแก้ส่วนที่เหลือ\n• Test data types, indexes, procedures และ application SQL",
+    "overviewTh": "ประเมิน source/target → SCT แปลง schema SQL Server เป็น MySQL → สร้าง target RDS → DMS full load และ CDC → ตรวจผลและ cutover",
+    "overviewFlow": [
+      "Assess SQL Server schema",
+      "SCT convert to MySQL",
+      "DMS load + optional CDC",
+      "Validate and cut over"
+    ],
+    "memoryTipTh": "เปลี่ยน database engine: SCT เปลี่ยน schema, DMS ขนข้อมูล",
+    "references": [
+      {
+        "label": "AWS DMS heterogeneous migrations",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_GettingStarted.html"
+      },
+      {
+        "label": "AWS SCT",
+        "url": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Snowball Edge",
+      "AWS DataSync",
+      "on-premises",
+      "Amazon RDS",
+      "SQL Server",
+      "Amazon S3",
+      "DataSync",
+      "AWS DMS",
+      "Amazon",
+      "INSERT",
+      "MySQL",
+      "BULK",
+      "AWS",
+      "aws",
+      "DMS",
+      "RDS",
+      "SQL",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "SQL Server",
+        "meaning": "ระบบ relational database ของ Microsoft ที่ใช้ T-SQL และรองรับบน RDS หรือ EC2"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "AWS DMS",
+        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SQL",
+        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
+      }
+    ]
+  },
+  "103": {
+    "stemTh": "ทีมออกแบบของบริษัทผู้จัดพิมพ์จะอัปเดตไอคอนและสินทรัพย์คงที่อื่นๆ ที่\nการใช้งานเว็บแอปพลิเคชันอีคอมเมิร์ซ บริษัทให้บริการไอคอนและทรัพย์สินจาก Amazon\nS3 bucket ที่โฮสต์อยู่ในบัญชีการผลิตของบริษัท บริษัทยังใช้ก\nบัญชีการพัฒนาที่สมาชิกของทีมออกแบบสามารถเข้าถึงได้\nหลังจากที่ทีมออกแบบทดสอบสินทรัพย์คงที่ในบัญชีการพัฒนาแล้ว ทีมออกแบบ\nจำเป็นต้องโหลดเนื้อหาลงใน S3 bucket ในบัญชีที่ใช้งานจริง สถาปนิกด้านโซลูชัน\nต้องให้ทีมออกแบบสามารถเข้าถึงบัญชีการผลิตโดยไม่ต้องเปิดเผยบัญชีอื่น\nบางส่วนของเว็บแอปพลิเคชันเสี่ยงต่อการเปลี่ยนแปลงที่ไม่พึงประสงค์\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "optionsTh": {
+      "A": "ในบัญชีที่ใช้งานจริง ให้สร้าง IAM policy ใหม่ที่อนุญาตให้อ่านได้\nและเขียนการเข้าถึง S3 bucket.",
+      "B": "ในบัญชีการพัฒนา ให้สร้าง IAM policy ใหม่ที่อนุญาตให้เข้าถึงการอ่านและเขียน\nไปที่ S3 bucket.",
+      "C": "ในบัญชีที่ใช้งานจริง ให้สร้างบทบาท แนบนโยบายใหม่เข้ากับ\nบทบาท กำหนดบัญชีการพัฒนาเป็นเอนทิตีที่เชื่อถือได้",
+      "D": "ในบัญชีการพัฒนา ให้สร้างบทบาท แนบนโยบายใหม่เข้ากับบทบาทกำหนด\nบัญชีการผลิตเป็นเอนทิตีที่เชื่อถือได้",
+      "E": "ในบัญชีการพัฒนา ให้สร้างกลุ่มที่มี IAM ทั้งหมด\nผู้ใช้ของทีมออกแบบ แนบ IAM policy อื่นเข้ากับกลุ่ม\nอนุญาตให้ดำเนินการ sts:AssumeRole กับบทบาทในบัญชีที่ใช้งานจริง",
+      "F": "ในบัญชีการพัฒนา ให้สร้างกลุ่มที่มีผู้ใช้ IAM ทั้งหมดของ\nทีมออกแบบ แนบ IAM policy อื่นเข้ากับกลุ่มเพื่ออนุญาต sts:AssumeRole\nการดำเนินการกับบทบาทในบัญชีการพัฒนา"
+    },
+    "answerTh": "คำตอบ A, C และ E: สร้าง IAM policy ใน production ที่ให้สิทธิ์ S3 bucket, แนบ policy กับ role ที่ trust development account, แล้วให้เฉพาะกลุ่ม design ใน development มี sts:AssumeRole ไปยัง role ฝั่ง production",
+    "distractorsTh": {
+      "A": "ตัวเลือก A เป็นส่วนหนึ่งของคำตอบ ต้องใช้ร่วมกับ role trust และ AssumeRole permission",
+      "B": "identity policy ใน development ไม่สามารถให้สิทธิ์ bucket ของอีกบัญชีได้เอง",
+      "D": "trust direction กลับด้าน; principal ที่ต้อง assume คือผู้ใช้จาก development",
+      "F": "role อยู่ในบัญชีผิด จึงไม่ได้ให้สิทธิ์ข้ามไป production bucket"
+    },
+    "shortNoteTh": "• Cross-account role ต้องมี trust policy ที่ target role และ permission policy บน role\n• Caller ต้องมี sts:AssumeRole ใน account ต้นทาง\n• จำกัด trust principal และ S3 resource/prefix ให้แคบที่สุด\n• หากใช้ S3 bucket policy ให้ตรวจ resource policy ด้วย",
+    "overviewTh": "Design team user → sts:AssumeRole (development identity policy) → production role (trust development) → S3 actions ตาม role policy",
+    "overviewFlow": [
+      "Design team in development",
+      "sts:AssumeRole allowed",
+      "Production role trusts development",
+      "Role accesses S3 bucket"
+    ],
+    "memoryTipTh": "บัญชีปลายทางเป็นคนสร้าง role และ trust ต้นทาง; ต้นทางเป็นคนอนุญาตให้ assume",
+    "references": [
+      {
+        "label": "Cross-account role tutorial",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      },
+      {
+        "label": "S3 access control",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-best-practices.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Static asset",
+      "AssumeRole",
+      "IAM policy",
+      "S3 bucket",
+      "Amazon",
+      "iam",
+      "IAM",
+      "STS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Static asset",
+        "meaning": "ไฟล์รูป, CSS, JS ที่ไม่เปลี่ยนตามผู้ใช้"
+      },
+      {
+        "term": "AssumeRole",
+        "meaning": "การเรียก STS เพื่อรับ temporary credentials ของ IAM role ที่อนุญาตให้เรียกใช้"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "iam",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "STS",
+        "meaning": "AWS Security Token Service ใช้ออก temporary security credentials"
+      },
+      {
+        "term": "S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object ของ AWS; bucket เป็นภาชนะสำหรับจัดกลุ่ม object"
+      }
+    ]
+  },
+  "104": {
+    "stemTh": "บริษัทแห่งหนึ่งได้พัฒนาแอปพลิเคชันนำร่องโดยใช้ AWS Elastic Beanstalk และ Java เพื่อบันทึก\nต้นทุนในระหว่างการพัฒนา ทีมพัฒนาของบริษัทได้ปรับใช้แอปพลิเคชันลงใน\nสภาพแวดล้อมอินสแตนซ์เดียว การทดสอบล่าสุดระบุว่าแอปพลิเคชันใช้ CPU มากกว่า\nเกินคาด การใช้งาน CPU มักจะมากกว่า 85% เป็นประจำ ซึ่งทำให้ประสิทธิภาพการทำงานบางอย่าง\nคอขวด\nสถาปนิกโซลูชันจะต้องลดปัญหาด้านประสิทธิภาพก่อนที่บริษัทจะเปิดตัว\nการประยุกต์ใช้ในการผลิต\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "optionsTh": {
+      "A": "สร้างแอปพลิเคชัน Elastic Beanstalk ใหม่ เลือกประเภทสภาพแวดล้อมที่สมดุลโหลด\nเลือก Availability Zones ทั้งหมด เพิ่มกฎการขยายขนาดที่จะทำงานหากค่าสูงสุด CPU\nการใช้งานเกิน 85% เป็นเวลา 5 นาที",
+      "B": "สร้าง Elastic Beanstalk environment ที่สอง ใช้การปรับใช้การแยกการรับส่งข้อมูล\nนโยบาย ระบุเปอร์เซ็นต์ของการรับส่งข้อมูลขาเข้าเพื่อส่งตรงไปยังสภาพแวดล้อมใหม่ใน\nการใช้งาน CPU โดยเฉลี่ยมากกว่า 85% เป็นเวลา 5 นาที",
+      "C": "ปรับเปลี่ยนการกำหนดค่าความจุของสภาพแวดล้อมที่มีอยู่เพื่อใช้\nประเภทสภาพแวดล้อมที่สมดุลโหลด เลือก Availability Zones ทั้งหมด เพิ่มก\nกฎการขยายขนาดที่จะทำงานหากการใช้งาน CPU โดยเฉลี่ยมากกว่า 85%\nเป็นเวลา 5 นาที",
+      "D": "เลือกการดำเนินการสร้างสภาพแวดล้อมใหม่ด้วยตัวเลือกการปรับสมดุลโหลด เลือก\nAvailability Zones. เพิ่มกฎการขยายขนาดที่จะทำงานหากการใช้งานผลรวม CPU สิ้นสุดลง\n85% เป็นเวลา 5 นาที"
+    },
+    "answerTh": "คำตอบ C เปลี่ยน environment เดิมให้เป็น load-balanced, เลือกหลาย Availability Zones และตั้ง scaling trigger จาก average CPU utilization ตามช่วงเวลาที่กำหนด",
+    "distractorsTh": {
+      "A": "สร้าง environment ใหม่เพิ่มขั้นตอนและไม่จำเป็นเมื่อปรับ environment เดิมได้",
+      "B": "traffic splitting ใช้สำหรับ deployment testing ไม่ใช่วิธีตั้ง autoscaling ตาม CPU",
+      "D": "ใช้ AZ เดียวลด availability และ sum CPU ไม่ใช่ metric เฉลี่ยตามโจทย์"
+    },
+    "shortNoteTh": "• Single-instance environment ไม่มี load balancer และมีจุดล้มเหลวเดียว\n• Load-balanced environment ใช้ Auto Scaling group และ ELB\n• Scaling trigger ตั้ง metric, threshold, period และ cooldown ให้เหมาะ\n• หลาย AZ ช่วย availability แต่ต้องตรวจ subnet capacity",
+    "overviewTh": "ปรับ capacity เป็น load-balanced → เปิดหลาย AZ → ตั้ง CloudWatch average CPU alarm/scale trigger >85% ต่อเนื่อง 5 นาที → ตรวจ min/max capacity",
+    "overviewFlow": [
+      "Existing single instance",
+      "Load-balanced environment",
+      "Multiple Availability Zones",
+      "Scale on average CPU"
+    ],
+    "memoryTipTh": "ต้อง HA พร้อม scale ตาม CPU ใน Beanstalk: load-balanced + หลาย AZ + average CPU trigger",
+    "references": [
+      {
+        "label": "Elastic Beanstalk environment types",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.managing.ec2.html"
+      },
+      {
+        "label": "Elastic Beanstalk Auto Scaling",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features-managing-env-types.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Beanstalk environment",
+      "Least operational overhead",
+      "Operational overhead",
+      "Availability Zones",
+      "Availability Zone",
+      "Elastic Beanstalk",
+      "deployment",
+      "LEAST",
+      "AWS",
+      "aws",
+      "CPU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Elastic Beanstalk environment",
+        "meaning": "managed application environment ที่มี URL แยกกัน"
+      },
+      {
+        "term": "Least operational overhead",
+        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "Elastic Beanstalk",
+        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CPU",
+        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+      }
+    ]
+  },
+  "105": {
+    "stemTh": "บริษัทการเงินแห่งหนึ่งกำลังใช้งานแอปพลิเคชันที่สำคัญต่อธุรกิจบน Linux EC2 รุ่นปัจจุบัน\nอินสแตนซ์ แอปพลิเคชันนี้มีฐานข้อมูล MySQL ที่จัดการด้วยตนเองซึ่งมี I/O จำนวนมาก\nการดำเนินงาน แอปพลิเคชันทำงานได้ดีเพื่อรองรับปริมาณการรับส่งข้อมูลในระดับปานกลางในระหว่างนี้\nเดือน อย่างไรก็ตาม มันจะช้าลงในช่วงสามวันสุดท้ายของแต่ละเดือนเนื่องจากสิ้นเดือน\nการรายงาน แม้ว่าบริษัทจะใช้ Elastic Load Balancers และ Auto Scaling ภายในก็ตาม\nโครงสร้างพื้นฐานเพื่อตอบสนองความต้องการที่เพิ่มขึ้น\nการดำเนินการใดต่อไปนี้จะอนุญาตให้ฐานข้อมูลจัดการโหลดสิ้นเดือนด้วย\nมีผลกระทบต่อประสิทธิภาพน้อยที่สุดหรือไม่",
+    "optionsTh": {
+      "A": "Pre-warming Elastic Load Balancer โดยใช้ประเภทอินสแตนซ์ที่ใหญ่กว่า เปลี่ยนแปลงทั้งหมด\nAmazon EBS วอลุ่มไปยังวอลุ่ม GP2",
+      "B": "ดำเนินการย้ายคลัสเตอร์ฐานข้อมูลไปยัง Amazon เพียงครั้งเดียว\nRDS และสร้าง read replicas เพิ่มเติมหลายรายการเพื่อจัดการโหลด\nในช่วงสิ้นเดือน",
+      "C": "ใช้ Amazon CloudWatch กับ AWS Lambda เพื่อเปลี่ยนชนิด ขนาด หรือ IOPS ของ\nไดรฟ์ข้อมูล Amazon EBS ในคลัสเตอร์โดยอิงตามเมตริก CloudWatch เฉพาะ",
+      "D": "การแทนที่ไดรฟ์ข้อมูล Amazon EBS ที่มีอยู่ทั้งหมดด้วยไดรฟ์ข้อมูล PIOPS ใหม่ที่มี\nขนาดพื้นที่เก็บข้อมูลสูงสุดและ I/O ต่อวินาทีโดยการถ่ายภาพสแน็ปช็อตก่อน\nสิ้นเดือนแล้วค่อยกลับมาทีหลัง"
+    },
+    "answerTh": "คำตอบ B ย้ายไป RDS และเพิ่ม read replicas เพื่อแยก read-heavy reporting workload จาก primary โดยเฉพาะช่วงสิ้นเดือน ต้องตรวจว่า engine รองรับและแอปส่ง query อ่านไป replica ได้",
+    "distractorsTh": {
+      "A": "การขยาย load balancer/instance/EBS ไม่ได้แยกภาระ query อ่านจากฐานข้อมูล",
+      "C": "การปรับ EBS ไม่ตรงกับการแก้คอขวด database read และมีความเสี่ยง/ซับซ้อน",
+      "D": "จัด provision สูงสุดตลอดช่วงและ snapshot/revert ไม่ใช่การ scale สำหรับ query workload ที่เหมาะ"
+    },
+    "shortNoteTh": "• RDS read replica: scale read workload และ offload reporting\n• Replica lag: อ่านข้อมูลอาจล่าช้าจาก writer\n• Read replica ไม่เพิ่ม write throughput ของ primary\n• ตรวจ engine compatibility และ connection routing",
+    "overviewTh": "ย้ายฐานข้อมูลไป RDS → สร้าง read replicas เพิ่มตามภาระ → route reporting queries ไป replicas → เฝ้าดู lag/CPU และปรับจำนวนตามรอบสิ้นเดือน",
+    "overviewFlow": [
+      "RDS primary handles writes",
+      "Read replicas scale reads",
+      "Reporting routes to replicas",
+      "Monitor lag and capacity"
+    ],
+    "memoryTipTh": "คอขวดอ่านช่วงรายงาน = read replicas; คอขวดเขียนต้องแก้ที่ writer/partitioning/instance",
+    "references": [
+      {
+        "label": "Working with RDS read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Load Balancer",
+      "Amazon CloudWatch",
+      "Read replicas",
+      "Auto scaling",
+      "Auto Scaling",
+      "Read replica",
+      "Amazon EBS",
+      "AWS Lambda",
+      "CloudWatch",
+      "EBS volume",
+      "Snapshot",
+      "Amazon",
+      "Lambda",
+      "LEAST",
+      "Linux",
+      "MySQL",
+      "PIOPS",
+      "IOPS",
+      "AWS",
+      "aws",
+      "EBS",
+      "ec2",
+      "EC2",
+      "GP2",
+      "RDS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Elastic Load Balancer",
+        "meaning": "กระจายคำขอไปยังหลาย EC2 instances"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Read replicas",
+        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "EBS volume",
+        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+      },
+      {
+        "term": "PIOPS",
+        "meaning": "Provisioned IOPS คือ storage configuration ที่กำหนดจำนวน I/O operations ต่อวินาทีไว้ล่วงหน้า"
+      },
+      {
+        "term": "IOPS",
+        "meaning": "จำนวน input/output operations ต่อวินาที ใช้วัดอัตราการทำงานของ storage"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ec2",
+        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+      },
+      {
+        "term": "GP2",
+        "meaning": "ชนิด EBS General Purpose SSD รุ่น gp2 ที่คิด performance ตามขนาด volume; รุ่นใหม่คือ gp3"
+      },
+      {
+        "term": "RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ของ AWS"
+      }
+    ]
+  },
+  "106": {
+    "stemTh": "บริษัทรันแอปพลิเคชัน Java ที่มีการขึ้นต่อกันที่ซับซ้อนบน VM ที่อยู่ใน\nศูนย์ข้อมูลของบริษัท แอปพลิเคชันมีเสถียรภาพ แต่ทางบริษัทต้องการจะปรับปรุงให้ทันสมัยยิ่งขึ้น\nกองเทคโนโลยี บริษัทต้องการย้ายแอปพลิเคชันไปที่ AWS และลดขนาดไฟล์\nค่าใช้จ่ายในการดูแลระบบเพื่อรักษาเซิร์ฟเวอร์\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้โดยมีการเปลี่ยนแปลงโค้ดน้อยที่สุด",
+    "optionsTh": {
+      "A": "ย้ายแอปพลิเคชันไปยัง Amazon Elastic Container Service (Amazon\nECS) บน AWS Fargate โดยใช้ AWS App2Container เก็บภาชนะ\nอิมเมจใน Amazon Elastic Container Registry (Amazon ECR) ให้\nสิทธิ์ในการดำเนินการงาน ECS 10 เข้าถึงอิมเมจ ECR\nพื้นที่เก็บข้อมูล กำหนดค่า Amazon ECS เพื่อใช้โหลดแอปพลิเคชัน\nบาลานเซอร์ (ALB) ใช้ ALB เพื่อโต้ตอบกับแอปพลิเคชัน",
+      "B": "ย้ายโค้ดแอปพลิเคชันไปยังคอนเทนเนอร์ที่ทำงานใน AWS Lambda สร้าง Amazon\nAPI Gateway REST API พร้อมการรวม Lambda ใช้ API Gateway เพื่อโต้ตอบกับ\napplication.",
+      "C": "ย้ายแอปพลิเคชันไปยัง Amazon Elastic Kubernetes Service (Amazon EKS) บน EKS\nจัดกลุ่ม managed node โดยใช้ AWS App2Container เก็บภาพคอนเทนเนอร์ไว้ใน\nAmazon Elastic Container Registry (Amazon ECR) ให้สิทธิ์แก่โหนด EKS\nเข้าถึงที่เก็บอิมเมจ ECR ใช้ Amazon API Gateway เพื่อโต้ตอบกับ\napplication.",
+      "D": "ย้ายโค้ดแอปพลิเคชันไปยังคอนเทนเนอร์ที่ทำงานใน AWS Lambda กำหนดค่า\nLambda เพื่อใช้ Application Load Balancer (ALB) ใช้ ALB เพื่อโต้ตอบกับ\nใบสมัคร"
+    },
+    "answerTh": "คำตอบ A ใช้ App2Container ช่วยวิเคราะห์และ containerize แอปเดิม จากนั้น deploy บน ECS Fargate, เก็บ image ใน ECR และใช้ task execution role ดึง image พร้อม ALB รับ traffic",
+    "distractorsTh": {
+      "B": "การแยกแอปให้เป็น Lambda อาจต้องปรับสถาปัตยกรรมและข้อจำกัด runtime มากกว่าโจทย์ที่ต้องการย้ายโค้ดน้อย",
+      "C": "EKS เพิ่มภาระ Kubernetes control plane/operations โดยไม่จำเป็นสำหรับเป้าหมายนี้",
+      "D": "Lambda container image ยังมีข้อจำกัด execution model และ ALB integration ไม่ใช่ตัวเลือกตรงสำหรับแอป VM แบบทั่วไป"
+    },
+    "shortNoteTh": "• App2Container: วิเคราะห์และ containerize แอปที่รันอยู่\n• ECS Fargate: รัน containers โดยไม่จัดการ EC2 nodes\n• ECR: private image registry; execution role ใช้ดึง image/logging\n• ALB ใช้กับ ECS services สำหรับ HTTP/HTTPS routing",
+    "overviewTh": "ค้นหา dependency และ port → App2Container สร้าง artifacts/image → push ECR → deploy ECS Fargate service → ตั้ง execution role และ ALB target group",
+    "overviewFlow": [
+      "Existing VM application",
+      "App2Container packaging",
+      "ECR image → ECS Fargate",
+      "ALB routes traffic"
+    ],
+    "memoryTipTh": "ย้าย VM app แบบแตะโค้ดน้อย: App2Container → ECR → ECS Fargate → ALB",
+    "references": [
+      {
+        "label": "AWS App2Container",
+        "url": "https://docs.aws.amazon.com/app2container/latest/UserGuide/what-is-a2c.html"
+      },
+      {
+        "label": "ECS task execution role",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "API Gateway REST API",
+      "Amazon API Gateway",
+      "Container image",
+      "App2Container",
+      "Managed node",
+      "API Gateway",
+      "AWS Fargate",
+      "Amazon ECR",
+      "Amazon ECS",
+      "Amazon EKS",
+      "AWS Lambda",
+      "repository",
+      "container",
+      "REST API",
+      "Fargate",
+      "Amazon",
+      "Lambda",
+      "build",
+      "LEAST",
+      "REST",
+      "ALB",
+      "API",
+      "AWS",
+      "aws",
+      "ECR",
+      "ECS",
+      "EKS",
+      "VMS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "API Gateway REST API",
+        "meaning": "ชนิด API Gateway ที่รองรับ REST API features เช่น resource/method, authorization และ API key usage plan"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Container image",
+        "meaning": "package แอปและ dependency สำหรับรันเป็น container"
+      },
+      {
+        "term": "App2Container",
+        "meaning": "วิเคราะห์และ containerize แอปที่รันอยู่"
+      },
+      {
+        "term": "Managed node",
+        "meaning": "EC2 หรือเครื่อง on-premises/hybrid ที่ลง SSM Agent และลงทะเบียนกับ Systems Manager"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "Amazon ECR",
+        "meaning": "container image registry แบบ managed สำหรับจัดเก็บและดึง Docker/OCI images"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "repository",
+        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "REST API",
+        "meaning": "API ที่ใช้ HTTP methods/resources"
+      },
+      {
+        "term": "build",
+        "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VMS",
+        "meaning": "ระบบหรือกลุ่ม Virtual Machines ที่จัดการและรัน workload เสมือน"
+      }
+    ]
+  },
+  "107": {
+    "stemTh": "บริษัทมีแอปพลิเคชัน HTTP แบบอะซิงโครนัสที่โฮสต์เป็นฟังก์ชัน AWS Lambda ก\nตำแหน่งข้อมูล Amazon API Gateway สาธารณะเรียกใช้ฟังก์ชัน Lambda ฟังก์ชัน Lambda และ\nAPI Gateway endpoint อยู่ใน us-east-1 Region สถาปนิกด้านโซลูชันจำเป็นต้องมี\nออกแบบแอปพลิเคชันใหม่เพื่อรองรับการเฟลโอเวอร์ไปยัง AWS Region อื่น\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้าง API Gateway endpoint ใน us-west-2 Region เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง\nฟังก์ชัน Lambda ใน us-east-1 กำหนดค่า Amazon Route 53 เพื่อใช้ failover routing\nนโยบายในการกำหนดเส้นทางการรับส่งข้อมูลสำหรับปลายทาง API Gateway สองจุด",
+      "B": "สร้าง Amazon Simple Queue Service (Amazon SQS) queue กำหนดค่า API\nเกตเวย์เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง SQS queue แทนที่จะเป็นฟังก์ชัน Lambda\nกำหนดค่าฟังก์ชัน Lambda เพื่อดึงข้อความจาก queue สำหรับการประมวลผล",
+      "C": "ปรับใช้ฟังก์ชัน Lambda กับ us-west-2 Region สร้าง API Gateway endpoint\nใน us-west-2 10 การรับส่งข้อมูลโดยตรงไปยังฟังก์ชัน Lambda ใน us-west-2 กำหนดค่า AWS\nGlobal Accelerator และ Application Load Balancer เพื่อจัดการการรับส่งข้อมูลระหว่างทั้งสอง\nจุดสิ้นสุด API Gateway",
+      "D": "ปรับใช้ฟังก์ชัน Lambda และ API Gateway endpoint ในสหรัฐอเมริกา-\nตะวันตก-2 Region. กำหนดค่า Amazon Route 53 เพื่อใช้ failover routing\nนโยบายในการกำหนดเส้นทางการรับส่งข้อมูลสำหรับปลายทาง API Gateway สองจุด"
+    },
+    "answerTh": "คำตอบ D สร้าง stack ที่พร้อมทำงานในอีก Region ทั้ง Lambda และ API Gateway แล้วใช้ Route 53 failover routing พร้อม health check เพื่อส่งผู้ใช้ไป endpoint สำรองเมื่อ primary ใช้งานไม่ได้",
+    "distractorsTh": {
+      "A": "ปลายทางใน region สำรองยังเรียก Lambda ข้าม region กลับไปยัง primary จึงไม่ได้แก้ region failure",
+      "B": "queue ช่วย decouple แต่ไม่ได้สร้าง API endpoint สำรองให้ผู้ใช้",
+      "C": "Global Accelerator ทำงานกับ supported endpoint types; ALB ไม่ได้ทำหน้าที่เป็น proxy ทั่วไปเพื่อรวม regional API Gateway endpoints ตามแบบตัวเลือก"
+    },
+    "shortNoteTh": "• Regional DR ต้อง deploy compute และ API ใน secondary Region ล่วงหน้า\n• Route 53 failover ใช้ health check/record configuration\n• เตรียม data replication, secrets, certificates, quotas และ deployment pipeline ด้วย\n• ตรวจ RTO/RPO และทดสอบ failover/failback",
+    "overviewTh": "ทำ Lambda/API Gateway ซ้ำใน secondary region → replicate dependencies/data → ตั้ง Route 53 primary-secondary failover และ health checks → ทดสอบเมื่อ primary unhealthy",
+    "overviewFlow": [
+      "Primary API + Lambda region",
+      "Secondary API + Lambda region",
+      "Route 53 health check",
+      "DNS failover to secondary"
+    ],
+    "memoryTipTh": "DR ข้าม Region ต้องมีบริการปลายทางใน Region สำรองจริง แล้วค่อยใช้ DNS failover",
+    "references": [
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
+      },
+      {
+        "label": "API Gateway regional endpoints",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Amazon API Gateway",
+      "Global Accelerator",
+      "failover routing",
+      "Failover routing",
+      "Gateway endpoint",
+      "Amazon Route 53",
+      "API Gateway",
+      "Amazon SQS",
+      "AWS Lambda",
+      "Route 53",
+      "Amazon",
+      "Lambda",
+      "Region",
+      "queue",
+      "HTTP",
+      "API",
+      "AWS",
+      "aws",
+      "SQS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+      },
+      {
+        "term": "Global Accelerator",
+        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Gateway endpoint",
+        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "HTTP",
+        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "108": {
+    "stemTh": "บริษัทค้าปลีกแห่งหนึ่งได้จัดโครงสร้างบัญชี AWS ให้เป็นส่วนหนึ่งขององค์กรใน AWS\nOrganizations. บริษัทได้ตั้งค่าการเรียกเก็บเงินรวมและเชื่อมโยงแผนกต่างๆ เข้าด้วยกัน\nOUs ต่อไปนี้: การเงิน การขาย ทรัพยากรบุคคล (HR) การตลาด และการปฏิบัติการ แต่ละ OU\nมีบัญชี AWS หลายบัญชี หนึ่งบัญชีสำหรับแต่ละสภาพแวดล้อมภายในแผนก สภาพแวดล้อมเหล่านี้\nคือการพัฒนา การทดสอบ ก่อนการผลิต และการผลิต\nแผนกทรัพยากรบุคคลกำลังออกระบบใหม่ที่จะเปิดตัวใน 3 เดือน ในการเตรียมการ\nแผนกทรัพยากรบุคคลได้ซื้อ Reserved Instances (RI) หลายรายการในบัญชีการผลิต AWS\nแผนกทรัพยากรบุคคลจะติดตั้งแอปพลิเคชันใหม่ในบัญชีนี้ ฝ่ายทรัพยากรบุคคลต้องการ\nตรวจสอบให้แน่ใจว่าแผนกอื่นๆ ไม่สามารถแบ่งปันส่วนลด RI ได้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ในคอนโซลการเรียกเก็บเงินและการจัดการต้นทุน AWS สำหรับการผลิตของแผนกทรัพยากรบุคคล\nบัญชีปิดการแชร์ RI",
+      "B": "ลบบัญชีการผลิตของแผนก HR AWS ออกจากองค์กร เพิ่ม\nบัญชี 10 เป็นการรวมการกำหนดค่าการเรียกเก็บเงินเท่านั้น",
+      "C": "ในคอนโซล AWS Billing and Cost Management ใช้\nmanagement account 10 ขององค์กรปิดการแชร์ RI สำหรับ HR\nแผนกการผลิตบัญชี AWS",
+      "D": "สร้าง SCP ในองค์กรเพื่อจำกัดการเข้าถึง RI ใช้ SCP กับ\nOUs ของแผนกอื่นๆ"
+    },
+    "answerTh": "คำตอบ C ใช้ management/payer account จัดการ RI sharing preferences แล้วปิด sharing ให้บัญชี HR production เพื่อแยกการใช้ส่วนลด RI ใน consolidated billing",
+    "distractorsTh": {
+      "A": "บัญชีสมาชิกไม่ใช่จุดควบคุมที่ถูกต้องสำหรับ consolidated billing sharing preference",
+      "B": "ยกเลิกการรวมองค์กรเพิ่มความซับซ้อนและเปลี่ยนโครงสร้าง billing โดยไม่จำเป็น",
+      "D": "SCP ควบคุม API permissions ไม่ใช่การกำหนดการแชร์ส่วนลด RI ระหว่างบัญชี"
+    },
+    "shortNoteTh": "• RI benefit sharing ควบคุมได้จาก payer/management account\n• Sharing เปิดอยู่ ส่วนลดอาจใช้ข้ามบัญชีภายใต้ consolidated billing ตามกฎ AWS\n• ตรวจ account-level sharing preference และรายงาน Cost Explorer\n• SCP ไม่ได้ควบคุมการจัดสรรส่วนลด billing",
+    "overviewTh": "เปิด Billing preferences ใน management account → ปรับ RI discount sharing สำหรับ HR production account → ตรวจผลใน Cost Explorer/billing data",
+    "overviewFlow": [
+      "Organizations consolidated billing",
+      "Management account sharing preferences",
+      "Exclude HR production account",
+      "Verify discount allocation"
+    ],
+    "memoryTipTh": "การแชร์ส่วนลด consolidated billing จัดการจาก payer/management account ไม่ใช่ SCP",
+    "references": [
+      {
+        "label": "Reserved Instance discount sharing",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Management account",
+      "Reserved Instances",
+      "Organizations",
+      "aws",
+      "AWS",
+      "OUs",
+      "SCP",
+      "HR",
+      "OU",
+      "RI"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Management account",
+        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+      },
+      {
+        "term": "Reserved Instances",
+        "meaning": "ทางเลือกกำหนด commitment ระยะยาวเพื่อรับส่วนลดค่าใช้จ่าย compute ที่เข้าเงื่อนไข"
+      },
+      {
+        "term": "Organizations",
+        "meaning": "บริการจัดการหลาย AWS accounts เป็นองค์กรเดียวและกำหนด governance policy"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "OUs",
+        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      },
+      {
+        "term": "RI",
+        "meaning": "Reserved Instance คือ commitment การใช้ compute ระยะยาวเพื่อรับส่วนลดตามเงื่อนไข"
+      }
+    ]
+  },
+  "109": {
+    "stemTh": "บริษัทขนาดใหญ่กำลังใช้งานเว็บแอปพลิเคชันยอดนิยม แอปพลิเคชันทำงานบน Amazon หลายตัว\nอินสแตนซ์ EC2 Linux ใน Auto Scaling group ใน private subnet Application Load Balancer\nกำลังกำหนดเป้าหมายอินสแตนซ์ใน Auto Scaling group ใน private subnet ระบบ AWS\nManager Session Manager ได้รับการกำหนดค่าแล้ว และ AWS Systems Manager Agent กำลังทำงานอยู่บนทั้งหมด\nอินสแตนซ์ EC2\nบริษัทเพิ่งเปิดตัวแอพพลิเคชั่นเวอร์ชันใหม่ ขณะนี้มีอินสแตนซ์ EC2 บางรายการแล้ว\nถูกทำเครื่องหมายว่าไม่ดีต่อสุขภาพและกำลังถูกยกเลิก ส่งผลให้แอปพลิเคชันทำงานอยู่ที่\nความจุลดลง สถาปนิกโซลูชันพยายามระบุสาเหตุที่แท้จริงโดยการวิเคราะห์ Amazon\nCloudWatch logs ที่รวบรวมจากแอปพลิเคชัน แต่บันทึกไม่สามารถสรุปได้\nสถาปนิกโซลูชันควรสามารถเข้าถึงอินสแตนซ์ EC2 เพื่อแก้ไขปัญหาได้อย่างไร",
+    "optionsTh": {
+      "A": "ระงับกระบวนการปรับขนาด HealthCheck ของ Auto Scaling group ใช้ตัวจัดการเซสชัน\nเพื่อเข้าสู่ระบบอินสแตนซ์ที่ถูกทำเครื่องหมายว่าไม่มีประสิทธิภาพ",
+      "B": "เปิด EC2 instance termination protection แล้วใช้ Session Manager เข้าสู่ระบบ instance ที่ถูกระบุว่า unhealthy",
+      "C": "ตั้งค่านโยบายการยกเลิกเป็น OldestInstance บน Auto Scaling group ใช้เซสชัน\nผู้จัดการเพื่อเข้าสู่ระบบอินสแตนซ์ที่ถูกทำเครื่องหมายว่าไม่แข็งแรง",
+      "D": "ระงับกระบวนการยุติของ Auto Scaling group ใช้เซสชัน\nผู้จัดการเพื่อเข้าสู่ระบบอินสแตนซ์ที่ถูกทำเครื่องหมายว่าไม่มีประสิทธิภาพ"
+    },
+    "answerTh": "คำตอบ D suspend Terminate process ของ Auto Scaling group ชั่วคราวเพื่อป้องกันการลบ instance ระหว่างตรวจสอบ แล้วใช้ Session Manager เข้าไป troubleshoot; แก้ปัญหาเสร็จให้ resume process",
+    "distractorsTh": {
+      "A": "หยุดการตรวจ health ไม่ได้หยุดกระบวนการ terminate instance ที่ถูก mark unhealthy แล้ว",
+      "B": "EC2 termination protection ไม่ได้ป้องกัน Auto Scaling จากการ terminate instance",
+      "C": "termination policy เลือก instance ที่จะลบ แต่ไม่ได้หยุดการลบ",
+      "D": "ขั้นตอนนี้ตรงกับการเก็บ instance ไว้ชั่วคราวเพื่อวิเคราะห์"
+    },
+    "shortNoteTh": "• ASG process Terminate: suspend เพื่อหยุดการ terminate ชั่วคราว\n• HealthCheck process: หยุดการตรวจสุขภาพ ไม่ได้เท่ากับหยุด Terminate\n• EC2 termination protection ไม่ได้ block ASG lifecycle termination\n• ระวัง capacity/availability; resume process หลัง debug",
+    "overviewTh": "ระบุ ASG → suspend Terminate process → Session Manager เข้า instance → ตรวจ logs/metrics และแก้ปัญหา → resume Terminate process",
+    "overviewFlow": [
+      "Unhealthy ASG instance",
+      "Suspend Terminate process",
+      "Troubleshoot through Session Manager",
+      "Resume process"
+    ],
+    "memoryTipTh": "ต้องรักษา instance unhealthy ไว้ตรวจ: suspend ASG Terminate ชั่วคราว; EC2 termination protection ไม่ช่วย",
+    "references": [
+      {
+        "label": "Suspend and resume Auto Scaling processes",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-suspend-resume-processes.html"
+      },
+      {
+        "label": "Session Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "AWS Systems Manager",
+      "Auto Scaling group",
+      "CloudWatch Logs",
+      "Systems Manager",
+      "OldestInstance",
+      "Private subnet",
+      "Auto scaling",
+      "Auto Scaling",
+      "HealthCheck",
+      "CloudWatch",
+      "Amazon",
+      "Linux",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
+      },
+      {
+        "term": "OldestInstance",
+        "meaning": "ลำดับเลือก instance ที่เก่าที่สุดใน Auto Scaling group เมื่อทำ scale-in"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "HealthCheck",
+        "meaning": "ตรวจว่า endpoint ตอบสนองหรือไม่"
+      },
+      {
+        "term": "CloudWatch",
+        "meaning": "บริการติดตาม metrics/logs และสร้าง alarm สำหรับทรัพยากรและแอปพลิเคชัน"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "ec2",
+        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+      }
+    ]
+  },
+  "110": {
+    "stemTh": "บริษัทต้องการปรับใช้โซลูชัน AWS WAF เพื่อจัดการกฎ AWS WAF ข้ามหลายกฎ\nบัญชี AWS บัญชีได้รับการจัดการภายใต้ OUs ที่แตกต่างกันใน AWS Organizations\nผู้ดูแลระบบจะต้องสามารถเพิ่มหรือลบบัญชีหรือ OUs จากกฎ AWS ที่ได้รับการจัดการ WAF\nกำหนดตามความจำเป็น ผู้ดูแลระบบยังต้องมีความสามารถในการอัปเดตและแก้ไขโดยอัตโนมัติ\nกฎ AWS WAF ที่ไม่สอดคล้องในทุกบัญชี\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้โดยมีปริมาณ operational overhead น้อยที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ AWS Firewall Manager เพื่อจัดการกฎ AWS WAF ทั่วทั้ง\nบัญชีในองค์กร ใช้ AWS Systems Manager\nพารามิเตอร์ Store Store เพื่อจัดเก็บหมายเลขบัญชีและ OUs\nจัดการ อัปเดตพารามิเตอร์ตามความจำเป็นเพื่อเพิ่มหรือลบบัญชี\nหรือ OUs ใช้กฎ Amazon EventBridge เพื่อระบุการเปลี่ยนแปลงใดๆ\nพารามิเตอร์และเรียกใช้ฟังก์ชัน AWS Lambda เพื่ออัปเดต\nนโยบายความปลอดภัยในบัญชีผู้ดูแลระบบ Firewall Manager",
+      "B": "ปรับใช้ AWS Config rule ทั่วทั้งองค์กรที่ต้องใช้ทรัพยากรทั้งหมดใน\nเลือก OUs เพื่อเชื่อมโยงกฎ AWS WAF ปรับใช้การดำเนินการแก้ไขอัตโนมัติ\nโดยใช้ AWS Lambda เพื่อแก้ไขทรัพยากรที่ไม่สอดคล้องกัน ปรับใช้กฎ AWS WAF โดยใช้\nสแต็ก AWS CloudFormation ตั้งค่าให้กำหนดเป้าหมาย OUs เดียวกันกับที่ AWS Config rule\nถูกนำมาใช้",
+      "C": "สร้างกฎ AWS WAF ใน management account ขององค์กร ใช้ AWS\nตัวแปรสภาพแวดล้อม Lambda เพื่อจัดเก็บหมายเลขบัญชี และ OUs เพื่อจัดการ อัปเดต\nตัวแปรสภาพแวดล้อมตามความจำเป็นในการเพิ่มหรือลบบัญชีหรือ OUs สร้างข้าม-\nบัญชีบทบาท IAM ในบัญชีสมาชิก สมมติบทบาทโดยใช้ AWS Security\nToken Service (AWS STS) ในฟังก์ชัน Lambda เพื่อสร้างและอัปเดต AWS WAF\nกฎในบัญชีสมาชิก",
+      "D": "ใช้ AWS Control Tower เพื่อจัดการกฎ AWS WAF ข้ามบัญชีใน\nองค์กร ใช้ AWS Key Management Service (AWS KMS) เพื่อจัดเก็บบัญชี\nตัวเลขและ OUs เพื่อจัดการ อัปเดต AWS KMS ตามความจำเป็นเพื่อเพิ่มหรือลบบัญชี\nหรือ OUs สร้างผู้ใช้ IAM ในบัญชีสมาชิก อนุญาตให้ AWS Control Tower ใน\nmanagement account เพื่อใช้คีย์การเข้าถึงและคีย์การเข้าถึง secret เพื่อสร้างและ\nอัปเดตกฎ AWS WAF ในบัญชีสมาชิก"
+    },
+    "answerTh": "คำตอบ A ใช้ AWS Firewall Manager policy แบบ organization-wide กำหนด scope ด้วย accounts/OUs/resource type/tags และเปิด automatic remediation เพื่อสร้างหรือคง association ของ WAF policy ใน scope นั้น",
+    "distractorsTh": {
+      "B": "ต้องประกอบ Config, Lambda และ StackSets เองหลายส่วน และไม่ใช่ centralized WAF policy management ที่ตรงที่สุด",
+      "C": "ต้องพัฒนาและดูแล cross-account automation เอง แทนที่จะใช้ Firewall Manager",
+      "D": "KMS ไม่ใช่ที่เก็บรายชื่อเป้าหมาย และไม่ควรใช้ IAM users/access keys สำหรับ automation ข้ามบัญชี"
+    },
+    "shortNoteTh": "• Firewall Manager: centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ\n• ต้องเปิด AWS Organizations และกำหนด delegated administrator ตามที่บริการต้องการ\n• Scope เลือก accounts/OUs และ resource criteria\n• Automatic remediation ช่วย apply policy ให้ resources ที่เข้า scope",
+    "overviewTh": "ตั้ง Firewall Manager admin → เปิด policy type WAF → เลือก OU/account scope และ web ACL → enable remediation → ตรวจ policy compliance",
+    "overviewFlow": [
+      "Organizations + Firewall Manager admin",
+      "Define WAF policy",
+      "Scope target OUs/accounts",
+      "Automatic remediation + compliance"
+    ],
+    "memoryTipTh": "WAF หลายบัญชี/OU แบบรวมศูนย์ = Firewall Manager; เปลี่ยน scope ที่ policy ได้เลย",
+    "references": [
+      {
+        "label": "AWS Firewall Manager policies",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html"
+      },
+      {
+        "label": "Firewall Manager scope",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/fms-policy-scope.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Operational overhead",
+      "AWS Systems Manager",
+      "AWS CloudFormation",
+      "Management account",
+      "AWS Control Tower",
+      "AWS Organizations",
+      "Firewall Manager",
+      "AWS Config rule",
+      "Systems Manager",
+      "CloudFormation",
+      "Control Tower",
+      "Organizations",
+      "EventBridge",
+      "AWS Config",
+      "AWS Lambda",
+      "IAM role",
+      "AWS KMS",
+      "AWS WAF",
+      "Amazon",
+      "Lambda",
+      "Secret",
+      "LEAST",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "KMS",
+      "OUs",
+      "STS",
+      "WAF"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Operational overhead",
+        "meaning": "managed broker/control plane ลด patching/availability tasks"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+      },
+      {
+        "term": "Management account",
+        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+      },
+      {
+        "term": "AWS Control Tower",
+        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Firewall Manager",
+        "meaning": "centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ"
+      },
+      {
+        "term": "AWS Config rule",
+        "meaning": "ประเมิน configuration เช่น RDS storage encryption"
+      },
+      {
+        "term": "EventBridge",
+        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+      },
+      {
+        "term": "Secret",
+        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "OUs",
+        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
+      },
+      {
+        "term": "STS",
+        "meaning": "AWS Security Token Service ใช้ออก temporary security credentials"
+      }
+    ]
+  }
+}

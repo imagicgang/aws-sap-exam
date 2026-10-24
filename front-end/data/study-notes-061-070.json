@@ -1,0 +1,1281 @@
+{
+  "61": {
+    "stemTh": "บริษัทการเงินแห่งหนึ่งโฮสต์ Data Lake ใน Amazon S3 บริษัทได้รับข้อมูลทางการเงิน\nบันทึกมากกว่า SFTP ในแต่ละคืนจากบุคคลที่สามหลายราย บริษัทดำเนินการเซิร์ฟเวอร์ SFTP ของตนเอง\nบนอินสแตนซ์ Amazon EC2 ในซับเน็ตสาธารณะของ VPC หลังจากที่อัพโหลดไฟล์แล้วมันก็เป็นเช่นนั้น\nย้ายไปยัง Data Lake โดยงาน cron ที่ทำงานบนอินสแตนซ์เดียวกัน เซิร์ฟเวอร์ SFTP คือ\nสามารถเข้าถึงได้บน DNS sftp.example.com ผ่านการใช้ Amazon Route 53\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อปรับปรุง reliability และความสามารถในการปรับขนาดของ SFTP\nวิธีแก้ปัญหา?",
+    "optionsTh": {
+      "A": "ย้ายอินสแตนซ์ EC2 ไปไว้ใน Auto Scaling group วางอินสแตนซ์ EC2 ไว้ด้านหลัง\nApplication Load Balancer (ALB) อัปเดตบันทึก DNS sftp.example.com ในเส้นทาง\n53 เพื่อชี้ไปที่ ALB.",
+      "B": "Migrate เซิร์ฟเวอร์ SFTP ไปยัง AWS Transfer สำหรับ SFTP อัพเดต DNS\nบันทึก sftp.example.com ใน Route 53 เพื่อชี้ไปที่จุดสิ้นสุดของเซิร์ฟเวอร์\nชื่อโฮสต์",
+      "C": "ย้ายเซิร์ฟเวอร์ SFTP ไปยัง file gateway ใน AWS Storage Gateway อัพเดต DNS\nบันทึก sftp.example.com ใน Route 53 เพื่อชี้ไปที่ไฟล์ gateway endpoint.",
+      "D": "วางอินสแตนซ์ EC2 ไว้ด้านหลัง Network Load Balancer (NLB) อัพเดต DNS\nบันทึก sftp.example.com ใน Route 53 เพื่อชี้ไปที่ NLB"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS Transfer Family managed SFTP endpoint ซึ่งเชื่อม SFTP กับ S3 ได้โดยตรง ลดการดูแล EC2/OS/HA และขยายการรับไฟล์ตามงานบริการที่ AWS จัดการ จากนั้นคงชื่อ DNS เดิมโดยชี้ไป endpoint ของ Transfer Family",
+    "distractorsTh": {
+      "A": "ALB ไม่รองรับ SFTP/SSH protocol ซึ่งใช้ TCP port 22; การเพิ่ม Auto Scaling ก็ไม่แก้ cron-based file movement และ shared server state",
+      "C": "File Gateway ให้ NFS/SMB interface ไป S3 ไม่ใช่ managed SFTP server สำหรับ third parties",
+      "D": "NLB รองรับ TCP pass-through ได้ แต่ยังต้องดูแล EC2 SFTP server, patches, scaling และ file-transfer process เอง"
+    },
+    "shortNoteTh": "• AWS Transfer Family: managed file transfer service รองรับ SFTP/FTPS/FTP และ backend เช่น S3/EFS\n• SFTP: file transfer protocol over SSH; ไม่ใช่ HTTP/HTTPS\n• Transfer Family server endpoint: endpoint ที่ client ใช้เชื่อมต่อ; Route 53 สามารถใช้ custom hostname ชี้ไปได้\n• S3 data lake: object storage สำหรับ raw/processed data\n• ALB: รับ HTTP/HTTPS ไม่ใช่ SFTP listener\n• NLB: Layer 4 TCP load balancing แต่ไม่ทำให้ backend EC2 managed\n• Reliability: managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ",
+    "overviewTh": "Third-party SFTP clients → AWS Transfer Family endpoint → files ถูกบันทึกลง S3 data lake ตาม user/home directory mappings → Route 53 hostname เดิมชี้ไป server endpoint; ตัด EC2 SFTP host และ cron copy ออก",
+    "overviewFlow": [
+      "External partners via SFTP",
+      "Route 53 custom hostname",
+      "AWS Transfer Family",
+      "Amazon S3 data lake"
+    ],
+    "memoryTipTh": "รับ SFTP/FTPS จากคู่ค้าแล้วเก็บลง S3 โดยไม่ดูแล server = AWS Transfer Family",
+    "references": [
+      {
+        "label": "AWS Transfer Family SFTP",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+      },
+      {
+        "label": "Use Route 53 with Transfer Family",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/transfer-route53.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Network Load Balancer",
+      "Auto Scaling group",
+      "Gateway endpoint",
+      "Amazon Route 53",
+      "Auto scaling",
+      "Auto Scaling",
+      "File Gateway",
+      "Reliability",
+      "Amazon EC2",
+      "Amazon S3",
+      "Route 53",
+      "Amazon",
+      "SFTP",
+      "ALB",
+      "AWS",
+      "aws",
+      "DNS",
+      "ec2",
+      "EC2",
+      "NLB",
+      "VPC",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Gateway endpoint",
+        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "File Gateway",
+        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+      },
+      {
+        "term": "Reliability",
+        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "SFTP",
+        "meaning": "โปรโตคอลโอนไฟล์ผ่านช่องทาง SSH ที่เข้ารหัส"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+      },
+      {
+        "term": "NLB",
+        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "62": {
+    "stemTh": "บริษัทต้องการย้ายแอปพลิเคชันไปยัง Amazon EC2 จาก VMware Infrastructure นั้น\nทำงานในศูนย์ข้อมูล on-premises สถาปนิกโซลูชันจะต้องรักษาซอฟต์แวร์และ\nการตั้งค่าคอนฟิกูเรชันระหว่างการย้ายข้อมูล\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "กำหนดค่าเอเจนต์ AWS DataSync เพื่อเริ่มเรพลิเคตที่เก็บข้อมูลไปยัง Amazon FSx\nสำหรับเซิร์ฟเวอร์ไฟล์ Windows ใช้การแบ่งใช้ SMB เพื่อโฮสต์ที่เก็บข้อมูล VMware ใช้วีเอ็ม\nนำเข้า/ส่งออกเพื่อย้าย VM ไปที่ Amazon EC2.",
+      "B": "ใช้ไคลเอ็นต์ VMware vSphere เพื่อส่งออกแอปพลิเคชันเป็นรูปภาพ\nในรูปแบบ Open Virtualization Format (OVF) สร้าง Amazon S3\nที่เก็บข้อมูลเพื่อจัดเก็บรูปภาพในปลายทาง AWS Region สร้างและ\nใช้ IAM role สำหรับการนำเข้า VM ใช้ AWS CLI เพื่อรัน EC2\nคำสั่งนำเข้า",
+      "C": "กำหนดค่า AWS Storage Gateway สำหรับบริการไฟล์เพื่อส่งออกไฟล์อินเทอร์เน็ตทั่วไป\nการแชร์ระบบ (CIFS) สร้างสำเนาสำรองไปยังโฟลเดอร์ที่ใช้ร่วมกัน ลงชื่อเข้าใช้ AWS\nคอนโซลการจัดการและสร้าง AMI จากสำเนาสำรอง เรียกใช้ EC2\nอินสแตนซ์ที่ยึดตาม AMI.",
+      "D": "สร้างการเปิดใช้งานอินสแตนซ์ที่มีการจัดการสำหรับสภาพแวดล้อมไฮบริดใน AWS Systems\nผู้จัดการ. ดาวน์โหลดและติดตั้ง Systems Manager Agent บน on-premises VM\nลงทะเบียน VM กับ Systems Manager เพื่อเป็นอินสแตนซ์ที่มีการจัดการ ใช้การสำรองข้อมูล AWS\nเพื่อสร้าง snapshot ของ VM และสร้าง AMI เรียกใช้อินสแตนซ์ EC2 นั่นคือ\nอิงตาม AMI"
+    },
+    "answerTh": "คำตอบ B ใช้ VM Import/Export แปลง VM image จาก VMware เป็น EC2 AMI โดยรักษาระบบปฏิบัติการ แอป และ configuration เดิมไว้ได้ เก็บ OVF/image ใน S3 Region ปลายทางและให้บริการ import role เข้าถึงไฟล์เพื่อสร้าง EC2 image",
+    "distractorsTh": {
+      "A": "DataSync ย้ายไฟล์ ไม่ได้ย้าย VMware VM ทั้งเครื่องหรือรักษา boot configuration ผ่าน datastore share",
+      "C": "Storage Gateway file share สร้าง file backup ไม่ได้แปลง VM backup เป็น AMI โดยตรง",
+      "D": "Systems Manager managed instance ใช้จัดการ VM ไม่ได้สร้าง snapshot/AMI ของเครื่องจาก AWS Backup ตามที่ระบุ"
+    },
+    "shortNoteTh": "• VM Import/Export: นำ VM images จาก virtualization environment เข้า EC2 หรือ export กลับ\n• OVF: Open Virtualization Format สำหรับบรรจุ VM configuration/disks\n• Amazon Machine Image (AMI): template สำหรับ launch EC2 instances\n• S3 staging bucket: เก็บ disk image files ให้ EC2 VM Import service อ่าน\n• VM Import service role: IAM role ให้ import service อ่าน source image จาก S3\n• DataSync: file-level transfer ไม่ใช่ server/VM image conversion\n• VMware vSphere: platform สำหรับจัดการ VMs และ export OVF",
+    "overviewTh": "Export VM จาก vSphere เป็น OVF/disk images → upload ไป S3 ใน Region เป้าหมาย → เตรียม role/policies ที่ VM Import ต้องใช้ → เรียก import-image ผ่าน AWS CLI → ได้ AMI → launch EC2 และทดสอบ app/config",
+    "overviewFlow": [
+      "VMware vSphere VM",
+      "Export OVF + upload to S3",
+      "EC2 VM Import/Export",
+      "AMI → EC2 instance"
+    ],
+    "memoryTipTh": "ต้องรักษา VM software/configuration ทั้งเครื่อง = VM Import/Export; DataSync เหมาะย้ายไฟล์ ไม่ได้สร้าง AMI",
+    "references": [
+      {
+        "label": "VM Import/Export overview",
+        "url": "https://docs.aws.amazon.com/vm-import/latest/userguide/what-is-vmimport.html"
+      },
+      {
+        "label": "Import a VM as an image",
+        "url": "https://docs.aws.amazon.com/vm-import/latest/userguide/import-vm-image.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Systems Manager",
+      "VMware vSphere",
+      "AWS DataSync",
+      "on-premises",
+      "Amazon EC2",
+      "Amazon FSx",
+      "Amazon S3",
+      "DataSync",
+      "IAM role",
+      "Snapshot",
+      "Windows",
+      "Amazon",
+      "Region",
+      "CIFS",
+      "AMI",
+      "AWS",
+      "aws",
+      "CLI",
+      "ec2",
+      "EC2",
+      "FSx",
+      "IAM",
+      "iam",
+      "OVF",
+      "SMB",
+      "VMS",
+      "S3",
+      "VM"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "VMware vSphere",
+        "meaning": "platform สำหรับจัดการ VMs และ export OVF"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon FSx",
+        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "Windows",
+        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+      },
+      {
+        "term": "Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
+      },
+      {
+        "term": "CIFS",
+        "meaning": "ชื่อเดิม/ชื่อที่เกี่ยวข้องกับ SMB สำหรับแชร์ไฟล์ผ่านเครือข่าย โดยเฉพาะระบบ Windows"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "OVF",
+        "meaning": "Open Virtualization Format สำหรับบรรจุ VM configuration/disks"
+      },
+      {
+        "term": "SMB",
+        "meaning": "โปรโตคอลแชร์ไฟล์และทรัพยากรเครือข่ายที่ใช้ทั่วไปใน Windows"
+      },
+      {
+        "term": "VMS",
+        "meaning": "ระบบหรือกลุ่ม Virtual Machines ที่จัดการและรัน workload เสมือน"
+      },
+      {
+        "term": "VM",
+        "meaning": "Virtual Machine คือเครื่องคอมพิวเตอร์จำลองที่รันระบบปฏิบัติการและ workload แยกจากเครื่องจริง"
+      }
+    ]
+  },
+  "63": {
+    "stemTh": "บริษัทประมวลผลวิดีโอมีแอปพลิเคชันที่ดาวน์โหลดภาพจาก Amazon S3\nที่เก็บข้อมูล ประมวลผลรูปภาพ จัดเก็บรูปภาพที่แปลงแล้วใน S3 bucket ที่สอง และการอัปเดต\nmetadata เกี่ยวกับรูปภาพในตาราง Amazon DynamoDB แอปพลิเคชันเขียนด้วย Node.js\nและรันโดยใช้ฟังก์ชัน AWS Lambda ฟังก์ชัน Lambda จะถูกเรียกใช้เมื่อมีอิมเมจใหม่\nถูกอัพโหลดไปที่ Amazon S3\nแอปพลิเคชันทำงานโดยไม่มีเหตุการณ์ใดเกิดขึ้นมาระยะหนึ่งแล้ว อย่างไรก็ตาม ขนาดของภาพก็ใหญ่ขึ้น\nอย่างมีนัยสำคัญ ขณะนี้ฟังก์ชัน Lambda ล้มเหลวบ่อยครั้งโดยมีข้อผิดพลาดการหมดเวลา ฟังก์ชั่น\nการหมดเวลาถูกตั้งค่าเป็นค่าสูงสุด สถาปนิกโซลูชันจำเป็นต้องปรับโครงสร้างแอปพลิเคชันใหม่\nสถาปัตยกรรมเพื่อป้องกันความล้มเหลวในการเรียกใช้ บริษัทไม่ต้องการจัดการเรื่อง\nโครงสร้างพื้นฐานพื้นฐาน สถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกัน\nตรงตามข้อกำหนดเหล่านี้หรือไม่? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "แก้ไขการปรับใช้แอปพลิเคชันโดยสร้าง Docker image ที่\nมีรหัสแอปพลิเคชัน เผยแพร่อิมเมจไปยัง Amazon Elastic\nContainer Registry (Amazon ECR).",
+      "B": "สร้าง Amazon Elastic Container Service (Amazon ECS) task definition ใหม่ โดยกำหนด compatibility type เป็น AWS Fargate และให้ task definition ใช้ image ใหม่จาก Amazon Elastic Container Registry (Amazon ECR) ปรับ Lambda function ให้เรียก ECS task ด้วย task definition นี้เมื่อมีไฟล์ใหม่มาถึง Amazon S3",
+      "C": "สร้างเครื่องสถานะ AWS Step Functions ด้วยสถานะ Parallel เพื่อเรียกใช้\nฟังก์ชัน Lambda เพิ่ม provisioned concurrency ของฟังก์ชัน Lambda",
+      "D": "สร้าง Amazon Elastic Container Service (Amazon ECS) task definition ใหม่ โดยกำหนด compatibility type เป็น Amazon EC2 และให้ task definition ใช้ image ใหม่จาก Amazon Elastic Container Registry (Amazon ECR) ปรับ Lambda function ให้เรียก ECS task ด้วย task definition นี้เมื่อมีไฟล์ใหม่มาถึง Amazon S3",
+      "E": "แก้ไขแอปพลิเคชันเพื่อจัดเก็บรูปภาพบน Amazon Elastic File System (Amazon EFS)\nและเพื่อจัดเก็บ metadata บนอินสแตนซ์ Amazon RDS DB ปรับฟังก์ชัน Lambda เป็น\nเมานต์การแชร์ไฟล์ EFS"
+    },
+    "answerTh": "คำตอบ A และ B: containerize งานประมวลผลภาพและเก็บ image ใน ECR จากนั้นรัน task ด้วย ECS บน Fargate เมื่อ S3 มีไฟล์ใหม่ Lambda ทำหน้าที่ trigger RunTask เท่านั้น งาน container ไม่ติด Lambda invocation timeout และ Fargate ไม่ต้องดูแล EC2 hosts",
+    "distractorsTh": {
+      "C": "Step Functions/Parallel ไม่ทำให้ Lambda execution timeout สูงสุดเพิ่ม และ Provisioned Concurrency ลด cold start ไม่ได้แก้เวลาประมวลผลที่เกิน limit",
+      "D": "ECS EC2 launch type ต้องบริหาร EC2 capacity/cluster ซึ่งขัดกับ requirement ไม่ต้องจัดการ underlying infrastructure",
+      "E": "เปลี่ยน storage ไม่ได้ลดเวลา CPU/image processing และเพิ่ม EFS/RDS architecture โดยไม่แก้ timeout หลัก"
+    },
+    "shortNoteTh": "• Lambda timeout: จำกัดระยะเวลาการทำงานต่อ invocation; เพิ่มได้ถึง maximum แต่ไม่เกิน service limit\n• Docker image: package code/runtime/dependencies ให้ทำงานแบบ container\n• Amazon ECR: registry สำหรับเก็บ container images\n• ECS task definition: blueprint ของ container task, CPU/memory, roles และ settings\n• AWS Fargate: serverless compute engine สำหรับ ECS tasks โดยไม่จัดการ EC2 fleet\n• S3 event notification: trigger Lambda เมื่อ object ถูกสร้าง\n• RunTask: ECS API สั่งเริ่ม task; Lambda เป็น event adapter/orchestrator\n• Provisioned Concurrency: ลด Lambda cold starts ไม่ได้ยืด timeout",
+    "overviewTh": "S3 object-created event → Lambda ตรวจ event และเรียก ECS RunTask → Fargate ดึง image จาก ECR → ประมวลผลภาพนานได้ตาม task/runtime → บันทึกภาพใหม่ใน S3 และ metadata ใน DynamoDB",
+    "overviewFlow": [
+      "S3 upload event",
+      "Lambda trigger/orchestrator",
+      "ECS RunTask on Fargate",
+      "Process image → S3 + DynamoDB"
+    ],
+    "memoryTipTh": "งาน compute ยาวเกิน Lambda timeout แต่ไม่อยากดูแล server = container in ECR + ECS/Fargate; Lambda ใช้รับ event แล้วเริ่ม task",
+    "references": [
+      {
+        "label": "Lambda timeout configuration",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
+      },
+      {
+        "label": "ECS on AWS Fargate",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+      },
+      {
+        "label": "Run an ECS task",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RunTask.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Provisioned Concurrency",
+      "ECS task definition",
+      "AWS Step Functions",
+      "Amazon DynamoDB",
+      "Step Functions",
+      "Docker image",
+      "AWS Fargate",
+      "Amazon EC2",
+      "Amazon ECR",
+      "Amazon ECS",
+      "Amazon EFS",
+      "Amazon RDS",
+      "AWS Lambda",
+      "deployment",
+      "Amazon S3",
+      "container",
+      "S3 bucket",
+      "DynamoDB",
+      "Metadata",
+      "Fargate",
+      "Amazon",
+      "Lambda",
+      "RDS DB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECR",
+      "ECS",
+      "EFS",
+      "RDS",
+      "DB",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Provisioned Concurrency",
+        "meaning": "เตรียม execution environments ลด cold start ไม่ใช่ DB pool"
+      },
+      {
+        "term": "ECS task definition",
+        "meaning": "blueprint ของ container task, CPU/memory, roles และ settings"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+      },
+      {
+        "term": "Docker image",
+        "meaning": "แพ็กเกจ immutable ที่บรรจุ filesystem และ metadata สำหรับสร้าง container"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECR",
+        "meaning": "container image registry แบบ managed สำหรับจัดเก็บและดึง Docker/OCI images"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+      },
+      {
+        "term": "RDS DB",
+        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "64": {
+    "stemTh": "บริษัทมีองค์กรใน AWS Organizations บริษัทใช้ AWS Control Tower\nเพื่อปรับใช้โซนลงจอดสำหรับองค์กร บริษัทต้องการนำธรรมาภิบาลและ\nการบังคับใช้นโยบาย บริษัทต้องใช้นโยบายที่จะตรวจจับ Amazon RDS DB\nอินสแตนซ์ที่ไม่ได้เข้ารหัสที่ rest ในการผลิตของบริษัท OU\nโซลูชันใดจะตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "เปิดราวกั้นบังคับใน AWS Control Tower ใช้ราวกั้นบังคับ\nสู่การผลิต OU.",
+      "B": "เปิดใช้ guardrail ที่เหมาะสมจากรายการ guardrails ที่ AWS Control Tower แนะนำอย่างยิ่ง แล้วนำ guardrail ไปใช้กับ production OU",
+      "C": "ใช้ AWS Config เพื่อสร้าง guardrail บังคับใหม่ ใช้กฎกับทุกบัญชีใน\nการผลิต OU.",
+      "D": "สร้าง SCP ที่กำหนดเองใน AWS Control Tower ใช้ SCP กับการผลิต OU"
+    },
+    "answerTh": "คำตอบ B ใช้ detective guardrail ที่ Control Tower เตรียมให้และ apply กับ production OU เพื่อประเมิน RDS encryption compliance Guardrail นี้เป็นการตรวจจับและรายงาน resource ที่ไม่เข้ารหัส ไม่ได้ป้องกันการสร้าง resource โดยตรง",
+    "distractorsTh": {
+      "A": "Mandatory guardrails เป็น baseline ของ Control Tower และไม่ได้เลือกการตรวจ RDS encryption รายข้อที่ต้องการ",
+      "C": "Control Tower ไม่ได้ให้สร้าง mandatory guardrail เองผ่าน AWS Config; ใช้ Config rule/guardrail ที่รองรับหรือ customizations ตาม feature",
+      "D": "SCP จำกัด permissions แต่ไม่ตรวจสถานะ encryption ของ RDS และไม่สร้าง detective finding"
+    },
+    "shortNoteTh": "• AWS Control Tower: จัดตั้งและกำกับ multi-account landing zone\n• Guardrail: governance control ที่อิง Organizations SCP หรือ AWS Config rules\n• Strongly recommended guardrail: control ที่แนะนำให้เปิด เพิ่ม governance coverage\n• Detective control: ตรวจและรายงาน resource configuration ที่ไม่สอดคล้อง\n• AWS Config rule: ประเมิน configuration เช่น RDS storage encryption\n• SCP: ควบคุม API permissions ไม่ได้อ่าน property แล้วแจ้ง finding\n• OU: กลุ่ม accounts ที่สามารถ apply controls ร่วมกัน",
+    "overviewTh": "เลือก detective guardrail สำหรับ RDS encryption → apply กับ production OU → Control Tower/AWS Config ประเมิน DB instances ใน accounts ใต้ OU → security team ตรวจ noncompliant findings และแก้ไข",
+    "overviewFlow": [
+      "Production OU",
+      "Control Tower detective guardrail",
+      "AWS Config evaluates RDS encryption",
+      "Report noncompliant DB instances"
+    ],
+    "memoryTipTh": "ต้องตรวจพบ resource ที่ตั้งค่าไม่ปลอดภัย = detective guardrail/Config; ต้องห้าม API ก่อนสร้าง = preventive SCP",
+    "references": [
+      {
+        "label": "Control Tower controls reference",
+        "url": "https://docs.aws.amazon.com/controltower/latest/controlreference/control-reference.html"
+      },
+      {
+        "label": "RDS storage encryption Config rule",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/rds-storage-encrypted.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Control Tower",
+      "AWS Organizations",
+      "Control Tower",
+      "Organizations",
+      "Amazon RDS",
+      "AWS Config",
+      "Guardrail",
+      "Amazon",
+      "RDS DB",
+      "REST",
+      "AWS",
+      "aws",
+      "RDS",
+      "SCP",
+      "DB",
+      "OU"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Control Tower",
+        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "Guardrail",
+        "meaning": "governance control ที่อิง Organizations SCP หรือ AWS Config rules"
+      },
+      {
+        "term": "RDS DB",
+        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+      },
+      {
+        "term": "REST",
+        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      },
+      {
+        "term": "OU",
+        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+      }
+    ]
+  },
+  "65": {
+    "stemTh": "บริษัทสตาร์ทอัพโฮสต์ฟลีตอินสแตนซ์ Amazon EC2 ในซับเน็ตส่วนตัวโดยใช้เวอร์ชันล่าสุด\nAmazon Linux 2 AMI วิศวกรของบริษัทพึ่งพาการเข้าถึงอินสแตนซ์ SSH เป็นอย่างมาก\ntroubleshooting.\nสถาปัตยกรรมที่มีอยู่ของบริษัทมีดังต่อไปนี้:\nVPC พร้อมซับเน็ตส่วนตัวและสาธารณะ และ NAT gateway\nSite-to-Site VPN สำหรับการเชื่อมต่อกับสภาพแวดล้อม on-premises\nEC2 security groups พร้อมการเข้าถึง SSH โดยตรงจากสภาพแวดล้อม on-premises\nบริษัทจำเป็นต้องเพิ่มการควบคุมความปลอดภัยเกี่ยวกับการเข้าถึง SSH และจัดให้มีการตรวจสอบ\nคำสั่งที่ดำเนินการโดยวิศวกร\nสถาปนิกโซลูชันควรใช้กลยุทธ์ใด",
+    "optionsTh": {
+      "A": "ติดตั้งและกำหนดค่า EC2 Instance Connect บนฟลีตของอินสแตนซ์ EC2 ลบทั้งหมด\nกฎ security group ที่แนบมากับอินสแตนซ์ EC2 ที่อนุญาต TCP ขาเข้าบน port 22\nแนะนำให้วิศวกรเข้าถึงอินสแตนซ์จากระยะไกลโดยใช้อินสแตนซ์ EC2\nเชื่อมต่อ CLI.",
+      "B": "อัปเดต EC2 security groups เพื่ออนุญาตเฉพาะ TCP ขาเข้าบน port 22 ไปยัง IP\nที่อยู่ของอุปกรณ์ของวิศวกร ติดตั้งเอเจนต์ Amazon CloudWatch บน EC2 ทั้งหมด\nและส่งบันทึกการตรวจสอบระบบปฏิบัติการไปที่ CloudWatch Logs.",
+      "C": "อัปเดต EC2 security groups เพื่ออนุญาตเฉพาะ TCP ขาเข้าบน port 22 ไปยัง IP\nที่อยู่ของอุปกรณ์ของวิศวกร เปิดใช้งาน AWS Config สำหรับ EC2 security group\nการเปลี่ยนแปลงทรัพยากร เปิดใช้งาน AWS Firewall Manager และใช้นโยบาย security group\nที่แก้ไขการเปลี่ยนแปลงกฎโดยอัตโนมัติ",
+      "D": "สร้าง IAM role ด้วย AmazonSSMManagedInstanceCore\nนโยบายการจัดการที่แนบมาด้วย แนบ IAM role กับอินสแตนซ์ EC2 ทั้งหมด\nลบกฎ security group ทั้งหมดที่แนบกับอินสแตนซ์ EC2 ที่\nอนุญาต TCP ขาเข้าบน port 22 ให้วิศวกรติดตั้ง AWS\nปลั๊กอิน Systems Manager Session Manager สำหรับอุปกรณ์และ\nเข้าถึงอินสแตนซ์จากระยะไกลโดยใช้การเรียก API เริ่มต้นเซสชัน\nSystems Manager."
+    },
+    "answerTh": "คำตอบ D เปลี่ยนจาก inbound SSH ไป AWS Systems Manager Session Manager โดย instance role ให้ SSM Agent ติดต่อ Systems Manager และ engineers เปิด session ผ่าน IAM authorization ไม่ต้องเปิด port 22 หรือดูแล SSH keys ช่วยควบคุมว่าใครเข้าถึงเครื่องได้",
+    "distractorsTh": {
+      "A": "EC2 Instance Connect ยังใช้ SSH transport และต้องมี network path/authorization ที่เหมาะสม; ไม่ได้ให้ command session logging แบบ Session Manager โดยตัวเอง",
+      "B": "จำกัด source IP ลด exposure แต่ยังใช้ SSH และ CloudWatch OS logs ไม่เท่ากับบันทึกคำสั่ง interactive session ทั้งหมดโดยอัตโนมัติ",
+      "C": "Config/Firewall Manager คุม drift ของ security groups ไม่ได้บันทึก commands ที่รันใน SSH session"
+    },
+    "shortNoteTh": "• Systems Manager Session Manager: เปิด shell session ผ่าน SSM channel โดยไม่เปิด inbound SSH\n• AmazonSSMManagedInstanceCore: managed policy ให้ EC2 role ใช้ Systems Manager core functionality\n• SSM Agent: agent ที่รันบน instance และเชื่อมออกไปยัง Systems Manager endpoints\n• IAM authorization: ควบคุม principals ที่เริ่ม/ยุติ session\n• Session logging: ต้องตั้งค่า Session Manager preferences ให้ส่ง session data ไป CloudWatch Logs หรือ S3 เพื่อ audit; ไม่ได้เปิด logging destination ให้อัตโนมัติจาก role อย่างเดียว\n• EC2 Instance Connect: ช่วยจัดการ SSH public keys แต่ยังเป็น SSH\n• Port 22: SSH inbound management access",
+    "overviewTh": "EC2 role + SSM Agent เชื่อม Systems Manager → engineer ที่ได้รับ IAM permission เรียก StartSession → command channel ผ่าน SSM โดยไม่เปิด port 22 → ตั้ง session logging ไป CloudWatch Logs/S3 พร้อม KMS encryption และ retention สำหรับ audit",
+    "overviewFlow": [
+      "Engineer IAM identity",
+      "Systems Manager StartSession",
+      "SSM Agent on private EC2",
+      "Session logs → CloudWatch Logs or S3"
+    ],
+    "memoryTipTh": "ต้องการตัด SSH inbound และ audit session = Session Manager + instance role + เปิด session logging destinations อย่างชัดเจน",
+    "sourceCaveatTh": "ตัวเลือก D ย้ายการเข้าถึงไป Session Manager ได้ แต่การบันทึก command/output ต้องเปิด CloudWatch Logs หรือ S3 session logging ใน Session Manager preferences เพิ่มเติม; การแนบ managed policy เพียงอย่างเดียวไม่ได้เปิด audit log destination",
+    "references": [
+      {
+        "label": "Session Manager prerequisites",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html"
+      },
+      {
+        "label": "Configure Session Manager logging",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Systems Manager Session Manager",
+      "AmazonSSMManagedInstanceCore",
+      "EC2 Instance Connect",
+      "Security group rule",
+      "Amazon CloudWatch",
+      "Firewall Manager",
+      "Site-to-Site VPN",
+      "CloudWatch Logs",
+      "Security Groups",
+      "Systems Manager",
+      "Troubleshooting",
+      "Private subnet",
+      "Security group",
+      "NAT Gateway",
+      "on-premises",
+      "Amazon EC2",
+      "AWS Config",
+      "CloudWatch",
+      "IAM role",
+      "Port 22",
+      "Amazon",
+      "Linux",
+      "AMI",
+      "API",
+      "AWS",
+      "aws",
+      "CLI",
+      "ec2",
+      "EC2",
+      "IAM",
+      "iam",
+      "NAT",
+      "SSH",
+      "TCP",
+      "VPC",
+      "VPN",
+      "IP"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Systems Manager Session Manager",
+        "meaning": "เปิด shell session ผ่าน SSM channel โดยไม่เปิด inbound SSH"
+      },
+      {
+        "term": "AmazonSSMManagedInstanceCore",
+        "meaning": "managed policy ให้ EC2 role ใช้ Systems Manager core functionality"
+      },
+      {
+        "term": "EC2 Instance Connect",
+        "meaning": "ช่วยจัดการ SSH public keys แต่ยังเป็น SSH"
+      },
+      {
+        "term": "Security group rule",
+        "meaning": "อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "Firewall Manager",
+        "meaning": "centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
+      },
+      {
+        "term": "Security Groups",
+        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+      },
+      {
+        "term": "Systems Manager",
+        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+      },
+      {
+        "term": "Troubleshooting",
+        "meaning": "ดู error message, CloudTrail event, SCP ที่ inherit และ IAM policy simulator"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
+      },
+      {
+        "term": "NAT Gateway",
+        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+      },
+      {
+        "term": "Port 22",
+        "meaning": "SSH inbound management access"
+      },
+      {
+        "term": "Linux",
+        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+      },
+      {
+        "term": "API",
+        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "CLI",
+        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
+      },
+      {
+        "term": "SSH",
+        "meaning": "โปรโตคอลเชื่อมต่อและบริหารเครื่องระยะไกลแบบเข้ารหัส"
+      },
+      {
+        "term": "TCP",
+        "meaning": "transport protocol ที่ใช้ port และ connection; NLB รองรับ Layer 4"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "VPN",
+        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+      },
+      {
+        "term": "IP",
+        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+      }
+    ]
+  },
+  "66": {
+    "stemTh": "บริษัทที่ใช้ AWS Organizations ช่วยให้นักพัฒนาสามารถทดลองกับ AWS ได้ เป็นส่วนหนึ่งของ\nโซนแลนดิ้งที่บริษัทได้ปรับใช้ นักพัฒนาใช้ที่อยู่อีเมลของบริษัท\nเพื่อขอบัญชี บริษัทต้องการให้แน่ใจว่านักพัฒนาไม่ได้เปิดตัวราคาแพง\nบริการหรือให้บริการโดยไม่จำเป็น บริษัทจะต้องให้นักพัฒนาแก้ไขรายเดือน\nงบประมาณเพื่อจำกัดต้นทุน AWS\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "สร้าง SCP เพื่อกำหนดขีดจำกัดการใช้งานบัญชีรายเดือนแบบคงที่ ใช้ SCP กับ\nบัญชีนักพัฒนาซอฟต์แวร์",
+      "B": "ใช้ AWS Budgets เพื่อสร้าง monthly budget แบบคงที่สำหรับแต่ละบัญชี\nบัญชีของนักพัฒนาเป็นส่วนหนึ่งของกระบวนการสร้างบัญชี",
+      "C": "สร้าง SCP เพื่อปฏิเสธการเข้าถึงบริการและส่วนประกอบที่มีราคาแพง\nใช้ SCP กับบัญชีนักพัฒนา",
+      "D": "สร้าง IAM policy เพื่อปฏิเสธการเข้าถึงบริการและส่วนประกอบที่มีราคาแพง ใช้\nIAM policy ไปยังบัญชีนักพัฒนา",
+      "E": "สร้างการดำเนินการแจ้งเตือน AWS Budgets เพื่อยุติบริการเมื่อถึงจำนวนตามงบประมาณ\nถึงแล้ว กำหนดค่าการดำเนินการเพื่อยุติบริการทั้งหมด",
+      "F": "สร้างการดำเนินการแจ้งเตือน AWS Budgets เพื่อส่ง Amazon แบบง่าย\nบริการแจ้งเตือน (Amazon SNS) แจ้งเตือนเมื่อมีงบประมาณ\nถึงจำนวนเงินแล้ว เรียกใช้ฟังก์ชัน AWS Lambda เพื่อยุติการทำงานทั้งหมด\nบริการ"
+    },
+    "answerTh": "Answer key คือ B, C และ F: AWS Budgets ติดตาม fixed monthly budget ต่อ account, SCP จำกัดการเปิดใช้บริการที่องค์กรไม่อนุญาต และแจ้งเตือนเมื่อเข้าใกล้/ถึง threshold เพื่อให้ automation ทำ remediation ตามนโยบาย อย่างไรก็ดี AWS Budgets ไม่ได้มี action ทั่วไปที่ terminate services ทั้งหมดให้อัตโนมัติ; ต้องกำหนด Lambda remediation อย่างระมัดระวังและจำกัด resource scope",
+    "distractorsTh": {
+      "A": "SCP ไม่สามารถกำหนดยอดใช้จ่ายรายเดือนแบบเงินได้; ใช้ Budgets สำหรับ threshold/cost alerts",
+      "D": "IAM policy ภายใน account ไม่ใช่ centralized guardrail ที่ป้องกันผู้ใช้/roles ทั้งหมดได้อย่างสม่ำเสมอเท่า SCP และการแนบ policy ให้ทุก identity เพิ่มงาน",
+      "E": "Budget actions สามารถ apply IAM/SCP policies หรือ target EC2/RDS resources เฉพาะ แต่ไม่มีปุ่ม terminate ทุกบริการทั้งหมดอย่างปลอดภัย"
+    },
+    "shortNoteTh": "• AWS Budgets: ติดตาม cost/usage เทียบ threshold และแจ้งเตือน\n• Budget action: apply IAM/SCP policy หรือจัดการ EC2/RDS instances ตาม action ที่รองรับ\n• SCP: organization guardrail จำกัด permissions ใน developer accounts\n• SNS: notification topic ที่ subscriber เช่น Lambda รับข้อความได้\n• Lambda remediation: custom logic ที่ต้องระบุ resources, idempotency, safety checks และ rollback\n• Monthly budget: monitoring/alerting ไม่ใช่ hard spending cap; cost data มี latency\n• Account vending: workflow สร้าง account แล้วแนบ OU policies/budget ตามมาตรฐาน",
+    "overviewTh": "ตอนสร้าง account → สร้าง monthly budget และแนบเข้ากับ OU ที่มี SCP จำกัดบริการ → Budgets ส่ง SNS เมื่อ threshold ถึง → Lambda ที่มี scope จำกัดแจ้งเตือน/หยุดเฉพาะทรัพยากรที่อนุมัติให้จัดการ ไม่ควร terminate ทุกอย่างแบบกว้างโดยไม่มี guardrails",
+    "overviewFlow": [
+      "Account vending creates budget",
+      "SCP denies unapproved costly services",
+      "Budget threshold → SNS",
+      "Scoped remediation Lambda / alert"
+    ],
+    "memoryTipTh": "เงินถึง threshold ใช้ AWS Budgets; จำกัด service ใช้ SCP; อย่าใช้ SCP เป็นวงเงิน และ budget alert ไม่ใช่ hard cap",
+    "sourceCaveatTh": "ตัวเลือก F และเฉลยพูดถึง Lambda ที่ terminate all services แต่การกระทำนี้ไม่มี generic safe budget action และอาจลบข้อมูล/ทรัพยากรสำคัญ; AWS Budgets native actions จำกัดกับ IAM/SCP policy หรือ EC2/RDS targets ที่รองรับ ควรปรับโจทย์เป็น scoped, approved remediation",
+    "references": [
+      {
+        "label": "Configure AWS Budgets actions",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+      },
+      {
+        "label": "AWS Budgets overview",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+      },
+      {
+        "label": "Service control policies",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "Monthly budget",
+      "Organizations",
+      "AWS Budgets",
+      "Amazon SNS",
+      "AWS Lambda",
+      "IAM policy",
+      "Amazon",
+      "Lambda",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "SCP",
+      "SNS"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Monthly budget",
+        "meaning": "monitoring/alerting ไม่ใช่ hard spending cap; cost data มี latency"
+      },
+      {
+        "term": "AWS Budgets",
+        "meaning": "ติดตาม cost/usage เทียบ threshold และแจ้งเตือน"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "IAM",
+        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+      },
+      {
+        "term": "SCP",
+        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+      }
+    ]
+  },
+  "67": {
+    "stemTh": "บริษัทมีแอปพลิเคชันในบัญชี AWS ที่ชื่อว่า Source บัญชีอยู่ใน\nองค์กรใน AWS Organizations หนึ่งในแอปพลิเคชันใช้ฟังก์ชัน AWS Lambda และ\nเก็บข้อมูลสินค้าคงคลังในฐานข้อมูล Amazon Aurora แอปพลิเคชันปรับใช้ Lambda\nฟังก์ชั่นโดยใช้แพ็คเกจการปรับใช้ บริษัทได้กำหนดค่า automated backups สำหรับ\nAurora.\nบริษัทต้องการย้ายฟังก์ชัน Lambda และฐานข้อมูล Aurora ไปยัง AWS ใหม่\nบัญชีที่ชื่อเป้าหมาย แอปพลิเคชันจะประมวลผลข้อมูลที่สำคัญ ดังนั้นบริษัทจึงต้องดำเนินการ\nลดการหยุดทำงานให้เหลือน้อยที่สุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ดาวน์โหลดแพ็คเกจการปรับใช้ฟังก์ชัน Lambda จากแหล่งที่มา\nบัญชี ใช้แพ็คเกจการปรับใช้และสร้าง Lambda ใหม่\nฟังก์ชั่นในบัญชีเป้าหมาย แบ่งปัน Aurora DB อัตโนมัติ\nคลัสเตอร์ snapshot ด้วยบัญชีเป้าหมาย",
+      "B": "ดาวน์โหลดแพ็คเกจการปรับใช้ฟังก์ชัน Lambda จากบัญชีต้นทาง ใช้\nแพ็คเกจการปรับใช้และสร้างฟังก์ชัน Lambda ใหม่ในบัญชีเป้าหมาย\nแชร์คลัสเตอร์ Aurora DB กับบัญชีเป้าหมายโดยใช้การเข้าถึงทรัพยากร AWS\nผู้จัดการ {AWS RAM) ให้สิทธิ์บัญชีเป้าหมายในการโคลนฐานข้อมูล Aurora\nคลัสเตอร์",
+      "C": "ใช้ AWS Resource Access Manager (AWS RAM) เพื่อแชร์ฟังก์ชัน Lambda และ\nคลัสเตอร์ Aurora DB พร้อมบัญชีเป้าหมาย ให้สิทธิ์บัญชีเป้าหมายแก่\nโคลนคลัสเตอร์ Aurora DB",
+      "D": "ใช้ AWS Resource Access Manager (AWS RAM) เพื่อแชร์ฟังก์ชัน Lambda ด้วย\nบัญชีเป้าหมาย แบ่งปันคลัสเตอร์ Aurora DB อัตโนมัติ snapshot กับเป้าหมาย\nบัญชี"
+    },
+    "answerTh": "Answer key คือ A ตามแนวทางย้าย Lambda deployment package ไปสร้าง function ใหม่ใน Target และย้ายข้อมูล Aurora ด้วย snapshot แต่ต้องแก้ขั้นตอนใน option: automated Aurora DB cluster snapshot แชร์ตรงไม่ได้ ต้อง copy เป็น manual snapshot ก่อนแล้วแชร์ หรือใช้วิธี cross-account clone/RAM ที่เหมาะสมกับ requirement",
+    "distractorsTh": {
+      "B": "Aurora cross-account clone อาจใช้ RAM ได้ แต่ Lambda functions ไม่ได้แชร์ด้วย RAM เป็นวิธี migration ตามตัวเลือก และ cluster sharing มี constraints เรื่อง state/KMS",
+      "C": "Lambda functions ไม่ได้ถูกแชร์ cross-account ด้วย RAM เพื่อย้ายการเป็นเจ้าของ/deployment; ต้อง redeploy package/configuration ใน target",
+      "D": "มีปัญหาการแชร์ automated snapshot เช่นเดียวกับ A และยังระบุแชร์ Lambda ผ่าน RAM ซึ่งไม่ใช่ migration mechanism"
+    },
+    "shortNoteTh": "• Lambda deployment package: ZIP/image และ configuration สำหรับสร้าง function ใหม่; ต้องย้าย environment variables, layers, IAM roles, triggers และ permissions เพิ่ม\n• Aurora automated backup: backup สำหรับ point-in-time restore ภายใน retention period\n• Manual DB cluster snapshot: snapshot ที่แชร์ข้าม account ได้เมื่อกำหนด permissions และ KMS access ถูกต้อง\n• Automated snapshot sharing: ต้อง copy automated snapshot เป็น manual snapshot ก่อนแชร์\n• AWS RAM Aurora clone sharing: อนุญาต cross-account cloning สำหรับ cluster ที่รองรับและไม่ใช้ default RDS key\n• Downtime minimization: seed target data แล้ว replicate changes/CDC ต่อเนื่องก่อน cutover หาก snapshot restore อย่างเดียวไม่พอ\n• KMS key sharing: encrypted snapshots ต้องใช้ customer-managed key ที่ target ได้รับอนุญาต",
+    "overviewTh": "แพ็กเกจ Lambda และ dependencies/configuration → สร้าง function และ IAM role ใน Target → copy automated Aurora snapshot เป็น manual → share manual snapshot และ KMS key permission → restore ใน Target → ตรวจข้อมูล/replication lag และ cutover; ถ้าต้องลด downtime มาก ใช้ DMS/replication ก่อน final switch",
+    "overviewFlow": [
+      "Redeploy Lambda package/config in Target",
+      "Copy automated Aurora snapshot to manual",
+      "Share snapshot + KMS access",
+      "Restore/replicate target DB → cut over"
+    ],
+    "memoryTipTh": "ย้าย Lambda ข้าม account = redeploy package/config; Aurora snapshot automated ต้อง copy เป็น manual ก่อนแชร์",
+    "sourceCaveatTh": "ตัวเลือก A ระบุ share automated Aurora cluster snapshot โดยตรง ซึ่ง AWS ไม่รองรับตามเอกสาร ต้อง copy ให้เป็น manual snapshot ก่อน และการใช้ snapshot เพียงอย่างเดียวอาจมี downtime/ข้อมูลเปลี่ยนแปลงระหว่าง copy; ถ้าต้องลด downtime จริงควรทำ continuous replication แล้ว cutover",
+    "references": [
+      {
+        "label": "Share an Aurora DB cluster snapshot",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-share-snapshot.html"
+      },
+      {
+        "label": "Aurora snapshot copying",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-copy-snapshot.html"
+      },
+      {
+        "label": "Cross-account Aurora cloning with RAM",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.Cross-Account.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Automated backups",
+      "AWS Organizations",
+      "Amazon Aurora",
+      "Organizations",
+      "AWS Lambda",
+      "deployment",
+      "Snapshot",
+      "AWS RAM",
+      "Amazon",
+      "Aurora",
+      "Lambda",
+      "AWS",
+      "aws",
+      "RAM",
+      "DB"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Automated backups",
+        "meaning": "point-in-time recovery; restore สร้าง database ใหม่และใช้เวลาตามขนาดข้อมูล"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "deployment",
+        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+      },
+      {
+        "term": "AWS RAM",
+        "meaning": "บริการแชร์ AWS resources อย่างควบคุมได้ระหว่าง accounts หรือหน่วยงาน"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "DB",
+        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+      }
+    ]
+  },
+  "68": {
+    "stemTh": "บริษัทแห่งหนึ่งเรียกใช้สคริปต์ Python บนอินสแตนซ์ Amazon EC2 เพื่อประมวลผลข้อมูล สคริปต์ทำงาน\nทุก 10 นาที สคริปต์นำเข้าไฟล์จากที่เก็บข้อมูล Amazon S3 และประมวลผลไฟล์ เปิด\nโดยเฉลี่ยแล้วสคริปต์จะใช้เวลาประมาณ 5 นาทีในการประมวลผลแต่ละไฟล์ สคริปต์จะไม่\nประมวลผลไฟล์ที่สคริปต์ได้ประมวลผลแล้วอีกครั้ง\nบริษัทได้ตรวจสอบตัววัด Amazon CloudWatch และสังเกตเห็นว่าอินสแตนซ์ EC2 ไม่ได้ใช้งาน\nประมาณ 40% ของเวลา เนื่องจากความเร็วในการประมวลผลไฟล์ บริษัทต้องการ\nทำให้ภาระงานมีความพร้อมใช้งานสูงและปรับขนาดได้ บริษัทก็ต้องการลดระยะยาวด้วย\nค่าใช้จ่ายในการจัดการ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "ย้ายสคริปต์การประมวลผลข้อมูลไปยังฟังก์ชัน AWS Lambda ใช้\nS3 event notification เพื่อเรียกใช้ฟังก์ชัน Lambda เพื่อประมวลผล\nออบเจ็กต์เมื่อบริษัทอัปโหลดออบเจ็กต์",
+      "B": "สร้างบริการ Amazon Simple Queue (Amazon SQS) queue กำหนดค่า Amazon S3\nเพื่อส่งการแจ้งเตือนเหตุการณ์ไปที่ SQS queue สร้าง EC2 Auto Scaling group ด้วย\nขนาดขั้นต่ำของหนึ่งอินสแตนซ์ อัพเดตสคริปต์การประมวลผลข้อมูลเพื่อโพล SQS\nqueue. ประมวลผล S3 objects ที่ข้อความ SQS ระบุ",
+      "C": "Migrate สคริปต์การประมวลผลข้อมูลไปยัง container image เรียกใช้การประมวลผลข้อมูล\nคอนเทนเนอร์บนอินสแตนซ์ EC2 กำหนดค่าคอนเทนเนอร์เพื่อสำรวจ S3 bucket สำหรับรายการใหม่\nอ็อบเจ็กต์และเพื่อประมวลผลอ็อบเจ็กต์ผลลัพธ์",
+      "D": "Migrate สคริปต์การประมวลผลข้อมูลไปยัง container image ที่ทำงานบน Amazon Elastic\nบริการคอนเทนเนอร์ (Amazon ECS) บน AWS Fargate สร้างฟังก์ชัน AWS Lambda\nที่เรียกการดำเนินการ Fargate RunTaskAPI เมื่อคอนเทนเนอร์ประมวลผลไฟล์ ใช้\nS3 event notification เพื่อเรียกใช้ฟังก์ชัน Lambda"
+    },
+    "answerTh": "คำตอบ A: งานแต่ละไฟล์ใช้เพียงประมาณ 5 นาที ต่ำกว่า Lambda timeout และเกิดจาก object upload โดยตรง จึงเปลี่ยนจากการ poll ทุก 10 นาทีไปเป็น S3 event-driven Lambda ได้ทันที Lambda scale ตามจำนวน object และคิดค่าตาม invocation ทำให้ไม่มี EC2 idle 40% หรือ worker fleet ให้ดูแล",
+    "distractorsTh": {
+      "B": "SQS+EC2 workers เหมาะกับงานยาว/ต้อง buffer/retry มาก แต่ยังมี EC2 ขั้นต่ำทำงานและต้องดูแล fleet; workload นี้งานสั้นและ trigger จาก S3 ได้ตรง",
+      "C": "ยังคง EC2 polling และเสียค่า compute ระหว่าง idle พร้อมเพิ่ม container operation",
+      "D": "Fargate เพิ่ม container/task orchestration ที่ไม่จำเป็นสำหรับงาน 5 นาทีและเพิ่ม Lambda-trigger plumbing; Lambda ทำงานนี้ได้ตรง ๆ"
+    },
+    "shortNoteTh": "• S3 event notification: ส่ง event เมื่อ object ถูกสร้าง/เปลี่ยนไปยัง Lambda/SQS/SNS\n• Lambda: event-driven serverless compute scale ตามจำนวน requests\n• Polling: consumer ตรวจแหล่งข้อมูลซ้ำเป็นช่วง ๆ ทำให้มี idle time/latency\n• Idempotency: ป้องกันผลเสียเมื่อ event ถูกส่งซ้ำ; S3 events มี at-least-once delivery semantics\n• Lambda timeout: งานเฉลี่ย 5 นาทีทำได้เมื่ออยู่ใน service limit และเผื่อ worst case\n• SQS: queue สำหรับ buffer, retry และ decouple; เหมาะเมื่อจำเป็นต้องควบคุม concurrency/backlog\n• EC2 idle time: จ่าย compute แม้ไม่มีไฟล์ให้ทำ",
+    "overviewTh": "อัปโหลด object ไป S3 → event notification เรียก Lambda พร้อม bucket/key → Lambda ดึงและประมวลผลไฟล์ → เขียนผลลัพธ์ → ใช้ idempotency/checkpoint เพื่อกัน duplicate events; ไม่มี scheduler polling",
+    "overviewFlow": [
+      "Object upload to S3",
+      "S3 event notification",
+      "Lambda processes one object",
+      "Write result and record completion"
+    ],
+    "memoryTipTh": "ไฟล์แต่ละงานไม่เกิน Lambda limit และเริ่มจาก S3 upload = S3 event → Lambda; ถ้างานยาว/ต้อง queue control ค่อยพิจารณา SQS + workers",
+    "references": [
+      {
+        "label": "Using Lambda with S3 triggers",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
+      },
+      {
+        "label": "S3 event notification delivery",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+      },
+      {
+        "label": "Lambda timeout configuration",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "EC2 Auto Scaling group",
+      "S3 event notification",
+      "Auto Scaling group",
+      "Amazon CloudWatch",
+      "EC2 Auto Scaling",
+      "Container image",
+      "Auto scaling",
+      "Auto Scaling",
+      "AWS Fargate",
+      "Amazon EC2",
+      "Amazon ECS",
+      "Amazon SQS",
+      "AWS Lambda",
+      "CloudWatch",
+      "S3 objects",
+      "Amazon S3",
+      "container",
+      "S3 bucket",
+      "S3 object",
+      "Fargate",
+      "Amazon",
+      "Lambda",
+      "queue",
+      "MOST",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "ECS",
+      "SQS",
+      "S3"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "EC2 Auto Scaling group",
+        "meaning": "ปรับจำนวน EC2 ตาม demand และกระจายในหลาย AZ"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "trigger Lambda เมื่อ object ถูกสร้าง"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
+      },
+      {
+        "term": "Container image",
+        "meaning": "package แอปและ dependency สำหรับรันเป็น container"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+      },
+      {
+        "term": "S3 objects",
+        "meaning": "ข้อมูลหนึ่งรายการใน S3 ประกอบด้วยเนื้อหาและ object key ภายใน bucket"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+      },
+      {
+        "term": "container",
+        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+      },
+      {
+        "term": "S3 bucket",
+        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+      },
+      {
+        "term": "queue",
+        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      }
+    ]
+  },
+  "69": {
+    "stemTh": "บริษัทผู้ให้บริการทางการเงินในอเมริกาเหนือวางแผนที่จะเปิดตัวเว็บแอปพลิเคชันออนไลน์ตัวใหม่ให้กับ\nลูกค้าใน AWS บริษัทจะเปิดตัวแอปพลิเคชันใน us-east-1 Region เป็นต้นไป\nอินสแตนซ์ Amazon EC2 แอปพลิเคชันจะต้องมีความพร้อมใช้งานสูงและต้องปรับขนาดแบบไดนามิก\nตอบสนองปริมาณการใช้งานของผู้ใช้ บริษัทยังต้องการใช้สภาพแวดล้อมการกู้คืนระบบสำหรับ\nแอปพลิเคชันใน us-west-1 Region โดยใช้การเฟลโอเวอร์แบบแอคทีฟ-พาสซีฟ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "optionsTh": {
+      "A": "สร้าง VPC ใน us-east-1 และ VPC ใน us-west-1 กำหนดค่า VPC peering ในสหรัฐอเมริกา-\neast-1 VPC สร้าง Application Load Balancer (ALB) ที่ขยายข้ามหลาย ๆ\nAvailability Zones ทั้งใน VPCs สร้าง Auto Scaling group ที่ปรับใช้ EC2\nอินสแตนซ์ข้าม Availability Zones หลายตัวใน VPCs ทั้งสอง วาง Auto Scaling\nกลุ่มที่อยู่เบื้องหลัง ALB.",
+      "B": "สร้าง VPC ใน us-east-1 และ VPC ใน us-west-1 ใน us-east-1 VPC ให้สร้าง\nApplication Load Balancer (ALB) ที่ขยายข้ามหลาย Availability Zones ในนั้น\nVPC. สร้าง Auto Scaling group ที่ปรับใช้อินสแตนซ์ EC2 ในหลาย ๆ\nAvailability Zones ใน us-east-1 VPC วาง Auto Scaling group ไว้ด้านหลัง ALSet\nตั้งค่าคอนฟิกเดียวกันใน us-west-1 VPC สร้างโฮสต์ Amazon Route 53\nโซน สร้างบันทึกแยกต่างหากสำหรับการตรวจสอบสภาพของ AEnable แต่ละรายการเพื่อให้แน่ใจว่ามีคุณภาพสูง\nความพร้อมใช้งานระหว่าง Regions.",
+      "C": "สร้าง VPC ใน us-east-1 และอีก VPC ใน us-west-1 ใน VPC ของ us-east-1 ให้สร้าง Application Load Balancer (ALB) ที่ครอบคลุมหลาย Availability Zones และสร้าง Auto Scaling group เพื่อกระจาย EC2 instances ไปยัง Availability Zones เหล่านั้น จากนั้นวาง Auto Scaling group ไว้หลัง ALB ทำการตั้งค่าแบบเดียวกันใน VPC ของ us-west-1 แล้วสร้าง Route 53 hosted zone พร้อม record แยกสำหรับ ALB แต่ละตัว เปิด health checks และกำหนด failover routing policy ให้แต่ละ record",
+      "D": "สร้าง VPC ใน us-east-1 และ VPC ใน us-west-1 กำหนดค่า VPC peering ในสหรัฐอเมริกา-\neast-1 VPC สร้าง Application Load Balancer (ALB) ที่ขยายข้ามหลาย ๆ\nAvailability Zones ทั้งใน VPCs สร้าง Auto Scaling group ที่ปรับใช้ EC2\nอินสแตนซ์ข้าม Availability Zones หลายตัวใน VPCs ทั้งสอง วาง Auto Scaling\nกลุ่มเบื้องหลัง ALB สร้างโซนที่โฮสต์ Amazon Route 53 สร้างบันทึกสำหรับ\nALB"
+    },
+    "answerTh": "คำตอบ C แยก stack ในแต่ละ Region: ALB และ Auto Scaling group ข้ามหลาย AZ สำหรับ HA/scale ภายใน Region; Route 53 health checks กับ failover routing policy ให้ primary us-east-1 รับ traffic และเปลี่ยนไป secondary us-west-1 เมื่อ primary unhealthy",
+    "distractorsTh": {
+      "A": "ALB และ ASG เป็น regional resources ไม่สามารถคร่อม VPC/AZ ในคนละ Regions ได้; VPC peering ไม่ทำให้ ALB กลายเป็น cross-Region",
+      "B": "Route 53 records แยกกันโดยไม่มี failover routing policy ไม่ได้กำหนด active-passive behavior ชัดเจน; อาจตอบทั้งสอง endpoint ตาม routing policy ที่เลือก",
+      "D": "ALB ไม่ได้คร่อม Regions; VPC peering เป็น network connectivity ไม่ใช่ cross-Region load-balancer failover"
+    },
+    "shortNoteTh": "• Active-passive DR: Region หลักรับ production traffic; Region สำรองเตรียมพร้อมและรับเมื่อ failover\n• Availability Zone: failure domain ภายใน Region; ASG/ALB หลาย AZ เพิ่ม regional HA\n• Route 53 failover routing: primary/secondary DNS records อาศัย health checks\n• ALB: regional Layer 7 load balancer\n• Auto Scaling group: ปรับ EC2 capacity ตาม demand ใน Region/AZs\n• Recovery readiness: data replication, AMIs/configuration, secrets, quotas และ capacity ต้องพร้อมด้วย\n• DNS TTL/health check: มีผลต่อเวลาที่ client รับรู้ failover",
+    "overviewTh": "us-east-1: ALB + ASG หลาย AZ เป็น active Region → us-west-1: ALB + ASG เตรียมเป็น standby → Route 53 health check ตรวจ primary → เมื่อ unhealthy failover record ชี้ client ไป ALB ของ west Region",
+    "overviewFlow": [
+      "Route 53 failover record",
+      "Primary: us-east-1 ALB + ASG",
+      "Health check failure",
+      "Secondary: us-west-1 ALB + ASG"
+    ],
+    "memoryTipTh": "HA ภายใน Region ใช้ ALB/ASG หลาย AZ; DR ข้าม Region ใช้ stack แยก + Route 53 failover health check",
+    "sourceCaveatTh": "Route 53 failover ครอบคลุม traffic routing เท่านั้น; ต้องเตรียมข้อมูลและ dependencies ใน west Region ให้พร้อม และคำนึงถึง DNS caching/TTL ก่อนรับรอง RTO",
+    "references": [
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover.html"
+      },
+      {
+        "label": "EC2 Auto Scaling groups across AZs",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Auto Scaling group",
+      "Availability Zones",
+      "Availability Zone",
+      "failover routing",
+      "Failover routing",
+      "Amazon Route 53",
+      "Auto scaling",
+      "Auto Scaling",
+      "health check",
+      "Health check",
+      "VPC peering",
+      "Amazon EC2",
+      "Route 53",
+      "Regions",
+      "Amazon",
+      "Region",
+      "VPCs",
+      "ALB",
+      "AWS",
+      "aws",
+      "ec2",
+      "EC2",
+      "VPC"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+      },
+      {
+        "term": "Availability Zones",
+        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+      },
+      {
+        "term": "failover routing",
+        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+      },
+      {
+        "term": "Auto scaling",
+        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+      },
+      {
+        "term": "health check",
+        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+      },
+      {
+        "term": "Regions",
+        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+      },
+      {
+        "term": "VPCs",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      },
+      {
+        "term": "ALB",
+        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+      }
+    ]
+  },
+  "70": {
+    "stemTh": "บริษัทมีสภาพแวดล้อมที่มีบัญชี AWS บัญชีเดียว สถาปนิกด้านโซลูชันคือ\nทบทวนสภาพแวดล้อมเพื่อแนะนำสิ่งที่บริษัทควรปรับปรุงโดยเฉพาะในแง่\nของการเข้าถึงคอนโซลการจัดการ AWS พนักงานสนับสนุนด้านไอทีของบริษัทในปัจจุบัน\nเข้าถึงคอนโซลสำหรับงานการดูแลระบบ ตรวจสอบสิทธิ์กับผู้ใช้ IAM ที่มีชื่อ\nได้รับการแมปกับบทบาทงานของพวกเขา\nเจ้าหน้าที่สนับสนุนด้านไอทีไม่ต้องการรักษาทั้งผู้ใช้ Active Directory และ IAM อีกต่อไป\nบัญชี พวกเขาต้องการเข้าถึงคอนโซลโดยใช้ Active Directory ที่มีอยู่\nข้อมูลรับรอง สถาปนิกโซลูชันใช้ AWS IAM Identity Center (AWS Single Sign-On) เพื่อ\nใช้ฟังก์ชันนี้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "สร้างองค์กรใน AWS Organizations เปิดคุณลักษณะ IAM Identity Center\nใน Organizations สร้างและกำหนดค่าไดเร็กทอรีใน AWS Directory Service สำหรับ\nMicrosoft Active Directory (AWS Managed Microsoft AD) พร้อมความไว้วางใจแบบสองทางกับ\non-premises ของบริษัท Active Directory กำหนดค่า IAM Identity Center และตั้งค่า\nไดเร็กทอรี AWS Managed Microsoft AD เป็น identity source สร้างชุดสิทธิ์\nและแม็พกับกลุ่มที่มีอยู่ภายในไดเรกทอรี AWS Managed Microsoft AD",
+      "B": "สร้างองค์กรใน AWS Organizations เปิดคุณลักษณะ IAM Identity Center\nใน Organizations สร้างและกำหนดค่า AD Connector เพื่อเชื่อมต่อกับบริษัท\non-premises Active Directory. กำหนดค่า IAM Identity Center และเลือก AD\nคอนเนคเตอร์แบบ identity source สร้างชุดสิทธิ์และแมปกับชุดที่มีอยู่\nกลุ่มภายในบริษัท Active Directory.",
+      "C": "สร้างองค์กรใน AWS Organizations เปิดคุณลักษณะทั้งหมดสำหรับองค์กร\nสร้างและกำหนดค่าไดเรกทอรีใน AWS Directory Service สำหรับ Microsoft Active\nDirectory (AWS Managed Microsoft AD) พร้อมความไว้วางใจแบบสองทางแก่บริษัท on-\nสถานที่ Active Directory. กำหนดค่า IAM Identity Center และเลือก AWS ที่ได้รับการจัดการ\nไดเรกทอรี Microsoft AD เป็น identity source สร้างชุดสิทธิ์และแมปกับ\nกลุ่มที่มีอยู่ในไดเร็กทอรี AWS Managed Microsoft AD",
+      "D": "สร้าง organization ใน AWS Organizations และเปิดใช้ all features จากนั้นสร้างและกำหนดค่า AD Connector เพื่อเชื่อมกับ on-premises Active Directory ของบริษัท ตั้งค่า IAM Identity Center ให้ใช้ AD Connector เป็น identity source สร้าง permission sets แล้ว map กับกลุ่มที่มีอยู่ใน Active Directory ของบริษัท"
+    },
+    "answerTh": "คำตอบ D ใช้ AD Connector ซึ่งเป็น proxy เชื่อม IAM Identity Center ไปยัง on-premises AD โดยไม่สร้าง directory ใหม่เต็มรูปแบบ จึงลดค่าใช้จ่ายจาก AWS Managed Microsoft AD และให้พนักงาน sign in ด้วย credentials เดิม ต้องเปิด all features ใน Organizations เพื่อใช้ IAM Identity Center account access management",
+    "distractorsTh": {
+      "A": "AWS Managed Microsoft AD เพิ่ม directory infrastructure และค่าใช้จ่าย ทั้งที่องค์กรมี AD อยู่แล้วและต้องการเพียงเชื่อมการยืนยันตัวตน",
+      "B": "ต้องเปิด all features ใน Organizations สำหรับการเปิด IAM Identity Center ใน multi-account organization; ตัวเลือกไม่ได้ระบุ",
+      "C": "Managed Microsoft AD ยังมีค่าใช้จ่าย/งานดูแลมากกว่า AD Connector และไม่จำเป็นต้องสร้าง AD ใหม่เมื่อมี directory ต้นทาง"
+    },
+    "shortNoteTh": "• IAM Identity Center: single sign-on และ centralized permissions สำหรับ AWS accounts/apps\n• AD Connector: directory gateway/proxy ที่ส่ง authentication requests ไปยัง on-premises AD; ไม่เก็บ directory data ใน AWS\n• AWS Managed Microsoft AD: managed Microsoft AD directory บน AWS มี domain controllers และค่าใช้จ่ายเพิ่ม\n• Organizations all features: เปิด consolidated billing และ organization-wide service integration/account features\n• Permission set: กำหนด role/permissions ที่ผู้ใช้และกลุ่มได้รับใน AWS account\n• Identity source: directory หรือ external IdP ที่ใช้ตรวจ credentials/groups\n• VPN/Direct Connect: AD Connector ต้องมี network connectivity และ DNS reachability ไปยัง domain controllers",
+    "overviewTh": "เปิด Organizations all features → สร้าง AD Connector ใน VPC ที่เชื่อมต่อ on-prem network และ DNS → ตั้ง AD Connector เป็น Identity Center identity source → map AD groups กับ permission sets/accounts → users sign in ด้วย AD credentials เดิม",
+    "overviewFlow": [
+      "On-premises Active Directory",
+      "VPN/Direct Connect + AD Connector",
+      "IAM Identity Center",
+      "Permission sets → AWS account roles"
+    ],
+    "memoryTipTh": "มี on-prem AD อยู่แล้วและต้องการลดค่าใช้จ่าย = AD Connector proxy; ต้องการ directory domain controller เต็มรูปแบบบน AWS = Managed Microsoft AD",
+    "references": [
+      {
+        "label": "IAM Identity Center with AD Connector",
+        "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html"
+      },
+      {
+        "label": "AD Connector",
+        "url": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
+      },
+      {
+        "label": "Organizations all features",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_org_support-all-features.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Managed Microsoft AD",
+      "AWS IAM Identity Center",
+      "IAM Identity Center",
+      "AWS Organizations",
+      "Active Directory",
+      "Identity source",
+      "Permission set",
+      "Organizations",
+      "AD Connector",
+      "on-premises",
+      "AWS IAM",
+      "MOST",
+      "AWS",
+      "aws",
+      "IAM",
+      "iam",
+      "AD",
+      "IT"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Managed Microsoft AD",
+        "meaning": "managed Microsoft AD directory บน AWS มี domain controllers และค่าใช้จ่ายเพิ่ม"
+      },
+      {
+        "term": "AWS IAM Identity Center",
+        "meaning": "จัดการ sign-in และมอบหมายสิทธิ์ให้ AWS accounts หลายบัญชีจากศูนย์กลาง"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+      },
+      {
+        "term": "Active Directory",
+        "meaning": "directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร"
+      },
+      {
+        "term": "Identity source",
+        "meaning": "directory หรือ external IdP ที่ใช้ตรวจ credentials/groups"
+      },
+      {
+        "term": "Permission set",
+        "meaning": "ชุดกำหนดสิทธิ์ที่ Identity Center ใช้สร้าง role ใน account เป้าหมาย"
+      },
+      {
+        "term": "AD Connector",
+        "meaning": "directory gateway/proxy ที่ส่ง authentication requests ไปยัง on-premises AD; ไม่เก็บ directory data ใน AWS"
+      },
+      {
+        "term": "on-premises",
+        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+      },
+      {
+        "term": "AWS IAM",
+        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
+      },
+      {
+        "term": "AWS",
+        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+      },
+      {
+        "term": "AD",
+        "meaning": "Active Directory คือ directory service สำหรับจัดการผู้ใช้ กลุ่ม และการยืนยันตัวตนในองค์กร"
+      }
+    ]
+  }
+}
