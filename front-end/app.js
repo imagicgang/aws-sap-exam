@@ -42,8 +42,67 @@ const el = (id) => document.getElementById(id);
 const grid = el("question-grid");
 const optionContainer = el("options");
 const reviewPanel = el("review-panel");
+const aiChat = el("ai-chat");
+const aiInput = el("ai-input");
+const aiSubmit = el("ai-submit");
+const aiMessages = [];
+let aiQuestionId = null;
+let aiPending = false;
+let aiError = "";
+const localPreview = ["localhost", "127.0.0.1"].includes(location.hostname);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (value) => escapeHtml(value).replace(/\n/g, "<br>");
+
+function renderAIChat() {
+  aiChat.replaceChildren();
+  if (!aiMessages.length && !aiPending && !aiError) {
+    const empty = document.createElement("p");
+    empty.className = "ai-empty";
+    empty.textContent = "สงสัยตรงไหนของโจทย์นี้? พิมพ์ถามได้เลย";
+    aiChat.append(empty);
+  }
+  for (const item of aiMessages) {
+    const bubble = document.createElement("div");
+    bubble.className = `ai-message ${item.role}`;
+    const heading = document.createElement("strong");
+    heading.textContent = item.role === "user" ? "คุณ" : "AI";
+    const content = document.createElement("p");
+    content.textContent = item.text;
+    bubble.append(heading, content);
+    aiChat.append(bubble);
+  }
+  if (aiPending || aiError) {
+    const bubble = document.createElement("div");
+    bubble.className = `ai-message assistant${aiError ? " error" : ""}`;
+    const heading = document.createElement("strong");
+    heading.textContent = aiError ? "แจ้งเตือน" : "AI กำลังคิด";
+    const content = document.createElement("p");
+    content.textContent = aiError || "กำลังหาคำตอบให้…";
+    bubble.append(heading, content);
+    aiChat.append(bubble);
+  }
+  aiChat.scrollTop = aiChat.scrollHeight;
+}
+
+function aiContextFor(q) {
+  const study = q.study || {};
+  return JSON.stringify({
+    question: q.stem,
+    choices: q.options,
+    answer: q.answers,
+    sourceExplanation: q.explanation,
+    thaiExplanation: {
+      question: study.stemTh,
+      choices: study.optionsTh,
+      answer: study.answerTh,
+      distractors: study.distractorsTh,
+      shortNote: study.shortNoteTh,
+      overview: study.overviewTh,
+      memoryTip: study.memoryTipTh,
+      glossary: study.sourceGlossaryTh,
+    },
+  });
+}
 
 function save() {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ version: 1, current: session.current, responses: session.responses }));
@@ -244,6 +303,13 @@ function renderReview(q, r) {
 
 function render() {
   const q = byId.get(session.current);
+  if (aiQuestionId !== q.id) {
+    aiQuestionId = q.id;
+    aiMessages.splice(0, aiMessages.length);
+    aiError = "";
+  }
+  el("ai-context-label").textContent = `ถามเพิ่มเติมเกี่ยวกับข้อ ${q.id} ได้เลย`;
+  renderAIChat();
   const r = responseFor(q.id);
   const letters = q.options.map((o) => o.letter);
   el("question-position").textContent = `QUESTION ${q.id} OF ${questions.length}`;
@@ -327,6 +393,39 @@ el("reset-question-button").addEventListener("click", () => {
 });
 el("previous-button").addEventListener("click", () => goTo(session.current - 1));
 el("next-button").addEventListener("click", () => goTo(session.current + 1));
+el("ai-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = aiInput.value.trim();
+  if (!message || aiPending) return;
+  if (!localPreview && cloudAuth.configured && !cloudAuth.signedIn) {
+    aiError = "เข้าสู่ระบบก่อนใช้ AI เพื่อยืนยันบัญชีของคุณ";
+    renderAIChat();
+    return;
+  }
+  const questionId = session.current;
+  const history = aiMessages.slice(-6);
+  aiMessages.push({ role: "user", text: message });
+  while (aiMessages.length > 8) aiMessages.shift();
+  aiInput.value = "";
+  aiPending = true;
+  aiError = "";
+  aiSubmit.disabled = true;
+  aiSubmit.textContent = "กำลังตอบ…";
+  renderAIChat();
+  try {
+    const result = await cloudAuth.askQuestion({ message, context: aiContextFor(byId.get(questionId)), history });
+    if (aiQuestionId === questionId) aiMessages.push({ role: "assistant", text: result.answer });
+  } catch (error) {
+    if (aiQuestionId === questionId) aiError = localPreview && error instanceof TypeError
+      ? "เชื่อมต่อ local API ไม่ได้ เปิด back-end ด้วย OPENAI_API_KEY แล้วลองใหม่"
+      : error.message || "ถาม AI ไม่สำเร็จ ลองอีกครั้ง";
+  } finally {
+    aiPending = false;
+    aiSubmit.disabled = false;
+    aiSubmit.innerHTML = 'ถาม AI <span aria-hidden="true">→</span>';
+    renderAIChat();
+  }
+});
 el("reset-button").addEventListener("click", () => {
   if (!confirm("ล้างคำตอบและความคืบหน้าทั้งหมดใน session นี้หรือไม่?")) return;
   localStorage.removeItem(SESSION_KEY);

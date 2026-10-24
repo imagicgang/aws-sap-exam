@@ -22,3 +22,7 @@ Start the Go API health endpoint with `cd back-end && go run .`; it exposes `GET
 ## AWS deployment
 
 The production stack is in `back-end/template.yaml` and is designed for `ap-southeast-7`. The static site is served from the existing S3 bucket and CloudFront distribution. CloudFront routes `/api/*` to the HTTP API. Cognito uses the CloudFront hostname for its hosted sign-in callback. The Lambda package is uploaded to the same private bucket before the CloudFormation stack is deployed.
+
+## AI follow-up answers
+
+The question page includes an AI follow-up chat that sends the current question and its Thai study notes to OpenAI Responses API. Set `OPENAI_API_KEY` in the `aws-sap-wntp-v1-session` Lambda environment to enable it. The key is not stored or sent to the browser; the backend uses it only for the OpenAI request. For local preview, start the API with `OPENAI_API_KEY=... go run .` from `back-end/`.

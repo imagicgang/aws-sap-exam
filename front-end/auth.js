@@ -38,6 +38,7 @@ function saveTokens(tokens) {
 
 export async function createAuth(config) {
   const configured = Boolean(config.cognitoDomain && config.clientId);
+  const localAPI = ["localhost", "127.0.0.1"].includes(location.hostname) ? `${location.protocol}//${location.hostname}:8080` : "";
   let tokens = configured ? readTokens() : null;
   const redirectUri = `${location.origin}/`;
   const authorizeBase = String(config.cognitoDomain || "").replace(/\/$/, "");
@@ -103,8 +104,23 @@ export async function createAuth(config) {
     });
     if (response.status === 204) return { empty: true };
     if (response.status === 401 || response.status === 403) throw new Error("หมดอายุการลงชื่อเข้าใช้ กรุณาเข้าสู่ระบบอีกครั้ง");
-    if (!response.ok) throw new Error("บันทึก session บน cloud ไม่สำเร็จ");
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || "เรียกใช้ API ไม่สำเร็จ");
+    }
     return response.json();
+  }
+
+  async function askQuestion(payload) {
+    if (localAPI) {
+      const response = await fetch(`${localAPI}/api/ask`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "ขอคำตอบจาก AI ไม่สำเร็จ");
+      return result;
+    }
+    return request("ask", "POST", payload);
   }
 
   return {
@@ -133,5 +149,6 @@ export async function createAuth(config) {
     getSession: () => request("session"),
     saveSession: (value) => request("session", "PUT", value),
     deleteSession: () => request("session", "DELETE"),
+    askQuestion,
   };
 }
