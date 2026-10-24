@@ -1,0 +1,357 @@
+{
+  "181": {
+    "stemTh": "องค์กรมี 3 OUs มีมากกว่า 100 accounts ต่อ OU และทุก account มี VPC CIDR ไม่ซ้ำ ต้องให้ VPC ภายใน OU เดียวกันสื่อสารกันได้ แต่ห้ามข้าม OU โดยใช้ effort ต่ำสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ CloudFormation StackSets สร้าง VPC peering ทุกคู่",
+      "B": "สร้าง networking VPC กลางต่อ OU แล้ว peer กับแต่ละ VPC",
+      "C": "สร้าง Transit Gateway ในแต่ละ OU แชร์ด้วย RAM แล้ว attach VPC ของ OU นั้น",
+      "D": "สร้าง VPN mesh และใช้ routing software"
+    },
+    "answerTh": "คำตอบ C ใช้ Transit Gateway แยกต่อ OU แล้วแชร์ TGW ให้ accounts ใน OU ผ่าน AWS RAM จากนั้นแนบ VPC ทุกบัญชีเข้า TGW ของ OU เดียวกัน ไม่เชื่อม TGWs ข้าม OU จึงแยก network ได้โดยธรรมชาติ",
+    "distractorsTh": {
+      "A": "Full mesh peering ต้องสร้าง/ดูแล O(n²) connections เมื่อมีหลายร้อยบัญชี",
+      "B": "hub-and-spoke ผ่าน VPC peering ยังไม่ transitive; ต้องมี appliance/routing ซับซ้อนเพื่อให้ VPCs คุยกัน",
+      "D": "VPN และ routing appliances เพิ่มค่าใช้จ่ายและ operational overhead มาก"
+    },
+    "shortNoteTh": "• TGW เป็น regional network hub ที่ scale ได้มากกว่า full-mesh peering\n• RAM แชร์ TGW ให้ account/OUs ภายในองค์กรได้ตาม resource share policy\n• แยก TGW ต่อ OU และไม่ peer ข้าม OU เพื่อ enforce isolation\n• ตรวจ route propagation, quotas, attachment charges และ CIDR routing",
+    "overviewTh": "สร้าง TGW แยกแต่ละ OU → แชร์ผ่าน RAM ให้ member accounts ที่เกี่ยวข้อง → สร้าง VPC attachments → ตั้ง routes เฉพาะ TGW ของ OU เดียวกัน",
+    "overviewFlow": [
+      "OU A VPCs → TGW A",
+      "OU B VPCs → TGW B",
+      "OU C VPCs → TGW C",
+      "No inter-TGW routes between OUs"
+    ],
+    "memoryTipTh": "หลายร้อย VPC คุยกันภายในกลุ่มแต่แยกกลุ่ม = TGW ต่อ OU แล้วไม่เชื่อมข้าม OU",
+    "references": [
+      {
+        "label": "Share Transit Gateway with AWS RAM",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html"
+      },
+      {
+        "label": "Transit Gateway overview",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+      }
+    ]
+  },
+  "182": {
+    "stemTh": "แอปต้องเก็บเอกสารสำคัญขนาดใหญ่ด้วยบริการ managed; ต้อง durable/available, เข้ารหัส at rest และ in transit เสมอ และบริษัทบริหาร key เองพร้อม rotate เป็นระยะ ควรเลือกอะไร?",
+    "optionsTh": {
+      "A": "File Gateway และเข้ารหัส EBS volumes ด้วย KMS",
+      "B": "ใช้ S3 บังคับ HTTPS ด้วย bucket policy และบังคับ SSE-KMS ด้วย customer-managed KMS key",
+      "C": "ใช้ DynamoDB และ SSL พร้อม KMS encryption",
+      "D": "เก็บใน EC2/EBS และเปิด KMS encryption"
+    },
+    "answerTh": "คำตอบ B ใช้ Amazon S3 สำหรับ object durability/availability, ปฏิเสธ request ที่ไม่ใช้ TLS ด้วย bucket policy และบังคับ SSE-KMS ด้วย customer-managed KMS key ที่บริษัทควบคุมและตั้ง rotation ได้",
+    "distractorsTh": {
+      "A": "File Gateway เพิ่มชั้น appliance/management และ EBS encryption ไม่ได้เข้ารหัส S3 object requirements โดยตรง",
+      "C": "DynamoDB ไม่ใช่ object/document repository ที่เหมาะกับไฟล์ขนาดใหญ่แบบนี้",
+      "D": "ต้องบริหาร EC2/EBS และต้องออกแบบ durability/availability เองมากกว่า S3"
+    },
+    "shortNoteTh": "• S3 durability สูงและบริการ managed สำหรับ object storage\n• bucket policy deny aws:SecureTransport=false บังคับ HTTPS\n• SSE-KMS customer-managed key ให้ key policy/rotation control\n• เปิด S3 versioning/replication ตาม availability/DR requirement; rotation ไม่ re-encrypt existing data automatically in all cases",
+    "overviewTh": "สร้าง S3 bucket → เปิด SSE-KMS ใช้ customer-managed key และ rotation → bucket policy deny non-TLS และ deny uploads ที่ไม่ระบุ SSE-KMS → ตั้ง versioning/replication ตาม retention/DR",
+    "overviewFlow": [
+      "Application uploads over HTTPS",
+      "S3 bucket policy enforces TLS",
+      "SSE-KMS customer key encrypts objects",
+      "S3 durability/availability"
+    ],
+    "memoryTipTh": "object files managed + key บริษัทคุมเอง + TLS บังคับ = S3 + SSE-KMS + SecureTransport deny",
+    "references": [
+      {
+        "label": "S3 server-side encryption with KMS",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+      },
+      {
+        "label": "Require HTTPS for S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-https.html"
+      },
+      {
+        "label": "KMS key rotation",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+      }
+    ]
+  },
+  "183": {
+    "stemTh": "ECS Fargate API หลัง ALB ถูก SQL injection attacks จน service scale ถึง maximum ต้อง block SQL injection ก่อนถึง ECS และให้ legitimate traffic ผ่านโดยดูแลง่าย ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง WAF ACL แบบ Count เพื่อตรวจ requests ที่ส่ง ALB",
+      "B": "ใช้ WAF Bot Control และ allow เฉพาะ traffic ที่ถูกต้อง",
+      "C": "สร้าง AWS WAF web ACL เพิ่ม SQL database managed rule group โดย block matches และ allow traffic อื่น แล้วผูกกับ ALB",
+      "D": "ใช้ CloudWatch/Lambda เพิ่ม attack IPs เข้า deny list ใน subnet route table"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Managed Rules SQL database rule group (AWSManagedRulesSQLiRuleSet) ใน WAF web ACL ที่ผูกกับ ALB ให้บล็อก request patterns ที่มี SQL injection ก่อนถึง ECS tasks และให้ request ที่ไม่ match ผ่าน",
+    "distractorsTh": {
+      "A": "Count mode บันทึก match แต่ไม่ block attacks",
+      "B": "Bot Control จำแนก automation/bots ไม่ใช่ rule group ตรงสำหรับ SQL injection",
+      "D": "การอัปเดต route table ต่อ IP ไม่เหมาะกับ application-layer filtering และ IP attack อาจกระจาย"
+    },
+    "shortNoteTh": "• AWS WAF managed SQLi ruleset detects common SQL injection patterns\n• เริ่ม Count mode ใน staging/log review แล้ว switch Block เพื่อลด false positives\n• WAF ใช้ rule priority/allow-block behavior; ปรับ scope-down ตาม endpoint\n• ยังต้องใช้ parameterized SQL/secure coding เป็น defense-in-depth",
+    "overviewTh": "สร้าง WAF ACL → เพิ่ม AWSManagedRulesSQLiRuleSet → ทดสอบ Count/logs → เปลี่ยนเป็น Block → associate ACL กับ ALB และติดตาม blocked requests/false positives",
+    "overviewFlow": [
+      "HTTP request to ALB",
+      "AWS WAF SQLi managed rules",
+      "Block malicious payload",
+      "Forward legitimate traffic to ECS"
+    ],
+    "memoryTipTh": "ต้อง block SQL injection หน้า ALB โดยไม่เขียน signatures เอง = AWS WAF managed SQLi ruleset",
+    "references": [
+      {
+        "label": "AWS WAF SQL database rule group",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-sql.html"
+      },
+      {
+        "label": "Associate WAF with ALB",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html"
+      }
+    ]
+  },
+  "184": {
+    "stemTh": "บริษัทมี IoT sensors ส่ง time-series ผ่าน AWS IoT Core และเก็บ DynamoDB; ต้อง ingest/store ได้ในสอง Regions เพื่อ business continuity ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "Route 53 failover ไป IoT endpoints สอง Region และย้ายข้อมูลไป Aurora Global Tables",
+      "B": "ใช้ IoT domain config สอง Region, latency routing และ MemoryDB cross-region replication",
+      "C": "สร้าง IoT Core domain configuration ในแต่ละ Region, ใช้ Route 53 health check/failover และเปลี่ยน DynamoDB เป็น Global Table",
+      "D": "ใช้ Route 53 latency routing ไป IoT endpoints และ DynamoDB Streams ทำ cross-region replication"
+    },
+    "answerTh": "คำตอบ C กำหนด IoT custom domain endpoint ในแต่ละ Region และใช้ Route 53 failover routing ตาม health check เพื่อส่ง devices ไป Region ที่พร้อมใช้งาน; ใช้ DynamoDB Global Tables replicate telemetry data ข้าม Region",
+    "distractorsTh": {
+      "A": "Aurora Global Database ไม่ใช่ Aurora Global Tables และไม่ตรงกับข้อมูลที่เก็บใน DynamoDB",
+      "B": "MemoryDB เป็น datastore ใหม่และไม่ใช่ service เดิม; latency routing อย่างเดียวไม่ทำ health-based failover",
+      "D": "DynamoDB Streams ต้องสร้าง custom replication logic มากกว่า Global Tables"
+    },
+    "shortNoteTh": "• AWS IoT Core endpoints regional; custom domain configurations + DNS routing support endpoint management\n• Route 53 failover requires health-checkable endpoint/health design\n• DynamoDB Global Tables replicate across Regions\n• IoT device reconnection/backoff, DNS TTL, certificates and endpoint updates ต้องวางแผน",
+    "overviewTh": "ตั้ง IoT domain config ในทั้งสอง Regions → ใช้ Route 53 health check/failover name สำหรับ clients → เปิด DynamoDB Global Tables replica → ทดสอบ device reconnect และ data replication",
+    "overviewFlow": [
+      "IoT devices resolve failover DNS",
+      "Regional AWS IoT Core endpoints",
+      "Route 53 health-based failover",
+      "DynamoDB Global Tables"
+    ],
+    "memoryTipTh": "IoT ingest สอง Region ต้อง failover endpoint และ replicate datastore: Route 53 + IoT domains + DynamoDB Global Tables",
+    "references": [
+      {
+        "label": "AWS IoT Core custom domains",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-custom-endpoints.html"
+      },
+      {
+        "label": "DynamoDB Global Tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      }
+    ]
+  },
+  "185": {
+    "stemTh": "Finance account มี DynamoDB table ที่มี confidential data; marketing account ต้องอ่านได้เฉพาะบาง attributes ควรให้ access แบบข้ามบัญชีและ fine-grained อย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง SCP ให้ marketing account อ่าน attributes ที่กำหนด",
+      "B": "สร้าง role ใน finance account ใช้ IAM policy conditions กำหนด DynamoDB attributes และ trust marketing account; ฝั่ง marketing มี role ที่ assume role นี้ได้",
+      "C": "แนบ resource-based IAM policy กับ DynamoDB table และให้ marketing role อ่าน",
+      "D": "สร้าง role finance แล้วใช้ permissions boundary จำกัด attributes"
+    },
+    "answerTh": "คำตอบ B สร้าง cross-account role ใน finance ที่มี DynamoDB fine-grained access policy ระบุ LeadingKeys/Attributes ตาม access pattern และ trust marketing principal; marketing caller ได้ sts:AssumeRole แล้วใช้ temporary credentials",
+    "distractorsTh": {
+      "A": "SCP ไม่ได้ grant permissions หรือควบคุม attribute-level access โดยตรง",
+      "C": "DynamoDB table ไม่รองรับ resource-based policy ตามวิธีที่ตัวเลือกบอกใน context นี้; identity role-based access เป็นแนวทาง",
+      "D": "permissions boundary เป็นเพดาน permissions แต่ต้องมี identity policy และ cross-account trust; ตัวเลือกไม่ได้ตั้ง trust/assume flow"
+    },
+    "shortNoteTh": "• DynamoDB fine-grained access ใช้ IAM condition keys เช่น dynamodb:Attributes และ dynamodb:LeadingKeys\n• Cross-account ต้อง role trust + caller sts:AssumeRole + permissions บน target role\n• ใช้ projection/attributes allow-list และจำกัด actions (GetItem/Query)\n• ทดสอบว่าทุก API path ไม่สามารถอ่าน fields ที่ห้ามได้",
+    "overviewTh": "Finance role trust Marketing role → attach policy จำกัด attributes/keys → marketing role assume finance role → เรียก DynamoDB ด้วย temporary credentials",
+    "overviewFlow": [
+      "Marketing principal",
+      "Assume finance data-access role",
+      "Fine-grained IAM conditions",
+      "DynamoDB returns allowed attributes"
+    ],
+    "memoryTipTh": "แชร์ DynamoDB เฉพาะ fields ข้ามบัญชี = AssumeRole + dynamodb:Attributes conditions",
+    "references": [
+      {
+        "label": "DynamoDB fine-grained access control",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+      },
+      {
+        "label": "Cross-account IAM roles",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      }
+    ]
+  },
+  "186": {
+    "stemTh": "แอปทำงาน active-active สอง Regions และเขียน S3 objects ทั้งสอง buckets; ต้องให้ buckets synchronized โดย operational overhead ต่ำสุด เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง S3 Multi-Region Access Point และให้แอปใช้ MRAP endpoint",
+      "B": "ตั้ง two-way S3 Cross-Region Replication ระหว่าง buckets",
+      "C": "แก้แอปให้เขียนทุก object ลงทั้งสอง buckets เอง",
+      "D": "ใช้ lifecycle rules copy objects ข้าม buckets",
+      "E": "เปิด S3 Versioning ทั้งสอง buckets",
+      "F": "ใช้ S3 event/Lambda copy object ไปอีก bucket"
+    },
+    "answerTh": "คำตอบ A, B, E เปิด versioning บนทั้งสอง buckets, ตั้ง bidirectional CRR เพื่อ replicate writes ที่เกิดในแต่ละ Region และใช้ Multi-Region Access Point เป็น global endpoint ให้แอปส่ง request ไป bucket ที่เหมาะสม",
+    "distractorsTh": {
+      "C": "แอปต้องจัดการ dual writes, partial failure และ retries เอง เพิ่ม operational complexity",
+      "D": "Lifecycle rules ไม่ใช่กลไก object replication ข้าม buckets/Regions",
+      "F": "custom Lambda replication ต้องจัดการ loops, duplicates, versioning และ failures เองมากกว่า CRR"
+    },
+    "shortNoteTh": "• S3 CRR requires versioning enabled on source/destination\n• Bidirectional replication needs two replication rules and replication metrics/permissions\n• MRAP routes requests across buckets; replication is asynchronous and not strict synchronous consistency\n• Configure replication loop prevention/replication status and conflict semantics for simultaneous writes",
+    "overviewTh": "เปิด versioning สอง buckets → ตั้ง CRR A→B และ B→A → สร้าง MRAP across Regions → update application endpoint → monitor replication latency/conflicts",
+    "overviewFlow": [
+      "Application → MRAP",
+      "Bucket A and Bucket B",
+      "Two-way CRR with versioning",
+      "Monitor replication status"
+    ],
+    "memoryTipTh": "S3 active-active หลาย Region: MRAP เป็น endpoint, bidirectional CRR sync objects, versioning เป็น prerequisite",
+    "sourceCaveatTh": "CRR เป็น asynchronous replication; MRAP ไม่ทำให้ writes synchronous และ simultaneous writes ด้วย key เดียวกันต้องกำหนด conflict/version behavior ให้ชัด",
+    "references": [
+      {
+        "label": "S3 Multi-Region Access Points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
+      },
+      {
+        "label": "Bidirectional replication",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-walkthrough-2.html"
+      }
+    ]
+  },
+  "187": {
+    "stemTh": "แพลตฟอร์ม IoT on-prem ใช้ MQTT, เก็บ metadata ใน MongoDB, มีงาน aggregate/transform 120–600 วินาทีเป็นช่วง ๆ และเว็บรายงานเปิดตลอด ต้องย้ายไป AWS โดยลด operational overhead เลือกสามอย่างใด?",
+    "optionsTh": {
+      "A": "ให้ Lambda ต่อ IoT devices โดยตรง",
+      "B": "ให้ devices publish ไป AWS IoT Core",
+      "C": "เก็บ metadata บน self-managed MongoDB EC2",
+      "D": "เก็บ metadata ใน Amazon DocumentDB (MongoDB compatibility)",
+      "E": "ใช้ Step Functions + Lambda ทำรายงานลง S3 และใช้ CloudFront กับ S3 origin เสิร์ฟรายงาน",
+      "F": "ใช้ EKS/EC2 cluster เตรียมและ serve รายงาน"
+    },
+    "answerTh": "คำตอบ B, D, E ใช้ IoT Core รับ MQTT, DocumentDB เป็น managed MongoDB-compatible database สำหรับ device metadata, และ Step Functions orchestrate งาน Lambda เป็นช่วงสั้น/หลายขั้น จากนั้นเก็บ report ใน S3 และเสิร์ฟด้วย CloudFront",
+    "distractorsTh": {
+      "A": "Lambda ไม่ใช่ MQTT broker สำหรับ millions/devices และไม่ควรเชื่อมไปยังอุปกรณ์โดยตรงแบบนี้",
+      "C": "self-managed MongoDB บน EC2 ยังคงต้อง patch/backup/scale cluster",
+      "F": "EKS/EC2 เพิ่ม operational work เมื่อ workload periodic และรายงาน static ได้"
+    },
+    "shortNoteTh": "• IoT Core managed MQTT broker รับ telemetry devices\n• DocumentDB รองรับ MongoDB-compatible APIs แต่ต้องตรวจ compatibility\n• Lambda max execution time ทำให้งานยาวได้ถึง 600s ภายใต้ limit ปัจจุบัน; state machine orchestrates workflow/retries\n• S3 + CloudFront เสิร์ฟ static reports ได้ scale สูง",
+    "overviewTh": "devices publish MQTT เข้า IoT Core → metadata เข้าสู่ DocumentDB → schedule/trigger Step Functions เรียก Lambda aggregate/transform → report S3 → CloudFront serve",
+    "overviewFlow": [
+      "Devices → AWS IoT Core MQTT",
+      "Metadata → DocumentDB",
+      "Step Functions + Lambda report jobs",
+      "S3 + CloudFront report delivery"
+    ],
+    "memoryTipTh": "IoT MQTT managed + Mongo-compatible metadata + periodic reports = IoT Core, DocumentDB, Step Functions/Lambda, S3/CloudFront",
+    "references": [
+      {
+        "label": "AWS IoT Core",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/what-is-aws-iot.html"
+      },
+      {
+        "label": "DocumentDB",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what_is.html"
+      },
+      {
+        "label": "Step Functions with Lambda",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-lambda.html"
+      }
+    ]
+  },
+  "188": {
+    "stemTh": "บริษัท manufacturing ต้องการสร้างแอปครั้งเดียวและ deploy on-prem, cloud หรือ hybrid; บางระบบติดข้อกำหนดประเทศ/latency ระดับ single-digit ms และ factory sites มี network จำกัด ควรใช้แนวทางใด?",
+    "optionsTh": {
+      "A": "ย้ายทุก workload ไป Region ใกล้สุดและเชื่อม Direct Connect",
+      "B": "ใช้ Snowball Edge Storage Optimized กับ latency workloads และ Wavelength ที่ factory",
+      "C": "ติดตั้ง AWS Outposts สำหรับ workloads ที่ต้องอยู่ on-prem/latency ต่ำ และใช้ Snowball Edge Compute Optimized สำหรับโรงงานที่ connectivity จำกัด",
+      "D": "ใช้ Local Zones กับงาน regulation และ Wavelength สำหรับ factory"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Outposts นำ AWS infrastructure/services/API ที่คุ้นเคยไปทำงานใน data center ภายในประเทศ/ใกล้ workload เพื่อ local processing และใช้ Snowball Edge Compute Optimized เป็น edge compute สำหรับ factory sites ที่เครือข่ายจำกัด",
+    "distractorsTh": {
+      "A": "ย้ายไป Region ยังไม่ตอบสนอง latency single-digit ms หรือข้อกำหนดให้ข้อมูลอยู่ใน data center",
+      "B": "Snowball Edge Storage Optimized ไม่ใช่ compute platform ที่ตรง และ Wavelength ต้องพึ่ง carrier/5G footprint",
+      "D": "Local Zones ยังเป็น AWS Region extension ไม่ได้ให้ local on-prem data residency โดยตรง; Wavelength ไม่เหมาะทุก factory site"
+    },
+    "shortNoteTh": "• Outposts นำ managed AWS services/API มาที่ customer facility; data locality/latency ดีขึ้น\n• Snowball Edge Compute Optimized ใช้ workloads edge/offline/limited connectivity\n• Outposts ต้องเชื่อมกับ parent Region และมี hardware/site requirements\n• ใช้ Outposts สำหรับข้อมูล residency; validate local service availability and operational model",
+    "overviewTh": "ใช้ Outposts ใน central data center สำหรับ low-latency/residency workloads → ใช้ Snowball Edge Compute Optimized ที่ remote factories → ใช้ consistent deployment tooling/APIs และ synchronize เมื่อ network กลับมา",
+    "overviewFlow": [
+      "Developer uses familiar AWS APIs",
+      "Outposts for central on-prem workloads",
+      "Snowball Edge Compute at remote factories",
+      "Connect/sync to AWS Region when available"
+    ],
+    "memoryTipTh": "AWS API แบบใกล้ on-prem = Outposts; โรงงาน network จำกัด = Snowball Edge Compute Optimized",
+    "references": [
+      {
+        "label": "AWS Outposts",
+        "url": "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+      },
+      {
+        "label": "Snowball Edge Compute Optimized",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/device-differences.html"
+      }
+    ]
+  },
+  "189": {
+    "stemTh": "บริษัทอัปเดต online ordering app บน ECS + DynamoDB หลัง public ALB; ต้องป้องกัน attacks และรักษาความต่อเนื่องด้วย service interruption ต่ำระหว่างโจมตี เลือกสองอย่างที่คุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "วาง CloudFront หน้า ALB เพิ่ม custom secret header และตั้ง ALB ให้ forward เฉพาะเมื่อ header ตรง",
+      "B": "deploy สอง Regions แล้วใช้ Route 53 equal weights",
+      "C": "เปิด ECS autoscaling และสร้าง DAX",
+      "D": "ใช้ ElastiCache ลดภาระ DynamoDB",
+      "E": "ผูก AWS WAF web ACL ที่มี managed rule group เข้ากับ CloudFront"
+    },
+    "answerTh": "คำตอบ A และ E วาง CloudFront เป็น public entry, ใช้ secret custom origin header เพื่อให้ ALB รับเฉพาะ traffic จาก CloudFront และผูก WAF managed rules กับ CloudFront เพื่อกรอง attacks ที่ edge ก่อนถึง ALB/ECS",
+    "distractorsTh": {
+      "B": "เพิ่ม Region เพิ่ม cost/complexity และ equal-weight routing ไม่ได้ mitigates attack source",
+      "C": "autoscaling ช่วย capacity แต่ DAX ไม่ป้องกัน attacks และ scale อาจทำให้ bill สูง",
+      "D": "ElastiCache อาจลด DB load แต่ไม่แก้ attack ingress"
+    },
+    "shortNoteTh": "• CloudFront custom origin header ช่วยป้องกัน direct origin bypass เมื่อ ALB ตรวจ header/secret ผ่าน listener rule/WAF\n• Rotate secret และอย่า expose ผ่าน logs/client; SG อนุญาต CloudFront prefix list เพิ่มได้\n• WAF managed rules และ rate-based rules ลด L7 abuse; tune false positives\n• Shield Standard/Advanced protection ตาม threat profile",
+    "overviewTh": "สร้าง CloudFront หน้า ALB → เพิ่ม secret origin header ที่ CloudFront เติมและ ALB ตรวจ → ปิด direct origin access ผ่าน SG/forward rules → ผูก WAF ACL/managed rules กับ CloudFront",
+    "overviewFlow": [
+      "Users → CloudFront + WAF",
+      "CloudFront adds origin secret header",
+      "ALB accepts trusted origin requests",
+      "ECS service behind ALB"
+    ],
+    "memoryTipTh": "กัน bypass และกรอง attack ที่ edge = CloudFront secret origin header + WAF",
+    "references": [
+      {
+        "label": "Restrict access to origins with custom headers",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/add-origin-custom-headers.html"
+      },
+      {
+        "label": "AWS WAF with CloudFront",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/cloudfront-waf.html"
+      }
+    ]
+  },
+  "190": {
+    "stemTh": "เว็บใช้ CloudFront สำหรับ S3 static content และ ALB สำหรับ dynamic EC2 content; ALB บางครั้งตอบ 503 ช่วง peak ต้องแสดง custom error page ทันทีโดย operational effort ต่ำสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Route 53 failover ไป S3 website endpoint",
+      "B": "สร้าง CloudFront distribution ที่สองและ Route 53 active-passive",
+      "C": "สร้าง CloudFront origin group ให้ ALB เป็น primary และ S3 website เป็น secondary ตั้ง origin failover สำหรับ 503 แล้วใส่ custom error page ใน S3",
+      "D": "ใช้ CloudFront Function ตรวจทุก response แล้วอ่านไฟล์ S3 มาแทน error"
+    },
+    "answerTh": "คำตอบ C ตั้ง CloudFront origin group ที่มี ALB primary และ S3 static website secondary แล้วกำหนด failover criteria สำหรับ HTTP 503 เพื่อให้ CloudFront ดึงหน้า custom จาก secondary origin เมื่อ ALB ใช้งานไม่ได้",
+    "distractorsTh": {
+      "A": "Route 53 failover ทำ DNS-level failover ไม่ได้สลับ content response ทันทีภายใน distribution ที่ผู้ใช้กำลังเรียก",
+      "B": "สร้าง distribution/DNS failover เพิ่มขั้นตอนและยังต้องรอ DNS propagation",
+      "D": "CloudFront Functions ไม่สามารถเรียก S3 origin แบบ arbitrary fetch และทำ response substitution ในลักษณะนี้ได้โดยตรง"
+    },
+    "shortNoteTh": "• CloudFront origin groups รองรับ primary/secondary origin failover ตาม status codes ที่เลือก\n• Failover รองรับเฉพาะ methods ที่กำหนดในเอกสาร (โดยทั่วไป GET/HEAD/OPTIONS) ไม่ใช่ POST/PUT ทุกคำขอ\n• ตั้ง cache behavior/cache TTL ของ error page ให้แสดง/หมดอายุทันตามต้องการ\n• S3 website endpoint เป็น custom origin และต้อง public website hosting; หากต้อง private origin ใช้ S3 REST origin/OAC ตาม design",
+    "overviewTh": "สร้าง static error page ที่ S3 website endpoint → เพิ่มเป็น secondary origin → ทำ CloudFront origin group primary ALB/secondary S3 → ตั้ง 503 failover → ตรวจ cache behavior และทดสอบ GET",
+    "overviewFlow": [
+      "Viewer request via CloudFront",
+      "Primary origin ALB returns 503",
+      "Origin group fails over",
+      "S3 website returns custom page"
+    ],
+    "memoryTipTh": "ตอบ error page จากอีก origin ใน CloudFront = origin group primary ALB, secondary S3, failover status 503",
+    "sourceCaveatTh": "CloudFront origin failover ไม่ได้ใช้กับทุก HTTP method; ถ้า request เป็น POST/PUT หรือ dynamic transaction ต้องออกแบบ application-level error handling เพิ่ม",
+    "references": [
+      {
+        "label": "CloudFront origin failover",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+      },
+      {
+        "label": "CloudFront origin groups",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html"
+      }
+    ]
+  }
+}

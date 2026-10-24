@@ -1,0 +1,352 @@
+{
+  "131": {
+    "stemTh": "องค์กรใช้ Control Tower; DBA account ต้องอ่าน secret ใน Secrets Manager ของ application account เพื่อเชื่อม RDS โดยเลิกแชร์ secret ด้วยมือ Secret ใช้ AWS managed KMS key ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "แชร์ secret ด้วย RAM แล้วให้ DBA role อ่าน",
+      "B": "สร้าง role DBA-Secret ใน application account ให้สิทธิ์อ่าน secret; สร้าง DBA-Admin ใน DBA account ที่ assume DBA-Secret ได้ แล้วผูกกับ EC2",
+      "C": "ให้ DBA role อ่าน secret และ default KMS key แล้วแก้ resource policy ของ AWS managed key",
+      "D": "ให้ DBA role อ่าน secret แล้วใช้ SCP อนุญาตข้ามบัญชี"
+    },
+    "answerTh": "คำตอบ B สร้าง role ฝั่งเจ้าของ secret ให้สิทธิ์ secretsmanager:GetSecretValue และ trust DBA role/account; จาก DBA EC2 ใช้ instance profile role ที่มี sts:AssumeRole ไปยัง DBA-Secret เพื่อดึง secret ด้วย temporary credentials",
+    "distractorsTh": {
+      "A": "Secrets Manager cross-account access ไม่ได้แชร์ด้วย RAM แบบตัวเลือก และต้องจัดการ resource policy/key permissions ที่ถูกต้อง",
+      "C": "AWS managed KMS key ไม่รองรับการแก้ key policy ข้ามบัญชีแบบ customer managed key; secret ที่แชร์ข้ามบัญชีมักต้องใช้ customer managed KMS key",
+      "D": "SCP เป็น guardrail ไม่ได้ grant cross-account access และไม่ได้แทน role trust/resource policy"
+    },
+    "shortNoteTh": "• Cross-account Secrets Manager ใช้ customer-managed KMS key สำหรับ decrypt ข้ามบัญชี\n• Resource policy ของ secret และ identity policy ต้องอนุญาต principal ที่เหมาะสม\n• AWS managed key policy ไม่สามารถปรับแบบ customer-managed key ได้\n• EC2 instance profile → AssumeRole → temporary credentials ลดการแจก secrets ด้วยมือ",
+    "overviewTh": "สร้าง customer-managed KMS key ใน app account → encrypt secret ด้วย key นี้ → ให้ DBA-Secret role มี read/decrypt และ trust DBA-Admin → EC2 instance profile assume DBA-Secret",
+    "overviewFlow": [
+      "DBA EC2 instance profile",
+      "AssumeRole to app account",
+      "Secrets Manager GetSecretValue",
+      "Decrypt with cross-account customer key"
+    ],
+    "memoryTipTh": "secret ข้ามบัญชี: role assume ได้ แต่ KMS ต้องใช้ customer-managed key พร้อม policy ทั้งสองฝั่ง",
+    "sourceCaveatTh": "ตัวเลือก/เฉลย B ละรายละเอียดสำคัญ: AWS Secrets Manager secret ข้ามบัญชีที่ใช้ encryption ต้องใช้ customer-managed KMS key เพราะ AWS managed aws/secretsmanager key ใช้แชร์ข้ามบัญชีไม่ได้; ต้องเปลี่ยน key ก่อน",
+    "references": [
+      {
+        "label": "Cross-account Secrets Manager access",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
+      },
+      {
+        "label": "Secrets Manager KMS keys",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/security-encryption.html"
+      }
+    ]
+  },
+  "132": {
+    "stemTh": "Organizations มี OUs Research และ DataOps; ทุก resource ต้องอยู่ ap-northeast-1 และ EC2 ใน DataOps จำกัดได้เฉพาะ instance types ที่กำหนด ต้องเลือกสองอย่างใดเพื่อดูแลง่าย?",
+    "optionsTh": {
+      "A": "สร้าง IAM role ใน account เดียวของ DataOps และจำกัด instance type ด้วย inline policy",
+      "B": "สร้าง IAM user ทุก account แล้วจำกัด Region ด้วย policy",
+      "C": "สร้าง SCP ใช้ aws:RequestedRegion อนุญาตเฉพาะ ap-northeast-1 แล้วแนบที่ root OU",
+      "D": "สร้าง SCP ใช้ ec2:Region แล้วแนบทุก OU",
+      "E": "สร้าง SCP จำกัด ec2:InstanceType แล้วแนบ DataOps OU"
+    },
+    "answerTh": "คำตอบ C และ E ใช้ SCP กลาง: เงื่อนไข aws:RequestedRegion ที่ root ใช้จำกัดการเรียก API ทุกบัญชีในองค์กร และ SCP อีกฉบับจำกัด ec2:InstanceType เฉพาะ DataOps OU",
+    "distractorsTh": {
+      "A": "ควบคุมเพียง role เดียวและ account เดียว ไม่ครอบคลุมผู้ใช้/roles ทั้ง OU",
+      "B": "ต้องสร้างและดูแล IAM users/policies ซ้ำทุก account",
+      "D": "condition key ec2:Region ไม่ใช่ key ที่ใช้แทน aws:RequestedRegion สำหรับ policy ตามโจทย์ และการ attach ซ้ำทุก OU เพิ่มงาน"
+    },
+    "shortNoteTh": "• aws:RequestedRegion จำกัด Region ที่เรียก API ได้ แต่บาง global services ต้องย исключ/allow list เพื่อไม่ให้กระทบการทำงาน\n• SCP จำกัด maximum permissions และไม่ grant สิทธิ์\n• ผูก SCP กับ root เพื่อครอบคลุม accounts; ผูก instance-type SCP เฉพาะ DataOps OU\n• ตรวจ exceptions สำหรับบริการ global เช่น IAM/CloudFront ตาม requirement",
+    "overviewTh": "สร้าง Region guardrail SCP ที่ root → ทดสอบ global-service exceptions → สร้าง EC2 type SCP ที่ DataOps OU → validate ด้วย policy simulator/ทดสอบ deployment",
+    "overviewFlow": [
+      "Organizations root Region SCP",
+      "All accounts limited to ap-northeast-1",
+      "DataOps OU instance-type SCP",
+      "Validate exceptions and deployments"
+    ],
+    "memoryTipTh": "ข้อจำกัดทั่วองค์กรใช้ SCP ที่ root; ข้อจำกัดเฉพาะทีมใช้ SCP ที่ OU",
+    "references": [
+      {
+        "label": "aws:RequestedRegion condition key",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-requestedregion"
+      },
+      {
+        "label": "SCP examples",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
+      }
+    ]
+  },
+  "133": {
+    "stemTh": "แอป serverless ใน Region เดิมรับ URL จาก SNS→SQS→Lambda และบันทึกผลลง S3 เดิม ต้องประมวลผล URL ใน Regions อื่นด้วย โดย URL ต้องถูกเผยแพร่จาก Region เดิมและผลยังต้องเขียนลง bucket เดิม เลือกสองขั้นตอนใด?",
+    "optionsTh": {
+      "A": "deploy SQS queue และ Lambda ใน Regions อื่นด้วย",
+      "B": "subscribe topic SNS ในแต่ละ Region ไปยัง SQS queue เดิม",
+      "C": "subscribe SQS queues ในแต่ละ Region เข้ากับ SNS topic เดิม",
+      "D": "ตั้ง SQS queue ให้ publish URL ไป SNS topics ใน Regions อื่น",
+      "E": "deploy SNS topic และ Lambda ไปยัง Regions อื่น"
+    },
+    "answerTh": "คำตอบ A และ C สร้าง queue+Lambda consumer ในแต่ละ Region แล้ว subscribe regional queues เหล่านั้นกับ SNS topic ต้นทางโดยรองรับ cross-region subscription/permissions; เมื่อรับ message แล้ว Lambda ในแต่ละ Region ประมวลผลและเขียนผลกลับ S3 bucket ที่ Region เดิมผ่านสิทธิ์เครือข่ายและ IAM ที่ตั้งไว้",
+    "distractorsTh": {
+      "B": "SNS topic ที่ Region ต้นทางเป็น publisher; การ subscribe SQS ไปยัง SNS topic ทำผ่าน queue subscription จากฝั่ง queue ไม่ใช่ SNS ในแต่ละ Region ชี้ไป queue เดิมตามที่เขียน",
+      "D": "SQS ไม่ได้ทำหน้าที่ publish ไปยัง SNS topic โดยตรงในรูปแบบนี้",
+      "E": "แอปต้องคง SNS publishing ใน Region เดิม; ไม่จำเป็นต้องสร้าง SNS topic ซ้ำ"
+    },
+    "shortNoteTh": "• SNS topic หนึ่งสามารถ fan-out ไป SQS subscriptions หลาย Region เมื่อกำหนด permissions/protocol ถูกต้อง\n• แต่ละ Region มี Lambda/SQS local processing stack\n• S3 ผลลัพธ์เขียนกลับ Region ต้นทางได้ผ่าน S3 API; ใช้ endpoint/network และ IAM policies ให้เหมาะ\n• พิจารณา duplicate delivery/idempotency และ latency/cost ข้าม Region",
+    "overviewTh": "SNS topic ต้นทาง publish URL → regional SQS queues รับสำเนา → regional Lambda ประมวลผล site → เขียน result เข้า central S3 bucket",
+    "overviewFlow": [
+      "SNS topic in source Region",
+      "Regional SQS subscriptions",
+      "Lambda processing in each Region",
+      "Write results to original S3 bucket"
+    ],
+    "memoryTipTh": "ต้องรับ event จาก SNS เดิมไปประมวลผลหลาย Region: queue และ consumer กระจายไปแต่ละ Region แล้ว subscribe topic",
+    "references": [
+      {
+        "label": "SNS with SQS subscriptions",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+      },
+      {
+        "label": "Cross-region SNS delivery",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-cross-region-delivery.html"
+      }
+    ]
+  },
+  "134": {
+    "stemTh": "มี Linux binary แบบ proprietary แก้ source code ไม่ได้ ใช้ RAM 2 GB, single-thread, ใช้ CPU หนัก รันทุก 4 ชั่วโมงครั้งละไม่เกิน 20 นาที ควรย้ายไปรันอย่างไร?",
+    "optionsTh": {
+      "A": "รันบน Lambda แล้วใช้ CloudWatch Logs เรียกทุก 4 ชั่วโมง",
+      "B": "ใช้ AWS Batch และ Step Functions เรียกทุก 4 ชั่วโมง",
+      "C": "รัน binary ใน container บน Fargate และใช้ EventBridge เรียก task ทุก 4 ชั่วโมง",
+      "D": "ใช้ EC2 Spot และ CodeDeploy สั่งรันทุก 4 ชั่วโมง"
+    },
+    "answerTh": "คำตอบ C containerize Linux binary ที่แก้ไม่ได้ แล้วเรียก ECS/Fargate task ตาม schedule ผ่าน EventBridge Scheduler เหมาะกับงานเป็นช่วงสั้นและลดการดูแล server; เลือก CPU/memory task size ให้เหมาะกับงาน single-thread",
+    "distractorsTh": {
+      "A": "Lambda มี execution/runtime constraints และโจทย์เลือก Fargate เพื่อรัน binary ใน container โดยไม่แก้ source",
+      "B": "AWS Batch เหมาะกับ batch jobs จำนวนมากหรือ queue/scheduling ที่ซับซ้อน แต่โจทย์นี้ periodic single task ใช้ Fargate + schedule ตรงกว่า",
+      "D": "ต้องจัดการ EC2 fleet, patching/AMI และ deployment มากกว่า; Spot อาจถูก interrupt"
+    },
+    "shortNoteTh": "• Fargate task เหมาะกับ containerized periodic workload โดยไม่ดูแล host\n• EventBridge Scheduler สั่ง RunTask ตาม cron/rate expression\n• CPU-bound single-thread ควรเพิ่ม vCPU ต่อ task ไม่ใช่เพิ่ม threads โดยอัตโนมัติ\n• พิจารณา timeout, retry, idempotency และ log/exit status",
+    "overviewTh": "สร้าง ECS task definition จาก Linux binary image → เลือก Fargate CPU/memory → ตั้ง EventBridge Scheduler ทุก 4 ชั่วโมงให้เรียก RunTask → ส่ง logs ไป CloudWatch",
+    "overviewFlow": [
+      "Containerize Linux binary",
+      "ECS Fargate task",
+      "EventBridge schedule every 4 hours",
+      "CloudWatch logs and retries"
+    ],
+    "memoryTipTh": "binary เดิม รันเป็นช่วง ไม่มี server ให้ดูแล = Fargate task + EventBridge Scheduler",
+    "references": [
+      {
+        "label": "EventBridge Scheduler ECS target",
+        "url": "https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-targets-templated.html"
+      },
+      {
+        "label": "Fargate task sizing",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-cpu-memory-error.html"
+      }
+    ]
+  },
+  "135": {
+    "stemTh": "เกมออนไลน์มีผู้เล่นทั่วโลกช่วงเปิดตัว ต้องลด latency และเพิ่ม reliability สำหรับ S3 assets กับ DynamoDB scores โดยทำ multi-Region ด้วย effort ต่ำ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ CloudFront เสิร์ฟ assets จาก S3, เปิด S3 CRR ไป Region ใหม่ และเพิ่ม DynamoDB Global Tables replica",
+      "B": "ใช้ CloudFront, S3 Same-Region Replication และ DMS CDC ระหว่าง DynamoDB tables",
+      "C": "สร้าง S3 bucket Region ใหม่และ CRR พร้อม CloudFront origin failover; เปิด DynamoDB Streams และเพิ่ม Global Tables replica",
+      "D": "สร้าง S3 bucket ใน Region เดิมพร้อม SRR และ CloudFront origin failover; เพิ่ม DynamoDB Global Tables Region ใหม่"
+    },
+    "answerTh": "คำตอบ A: CloudFront cache assets ใกล้ผู้เล่นทั่วโลก; S3 CRR ทำสำเนา assets ไป Region อื่นเพื่อ durability/DR; DynamoDB Global Tables replicate scores หลาย Region และรองรับ local low-latency reads/writes",
+    "distractorsTh": {
+      "B": "SRR ไม่ได้กระจาย bucket ข้าม Region และ DMS CDC เป็นงาน replication เองที่ไม่จำเป็นเมื่อใช้ Global Tables",
+      "C": "อธิบาย S3 CRR และ DynamoDB Global Tables ได้ใกล้เคียง แต่การพึ่ง origin failover เพิ่ม configuration; เฉลยเลือก distribution จาก S3 origin ปัจจุบันและ CloudFront caching",
+      "D": "SRR อยู่ Region เดิม จึงไม่ช่วย multi-Region reliability"
+    },
+    "shortNoteTh": "• CloudFront edge caching ลด latency ของ static assets\n• S3 CRR ต้องเปิด versioning บน source/destination และกำหนด replication permissions\n• DynamoDB Global Tables ทำ multi-Region replication แบบ managed\n• Global Tables เป็น multi-active; ออกแบบ conflict/consistency และเลือก consistency mode ตาม engine/version",
+    "overviewTh": "กระจาย static assets ผ่าน CloudFront → เปิด S3 CRR ไป bucket อีก Region → เพิ่ม replica Region ให้ DynamoDB Global Table → ให้แอปใช้ regional endpoints ใกล้ผู้เล่น",
+    "overviewFlow": [
+      "Players worldwide → CloudFront",
+      "S3 assets + cross-Region replication",
+      "DynamoDB Global Tables replicas",
+      "Regional application access"
+    ],
+    "memoryTipTh": "ผู้เล่นทั่วโลก: CloudFront สำหรับไฟล์, S3 CRR สำหรับสำเนา, DynamoDB Global Tables สำหรับข้อมูลเกม",
+    "references": [
+      {
+        "label": "S3 replication",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+      },
+      {
+        "label": "DynamoDB Global Tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      }
+    ]
+  },
+  "136": {
+    "stemTh": "เว็บไซต์ Java ใช้ MongoDB เก็บ subscriber data ต้องย้ายทั้งระบบขึ้น AWS ด้วยโครงสร้างใกล้เดิม ห้ามแก้แอป และต้อง HA ควรเลือกอย่างไร?",
+    "optionsTh": {
+      "A": "เปลี่ยนเป็น Aurora และใช้ EC2 Auto Scaling หลาย AZ",
+      "B": "รัน MongoDB บน EC2 แต่ app อยู่ AZ เดียว",
+      "C": "ใช้ Amazon DocumentDB (MongoDB compatibility) แบบ provisioned หลาย AZ และ app EC2 Auto Scaling หลาย AZ",
+      "D": "ใช้ DocumentDB on-demand capacity mode หลาย AZ และ app EC2 Auto Scaling หลาย AZ"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon DocumentDB แบบ provisioned cluster ที่กระจาย instance/replicas หลาย AZ และวาง Java app ใน EC2 Auto Scaling group หลาย AZ เพื่อให้ backend และ database มี high availability",
+    "distractorsTh": {
+      "A": "Aurora เป็น relational engine ไม่ใช่ MongoDB-compatible replacement",
+      "B": "MongoDB บน EC2 และ app AZ เดียวเพิ่มงานดูแลและยังมี single point of failure",
+      "D": "DocumentDB ไม่ได้มี serverless/on-demand capacity mode ตามตัวเลือกนี้; เลือก instance-based cluster"
+    },
+    "shortNoteTh": "• DocumentDB รองรับ MongoDB-compatible APIs แต่ไม่ใช่ MongoDB เต็มรูปแบบ\n• ตรวจ compatibility ของ commands, drivers, indexes และ transactions ก่อน migration แม้ห้ามแก้โค้ด\n• DocumentDB cluster มี primary และ replicas ข้าม AZ สำหรับ failover/read scaling\n• EC2 Auto Scaling + ALB ช่วย HA ของ Java tier",
+    "overviewTh": "ทดสอบ compatibility ของแอปกับ DocumentDB → สร้าง cluster ข้าม AZ → migrate data → deploy Java EC2 ASG หลาย AZ หลัง ALB → ทดสอบ failover",
+    "overviewFlow": [
+      "Java application load balancer",
+      "EC2 Auto Scaling across AZs",
+      "DocumentDB primary + replicas",
+      "MongoDB-compatible connection"
+    ],
+    "memoryTipTh": "MongoDB-compatible managed database + HA โดยไม่ดูแล DB hosts = DocumentDB provisioned cluster ข้าม AZ",
+    "sourceCaveatTh": "DocumentDB มีความเข้ากันได้กับ MongoDB API แต่ไม่รับประกัน drop-in compatibility ทุก feature; เงื่อนไขห้ามแก้แอปควรตรวจ compatibility matrix และทดสอบ driver/query ก่อนย้ายจริง",
+    "references": [
+      {
+        "label": "Amazon DocumentDB overview",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what_is.html"
+      },
+      {
+        "label": "DocumentDB compatibility",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/mongo-apis.html"
+      }
+    ]
+  },
+  "137": {
+    "stemTh": "Creative account มี S3 bucket ใช้ customer-managed KMS key ต้องให้ users ใน Strategy account ที่ assume role strategy_reviewer อ่าน objects ได้แบบ least privilege เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "เพิ่ม bucket policy ให้ read และ principal เป็น Strategy account",
+      "B": "ให้ role strategy_reviewer มี full permissions กับ bucket และ KMS",
+      "C": "แก้ KMS key policy ฝั่ง Creative ให้ role strategy_reviewer มี decrypt",
+      "D": "เปิด bucket ให้ anonymous read",
+      "E": "ให้ strategy_reviewer encrypt permission บน KMS key",
+      "F": "ให้ strategy_reviewer อ่าน S3 และ decrypt KMS key"
+    },
+    "answerTh": "คำตอบ A, C, F: bucket policy ต้องอนุญาต principal จาก Strategy account, IAM role ต้องมี S3 read และ kms:Decrypt, และ KMS key policy ฝั่ง Creative ต้องยอมให้ role ใช้ key สำหรับ decrypt",
+    "distractorsTh": {
+      "B": "full access เกิน least privilege; ต้องให้เฉพาะ read/list และ decrypt ที่จำเป็น",
+      "D": "anonymous access เปิดข้อมูลสาธารณะและไม่ปลอดภัย",
+      "E": "ผู้ใช้ต้องอ่าน object ที่เข้ารหัสจึงต้อง decrypt ไม่จำเป็นต้อง encrypt"
+    },
+    "shortNoteTh": "• Cross-account S3/KMS ต้องอนุญาตทั้ง identity policy และ resource/key policy\n• S3 actions โดยทั่วไป: s3:ListBucket บน bucket, s3:GetObject บน object ARN\n• SSE-KMS reads ต้อง kms:Decrypt; จำกัด encryption context/key ARN ตามต้องการ\n• Bucket policy principal เป็น role ARN ได้เพื่อลด scope กว่าทั้ง account",
+    "overviewTh": "เพิ่ม strategy_reviewer ให้ S3 List/Get + kms:Decrypt → bucket policy อนุญาต role/account Strategy → key policy อนุญาต decrypt → ตรวจ object ownership/encryption context",
+    "overviewFlow": [
+      "Assume strategy_reviewer role",
+      "S3 bucket policy allows read",
+      "IAM role allows Get/List + Decrypt",
+      "KMS key policy grants decrypt"
+    ],
+    "memoryTipTh": "อ่าน S3 SSE-KMS ข้ามบัญชี = S3 read + KMS decrypt + resource policies ทั้ง bucket และ key",
+    "references": [
+      {
+        "label": "S3 cross-account access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-auth-workflow-object-operation.html"
+      },
+      {
+        "label": "KMS cross-account use",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+      }
+    ]
+  },
+  "138": {
+    "stemTh": "Genomics team มี Direct Connect, SAN data ~200 GB/genome, 10–15 jobs ต่อวัน ใช้ Docker containers ที่แต่ละงานหลายชั่วโมง ต้อง scale ตาม workload ลด turnaround จาก weeks เป็น days และเก็บผลใน S3 ควรใช้อะไร?",
+    "optionsTh": {
+      "A": "ส่ง Snowball Edge เป็นรอบและให้ S3 event เรียก Lambda ประมวลผล",
+      "B": "ใช้ Data Pipeline ส่งข้อมูล แล้วให้ S3 event เปิด Auto Scaling EC2 custom AMI",
+      "C": "ใช้ DataSync ส่งข้อมูลเข้า S3; S3 event เรียก Lambda/Step Functions และ AWS Batch รัน container จาก ECR",
+      "D": "ใช้ Storage Gateway file gateway และ S3 event เรียก Batch บน EC2"
+    },
+    "answerTh": "คำตอบ C ใช้ DataSync โอนข้อมูลจาก SAN ผ่าน Direct Connect ไป S3, S3 event เริ่ม workflow ผ่าน Lambda/Step Functions และ AWS Batch จัดคิว/ปรับ compute สำหรับ containerized jobs โดยเก็บ image ใน ECR เหมาะกับงาน batch หลายชั่วโมงและจำนวนงานแปรผัน",
+    "distractorsTh": {
+      "A": "Snowball transfer ไม่ทันกับ 10–15 งานต่อวันผ่าน Direct Connect และ Lambda มีข้อจำกัด execution duration สำหรับงานหลายชั่วโมง",
+      "B": "Data Pipeline เป็นบริการเก่ากว่าและต้องดูแล EC2 fleet/queue เองมากขึ้น",
+      "D": "File Gateway เป็น file interface แต่ Batch + EC2 ยังคงต้องดูแล compute; DataSync และ Batch เป็น managed path ที่ตรงกว่า"
+    },
+    "shortNoteTh": "• DataSync เร่ง/จัดการ transfer จาก NFS/SMB/object/file systems ไป S3\n• AWS Batch จัดคิว jobs, compute environments และ container execution\n• ECR เก็บ Docker images; Step Functions เหมาะกับ orchestration/การติดตาม workflow\n• S3 notifications อาจส่งซ้ำ/ไม่เรียงลำดับ ควร idempotent; 200 GB ต่อ genome ต้องพิจารณา partition/throughput",
+    "overviewTh": "SAN → DataSync ผ่าน Direct Connect → S3 raw data → event เรียก workflow → AWS Batch เปิด container จาก ECR → ผลลัพธ์ลง S3",
+    "overviewFlow": [
+      "SAN genomic files",
+      "DataSync → S3",
+      "S3 event → Step Functions",
+      "AWS Batch + ECR container → output S3"
+    ],
+    "memoryTipTh": "ไฟล์ใหญ่เข้ามาเป็นชุด + container job หลายชั่วโมง = DataSync เข้า S3 แล้ว AWS Batch ประมวลผล",
+    "references": [
+      {
+        "label": "AWS DataSync",
+        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+      },
+      {
+        "label": "AWS Batch overview",
+        "url": "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+      },
+      {
+        "label": "AWS Batch multi-node jobs",
+        "url": "https://docs.aws.amazon.com/batch/latest/userguide/multi-node-parallel-jobs.html"
+      }
+    ]
+  },
+  "139": {
+    "stemTh": "แอป Windows บน EC2 อ่านเขียน static content จาก EBS root volume 2 TB ต้องรันอย่างน้อย 3 instances ข้าม AZ, ทุกเครื่องเข้าร่วม Active Directory, Windows ACL และเนื้อหาต้องเหมือนกันทุก instance ควรใช้ทางใดโดยดูแลง่ายที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ EFS share แล้ว mount บน Windows instances",
+      "B": "ใช้ FSx for Lustre และสร้าง instances จาก AMI",
+      "C": "ใช้ FSx for Windows File Server แบบ multi-AZ, join AD และ mount share จาก Auto Scaling instances",
+      "D": "สร้าง EFS แล้วใช้ AMI ปัจจุบัน"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon FSx for Windows File Server เป็น shared Windows file system รองรับ SMB, Active Directory integration และ Windows ACLs; ให้ EC2 Auto Scaling instances ข้าม AZ ติดตั้งแอปและ mount share เดียวกัน",
+    "distractorsTh": {
+      "A": "EFS เป็น NFS filesystem ไม่ใช่ Windows SMB/ACL solution สำหรับแอป Windows ตามโจทย์",
+      "B": "FSx for Lustre เหมาะกับ HPC/Linux workloads และไม่ใช่ SMB/Windows ACL file share",
+      "D": "EFS ไม่ได้ให้ Windows SMB semantics และการ clone AMI ไม่ทำให้ข้อมูล writes ซิงก์กัน"
+    },
+    "shortNoteTh": "• FSx for Windows File Server ให้ SMB shares และ Windows ACL/NTFS permissions\n• ใช้ AD integration สำหรับ domain authentication\n• Multi-AZ deployment รองรับ availability; client instances mount shared filesystem\n• ย้าย content จาก EBS เดิมเข้า FSx และตรวจ locking/permissions/app paths ก่อน cutover",
+    "overviewTh": "สร้าง FSx for Windows File Server แบบ Multi-AZ และ join AD → ย้าย static content → ตั้ง share/ACL → deploy app EC2 ASG หลาย AZ และ mount share ด้วย user data",
+    "overviewFlow": [
+      "FSx for Windows shared SMB storage",
+      "Active Directory + Windows ACLs",
+      "EC2 Auto Scaling across AZs",
+      "All instances read/write shared files"
+    ],
+    "memoryTipTh": "หลาย Windows servers ต้องเห็นไฟล์ชุดเดียวและใช้ AD ACL = FSx for Windows File Server",
+    "references": [
+      {
+        "label": "FSx for Windows File Server",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+      },
+      {
+        "label": "Multi-AZ FSx deployment",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html"
+      }
+    ]
+  },
+  "140": {
+    "stemTh": "SaaS application ส่ง acknowledgement emails จาก SMTP server และใช้ template เติมข้อมูลลูกค้า ต้องย้ายไป AWS โดยลด operational overhead และคุ้มค่า ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ตั้ง SMTP EC2 และเก็บ template ใน S3 ให้ Lambda merge และส่งอีเมล",
+      "B": "ใช้ SES ส่งอีเมล แต่เก็บ template S3 แล้ว Lambda merge เอง",
+      "C": "ตั้ง SMTP EC2 แล้วเก็บ template ใน SES และให้ Lambda เรียก SMTP server",
+      "D": "ใช้ SES เก็บ email template แล้ว Lambda เรียก SendTemplatedEmail พร้อม customer data และ recipient"
+    },
+    "answerTh": "คำตอบ D ใช้ Amazon SES เป็น managed email delivery service เก็บ template พร้อม placeholders และเรียก SendTemplatedEmail จาก Lambda เพื่อแทนค่าข้อมูลลูกค้าและส่งอีเมล โดยไม่ต้องดูแล SMTP hosts หรือประกอบ template เอง",
+    "distractorsTh": {
+      "A": "ยังต้องดูแล SMTP servers บน EC2 และ code สำหรับ template rendering",
+      "B": "ใช้ SES ได้แต่ต้องจัดการ template ใน S3 และ merge เอง เพิ่มงานเมื่อ SES รองรับ templates อยู่แล้ว",
+      "C": "ยังคงพึ่ง SMTP server EC2 และตัวเลือกบอกใช้ SES template แต่ส่งผ่าน SMTP ซึ่งไม่ใช้ templated API โดยตรง"
+    },
+    "shortNoteTh": "• SES มี email templates พร้อม placeholders และ SendTemplatedEmail API\n• Lambda เรียก SES SDK ด้วย template name, destination, template data\n• ต้อง verify sender/domain และจัดการ SES sandbox/production access, bounce/complaint handling\n• ใช้ IAM role จำกัด ses:SendTemplatedEmail เฉพาะ identity/resources ที่ต้องใช้",
+    "overviewTh": "สร้าง/verify SES identity → สร้าง template → Lambda รับข้อมูลและเรียก SendTemplatedEmail → ตั้ง IAM permission, bounce/complaint monitoring และ production sending access",
+    "overviewFlow": [
+      "Customer event/data",
+      "Lambda fills SES template data",
+      "SES SendTemplatedEmail",
+      "Recipient gets acknowledgement"
+    ],
+    "memoryTipTh": "ส่งเมลแบบ template ไม่อยากดูแล SMTP = SES template + SendTemplatedEmail",
+    "references": [
+      {
+        "label": "SES templated email",
+        "url": "https://docs.aws.amazon.com/ses/latest/dg/send-personalized-email-api.html"
+      },
+      {
+        "label": "SES SendTemplatedEmail API",
+        "url": "https://docs.aws.amazon.com/ses/latest/APIReference/API_SendTemplatedEmail.html"
+      }
+    ]
+  }
+}

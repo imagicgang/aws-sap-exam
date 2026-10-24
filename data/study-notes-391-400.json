@@ -1,0 +1,206 @@
+{
+  "391": {
+    "stemTh": "บริษัทใช้ AWS Organizations และ management account IAM user Support1 สร้าง member account ใหม่ด้วย finance1@example.com ต้องสร้าง IAM users ใน member account อย่างไร?",
+    "optionsTh": {
+      "A": "sign in เป็น root user ของ member account ด้วย 64-character password จาก Organizations email แล้วสร้าง IAM users",
+      "B": "จาก management account assume OrganizationAccountAccessRole ใน account ใหม่ แล้วสร้าง IAM users",
+      "C": "ใช้ member account email กับ root password ของ management account",
+      "D": "sign in ด้วย account ID ใหม่และ Support1 credentials แล้วสร้าง IAM users"
+    },
+    "answerTh": "คำตอบ B ใช้ OrganizationAccountAccessRole ที่สร้างใน member account และ trust management account ให้ assume role แล้วทำ IAM administration ภายใน member account",
+    "distractorsTh": {
+      "A": "password จาก Organizations email ไม่ได้เป็นรหัส root login ของ member account ตามวิธีนี้ และไม่ควรใช้ root สำหรับงานประจำ",
+      "C": "root user email ของ member account แยกจาก management account และ root password ใช้ข้ามบัญชีไม่ได้",
+      "D": "IAM credentials ของ Support1 อยู่ใน management account ใช้ sign in โดยตรงกับ member account ไม่ได้หากไม่มี cross-account role"
+    },
+    "shortNoteTh": "• OrganizationAccountAccessRole อยู่ใน member account และให้ management account assume\n• IAM user/role permissions ใน member account ต้องอนุญาต actions ที่ต้องทำ\n• ใช้ IAM Identity Center/roles สำหรับ workforce access ตามแนวทางปัจจุบันแทนการสร้าง IAM users เมื่อทำได้\n• ปิด root access keys และใช้ root เฉพาะงานที่จำเป็น",
+    "overviewTh": "เปิด console/CLI ใน management account ด้วย Support1 ที่มีสิทธิ์ assume role ไป account ID ใหม่ เลือก OrganizationAccountAccessRole แล้วสร้าง/จัดการ identities ตาม least privilege ใน member account",
+    "overviewFlow": ["Support1 in management account", "AssumeRole", "OrganizationAccountAccessRole in new member account", "Create/manage IAM users"],
+    "memoryTipTh": "Organizations member account admin: assume OrganizationAccountAccessRole ที่อยู่ใน member account",
+    "references": [{"label":"Access an account in an organization","url":"https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_access.html"},{"label":"Cross-account roles","url":"https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"}]
+  },
+  "392": {
+    "stemTh": "Mobile REST API ใช้ Regional API Gateway, Lambda และ Aurora MySQL Serverless; partner apps ส่ง GET queries ซ้ำหลายครั้งในช่วงสั้น ทำให้ DB memory errors โดย traffic กระจุกช่วง business hours และมี holiday spikes ต้องรองรับ usage เพิ่มแต่จำกัดต้นทุน ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เปลี่ยน API Gateway endpoint เป็น edge-optimized และเปิด production stage cache",
+      "B": "เพิ่ม ElastiCache Redis สำหรับผล DB queries แล้วแก้ Lambda ให้ใช้ cache",
+      "C": "เพิ่ม maximum memory ของ Aurora Serverless cluster",
+      "D": "เปิด throttling เพื่อจำกัด request rate/burst"
+    },
+    "answerTh": "คำตอบ A เปิด API Gateway stage cache สำหรับ GET responses เพื่อตอบ repeated queries โดยไม่เรียก Lambda/DB ซ้ำ และ endpoint แบบ edge-optimized ช่วยกระจายการเข้าถึงผู้ใช้ ลด database load โดยเพิ่มต้นทุนเฉพาะ cache capacity ที่กำหนด",
+    "distractorsTh": {
+      "B": "Redis cache ต้องเปลี่ยน Lambda/data access และดูแล cache invalidation เพิ่ม; API Gateway stage cache เป็นวิธีที่ง่ายกว่าสำหรับ repeated GET requests",
+      "C": "เพิ่ม DB capacity ช่วยรับโหลด แต่ไม่ได้ลดต้นทุนของ repeated identical reads และอาจต้อง overprovision สำหรับ bursts",
+      "D": "throttling ทำให้คำขอถูกปฏิเสธ/ชะลอ ไม่ได้เพิ่มความสามารถรองรับผู้ใช้และลด DB calls อย่าง cache"
+    },
+    "shortNoteTh": "• API Gateway stage cache เก็บ integration responses; configure cache key parameters, TTL และ methods ที่ cache ได้\n• Cache เหมาะกับ idempotent GET data และต้องกำหนด invalidation/TTL ตาม freshness requirement\n• Edge-optimized endpoint ใช้ CloudFront distribution ที่ API Gateway จัดการ; Regional API อาจใช้ cache ได้เช่นกัน\n• Cache มีค่าบริการและควรทดสอบ hit rate/DB load ก่อนกำหนด size",
+    "overviewTh": "เปิด stage caching ที่ production, เลือก GET methods และกำหนด cache key ให้รวม query parameters ที่มีผลต่อผลลัพธ์ ตั้ง TTL ให้พอดีกับข้อมูลและตรวจ cache hit/miss, DB connections และ cost ระหว่าง business-hour spikes",
+    "overviewFlow": ["Mobile GET request", "API Gateway edge endpoint + stage cache", "Cache hit → return response", "Cache miss → Lambda → Aurora"],
+    "memoryTipTh": "GET query ซ้ำช่วงสั้นและต้องลด DB calls ใช้ API Gateway stage cache; throttle ใช้เมื่อจำเป็นต้องจำกัด traffic",
+    "references": [{"label":"API Gateway caching","url":"https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"},{"label":"API endpoint types","url":"https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"}]
+  },
+  "393": {
+    "stemTh": "บริษัทจะย้าย on-prem app และ MySQL database ขนาด 5 TB ที่เปลี่ยนข้อมูลต่อเนื่องและ sensitive ไป RDS MySQL schema ที่สร้างไว้แล้ว; data ห้ามผ่าน internet, ต้องเข้ารหัสระหว่างทางและ at rest และต้อง downtime ต่ำที่สุด มี Direct Connect 1 Gbps พร้อม public/private VIF ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "backup database แล้วส่ง backup ด้วย Snowball Edge ไป S3 เข้ารหัส SSE-S3/TLS แล้ว import เข้า RDS",
+      "B": "ใช้ DMS replication instance ใน private subnet, ทำ full load + CDC จาก on-prem MySQL ไป RDS, ใช้ KMS encryption at rest และ TLS in transit",
+      "C": "ใช้ DataSync คัดลอก backup ไป S3 แล้ว import เข้า RDS",
+      "D": "ใช้ S3 File Gateway/PrivateLink ส่ง backup ไป S3 แล้ว import เข้า RDS"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS DMS initial full load และ CDC ติดตาม changes ต่อเนื่องผ่าน private Direct Connect path ไป RDS ลด downtime; replication instance อยู่ private subnet และใช้ TLS/KMS encryption",
+    "distractorsTh": {
+      "A": "Snowball Edge มีขั้นตอนส่งคืน/import และ backup snapshot ไม่ตาม changes หลัง backup จึงเพิ่ม downtime",
+      "C": "DataSync ย้าย files ไม่ได้ทำ database replication/CDC หรือเขียนเข้า RDS schema โดยตรง",
+      "D": "File Gateway ไม่ใช่วิธี migration ของ MySQL database และ S3 staging เพิ่ม backup/restore steps"
+    },
+    "shortNoteTh": "• DMS full load + CDC ย้ายข้อมูลตั้งต้นและจำลอง ongoing changes\n• Private subnet + Direct Connect private VIF ช่วยไม่ให้ source-to-target traffic ผ่าน public internet\n• DMS replication storage encryption ใช้ KMS; endpoint TLS encryption ควรเปิด/กำหนด certificate ตาม engine\n• สร้าง VPC endpoints ที่จำเป็นสำหรับ service control path แต่ database data path ต้องกำหนด network routing/security groups ระหว่าง replication instance, source และ target",
+    "overviewTh": "วาง DMS replication instance ใน private subnets ที่ reach on-prem MySQL ผ่าน Direct Connect private VIF และ RDS target ใน VPC; รัน full load + CDC, monitor task/lag แล้ว freeze writes สั้น ๆ เมื่อ cutover พร้อมใช้ endpoint TLS และ KMS at rest",
+    "overviewFlow": ["On-prem MySQL", "Direct Connect private VIF", "DMS replication instance in private subnet", "Full load + CDC over TLS", "RDS MySQL encrypted at rest"],
+    "memoryTipTh": "ฐานข้อมูลเปลี่ยนตลอดและ downtime ต่ำ: DMS full load + CDC; private VIF/TLS/KMS ครบทั้งเส้นทางและ storage",
+    "references": [{"label":"DMS MySQL source endpoint","url":"https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.MySQL.html"},{"label":"DMS task full load and CDC","url":"https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.CDC.html"},{"label":"DMS security","url":"https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Security.html"}]
+  },
+  "394": {
+    "stemTh": "big data cluster ใช้ Linux EC2 หลาย AZ ทุก node ต้องอ่าน/เขียน shared file storage ที่ highly available, resilient, POSIX-compatible และ throughput สูง ควรเลือก storage อย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Storage Gateway NFS file gateway ที่ backed by S3",
+      "B": "ใช้ EFS General Purpose performance mode",
+      "C": "ใช้ io2 EBS volume เดียว attach ให้ทุก EC2",
+      "D": "ใช้ EFS Max I/O performance mode และ mount ทุก EC2"
+    },
+    "answerTh": "คำตอบ D ใช้ EFS shared POSIX file system ที่ mount พร้อมกันจาก EC2 หลาย AZ และ Max I/O performance mode ถูกออกแบบสำหรับ highly parallelized workloads ที่ต้องการ throughput/aggregate operations สูง",
+    "distractorsTh": {
+      "A": "File Gateway ให้ on-premises NFS/SMB interface ไป S3 objects ไม่ใช่ shared low-latency POSIX filesystem สำหรับ EC2 cluster",
+      "B": "General Purpose ให้ latency ต่ำกว่าและเหมาะ workload ส่วนใหญ่ แต่ข้อสอบตั้งใจ Max I/O สำหรับ parallelized throughput สูง",
+      "C": "EBS volume เป็น block storage และ volume เดียวไม่สามารถ multi-attach read/write แบบ POSIX shared file system กับหลาย instances ได้โดยทั่วไป"
+    },
+    "shortNoteTh": "• EFS เป็น managed NFS POSIX file system ที่ mount จาก EC2 ในหลาย AZ\n• Max I/O เป็น performance mode รุ่นก่อนสำหรับ highly parallelized workloads และแลก latency สูงขึ้น; ตรวจ current guidance เพราะ General Purpose เหมาะกับ workload ส่วนใหญ่\n• Throughput mode (Elastic/Provisioned/Bursting) แยกจาก performance mode\n• EFS mount targets ต้องมีใน AZs ที่ใช้งานและ security group อนุญาต NFS",
+    "overviewTh": "สร้าง Regional EFS file system, เลือก Max I/O ตามโจทย์ parallel throughput, สร้าง mount targets ในแต่ละ AZ และ mount path เดียวกันบน Linux nodes ให้ cluster อ่าน/เขียน shared files ขณะ EFS ดูแล multi-AZ durability",
+    "overviewFlow": ["Linux EC2 nodes across AZs", "Shared EFS NFS mount targets", "Regional POSIX file system", "Parallel read/write workload"],
+    "memoryTipTh": "POSIX shared filesystem ข้าม AZ ใช้ EFS; highly parallelized legacy exam clue ชี้ Max I/O",
+    "references": [{"label":"EFS performance modes","url":"https://docs.aws.amazon.com/efs/latest/ug/performance.html"},{"label":"EFS mount targets","url":"https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"}]
+  },
+  "395": {
+    "stemTh": "SaaS ใช้ API Gateway/Lambda/Aurora Serverless v1 และ deploy ด้วย SAM มี Multi-AZ ใน Region เดียวแต่ไม่มี DR ต้องกู้ข้าม Region ด้วย RTO 5 นาที/RPO 1 นาที ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง read replica ของ Serverless v1 ข้าม Region และใช้ SAM runbook deploy target ตอนเกิดเหตุ",
+      "B": "เปลี่ยนเป็น provisioned Aurora MySQL Global Database ระหว่างสอง Region และใช้ SAM deploy runbook ใน Region ปลายทาง",
+      "C": "สร้าง Serverless v1 cluster แบบหลาย writer ใน Region ปลายทาง แล้วตั้ง active-passive",
+      "D": "ใช้ Aurora MySQL Global Database ที่มี primary/secondary clusters และ deploy solution ทั้งสอง Region ตั้ง active-passive"
+    },
+    "answerTh": "คำตอบ D ใช้ Aurora Global Database ซึ่ง replicate ข้าม Region ด้วย storage-level replication ที่ lag ต่ำ และมี application deployment พร้อมใน DR Region เพื่อให้ RTO/RPO สั้น; ข้อสอบกล่าว Serverless v1 แต่รุ่นนั้นยุติแล้ว และแผนปัจจุบันต้อง migrate ไป engine/instance configuration ที่รองรับ global database เช่น Aurora provisioned หรือ Serverless v2 ตาม compatibility",
+    "distractorsTh": {
+      "A": "Aurora Serverless v1 ไม่รองรับแนวทาง global database/replica ตามที่ตัวเลือกเสนอ และต้องรอ deploy application หลัง disaster เสี่ยงเกิน RTO",
+      "B": "มี Global Database แต่เพียง runbook deploy target อาจต้องรอ provision application; คำตอบ D เตรียม solution ทั้งสอง Regions เป็น active-passive",
+      "C": "Aurora Serverless v1 ไม่รองรับ multi-writer configuration ตามที่ระบุ และ active-passive ต้องมี cross-Region data replication"
+    },
+    "shortNoteTh": "• Aurora Global Database มี primary และ secondary clusters ในหลาย Regions; cross-Region lag โดยทั่วไปต่ำมาก\n• RTO ต่ำต้องเตรียม API/Lambda/SAM deployment, permissions, secrets, endpoints และ DNS ใน DR Region ล่วงหน้า\n• Aurora Serverless v1 EOL 31 มี.ค. 2025; ต้องใช้ supported configuration ปัจจุบัน\n• ทดสอบ managed failover/switchover, application reconnect และ DNS/endpoint strategy ให้ต่ำกว่า RTO/RPO",
+    "overviewTh": "คง production เป็น primary Global Database cluster และ deploy Lambda/API stack ใน secondary Region ไว้พร้อมแต่ไม่รับ traffic; เมื่อเกิด Region failure ให้ promote/fail over secondary, เปลี่ยน routing/endpoint และ resume application writes",
+    "overviewFlow": ["Primary Region API/Lambda + Aurora Global DB primary", "Physical cross-Region replication", "Warm secondary API/Lambda + Aurora secondary", "Fail over and route traffic within target RTO"],
+    "memoryTipTh": "RPO ใกล้ศูนย์และ RTO ไม่กี่นาทีข้าม Region ใช้ Aurora Global Database พร้อม app stack standby; Serverless v1 เป็นข้อมูลเก่า",
+    "references": [{"label":"Aurora Global Database","url":"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"},{"label":"Aurora Serverless v1 end of life","url":"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/WhatsNew.html"}]
+  },
+  "396": {
+    "stemTh": "บริษัทท่องเที่ยวมี app บน EC2 สองเครื่อง, Route 53 multivalue records และ DynamoDB primary store พร้อม self-hosted Redis cache; content update ปีละสี่ครั้งทำให้ load พุ่งและระบบล่ม ต้องทำให้ highly available และรองรับ update loads อย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ DAX cache กับ DynamoDB, ย้าย EC2 เข้า ASG หลัง ALB, เปลี่ยน Route 53 ไป ALB alias และตั้ง scheduled scaling ก่อน content updates",
+      "B": "ใช้ ElastiCache Redis, ASG หลัง CloudFront และ scale EC2 ด้วยมือก่อน update",
+      "C": "ใช้ ElastiCache Memcached, ASG หลัง ALB และ scheduled scaling",
+      "D": "ใช้ DAX, ASG หลัง CloudFront และ manually scale EC2 ก่อน update"
+    },
+    "answerTh": "คำตอบ A ใช้ DAX ซึ่งเป็น in-memory cache ที่เชื่อมกับ DynamoDB เพื่อลด read latency/DB load, ASG + ALB เพิ่ม web availability และ scheduled scaling เตรียม EC2 capacity ล่วงหน้าก่อน content updates ที่ทราบกำหนด",
+    "distractorsTh": {
+      "B": "CloudFront distribution ไม่ใช้ Auto Scaling group DNS เป็น origin โดยตรงแบบที่อธิบาย และการ scale ด้วยมือเพิ่มภาระ/เสี่ยงลืม",
+      "C": "Memcached ไม่ได้ผสานกับ DynamoDB API แบบ DAX และไม่มีรายละเอียดเรื่อง DAX-specific request acceleration",
+      "D": "CloudFront ไม่ใช่ ALB/EC2 load balancer สำหรับ dynamic app fleet และการ scale ด้วยมือเพิ่ม operational work"
+    },
+    "shortNoteTh": "• DAX เป็น write-through, in-memory cache service สำหรับ DynamoDB API และเหมาะกับ read-heavy, repetitive access\n• ALB กระจาย dynamic web traffic ไป ASG targets; Route 53 alias ชี้ ALB DNS\n• Scheduled scaling เตรียม capacity สำหรับ events ที่รู้กำหนดล่วงหน้า\n• DAX cache invalidation/update behavior ต้องพิจารณาเมื่อข้อมูลเปลี่ยนและแอปเขียนผ่าน DAX",
+    "overviewTh": "วาง EC2 instances ใน ASG หลาย AZ หลัง ALB เปลี่ยน Route 53 record เป็น alias ไป ALB และตั้ง scheduled scaling ก่อน content refresh; เปลี่ยน DynamoDB client ให้ใช้ DAX endpoint เพื่อลด repeated-read demand",
+    "overviewFlow": ["Users", "Route 53 alias", "ALB", "EC2 Auto Scaling group", "DAX cache", "DynamoDB"],
+    "memoryTipTh": "DynamoDB read-heavy ใช้ DAX; app servers ต้อง HA ใช้ ASG + ALB; event มีตารางเวลาใช้ scheduled scaling",
+    "references": [{"label":"DynamoDB Accelerator","url":"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"},{"label":"Scheduled Auto Scaling","url":"https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"},{"label":"Route 53 alias to ELB","url":"https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html"}]
+  },
+  "397": {
+    "stemTh": "mobile app รับภาพจำนวนมากเป็นช่วง weekday 8:00–17:00, หลายพัน uploads ต่อนาที และแจ้งผู้ใช้เมื่อ process เสร็จ ต้อง scale image processing ให้รับ load (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "อัปโหลดตรง S3 แล้วส่ง event เข้า Amazon MQ queue",
+      "B": "อัปโหลดตรง S3 แล้วให้ S3 Event Notifications ส่ง message เข้า SQS standard queue",
+      "C": "เรียก Lambda ทำ image processing เมื่อมี message ใน queue",
+      "D": "ใช้ S3 Batch Operations ประมวลผลเมื่อมี message ใน queue",
+      "E": "เมื่อเสร็จส่ง push notification ไป mobile app ด้วย SNS",
+      "F": "เมื่อเสร็จส่งอีเมลด้วย SES"
+    },
+    "answerTh": "คำตอบ B, C และ E ให้ client upload ตรง S3 แล้ว S3 event ส่งงานเข้า SQS เพื่อ buffer bursts; Lambda ประมวลผลตาม queue depth และ SNS ส่ง push notification เมื่อสำเร็จ",
+    "distractorsTh": {
+      "A": "Amazon MQ เป็น managed broker สำหรับ protocol compatibility แต่ SQS standard มี operational overhead ต่ำกว่าและ scale สำหรับ event processing",
+      "D": "S3 Batch Operations ใช้ batch jobs จาก manifest ไม่ใช่ consumer ที่ตอบสนองต่อ real-time SQS message",
+      "F": "SES ส่งอีเมล ไม่ใช่ push notification ไป mobile app"
+    },
+    "shortNoteTh": "• S3 direct upload ลดภาระ app server; event notification to SQS buffers high bursts\n• SQS standard queue ให้ at-least-once delivery; Lambda consumer ต้อง idempotent และ concurrency คุมตาม downstream capacity\n• SNS mobile push ต้องมี platform application/endpoint และ token registration\n• เก็บ original, processed output และ retry/DLQ policy ตาม retention",
+    "overviewTh": "แอปสร้าง upload authorization ให้ client ส่งภาพตรง S3; S3 notification เขียน message ลง SQS standard; Lambda event source mapping ดึงและ resize images แล้วบันทึกผล จากนั้น publish SNS push notification ไป endpoint ของผู้ใช้",
+    "overviewFlow": ["Mobile uploads image to S3", "S3 event → SQS standard queue", "Lambda image processing", "Store processed object", "SNS push notification to mobile"],
+    "memoryTipTh": "upload burst + ประมวลผลแยก + แจ้งมือถือ: S3 → SQS → Lambda → SNS push",
+    "references": [{"label":"S3 event notifications to SQS","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"},{"label":"Lambda with SQS","url":"https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"},{"label":"SNS mobile push notifications","url":"https://docs.aws.amazon.com/sns/latest/dg/sns-mobile-application-as-subscriber.html"}]
+  },
+  "398": {
+    "stemTh": "แอปส่ง logs ไป OpenSearch Service ที่ข้อมูลต้องอยู่ใน VPC; developers ทำงานจากบ้านและสำนักงานสามแห่ง ต้องเข้าถึงและวิเคราะห์/visualize logs จากเครื่องตัวเอง ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง AWS Client VPN endpoint, associate กับ subnet ใน VPC, ตั้ง self-service portal และให้ developers เชื่อมผ่าน Client VPN client",
+      "B": "สร้าง Transit Gateway, Site-to-Site VPN และให้ developers ใช้ OpenVPN client",
+      "C": "สร้าง Transit Gateway และ Direct Connect public VIF ให้ developers เชื่อมต่อ",
+      "D": "สร้าง bastion host public subnet และให้ developers SSH เข้า"
+    },
+    "answerTh": "คำตอบ A ใช้ AWS Client VPN ให้ remote developers จากบ้าน/สำนักงานเชื่อมเข้า VPC ผ่าน TLS VPN แล้วเข้าถึง VPC-only OpenSearch endpoint โดยข้อมูลยังอยู่ใน VPC",
+    "distractorsTh": {
+      "B": "Site-to-Site VPN เชื่อม network-to-network; ไม่ใช่ remote client VPN solution โดยตรงตามที่ระบุ",
+      "C": "Direct Connect public VIF ไม่ใช่ client access solution และ public VIF ใช้เข้าถึง public AWS services/routes",
+      "D": "SSH bastion เพิ่ม attack surface และ OpenSearch visualization access ผ่าน bastion ไม่ใช่ secure managed client VPN path ที่ง่ายที่สุด"
+    },
+    "shortNoteTh": "• Client VPN เป็น managed client-based VPN สำหรับ remote user access เข้า VPC\n• Associate endpoint กับ subnets หลาย AZ ได้และกำหนด authorization rules/security groups\n• OpenSearch VPC domain endpoint เข้าถึงได้เฉพาะจาก VPC-connected networks\n• ใช้ SAML/AD auth, MFA, split tunneling/routes และ security groups ให้เหมาะกับ developer identity",
+    "overviewTh": "สร้าง Client VPN endpoint ใน Region เดียวกับ OpenSearch, associate private subnets ใน VPC, ตั้ง authentication/authorization, routes และ security group; developers เชื่อมด้วย VPN client แล้วเปิด OpenSearch Dashboards ผ่าน private endpoint",
+    "overviewFlow": ["Home/office developer device", "AWS Client VPN endpoint", "VPC private subnet", "OpenSearch Service VPC domain"],
+    "memoryTipTh": "พนักงานหลายสถานที่ต้องเข้า private VPC จากเครื่องตนเอง ใช้ AWS Client VPN",
+    "references": [{"label":"AWS Client VPN","url":"https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"},{"label":"OpenSearch VPC access","url":"https://docs.aws.amazon.com/opensearch-service/latest/developerguide/vpc.html"}]
+  },
+  "399": {
+    "stemTh": "บริษัท deploy containerized microservices บน ECS cluster ต้องใช้ least-privilege network และ IAM permissions หลัง deploy ต้องทำอะไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง tasks แบบ bridge network mode",
+      "B": "สร้าง tasks แบบ awsvpc network mode",
+      "C": "ใช้ security groups ที่ EC2 instances และใช้ EC2 instance roles ให้ containers เข้าถึง resources",
+      "D": "ใช้ security groups กับ tasks แต่ส่ง IAM credentials ลง container ตอน launch",
+      "E": "ใช้ security groups กับ tasks และ IAM task roles เพื่อเข้าถึง resources"
+    },
+    "answerTh": "คำตอบ B และ E ใช้ awsvpc network mode เพื่อให้แต่ละ task มี ENI/security group แยกได้ แล้วกำหนด IAM task role สำหรับ application permissions โดยไม่ฝัง credentials ใน container",
+    "distractorsTh": {
+      "A": "bridge mode ใช้ shared host networking และไม่ได้ให้ security group แยกต่อ task ตามที่ต้องการ",
+      "C": "instance role รวมสิทธิ์ระดับ host และอาจให้ทุก container บน host ได้สิทธิ์เดียวกัน ทำให้แยก least privilege ยาก",
+      "D": "การส่ง credentials เข้า container เสี่ยง secret leakage/rotation issues; task role ให้ temporary credentials โดย ECS task metadata"
+    },
+    "shortNoteTh": "• awsvpc mode กำหนด ENI ต่อ task และรองรับ task-level security groups\n• IAM task role ให้ credentials ชั่วคราวสำหรับ code ที่ทำงานใน container\n• Task execution role ใช้ให้ ECS agent ดึง image/ส่ง logs; ต่างจาก task role\n• ใช้ security groups ระบุ ingress/egress ระหว่าง services ตาม least privilege",
+    "overviewTh": "กำหนด awsvpc network mode ใน task definitions, สร้าง task security groups ตาม service boundaries และ attach IAM task roles ที่ให้เฉพาะ API actions/data resources ที่แต่ละ microservice ต้องใช้; แยก execution role สำหรับ pull images/logging",
+    "overviewFlow": ["ECS task", "Dedicated ENI + task security group", "Task role temporary credentials", "Least-privilege AWS resource access"],
+    "memoryTipTh": "ECS task-level network isolation + IAM permissions: awsvpc mode + task security group + task role",
+    "references": [{"label":"ECS awsvpc network mode","url":"https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking-awsvpc.html"},{"label":"ECS task IAM role","url":"https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html"}]
+  },
+  "400": {
+    "stemTh": "serverless app มี Lambda functions และ DynamoDB tables ต้องเพิ่ม Neptune DB cluster ซึ่งอยู่ใน VPC สาม subnets Lambda ต้องเชื่อมถึง Neptune และ DynamoDB ควรทำอะไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง public subnets และ internet gateway แล้ววาง Lambda ใน public subnets",
+      "B": "สร้าง private subnets ที่มี route internet ผ่าน NAT Gateway แล้ววาง Lambda ใน private subnets",
+      "C": "ให้ Lambda อยู่นอก VPC แล้วเปิด Neptune security group จาก Lambda IP ranges",
+      "D": "ให้ Lambda อยู่นอก VPC และสร้าง VPC endpoint สำหรับ Neptune",
+      "E": "สร้าง isolated private subnets วาง Lambda ใน subnets และสร้าง DynamoDB gateway endpoint"
+    },
+    "answerTh": "เฉลย B และ E ตั้งใจให้ Lambda ผูกกับ private subnets ใน VPC เดียวกับ Neptune และเพิ่ม DynamoDB gateway endpoint เพื่อให้เรียกทั้ง Neptune ภายใน VPC และ DynamoDB ผ่าน AWS network ได้; ตัวเลือก B กล่าวถึง NAT ซึ่งจำเป็นเฉพาะเมื่อ function ต้องออก internet",
+    "distractorsTh": {
+      "A": "Lambda ใน public subnet ไม่ได้รับ public IP อัตโนมัติและไม่ทำให้ Neptune access เป็น public; private networking เหมาะกว่า",
+      "C": "Lambda นอก VPC ไม่สามารถ route ไป private Neptune endpoint และ Lambda IP ranges ไม่ใช่ source allowlist ที่เหมาะ",
+      "D": "ไม่มี VPC endpoint สำหรับให้ Lambda ภายนอก VPC ต่อ Neptune cluster แบบนี้; Neptune เป็น VPC resource"
+    },
+    "shortNoteTh": "• Lambda ที่เชื่อมกับ Neptune ต้อง attach กับ VPC subnets/security groups ที่ route ถึง cluster\n• DynamoDB gateway endpoint เพิ่ม route ใน subnet route tables เพื่อให้ DDB traffic ไม่ผ่าน NAT/IGW\n• ใช้ isolated subnets ได้หากไม่มี internet dependencies; NAT ไม่จำเป็นสำหรับ Neptune หรือ DynamoDB endpoint เอง\n• ตัวเลือก B/E ซ้ำซ้อนด้าน subnet placement; ใน implementation จริงวาง Lambda ใน private subnets เดียวกันและ associate endpoint routes ให้ครบ โดยเพิ่ม NAT เฉพาะ dependency ภายนอก",
+    "overviewTh": "กำหนด Lambda VPC config ให้ใช้ private subnets ใน AZs ที่มี Neptune connectivity, security group อนุญาต Lambda-to-Neptune port และเพิ่ม DynamoDB gateway endpoint ใน route tables ที่เกี่ยวข้อง; หากฟังก์ชันเรียก public services อื่นจึงเพิ่ม NAT egress",
+    "overviewFlow": ["Lambda ENI in private VPC subnet", "Security group path to Neptune cluster", "DynamoDB gateway endpoint route", "Neptune + DynamoDB resources"],
+    "memoryTipTh": "Lambda ต้องใช้ VPC database และ DynamoDB: วาง Lambda ใน private VPC subnets + DDB gateway endpoint; NAT เฉพาะเมื่อออก internet",
+    "references": [{"label":"Lambda VPC networking","url":"https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"},{"label":"DynamoDB gateway endpoint","url":"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/vpc-endpoints-dynamodb.html"},{"label":"Neptune network access","url":"https://docs.aws.amazon.com/neptune/latest/userguide/access-graph-db.html"}]
+  }
+}

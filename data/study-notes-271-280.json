@@ -1,0 +1,347 @@
+{
+  "271": {
+    "stemTh": "บริษัทจะ refactor retail order app จาก EC2 fleet เป็นสถาปัตยกรรม decoupled/scale ได้ และต้องเก็บ failed orders ไว้พร้อมลดต้นทุน ควรใช้อะไร?",
+    "optionsTh": {
+      "A": "S3 static website, API Gateway, SQS และ ECS long polling เก็บ failures",
+      "B": "Elastic Beanstalk, API Gateway, Amazon MQ, Step Functions และ Glacier Deep Archive เก็บ failures",
+      "C": "S3 static website, AppSync API, SQS, Lambda business logic และ SQS DLQ เก็บ failed orders",
+      "D": "Lightsail, AppSync, SES queue, EKS และ OpenSearch เก็บ failures"
+    },
+    "answerTh": "คำตอบ C ใช้ static S3 hosting, AppSync เป็น managed API, SQS decouple order ingestion, Lambda ประมวลผลแบบ serverless และ Dead-Letter Queue เก็บ messages ที่ล้มเหลวหลัง retry",
+    "distractorsTh": {
+      "A": "SQS long polling เป็นวิธี consumer รับงาน ไม่ใช่ที่เก็บ failed messages; DLQ เหมาะกับการแยก poison orders",
+      "B": "Elastic Beanstalk/Amazon MQ เพิ่ม server/broker operations และ Glacier ไม่ใช่ queue retry store",
+      "D": "SES ไม่ใช่ queue และ OpenSearch ไม่ใช่ durable failed-order queue"
+    },
+    "shortNoteTh": "• SQS queue buffer orders; DLQ แยก messages ที่ retry เกิน maxReceiveCount\n• Lambda event source mapping scale ตาม queue backlog/concurrency\n• AppSync รองรับ GraphQL APIs/data access; static frontend อยู่ S3/CloudFront\n• DLQ retention/replay workflow และ idempotency สำคัญต่อ order processing",
+    "overviewTh": "Static UI → AppSync API → SQS order queue → Lambda business logic → failures retry then move to DLQ for inspection/replay",
+    "overviewFlow": [
+      "S3 static web",
+      "AppSync API",
+      "SQS order queue",
+      "Lambda processor → DLQ on repeated failure"
+    ],
+    "memoryTipTh": "event-driven order app ที่ต้องเก็บ poison orders = SQS + Lambda + DLQ",
+    "references": [
+      {
+        "label": "Lambda with SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      }
+    ]
+  },
+  "272": {
+    "stemTh": "web app us-east-1 ใช้ MySQL บน EC2; app tier มีใน us-west-2 แล้วและ Route 53 failover ตั้งไว้ ต้องทำ cross-Region data recovery RTO <5 นาที/RPO <1 นาที ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ย้าย DB ไป RDS MySQL cross-Region read replica",
+      "B": "ย้าย DB ไป Aurora Global Database primary us-east-1/secondary us-west-2",
+      "C": "ใช้ RDS MySQL Multi-AZ ใน Region เดิม",
+      "D": "ทำ MySQL standby บน EC2 อีก Region"
+    },
+    "answerTh": "คำตอบ B ใช้ Aurora Global Database ให้ primary/secondary database อยู่คนละ Region และ replicate ด้วย low-latency storage replication เพื่อให้ promote secondary ได้เร็ว พร้อม app tier และ Route 53 failover ที่เตรียมไว้",
+    "distractorsTh": {
+      "A": "RDS cross-Region replica lag/promote time อาจไม่ตอบ RPO <1 นาที/RTO <5 นาทีเท่า Aurora Global Database",
+      "C": "Multi-AZ ป้องกัน AZ failure ภายใน Region ไม่ใช่ regional disaster recovery",
+      "D": "self-managed MySQL standby ต้องดูแล replication/monitor/failover เอง"
+    },
+    "shortNoteTh": "• Aurora Global Database ออกแบบสำหรับ low-latency cross-Region replication/DR\n• Replication asynchronous; monitor lag และ test failover to validate RPO/RTO\n• RTO รวม DNS caching, app connection refresh และ endpoint promotion\n• Route 53 health checks alone ไม่ replicate data",
+    "overviewTh": "ย้าย MySQL workload ไป Aurora Global Database → สร้าง secondary us-west-2 → monitor replication lag → prepare promotion/runbook → Route 53 redirects app to secondary after failure",
+    "overviewFlow": [
+      "Aurora primary us-east-1",
+      "Global Database replication",
+      "Secondary us-west-2",
+      "Promote + Route 53 failover"
+    ],
+    "memoryTipTh": "regional DR MySQL ต้อง RPO ต่ำ/RTO สั้น = Aurora Global Database",
+    "references": [
+      {
+        "label": "Aurora Global Database",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+      }
+    ]
+  },
+  "273": {
+    "stemTh": "Organizations ต้องจำกัดบาง accounts ให้สร้าง resources เฉพาะ Regions ที่กำหนด, บังคับ tag values ตาม standards และจัดการแบบ central โดย config น้อย ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Config rules จำกัด Regions และ tag policy",
+      "B": "ปิด Regions ใน billing console แล้วแนบ tag policy ที่ root",
+      "C": "วาง accounts ใน root และแนบ tag policy/SCP แบบ conditions",
+      "D": "สร้าง OU สำหรับ accounts เป้าหมาย แล้วแนบ tag policy และ SCP ที่จำกัด Regions"
+    },
+    "answerTh": "คำตอบ D สร้าง OU เพื่อ scope accounts ที่มีข้อกำหนดร่วมกัน แล้วแนบ AWS Organizations tag policy สำหรับมาตรฐาน tag values และ SCP ใช้ aws:RequestedRegion จำกัด API operations ให้เฉพาะ Regions ที่อนุญาต",
+    "distractorsTh": {
+      "A": "Config ตรวจ compliance ภายหลัง ไม่ได้ป้องกันสร้าง resources นอก Region",
+      "B": "ปิด Region setting ไม่ใช่ enforcement ที่เหมาะสำหรับหลาย accounts และ tag policy ต้อง scope OU",
+      "C": "ไม่ควรวางทุก accounts ที่ root เมื่อข้อกำหนดจำกัดเฉพาะบางกลุ่ม และการใช้ root policies อาจกระทบ accounts อื่น"
+    },
+    "shortNoteTh": "• Tag policies standardize keys/values and report compliance but do not prevent untagged resource creation by themselves\n• SCP Region guardrails prevent API calls in disallowed Regions\n• Scope controls at OU for centrally managed account sets\n• Add exceptions for global services; SCP does not delete existing resources",
+    "overviewTh": "จัด accounts เป้าหมายเข้า OU → attach tag policy ด้วย approved values → attach SCP region allow-list/deny guardrail → review compliance and global-service exceptions",
+    "overviewFlow": [
+      "Target accounts",
+      "Dedicated OU",
+      "Tag policy for standards",
+      "SCP restricts Regions"
+    ],
+    "memoryTipTh": "ข้อกำหนด Region + tag values เฉพาะกลุ่ม = OU เป็น scope แล้วแนบ SCP กับ tag policy",
+    "references": [
+      {
+        "label": "Organizations tag policies",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
+      },
+      {
+        "label": "SCP Region examples",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+      }
+    ]
+  },
+  "274": {
+    "stemTh": "แอปสร้าง signed URLs ให้ผู้ใช้โหลด S3 reports แต่ audit พบ objects public และใครก็โหลดได้ ต้องแก้ทันทีโดยไม่กระทบ signed URL workflow ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Lambda deny unauthenticated users",
+      "B": "ทำตาม Trusted Advisor recommendations",
+      "C": "รัน script ตั้ง private ACL ทุก object",
+      "D": "เปิด S3 Block Public Access และตั้ง IgnorePublicAcls=true ที่ bucket"
+    },
+    "answerTh": "คำตอบ D เปิด Block Public Access เพื่อให้ S3 ไม่สนใจ public ACLs ซึ่งแก้ public exposure ทันทีโดยไม่ต้องแก้การสร้าง presigned URLs ที่ผ่านสิทธิ์ของผู้ลงนาม",
+    "distractorsTh": {
+      "A": "Lambda แบบ scheduled ไม่แก้ public ACL ทันทีและเพิ่มงาน custom",
+      "B": "Trusted Advisor เป็นการตรวจพบ ไม่ใช่ immediate enforcement action",
+      "C": "script ต้อง enumerate/แก้ object หลายล้านรายการและ public exposure ระหว่างดำเนินการยังคงอยู่"
+    },
+    "shortNoteTh": "• IgnorePublicAcls ทำให้ public ACL grants ถูกมองข้ามทันที\n• BlockPublicAcls ป้องกัน ACLs ใหม่; BlockPublicPolicy/RestrictPublicBuckets คุม bucket policies\n• Presigned URLs ยังทำงานได้หาก requester มี permission และ block settings ไม่ขัดกับ policy path\n• เปิด account-level S3 Block Public Access หากต้องบังคับทั้งบัญชี",
+    "overviewTh": "เปิด bucket-level Block Public Access/IgnorePublicAcls ทันที → ตรวจ Bucket Policy/access points ด้วย → ทดสอบ presigned download → เปิด account-level protection ตาม governance",
+    "overviewFlow": [
+      "Public object ACL exposure",
+      "S3 Block Public Access",
+      "Ignore public ACL grants",
+      "Presigned URL workflow remains authorized"
+    ],
+    "memoryTipTh": "หยุด public ACL ทันทีโดยไม่แก้ object ทีละตัว = S3 Block Public Access IgnorePublicAcls",
+    "sourceCaveatTh": "ถ้าความเป็น public มาจาก bucket policy ไม่ใช่ ACL ต้องเปิด BlockPublicPolicy/RestrictPublicBuckets หรือแก้ policy ด้วย; IgnorePublicAcls แก้เฉพาะ public ACLs",
+    "references": [
+      {
+        "label": "S3 Block Public Access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+      },
+      {
+        "label": "S3 presigned URLs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ]
+  },
+  "275": {
+    "stemTh": "ต้อง migrate Oracle RDS ไป PostgreSQL RDS ในอีก AWS account โดย downtime เป็นศูนย์/ใกล้ศูนย์, ย้ายข้อมูลเดิมและ changes ใหม่ให้ครบ, target ต้องตรงกับ source และแอปชี้ผ่าน Route 53 CNAME เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง RDS PostgreSQL target แล้วใช้ SCT แปลง schema",
+      "B": "ให้ SCT สร้าง instance พร้อม schema/data ทั้งหมด",
+      "C": "ทำ VPC peering ระหว่างบัญชีและเปิด security groups สำหรับ DB traffic",
+      "D": "เปิด source DB สาธารณะชั่วคราวเพื่อให้ target อ่าน",
+      "E": "ใช้ DMS full load + CDC จาก Oracle ไป PostgreSQL แล้ว cutover CNAME เมื่อ sync เสร็จ",
+      "F": "ใช้ DMS ทำ change data capture อย่างเดียวจาก Oracle ไป PostgreSQL โดยไม่ทำ full load"
+    },
+    "answerTh": "คำตอบ A, C, E ใช้ SCT แปลง schema/procedures จาก Oracle ไป PostgreSQL, VPC peering ให้ DMS ใน target account เชื่อม source private RDS, และ DMS full load + CDC ส่งข้อมูลเดิมพร้อม ongoing changes ก่อนเปลี่ยน CNAME ตอน cutover",
+    "distractorsTh": {
+      "B": "SCT แปลง schema/code ไม่ได้ทำ full data migration/CDC แทน DMS",
+      "D": "ทำ DB public เพิ่ม attack surface โดยไม่จำเป็น; private peering/VPN route ปลอดภัยกว่า",
+      "F": "CDC-only จับเฉพาะ changes หลังเริ่ม task ไม่ได้ย้าย historical rows; ต้องทำ full load หรือ seed ข้อมูลเดิมก่อน"
+    },
+    "shortNoteTh": "• SCT schema conversion; DMS full load + CDC data movement\n• Cross-account VPC peering requires non-overlapping CIDRs and routes/security rules\n• Validate unsupported Oracle objects/functions and application SQL before cutover\n• CNAME TTL/DNS cache and DB endpoint certificate/port must be prepared",
+    "overviewTh": "สร้าง target RDS PostgreSQL → SCT convert schema → VPC peer private subnets → DMS full load+CDC → validate lag/data → freeze writes briefly and update CNAME",
+    "overviewFlow": [
+      "Oracle source private VPC",
+      "SCT schema conversion",
+      "DMS full load + CDC over peering",
+      "PostgreSQL target + CNAME cutover"
+    ],
+    "memoryTipTh": "heterogeneous DB migration แบบ downtime ต่ำ = SCT schema + DMS full load/CDC + private connectivity",
+    "references": [
+      {
+        "label": "AWS SCT overview",
+        "url": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
+      },
+      {
+        "label": "DMS full load and CDC",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Tasks.CDC.html"
+      },
+      {
+        "label": "VPC peering",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+      }
+    ]
+  },
+  "276": {
+    "stemTh": "order system ใช้ SQS Standard queue แต่ message หนึ่งทำให้ backend error และขัดการประมวลผลต่อ; visibility timeout 30s, processing timeout 10s ต้องวิเคราะห์ faulty messages และให้ queue เดินต่อ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เพิ่ม processing timeout เป็น 30s",
+      "B": "ลด visibility timeout เพื่อกำจัด faulty message",
+      "C": "สร้าง FIFO queue เป็น DLQ",
+      "D": "สร้าง SQS Standard DLQ และตั้ง redrive policy/maxReceiveCount เพื่อแยก message ที่ retry เกิน"
+    },
+    "answerTh": "คำตอบ D ตั้ง Dead-Letter Queue ชนิด SQS Standard พร้อม redrive policy; message ที่ทำให้ล้มเหลวจะถูก retry ตามจำนวนครั้งที่กำหนดแล้วแยกไป DLQ เพื่อวิเคราะห์ ขณะที่ messages อื่นดำเนินต่อ",
+    "distractorsTh": {
+      "A": "timeout ที่มากขึ้นไม่แก้ poison message ที่ทำให้เกิด application error ซ้ำ",
+      "B": "visibility timeout ไม่ลบ message อัตโนมัติ; ลดอาจเพิ่ม duplicate processing",
+      "C": "Standard queue ควรใช้ DLQ ที่ compatible ตาม queue type; FIFO DLQ ไม่เหมาะกับ source standard queue"
+    },
+    "shortNoteTh": "• maxReceiveCount กำหนดจำนวน receives ก่อน redrive\n• ตั้ง visibility timeout ให้พอ processing time และ retries\n• DLQ retention ต้องยาวพอเพื่อ inspect/replay; alarm ApproximateNumberOfMessagesVisible\n• ทำ consumer idempotent และบันทึก error context",
+    "overviewTh": "สร้าง SQS Standard DLQ → ตั้ง source queue redrive policy และ maxReceiveCount → monitor DLQ → inspect faulty order และ replay หลังแก้ไข",
+    "overviewFlow": [
+      "Order message processing fails",
+      "Retry up to maxReceiveCount",
+      "Move poison message to Standard DLQ",
+      "Other queue messages continue"
+    ],
+    "memoryTipTh": "poison message block queue = SQS Standard DLQ + redrive policy",
+    "references": [
+      {
+        "label": "SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "label": "SQS redrive policy",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html#sqs-dead-letter-queue-redrive-policy"
+      }
+    ]
+  },
+  "277": {
+    "stemTh": "Step Functions nightly model retraining ใช้ Lambda หลายขั้น; step ใดล้ม workflow ทั้งหมดและทีมไม่รู้ ต้องแจ้งเมื่อเกิด failure ทุกชนิด เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง SNS email topic ให้ team mailing list",
+      "B": "เพิ่ม Email task ส่ง input/error ไป SNS topic",
+      "C": "เพิ่ม Catch ErrorEquals States.ALL ใน Task/Map/Parallel states แล้ว Next ไป Email",
+      "D": "verify email ใน SES",
+      "E": "สร้าง task ส่ง email ผ่าน SES",
+      "F": "catch เฉพาะ States.Runtime"
+    },
+    "answerTh": "คำตอบ A, B, C สร้าง SNS topic แบบ email subscription, เพิ่ม notification task ที่ publish error/input ไป topic และเพิ่ม Catch handler สำหรับ States.ALL ใน states ที่ทำงานเสี่ยงล้มเหลวเพื่อ route ไปแจ้งเตือน",
+    "distractorsTh": {
+      "D": "SES email verify ไม่จำเป็นเมื่อใช้ SNS email subscription",
+      "E": "SNS integration ง่ายกว่าเขียน SES task และ management ของ recipients",
+      "F": "States.Runtime เป็น error class เฉพาะและ catch States.ALL ครอบคลุม errors ที่ catchable กว้างกว่า"
+    },
+    "shortNoteTh": "• Step Functions Catch blocks route state errors to recovery/notification states\n• States.ALL must be last catcher in Catcher array; some terminal/runtime errors may not be catchable\n• Include execution ARN, state, cause, input context in SNS alert without leaking sensitive data\n• Add retry for transient failures before Catch",
+    "overviewTh": "สร้าง SNS topic/email subscription → เพิ่ม Catch ใน Task/Map/Parallel states → Email notification task publish error details → workflow ends in failed/alerted path",
+    "overviewFlow": [
+      "Task/Map/Parallel fails",
+      "Catch States.ALL",
+      "SNS notification task",
+      "Team receives failure email"
+    ],
+    "memoryTipTh": "แจ้ง failure ทุกขั้นใน Step Functions = Catch States.ALL แล้วส่ง SNS email",
+    "references": [
+      {
+        "label": "Step Functions error handling",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+      },
+      {
+        "label": "Step Functions SNS integration",
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-sns.html"
+      }
+    ]
+  },
+  "278": {
+    "stemTh": "EC2 ใน VPC เชื่อม on-prem ผ่าน Site-to-Site VPN และต้อง resolve hostnames ใน company.example ซึ่ง DNS authoritative อยู่ on-prem เท่านั้น ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง Route 53 private hosted zone ว่าง แล้ว delegate NS จาก on-prem",
+      "B": "เปิด DNS hostnames ใน VPC, สร้าง Route 53 Resolver outbound endpoint และ forwarding rule ส่ง company.example ไป on-prem DNS",
+      "C": "สร้าง inbound endpoint แล้วให้ on-prem forward query เข้ามา AWS",
+      "D": "เขียน hosts file บน instances"
+    },
+    "answerTh": "คำตอบ B สร้าง Route 53 Resolver outbound endpoint ให้ VPC ส่ง DNS queries ออกผ่าน VPN ไปยัง on-prem DNS servers และสร้าง forwarding rule สำหรับ domain company.example",
+    "distractorsTh": {
+      "A": "delegation ไป Route 53 zone ว่างไม่ได้ช่วย resolve records ที่อยู่ on-prem และ split DNS ซับซ้อน",
+      "C": "inbound endpoint ใช้ให้ on-prem/clients query DNS records ใน AWS ไม่ใช่ให้ EC2 query on-prem zone",
+      "D": "hosts file manual ไม่ scale และไม่รักษาความสดของ records"
+    },
+    "shortNoteTh": "• Resolver outbound endpoint สำหรับ AWS workloads query external/on-prem DNS\n• Resolver inbound endpoint สำหรับ on-prem clients query Route 53 private zones\n• ต้องมี VPN routes/SG/NACL UDP/TCP 53 และ redundant endpoint IPs/AZs\n• Forward rule association ผูกกับ VPCs ที่ต้อง resolve",
+    "overviewTh": "สร้าง outbound Resolver endpoint ใน subnets หลาย AZ → ตั้ง security group อนุญาต DNS ไป on-prem → สร้าง forwarding rule company.example ไป DNS servers → associate VPC",
+    "overviewFlow": [
+      "EC2 DNS query",
+      "Route 53 Resolver outbound endpoint",
+      "VPN to on-prem DNS servers",
+      "Resolve company.example records"
+    ],
+    "memoryTipTh": "AWS instances ต้องถาม DNS on-prem = Resolver outbound endpoint + forwarding rule",
+    "references": [
+      {
+        "label": "Route 53 Resolver endpoints",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html"
+      },
+      {
+        "label": "Resolver forwarding rules",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html#resolver-forwarding-outbound-rules"
+      }
+    ]
+  },
+  "279": {
+    "stemTh": "หลาย VPC attach กับ Transit Gateway ใช้ default TGW route table จึงสื่อสารกันได้ทั้งหมด; ต้องให้แต่ละ VPC ติดต่อได้เฉพาะ predefined authorized VPCs และคง routing ผ่าน TGW ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ NACL allow outbound เฉพาะ CIDR ปลายทาง",
+      "B": "ให้ security groups deny traffic จาก unauthorized security groups",
+      "C": "สร้าง dedicated TGW route table ต่อ VPC attachment แล้ว route เฉพาะ authorized VPCs",
+      "D": "แก้ main route tables ใน VPC ให้ส่งเฉพาะ authorized VPCs ไป TGW"
+    },
+    "answerTh": "คำตอบ C ใช้ Transit Gateway route table segmentation โดย associate VPC attachment แต่ละตัวกับ route table ที่มี routes เฉพาะ authorized destinations และไม่ propagate routes ของ VPC ที่ห้ามติดต่อ",
+    "distractorsTh": {
+      "A": "NACL stateless และ subnet-level, ต้องดูแล CIDR rules ทุก subnet; TGW route tables เป็น control point ของ inter-VPC routing",
+      "B": "Security groups ไม่รองรับ deny rules และ inter-VPC authorization ไม่สะดวกเท่า TGW route segmentation",
+      "D": "VPC route table ควบคุม next hop แต่เมื่อเข้า TGW default route table ยัง route ไป VPCs อื่นได้"
+    },
+    "shortNoteTh": "• TGW route table association กำหนด route domain ของ attachment\n• Route propagation ต้องเปิดเฉพาะ intended routes; no route means no reachability\n• ใช้หลาย TGW route tables แยก isolation domains\n• Security groups are stateful allow-only; NACLs can add subnet-level guardrails",
+    "overviewTh": "สร้าง TGW route table ต่อ security domain/VPC → associate attachments → propagate/static-route เฉพาะ authorized VPCs → ตรวจ bidirectional route symmetry",
+    "overviewFlow": [
+      "VPC attachment",
+      "Dedicated TGW route table",
+      "Authorized destination routes only",
+      "Other VPCs unreachable"
+    ],
+    "memoryTipTh": "ต้องแยก reachability ระหว่าง VPCs หลังรวม TGW = route table segmentation ต่อ attachment",
+    "references": [
+      {
+        "label": "Transit Gateway route table associations",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html"
+      },
+      {
+        "label": "Transit Gateway route propagation",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html#tgw-route-propagation"
+      }
+    ]
+  },
+  "280": {
+    "stemTh": "บริษัท rehost Windows desktop app ไป AWS; บริษัทที่ถูกซื้อมีพนักงานใช้ Linux เป็นหลัก ทุกคนต้อง authenticate ก่อนใช้แอป และต้องการวิธีจัดการ access แบบง่ายโดย effort development ต่ำสุด ควรเลือกอะไร?",
+    "optionsTh": {
+      "A": "สร้าง WorkSpaces ต่อคนและใช้ Cognito identity pools",
+      "B": "สร้าง Windows EC2 ASG join on-prem AD ให้พนักงานใช้ Remote Desktop",
+      "C": "สร้าง AppStream 2.0 image จาก Windows app, ใช้ On-Demand fleet และ auto scaling, ให้ users เข้า browser streaming ผ่าน AppStream user pools",
+      "D": "refactor เป็น web app และ containerize บน ECS Fargate ใช้ Cognito"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon AppStream 2.0 สตรีม Windows desktop application ผ่าน browser ให้ผู้ใช้ Linux ใช้งานได้โดยไม่ต้อง rewrite; On-Demand fleet/auto scaling จัด capacity ตาม demand และ user pools จัดการ sign-in แบบ managed",
+    "distractorsTh": {
+      "A": "WorkSpaces ให้ full virtual desktop ต่อผู้ใช้ เพิ่มต้นทุน/operations เมื่อโจทย์ต้องการแค่แอปเดียว",
+      "B": "Linux users ต้องติดตั้ง/จัดการ RDP client และต้องดูแล Windows EC2 fleet/AD connectivity",
+      "D": "ต้อง rewrite desktop application เป็น web app ใช้เวลาและ development effort สูง"
+    },
+    "shortNoteTh": "• AppStream 2.0 streams Windows applications to supported browsers/devices\n• Image Builder packages app and dependencies; fleets provide capacity\n• User pools เป็นวิธีจัดการผู้ใช้พื้นฐาน; enterprise SAML federation/AD integration ใช้ IdP ตาม requirement\n• On-Demand fleets reduce idle capacity; test launch latency and fleet scaling",
+    "overviewTh": "สร้าง AppStream image ด้วย Image Builder → ตั้ง On-Demand fleet/dynamic scaling → configure user pool or SAML federation → assign users and launch browser streaming sessions",
+    "overviewFlow": [
+      "Windows desktop application image",
+      "AppStream On-Demand fleet",
+      "Authenticated user pool/federation",
+      "Browser-based streaming for Linux users"
+    ],
+    "memoryTipTh": "ย้าย Windows app ให้ Linux users ใช้โดยไม่ rewrite = AppStream 2.0 streaming",
+    "references": [
+      {
+        "label": "Amazon AppStream 2.0",
+        "url": "https://docs.aws.amazon.com/appstream2/latest/developerguide/what-is-appstream.html"
+      },
+      {
+        "label": "AppStream user pools",
+        "url": "https://docs.aws.amazon.com/appstream2/latest/developerguide/user-pool.html"
+      }
+    ]
+  }
+}

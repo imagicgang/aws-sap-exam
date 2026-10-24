@@ -1,0 +1,97 @@
+{
+  "1": {
+    "stemTh": "บริษัทต้องออกแบบระบบ DNS แบบไฮบริด โดยใช้ private hosted zone ของ Amazon Route 53 สำหรับโดเมน cloud.example.com ซึ่งใช้กับทรัพยากรใน VPC บริษัทมีข้อกำหนดดังนี้\n• ระบบภายในองค์กร (on-premises) ต้องค้นหา DNS และเชื่อมต่อไปยัง cloud.example.com ได้\n• ทุก VPC ต้องค้นหา cloud.example.com ได้\n• บริษัทมีการเชื่อมต่อ AWS Direct Connect ระหว่างเครือข่ายองค์กรกับ AWS Transit Gateway อยู่แล้ว\nควรใช้สถาปัตยกรรมใดจึงจะตอบโจทย์และให้ประสิทธิภาพสูงที่สุด?",
+    "optionsTh": {
+      "A": "ผูก private hosted zone เข้ากับทุก VPC สร้าง Route 53 inbound resolver ใน shared services VPC แล้วเชื่อม VPC ทั้งหมดเข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง inbound resolver",
+      "B": "ผูก private hosted zone เข้ากับทุก VPC ติดตั้ง conditional forwarder บน Amazon EC2 ใน shared services VPC แล้วเชื่อม VPC ทั้งหมดเข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง conditional forwarder",
+      "C": "ผูก private hosted zone เข้ากับ shared services VPC เท่านั้น สร้าง Route 53 outbound resolver ใน VPC นี้ แล้วเชื่อม VPC ทั้งหมดเข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง outbound resolver",
+      "D": "ผูก private hosted zone เข้ากับ shared services VPC เท่านั้น สร้าง Route 53 inbound resolver ใน VPC นี้ แล้วเชื่อม shared services VPC เข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง inbound resolver"
+    },
+    "answerTh": "คำตอบ A เหมาะที่สุด เพราะต้องทำให้ครบทั้งสองทิศทาง: ทุก VPC ต้องอ่าน private hosted zone ได้ และ DNS ภายในองค์กรต้องส่งคำถามเข้ามาใน AWS ได้ด้วย การผูก zone กับทุก VPC แก้ข้อแรก ส่วน inbound resolver รับคำถามจาก on-premises ผ่านเครือข่ายที่เชื่อมถึง shared services VPC",
+    "distractorsTh": {
+      "B": "EC2 conditional forwarder เพิ่มเครื่องที่ต้องดูแลเอง ทั้งการทำงานสำรอง การอัปเดต และการขยายระบบ ขณะที่ Route 53 Resolver รองรับงาน DNS นี้โดยตรงและลดภาระดูแล",
+      "C": "Outbound resolver ใช้ส่งคำถาม DNS จาก VPC ออกไปยัง DNS server ปลายทาง เช่น on-premises ไม่ใช่จุดรับคำถามที่ส่งจาก on-premises เข้ามาหา private hosted zone",
+      "D": "ผูก private hosted zone แค่ shared services VPC ทำให้ VPC อื่นไม่สามารถใช้ zone นี้ได้โดยอัตโนมัติ การมีเส้นทางผ่าน transit gateway อย่างเดียวไม่ทำให้ VPC อื่น resolve ชื่อใน private hosted zone ได้"
+    },
+    "shortNoteTh": "• Private hosted zone: zone ของ Route 53 สำหรับชื่อ DNS ที่ต้อง resolve จาก VPC ที่ผูกไว้\n• Inbound Resolver endpoint: รับคำถาม DNS จากเครือข่ายนอก VPC เช่น on-premises แล้ว resolve ด้วยกฎ/zone ใน AWS\n• Outbound Resolver endpoint: ส่งคำถามจาก VPC ไปยัง DNS server ภายนอก\n• AWS Direct Connect: ลิงก์เครือข่ายส่วนตัวจากองค์กรไป AWS\n• Transit Gateway: hub เชื่อมต่อและกำหนดเส้นทางระหว่างหลาย VPC และเครือข่ายองค์กร\n• Conditional forwarding: ส่งคำถามเฉพาะโดเมนไปยัง DNS ปลายทางที่กำหนด",
+    "overviewTh": "เครื่องในองค์กรส่งคำถาม cloud.example.com ไปยัง inbound resolver ผ่าน Direct Connect และ Transit Gateway; resolver ตอบจาก private hosted zone ส่วน workload ในแต่ละ VPC อ่าน zone ได้โดยตรงเพราะผูก zone ไว้กับทุก VPC",
+    "overviewFlow": ["On-premises DNS", "Direct Connect + Transit Gateway", "Route 53 inbound resolver", "Private hosted zone"],
+    "memoryTipTh": "จำทิศทางก่อนเลือก: inbound = DNS จากข้างนอกเข้ามาใน AWS; outbound = DNS จาก VPC ออกไปหา DNS ข้างนอก และ VPC จะเห็น private hosted zone เมื่อ associate zone กับ VPC นั้น"
+  },
+  "2": {
+    "stemTh": "บริษัทให้บริการข้อมูลสภาพอากาศผ่าน REST API แก่ลูกค้าหลายราย API อยู่บน Amazon API Gateway และเชื่อมกับ AWS Lambda แยกตามการทำงานแต่ละ API บริษัทใช้ Amazon Route 53 และสร้าง DNS record ชื่อ weather.example.com ไว้แล้ว ข้อมูล API เก็บในตาราง Amazon DynamoDB บริษัทต้องการให้ API สลับไปทำงานใน AWS Region อื่นได้เมื่อ Region หลักมีปัญหา ควรเลือกแนวทางใด?",
+    "optionsTh": {
+      "A": "ติดตั้ง Lambda ชุดใหม่ใน Region อื่น แล้วแก้ API Gateway เดิมให้ใช้ edge-optimized endpoint โดยกำหนด Lambda จากทั้งสอง Region เป็นเป้าหมาย จากนั้นเปลี่ยนตาราง DynamoDB เป็น global tables",
+      "B": "ติดตั้ง API Gateway API และ Lambda ชุดใหม่ในอีก Region เปลี่ยน Route 53 record เป็น multivalue answer ใส่ API Gateway ทั้งสองแห่งไว้ในคำตอบ และเปิดการตรวจสุขภาพเป้าหมาย จากนั้นเปลี่ยน DynamoDB เป็น global tables",
+      "C": "ติดตั้ง API Gateway API และ Lambda ชุดใหม่ในอีก Region เปลี่ยน Route 53 record เป็น failover record และเปิดการตรวจสุขภาพเป้าหมาย จากนั้นเปลี่ยน DynamoDB เป็น global tables",
+      "D": "ติดตั้ง API Gateway API ใหม่ใน Region อื่น เปลี่ยน Lambda ให้เป็น global functions เปลี่ยน Route 53 record เป็น multivalue answer ใส่ API Gateway ทั้งสองแห่งและเปิดการตรวจสุขภาพ จากนั้นเปลี่ยน DynamoDB เป็น global tables"
+    },
+    "answerTh": "คำตอบ C ใช้ Regional API Gateway และ Lambda ในแต่ละ Region แล้วให้ Route 53 failover routing ส่งผู้ใช้ไปยัง endpoint สำรองเมื่อ health check ของ endpoint หลักไม่ผ่าน DynamoDB global tables ทำให้มีข้อมูลตารางในหลาย Region สำหรับรองรับการทำงานหลังสลับ Region",
+    "distractorsTh": {
+      "A": "Edge-optimized endpoint ใช้ CloudFront ช่วยนำผู้ใช้เข้าถึง API แต่ไม่ได้ทำให้ API Gateway ตัวเดียวกระจายการประมวลผลไปยัง Lambda สอง Region และตัดสินใจ failover ระหว่าง Region ตามที่โจทย์ต้องการ",
+      "B": "Multivalue answer ช่วยส่งหลาย endpoint ที่ผ่าน health check กลับไปได้ แต่ไม่ได้กำหนด primary/secondary แบบ failover routing จึงไม่ตรงกับการสลับไป Region สำรองเมื่อ Region หลักล้มเหลว",
+      "D": "Lambda ไม่มีโหมด global function ตามที่ระบุ ต้อง deploy function ในแต่ละ Region ส่วน Route 53 multivalue ก็ไม่ได้กำหนดลำดับ primary/standby แบบ failover record"
+    },
+    "shortNoteTh": "• Regional API Gateway: API endpoint ที่อยู่ใน Region เฉพาะ ต้องสร้าง API แยกใน Region สำรอง\n• Route 53 failover routing: กำหนด primary และ secondary แล้วสลับเมื่อ health check แจ้งว่า primary ใช้งานไม่ได้\n• Multivalue answer: ส่งหลายค่าที่ผ่าน health check กลับให้ resolver ไม่ได้ทำหน้าที่เป็น primary/standby โดยตรง\n• Health check: ตรวจว่า endpoint ตอบสนองหรือไม่\n• DynamoDB global tables: ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้\n• Lambda ทำงานภายใน Region และต้อง deploy แยกใน Region ที่ต้องการใช้",
+    "overviewTh": "Route 53 health check ตรวจ API หลัก → ถ้าล้มเหลว failover record ส่งผู้ใช้ไป API Gateway ใน Region สำรอง → Lambda ทำงานใน Region นั้น → DynamoDB global tables มีสำเนาข้อมูลพร้อมใช้งาน",
+    "overviewFlow": ["Health check ของ Region หลัก", "Route 53 failover", "API Gateway + Lambda สำรอง", "DynamoDB global tables"],
+    "memoryTipTh": "โจทย์พูดถึง primary/standby และสลับเมื่อเสีย ให้คิดถึง Route 53 failover; ถ้าต้องมีข้อมูลพร้อมในหลาย Region ให้คิดถึง DynamoDB global tables"
+  },
+  "3": {
+    "stemTh": "บริษัทใช้ AWS Organizations ซึ่งมี OU ชื่อ Production เพียง OU เดียวสำหรับจัดการหลายบัญชี ทุกบัญชีอยู่ใน Production ผู้ดูแลใช้ Service Control Policy (SCP) แบบ deny list ที่ root ขององค์กรเพื่อจำกัดบริการบางอย่าง\nบริษัทเพิ่งซื้อหน่วยธุรกิจใหม่และเชิญ AWS account เดิมของหน่วยธุรกิจนั้นเข้ามาในองค์กร หลังเข้าร่วม ผู้ดูแลพบว่าแก้ไข AWS Config rules ที่มีอยู่ให้ตรงกับนโยบายบริษัทไม่ได้ วิธีใดช่วยให้ผู้ดูแลแก้ไขได้ และยังบังคับใช้นโยบายเดิมโดยไม่เพิ่มงานดูแลระยะยาว?",
+    "optionsTh": {
+      "A": "นำ SCP ที่ root ซึ่งจำกัด AWS Config ออก สร้างผลิตภัณฑ์ AWS Service Catalog สำหรับกฎ AWS Config มาตรฐานของบริษัท แล้ว deploy ไปทั่วองค์กรรวมถึงบัญชีใหม่",
+      "B": "สร้าง OU ชั่วคราวชื่อ Onboarding สำหรับบัญชีใหม่ ใช้ SCP ที่ OU นี้เพื่ออนุญาตการทำงานของ AWS Config เมื่อแก้ไขเสร็จให้ย้ายบัญชีกลับไป Production",
+      "C": "เปลี่ยน SCP ที่ root จาก deny list เป็น allow list เพื่ออนุญาตเฉพาะบริการที่ต้องใช้ จากนั้นใส่ SCP ชั่วคราวที่ root เพื่ออนุญาต AWS Config เฉพาะ principal ในบัญชีใหม่",
+      "D": "สร้าง OU ชั่วคราวชื่อ Onboarding สำหรับบัญชีใหม่ ใช้ SCP ที่ OU นี้เพื่ออนุญาต AWS Config ย้าย SCP เดิมจาก root ไปไว้ที่ Production แล้วเมื่อแก้ไขเสร็จให้ย้ายบัญชีใหม่เข้า Production"
+    },
+    "answerTh": "คำตอบ D แยกบัญชีใหม่ไว้ใน OU ชั่วคราวที่อนุญาต AWS Config และย้าย SCP แบบ deny list เดิมจาก root ไปผูกกับ Production จากนั้นย้ายบัญชีใหม่เข้า Production เมื่อปรับกฎเสร็จ วิธีนี้คงข้อจำกัดเดิมให้บัญชี Production และไม่ต้องยกเลิกแนวทาง deny list ขององค์กร",
+    "distractorsTh": {
+      "A": "ลบข้อจำกัดจาก root ทำให้ผลกระทบกว้างกว่าบัญชีใหม่ และเปลี่ยนโจทย์ไปสร้าง/กระจายกฎผ่าน Service Catalog ซึ่งเป็นงานเพิ่ม ไม่ได้แก้การรับบัญชีเข้าโครงสร้างนโยบายเดิมโดยตรง",
+      "B": "การย้ายบัญชีเข้า OU ชั่วคราวอย่างเดียวไม่พอ เพราะ SCP deny list ที่ root ยังถูกสืบทอดลงมาที่บัญชีและยังปฏิเสธ AWS Config อยู่",
+      "C": "การแปลงทุก SCP เป็น allow list เป็นการเปลี่ยนรูปแบบนโยบายวงกว้างและเพิ่มความเสี่ยงด้านสิทธิ์ อีกทั้ง SCP ที่ root ไม่สามารถใช้ grant permission ให้ IAM principal ได้; SCP เป็นเพดานข้อจำกัด ไม่ใช่ policy ที่ให้สิทธิ์"
+    },
+    "shortNoteTh": "• AWS Organizations: จัดการหลาย AWS account แบบรวมศูนย์\n• OU: กลุ่มบัญชีที่รับนโยบายจากระดับองค์กร\n• SCP: กำหนดขอบเขตสูงสุดของสิทธิ์ที่บัญชีในองค์กรใช้ได้ แต่ไม่ได้ให้สิทธิ์ด้วยตัวเอง\n• Deny list: ปฏิเสธบริการ/การกระทำที่ระบุ; SCP จาก root ถูกสืบทอดลงมาที่ OU และ account\n• Allow list: ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list\n• AWS Config rules: ตรวจว่าทรัพยากรสอดคล้องกับกฎกำกับดูแลหรือไม่\n• OU ชั่วคราว: ใช้แยกบัญชีระหว่าง onboarding แล้วค่อยย้ายเข้าหน่วยงานที่รับนโยบายปกติ",
+    "overviewTh": "บัญชีใหม่ → OU Onboarding ที่ยกเว้นจาก SCP deny list ระดับ Production → ผู้ดูแลแก้ AWS Config → ย้าย SCP ไปผูก Production เพื่อคงนโยบาย → ย้ายบัญชีใหม่เข้า Production",
+    "overviewFlow": ["AWS account ใหม่", "OU Onboarding + อนุญาต AWS Config", "ย้าย SCP เดิมไป Production", "บัญชีเข้าร่วม Production"],
+    "memoryTipTh": "SCP เป็นเพดานสิทธิ์และ deny ที่ root มีผลสืบทอดลงลูก ถ้าต้องยกเว้นบัญชีหนึ่งชั่วคราว ให้จัด OU/SCP ใหม่ให้ขอบเขตชัด แทนการรื้อ policy ทั้งองค์กร"
+  },
+  "4": {
+    "stemTh": "บริษัทมีเว็บแอปสองชั้นในศูนย์ข้อมูล on-premises ชั้นแอปเป็นเซิร์ฟเวอร์เดียวที่เก็บ state และเชื่อมต่อ PostgreSQL บนอีกเซิร์ฟเวอร์หนึ่ง บริษัทคาดว่าผู้ใช้จะเพิ่มขึ้นมาก จึงย้ายแอปและฐานข้อมูลไป AWS โดยจะใช้ Amazon Aurora PostgreSQL, Amazon EC2 Auto Scaling และ Elastic Load Balancing วิธีใดช่วยให้ประสบการณ์ผู้ใช้สม่ำเสมอ พร้อมรองรับการขยายทั้งชั้นแอปและฐานข้อมูล?",
+    "optionsTh": {
+      "A": "เปิด Aurora Auto Scaling สำหรับ Aurora Replicas ใช้ Network Load Balancer โดยเลือกการส่งต่อแบบ least outstanding requests และเปิด sticky sessions",
+      "B": "เปิด Aurora Auto Scaling สำหรับ Aurora writers ใช้ Application Load Balancer โดยเลือก round robin และเปิด sticky sessions",
+      "C": "เปิด Aurora Auto Scaling สำหรับ Aurora Replicas ใช้ Application Load Balancer โดยเลือก round robin และเปิด sticky sessions",
+      "D": "เปิด Aurora Scaling สำหรับ Aurora writers ใช้ Network Load Balancer โดยเลือก least outstanding requests และเปิด sticky sessions"
+    },
+    "answerTh": "ตามเฉลยในชุดข้อสอบคือ C: Aurora Auto Scaling เพิ่มหรือลด read replicas ตามภาระอ่าน ส่วน Application Load Balancer กระจายคำขอ HTTP/HTTPS ไปยัง EC2 instances และ sticky sessions ช่วยส่งผู้ใช้กลับไปยัง instance เดิมในช่วง session เดียวกัน",
+    "distractorsTh": {
+      "A": "Aurora replicas เหมาะกับการขยายการอ่าน แต่ Network Load Balancer ทำงานชั้นเครือข่าย ไม่ได้จัดการ HTTP session cookie แบบ Application Load Balancer และคำว่า least outstanding requests เป็นอัลกอริทึมของ ALB target group ไม่ใช่ NLB",
+      "B": "Aurora Auto Scaling รองรับการปรับจำนวน Aurora Replicas ไม่ได้เพิ่มจำนวน writer ตามที่ตัวเลือกนี้กล่าวไว้ จึงเลือกส่วนขยายฐานข้อมูลผิดชนิด",
+      "D": "Aurora Auto Scaling ใช้กับ read replicas ไม่ใช่ writer และ Network Load Balancer ไม่ใช่ตัวเลือกที่เหมาะสำหรับ sticky session ระดับ HTTP ของเว็บแอป"
+    },
+    "shortNoteTh": "• Aurora PostgreSQL: relational database ที่เข้ากันได้กับ PostgreSQL\n• Aurora Replica: สำเนาสำหรับอ่าน; Aurora Auto Scaling ปรับจำนวน replica ตามภาระอ่าน\n• Writer: instance หลักที่รับการเขียนข้อมูล\n• EC2 Auto Scaling: เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ\n• Application Load Balancer: load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie\n• Network Load Balancer: load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ\n• Round robin: กระจายคำขอวนตามลำดับ; sticky session ทำให้ผู้ใช้เดิมกลับไปยัง target เดิมตามช่วงเวลาที่กำหนด",
+    "overviewTh": "ALB กระจายคำขอ HTTP ไปยัง EC2 Auto Scaling group; cookie stickiness ช่วยคง session ของผู้ใช้ ส่วน Aurora Auto Scaling เพิ่ม read replicas เพื่อรองรับการอ่านที่เพิ่มขึ้น",
+    "overviewFlow": ["ผู้ใช้ HTTP/HTTPS", "ALB + sticky session", "EC2 Auto Scaling fleet", "Aurora PostgreSQL + read replicas"],
+    "memoryTipTh": "เว็บที่ต้องจำ session ใช้ ALB + stickiness; ถ้าคอขวดเป็นการอ่าน Aurora ให้เพิ่ม Aurora Replicas ไม่ใช่เพิ่ม writer"
+  },
+  "5": {
+    "stemTh": "บริษัทใช้บริการรวบรวม metadata จากแอปที่โฮสต์ในศูนย์ข้อมูล on-premises อุปกรณ์ผู้บริโภค เช่น ทีวีและวิทยุอินเทอร์เน็ต เรียกใช้แอป อุปกรณ์รุ่นเก่าหลายเครื่องไม่รองรับ HTTP headers บางรายการและทำงานผิดพลาดเมื่อได้รับ header เหล่านั้น บริษัทจึงใช้ load balancer ภายในองค์กรลบ header ที่ไม่รองรับจาก response โดยตรวจรุ่นอุปกรณ์จาก User-Agent\nบริษัทต้องการย้ายบริการไป AWS ใช้เทคโนโลยี serverless และยังรองรับอุปกรณ์รุ่นเก่า บริษัทได้ย้ายแอปเป็น AWS Lambda functions แล้ว ควรเลือกวิธีใด?",
+    "optionsTh": {
+      "A": "สร้าง CloudFront distribution สำหรับ metadata service และสร้าง Application Load Balancer (ALB) ให้ CloudFront ส่งคำขอไป ALB ตั้ง ALB ให้เรียก Lambda ที่ตรงกับชนิดคำขอ แล้วสร้าง CloudFront function เพื่อลบ header ที่มีปัญหาตามค่า User-Agent",
+      "B": "สร้าง API Gateway REST API และตั้งให้เรียก Lambda ที่ตรงกับชนิดคำขอ แก้ default gateway responses ให้ลบ header ที่มีปัญหาตามค่า User-Agent",
+      "C": "สร้าง API Gateway HTTP API และตั้งให้เรียก Lambda ที่ตรงกับชนิดคำขอ สร้าง response mapping template เพื่อลบ header ตามค่า User-Agent แล้วผูก mapping กับ HTTP API",
+      "D": "สร้าง CloudFront distribution และ ALB ให้ CloudFront ส่งคำขอไป ALB ตั้ง ALB ให้เรียก Lambda ที่ตรงกับคำขอ แล้วสร้าง Lambda@Edge เพื่อลบ header ที่มีปัญหาใน response ตาม User-Agent"
+    },
+    "answerTh": "ตาม answer key คือ A: CloudFront function ทำงานใกล้ผู้ใช้และเหมาะกับการแก้ request/response แบบเบา ๆ โดยตรวจ User-Agent แล้วลบ response header ที่อุปกรณ์เก่าไม่รองรับ การใช้ CloudFront Functions ยังมีภาระและความซับซ้อนน้อยกว่า Lambda@Edge สำหรับงานแก้ header สั้น ๆ\nข้อควรสังเกต: คำอธิบายภาษาอังกฤษใน PDF ระบุว่าทางเลือกนี้หลีกเลี่ยง ALB แต่ตัวเลือก A เองมี ALB อยู่ จึงมีข้อความขัดกันในต้นฉบับ",
+    "distractorsTh": {
+      "B": "Default gateway response ใช้ปรับ response ที่ API Gateway สร้างจากกรณี gateway error บางชนิด ไม่ใช่กลไกทั่วไปสำหรับตรวจ User-Agent แล้วแก้ header ของ response ที่ Lambda ส่งกลับทุกคำขอ",
+      "C": "HTTP API data mapping ใช้แปลงข้อมูล request/response ตามรูปแบบที่รองรับ แต่ตัวเลือกนี้อ้าง response mapping template เพื่อทำเงื่อนไขแก้ header ตาม User-Agent ซึ่งไม่ใช่กลไกที่ตรงและตรงไปตรงมาเท่า CloudFront Function",
+      "D": "Lambda@Edge ทำงานได้กับ CloudFront แต่เป็นฟังก์ชัน Lambda ที่กระจายไป edge locations และมีความซับซ้อนในการ deploy/ดูแลมากกว่า CloudFront Function สำหรับการแก้ header แบบเบา ๆ"
+    },
+    "shortNoteTh": "• Metadata: ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป\n• User-Agent: HTTP request header ที่บอกชนิดเบราว์เซอร์หรืออุปกรณ์\n• CloudFront: CDN ที่กระจายเนื้อหาและรับส่งคำขอผ่าน edge locations\n• CloudFront Functions: โค้ดขนาดเล็ก latency ต่ำ สำหรับปรับ request/response ที่ viewer events\n• Lambda@Edge: Lambda ที่ CloudFront เรียกตาม event ที่เลือก มีความสามารถและขั้นตอน deploy มากกว่า Functions\n• ALB: load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้\n• API Gateway REST API / HTTP API: สร้างและจัดการ API ที่เชื่อมต่อ Lambda; ความสามารถด้าน mapping และ gateway responses ต่างกัน\n• Serverless: ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล",
+    "overviewTh": "ผู้ใช้ → CloudFront → ALB → Lambda; ระหว่าง response กลับ CloudFront Function อ่าน User-Agent และลบ header ที่อุปกรณ์รุ่นเก่าไม่รองรับก่อนส่งถึงเครื่องผู้ใช้",
+    "overviewFlow": ["อุปกรณ์ + User-Agent", "CloudFront Function", "CloudFront distribution", "ALB → Lambda"],
+    "memoryTipTh": "งานแก้ header แบบเบา ๆ ที่ขอบ CloudFront ให้คิดถึง CloudFront Functions; ถ้าต้องใช้ runtime/ความสามารถของ Lambda มากขึ้นค่อยพิจารณา Lambda@Edge"
+  }
+}

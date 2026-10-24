@@ -1,0 +1,350 @@
+{
+  "121": {
+    "stemTh": "บริษัทการเงินย้ายเว็บแอปที่อยู่ใน EC2 Auto Scaling group ไป AWS แต่ต้องคง security appliance รุ่นเดิมที่ตรวจทุก packet แบบ real time โดยไม่กระทบ performance และต้อง HA ใน Region ควรเลือกสองอย่างใด?",
+    "optionsTh": {
+      "A": "ติดตั้ง appliance บน EC2 ใน Auto Scaling group เดียวกับแอป",
+      "B": "วางเว็บแอปหลัง Network Load Balancer",
+      "C": "วาง Application Load Balancer หน้า appliance",
+      "D": "สร้าง Gateway Load Balancer ในแต่ละ AZ เพื่อส่ง traffic ไป appliance",
+      "E": "สร้าง Transit Gateway ให้ VPC สื่อสารกัน"
+    },
+    "answerTh": "คำตอบ D และ E ใช้ Gateway Load Balancer (GWLB) กระจาย traffic ไปยัง security appliances แบบ transparent ผ่าน GENEVE และใช้ Transit Gateway เชื่อม application VPC กับ inspection VPC ตาม architecture เพื่อให้ traffic ผ่านจุดตรวจโดยแยก appliance ออกจาก workload",
+    "distractorsTh": {
+      "A": "ติดตั้งเครื่องมือร่วมกับ app ASG ทำให้ scaling/availability ผูกกันและอาจกระทบ performance",
+      "B": "NLB ส่ง traffic ให้ service แต่ไม่ทำหน้าที่ redirect packet inspection ไปยัง fleet ของ appliances",
+      "C": "ALB ทำ layer 7 HTTP routing; ไม่ใช่กลไก transparent packet inspection สำหรับ protocol ทั่วไป",
+      "E": "TGW ช่วยต่อเครือข่าย แต่ต้องมี GWLB/appliance สำหรับ inspection"
+    },
+    "shortNoteTh": "• GWLB ทำ transparent load balancing ให้ third-party virtual appliances\n• GENEVE encapsulation ใช้ส่ง traffic ระหว่าง GWLB และ appliance targets\n• วาง appliances ข้าม AZ เพื่อ HA และกำหนด GWLB endpoints/routes ให้ traffic ผ่าน inspection\n• Transit Gateway เชื่อม VPCs แบบ hub-and-spoke; inspection routing ต้องออกแบบเส้นทางไป-กลับ",
+    "overviewTh": "วาง appliance fleet ใน inspection VPC → สร้าง GWLB ข้าม AZ → ใช้ GWLBe และ route tables พา ingress/egress ผ่าน inspection → ใช้ TGW เชื่อม application VPC กับ inspection VPC",
+    "overviewFlow": [
+      "Application VPC traffic",
+      "TGW / route tables",
+      "GWLB endpoint",
+      "GWLB → security appliance fleet"
+    ],
+    "memoryTipTh": "ต้องใช้ virtual appliance ตรวจ packet แบบ inline และ scale ได้ = GWLB; ต่อหลาย VPC = TGW",
+    "references": [
+      {
+        "label": "Gateway Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+      },
+      {
+        "label": "GWLB architecture",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/gateway-load-balancer.html"
+      }
+    ]
+  },
+  "122": {
+    "stemTh": "IoT sensors หลาย vendor ส่งข้อมูล proprietary format; ปัจจุบันแอปแปลงเป็น JSON และโหลดเข้า relational DB วันละครั้ง ต้องการวิเคราะห์ได้เร็วขึ้นและลดต้นทุน ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "รับข้อมูลผ่าน AWS IoT Core, ใช้ rule เรียก Lambda แปลงเป็น CSV เก็บ S3, catalog ด้วย Glue และวิเคราะห์ด้วย Athena/QuickSight",
+      "B": "ย้าย parser ไป Fargate และโหลดข้อมูลลง Redshift",
+      "C": "ส่ง CSV ผ่าน Transfer Family SFTP แล้วใช้ Glue/Athena",
+      "D": "เก็บข้อมูลด้วย Snowball Edge แล้ววิเคราะห์ในเครื่องและส่ง Redshift รายวัน"
+    },
+    "answerTh": "คำตอบ A ใช้ IoT Core รับและ route telemetry, Lambda แปลง format เฉพาะ vendor เป็น schema กลาง, เก็บ data lake บน S3 และใช้ Glue Data Catalog + Athena query โดยไม่ต้อง provision relational database ตลอดเวลา; QuickSight ทำ dashboards ได้",
+    "distractorsTh": {
+      "B": "Redshift เป็น warehouse ที่เหมาะกับ analytics หนัก แต่การ provision/ดูแลและ ingest layer เพิ่มต้นทุนเมื่อเทียบกับ S3/Athena สำหรับโจทย์นี้",
+      "C": "SFTP ไม่เหมาะกับ IoT telemetry streaming และต้องเปลี่ยน sensor workflow เป็น file upload",
+      "D": "Snowball Edge เหมาะกับ offline/bulk transfer ไม่ใช่ ingestion รายวัน near real-time"
+    },
+    "shortNoteTh": "• IoT Core rules route messages ไป Lambda/S3/บริการอื่น\n• Lambda แปลง proprietary payload ให้เป็น schema กลาง\n• S3 + Glue Catalog + Athena เป็น serverless data lake query pattern\n• Partition data ตามเวลา/vendor ช่วยลด bytes scanned และค่า query",
+    "overviewTh": "IoT sensors → IoT Core → rule invoke Lambda parser → S3 partitioned data lake → Glue Catalog → Athena queries → QuickSight dashboard",
+    "overviewFlow": [
+      "IoT sensors → IoT Core",
+      "Rule → Lambda normalize vendor payload",
+      "S3 + Glue catalog",
+      "Athena analysis / QuickSight"
+    ],
+    "memoryTipTh": "telemetry หลาย format + analytics คุ้มค่า: IoT Core รับ, Lambda แปลง, S3 เก็บ, Athena query",
+    "references": [
+      {
+        "label": "IoT Core rules",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
+      },
+      {
+        "label": "Athena with Glue Data Catalog",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/data-sources-glue.html"
+      }
+    ]
+  },
+  "123": {
+    "stemTh": "บริษัทมี Direct Connect ใน central network account ต้องรองรับหลายร้อย accounts/VPCs, เชื่อมจาก corporate network ไปทุก VPC และบังคับให้ออก Internet ผ่าน data center on-premises เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง DX gateway แล้วให้แต่ละ account ทำ association proposal กับ VGW",
+      "B": "สร้าง DX gateway และ Transit Gateway ใน central account แล้วเชื่อมด้วย transit VIF",
+      "C": "สร้าง Internet Gateway และเปิด Internet ให้ทุก subnet",
+      "D": "แชร์ Transit Gateway ให้ accounts อื่นและ attach VPCs",
+      "E": "สร้าง VPC peering ทุกคู่",
+      "F": "ใช้ private subnets และ route outbound ไป NAT services ใน data center ผ่าน TGW/customer gateway"
+    },
+    "answerTh": "คำตอบ B, D, F สร้าง hub networking กลางด้วย Direct Connect gateway + Transit Gateway และ transit VIF; แชร์ TGW ผ่าน AWS RAM ให้ accounts แนบ VPC; route egress จาก private subnets ผ่าน TGW ไปยัง NAT/proxy services ใน data center เพื่อ centralized internet egress",
+    "distractorsTh": {
+      "A": "VGW associations เป็น point-to-point VPC connectivity และไม่ scale/centralize traffic flow สำหรับหลายร้อย VPC เท่า TGW",
+      "C": "Internet Gateway ทำให้ VPC ออก Internet โดยตรงและขัดกับข้อกำหนด centralized egress",
+      "E": "Full mesh peering จัดการยากมากเมื่อมีหลายร้อย VPC และไม่รองรับ transitive routing"
+    },
+    "shortNoteTh": "• DX gateway + transit VIF เชื่อม DX กับ Transit Gateway\n• AWS RAM แชร์ TGW ข้ามบัญชี/องค์กรตามสิทธิ์\n• Centralized egress ใช้ TGW route ไป egress VPC หรือ on-prem NAT/proxy\n• TGW ไม่ทำ NAT เอง; ต้องมี network appliance/NAT และเส้นทางกลับที่ถูกต้อง",
+    "overviewTh": "Central account: DX transit VIF → DXGW → TGW; แชร์ TGW ด้วย RAM → attach member VPCs → route spoke traffic ไป central/on-prem egress ตาม route tables",
+    "overviewFlow": [
+      "Direct Connect → transit VIF",
+      "DX gateway → central Transit Gateway",
+      "RAM share → account VPC attachments",
+      "TGW routes → on-prem NAT for Internet egress"
+    ],
+    "memoryTipTh": "หลายร้อย VPC: TGW hub + RAM sharing; centralized Internet egress: route spoke traffic กลับ on-prem NAT",
+    "references": [
+      {
+        "label": "Transit gateway sharing",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html"
+      },
+      {
+        "label": "Direct Connect gateway and transit gateway",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-transit-gateways.html"
+      }
+    ]
+  },
+  "124": {
+    "stemTh": "บริษัทมีหลายร้อยบัญชีและกำหนดให้การซื้อ/แก้ไข Reserved Instances ต้องผ่านทีมจัดซื้อกลาง ต้องป้องกันไม่ให้ business units ทำเองอย่างปลอดภัยที่สุด เลือกสองวิธีใด?",
+    "optionsTh": {
+      "A": "ให้ทุกบัญชีอยู่ใน AWS Organization ที่เปิด all features",
+      "B": "ใช้ Config ตรวจว่ามี IAM policy deny action ที่เกี่ยวข้องหรือไม่",
+      "C": "สร้าง deny IAM policy แยกทุกบัญชี",
+      "D": "สร้าง SCP ปฏิเสธ PurchaseReservedInstancesOffering และ ModifyReservedInstances แล้วแนบกับทุก OU",
+      "E": "ใช้เฉพาะ consolidated billing"
+    },
+    "answerTh": "คำตอบ A และ D ใช้ Organizations แบบ all features เพื่อเปิดใช้ SCP แล้วแนบ explicit deny สำหรับการซื้อ/แก้ไข RI กับ OUs ที่ต้องการควบคุม ทำให้แม้ IAM user มี Allow ก็ยังถูกปฏิเสธโดย SCP",
+    "distractorsTh": {
+      "B": "Config เป็นการตรวจจับ ไม่ใช่ preventive enforcement",
+      "C": "ต้องดูแล policy ซ้ำทุกบัญชีและผู้ดูแล account อาจแก้เอง; SCP เป็น guardrail กลาง",
+      "E": "Consolidated billing ใช้รวมค่าใช้จ่าย/ส่วนลด ไม่ได้ห้าม API actions"
+    },
+    "shortNoteTh": "• SCP กำหนด maximum permissions ของสมาชิกใน Organization แต่ไม่ได้ grant permission\n• Explicit deny ใน SCP ชนะ Allow จาก IAM policy\n• SCP ใช้ได้เมื่อเปิด all features ใน Organizations\n• แนบ policy กับ OU/root/accounts ให้ครอบคลุมทุก account เป้าหมาย",
+    "overviewTh": "เปิด all features → สร้าง SCP explicit deny สำหรับ RI purchase/modify APIs → attach ให้ OUs/accounts ที่เกี่ยวข้อง → ทดสอบ role procurement และ exception design",
+    "overviewFlow": [
+      "Organizations all features",
+      "SCP explicit deny RI actions",
+      "Attach at OU/account scope",
+      "Central procurement retains approved path"
+    ],
+    "memoryTipTh": "ห้าม action ในหลายบัญชีแบบรวมศูนย์ = SCP explicit deny; Config แค่ตรวจว่าทำผิดหรือไม่",
+    "references": [
+      {
+        "label": "SCPs and Organizations",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      },
+      {
+        "label": "SCP policy syntax",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_syntax.html"
+      }
+    ]
+  },
+  "125": {
+    "stemTh": "แอปใช้ RDS for MySQL แบบ Multi-AZ และ failover test ทำให้หยุด 40 วินาที ต้องลด outage ให้ต่ำกว่า 20 วินาที เลือกสามแนวทางใด?",
+    "optionsTh": {
+      "A": "ใช้ ElastiCache Memcached หน้า database",
+      "B": "ใช้ ElastiCache Redis หน้า database",
+      "C": "วาง RDS Proxy หน้า database",
+      "D": "ย้ายฐานข้อมูลไป Aurora MySQL",
+      "E": "สร้าง Aurora Replica",
+      "F": "สร้าง RDS MySQL read replica"
+    },
+    "answerTh": "คำตอบ C, D, E ย้ายไป Aurora MySQL และมี Aurora Replica ในอีก AZ เพื่อ failover ที่รวดเร็วขึ้น พร้อม RDS Proxy ช่วยรักษา/จัดการ connection pooling และลดผลกระทบต่อแอปเมื่อ writer endpoint เปลี่ยน",
+    "distractorsTh": {
+      "A": "Memcached เป็น cache ไม่ได้แก้ database failover และ cache invalidation อาจซับซ้อน",
+      "B": "Redis ก็เป็น cache; ช่วยลด reads แต่ไม่ทำให้ RDS Multi-AZ failover เร็วขึ้นโดยตรง",
+      "F": "RDS read replica แยก read scaling และการ promote/replication semantics ไม่ตรงเป้าหมาย high availability แบบ Aurora cluster"
+    },
+    "shortNoteTh": "• Aurora cluster มี writer และ Aurora Replicas พร้อม cluster endpoint/reader endpoint\n• Aurora failover มักเร็วกว่าการ promote RDS Multi-AZ standby แต่เวลาจริงขึ้นกับ workload/configuration\n• RDS Proxy pool/reuses connections และช่วยให้แอป reconnect ผ่าน proxy endpoint\n• ทดสอบ driver retry, DNS/connection behavior และ RTO จริง",
+    "overviewTh": "ย้าย MySQL workload ไป Aurora MySQL → สร้าง Aurora Replica ข้าม AZ → วาง RDS Proxy ระหว่าง app กับ cluster → ทดสอบ failover และวัด outage end-to-end",
+    "overviewFlow": [
+      "Application",
+      "RDS Proxy connection pooling",
+      "Aurora MySQL writer",
+      "Aurora Replica in another AZ"
+    ],
+    "memoryTipTh": "ลด failover outage ของ MySQL: Aurora cluster + replica และให้แอปต่อผ่าน RDS Proxy",
+    "references": [
+      {
+        "label": "Aurora failover",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      },
+      {
+        "label": "RDS Proxy",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+      }
+    ]
+  },
+  "126": {
+    "stemTh": "AWS partner ใน Organization org1 ต้องเรียก API/CLI เพื่อเข้าถึงทรัพยากรของลูกค้าใน org2 แบบ least privilege วิธีใดปลอดภัยที่สุด?",
+    "optionsTh": {
+      "A": "ขอ access keys ของลูกค้า",
+      "B": "ให้ลูกค้าสร้าง IAM user และส่ง credentials ให้ partner",
+      "C": "ให้ลูกค้าสร้าง IAM role แล้ว partner ใช้ ARN เพื่อขอ access",
+      "D": "ให้ลูกค้าสร้าง IAM role จำกัดสิทธิ์ เพิ่ม external ID ใน trust policy และ partner assume role ด้วย ARN"
+    },
+    "answerTh": "คำตอบ D ให้ customer สร้าง IAM role ที่มีเฉพาะ permissions ที่จำเป็นและ trust partner principal พร้อมกำหนด ExternalId; partner เรียก sts:AssumeRole โดยระบุ role ARN และ external ID เพื่อป้องกัน confused deputy",
+    "distractorsTh": {
+      "A": "การแชร์ long-lived access keys เสี่ยงสูงและไม่ควรทำ",
+      "B": "IAM user credentials เป็น long-lived secrets และเพิ่มภาระจัดการ/rotate",
+      "C": "ขาด external ID ที่ช่วยผูกการ assume role กับ customer/partner context และลด confused deputy risk"
+    },
+    "shortNoteTh": "• Cross-account access ใช้ IAM role + STS temporary credentials\n• ExternalId เป็นเงื่อนไขใน trust policy ไม่ใช่ secret password แต่ควรไม่เปิดเผยทั่วไป\n• จำกัด trusted principal, actions, resources และ session duration\n• อย่าแชร์ access keys ของ customer",
+    "overviewTh": "ลูกค้าสร้าง role least privilege → trust เฉพาะ partner role พร้อม sts:ExternalId condition → partner เรียก AssumeRole ด้วย ARN+external ID → ใช้ temporary credentials กับ API",
+    "overviewFlow": [
+      "Customer role with least privilege",
+      "Trust partner principal + ExternalId",
+      "Partner calls AssumeRole",
+      "Temporary credentials access customer resources"
+    ],
+    "memoryTipTh": "ให้ vendor เข้าบัญชีลูกค้าแบบปลอดภัย = cross-account role + ExternalId",
+    "references": [
+      {
+        "label": "External ID for third-party access",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html"
+      },
+      {
+        "label": "AssumeRole API",
+        "url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html"
+      }
+    ]
+  },
+  "127": {
+    "stemTh": "บริษัทต้องรัน third-party Docker route-planning app ใน containers, แยก configuration ตามพื้นที่ delivery, และ allocate resources cost-effectively with minimal operations. ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง EKS บน EC2 แล้วติด custom tag ให้ pods ด้วย EKS CLI",
+      "B": "สร้าง EKS Fargate แล้ว tag pods ด้วย tag-resource API",
+      "C": "สร้าง ECS cluster บน EC2 แล้ว run tasks และติด tags",
+      "D": "ใช้ ECS บน Fargate, run-task พร้อม enableECSManagedTags และกำหนด tags ให้ task"
+    },
+    "answerTh": "คำตอบ D ใช้ ECS Fargate ลดการจัดการ EC2 capacity, สร้าง task ต่อพื้นที่พร้อม configuration ของส่วนนั้น และกำหนด task tags เพื่อ cost allocation; เปิด ECS managed tags ให้ tag inheritance/management ที่รองรับ",
+    "distractorsTh": {
+      "A": "EKS เพิ่มภาระ Kubernetes cluster/node management และการ tagging pod ไม่ใช่วิธีตรงสำหรับ billing resource allocation",
+      "B": "Fargate EKS ใช้ได้แต่ tag-resource ไม่ได้ tag pod เป็น ECS billing task ตามที่ต้องการ",
+      "C": "ECS บน EC2 ยังต้องดูแล/ปรับขนาด worker instances เพิ่ม"
+    },
+    "shortNoteTh": "• ECS Fargate รัน tasks โดยไม่ต้องจัดการ EC2 hosts\n• ECS task tags ช่วย cost allocation; ต้องเปิด cost allocation tags ใน Billing และรอให้ข้อมูลปรากฏ\n• แยก task configuration ตาม delivery region/section\n• ตรวจ Fargate CPU/memory sizing และ task concurrency",
+    "overviewTh": "ใช้ ECS cluster → task definition จาก public image พร้อม environment/config ต่อพื้นที่ → Fargate run-task พร้อม tags → เปิด cost allocation tags และวิเคราะห์ตาม tag",
+    "overviewFlow": [
+      "Container image",
+      "ECS task definition per area",
+      "Fargate tasks with tags",
+      "Cost allocation by task tags"
+    ],
+    "memoryTipTh": "ต้องการ container พร้อมแยกค่าใช้จ่ายและไม่ดูแล hosts = ECS Fargate + task tags",
+    "references": [
+      {
+        "label": "ECS task tagging",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-tagging.html"
+      },
+      {
+        "label": "Fargate launch type",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+      }
+    ]
+  },
+  "128": {
+    "stemTh": "CloudFormation สร้าง VPC peering ระหว่าง app VPC 10.10.0.0/16 ใน us-east-1 กับ shared services VPC 10.10.10.0/24 ใน us-east-2 ต่างบัญชี แต่ล้มเหลวได้จากสาเหตุใดบ้าง? เลือกสองข้อ",
+    "optionsTh": {
+      "A": "IPv4 CIDR ของ VPC ทั้งสอง overlap",
+      "B": "VPC อยู่คนละ Region",
+      "C": "บัญชีหนึ่งไม่มี Internet Gateway",
+      "D": "ไม่ได้ share VPC ผ่าน RAM",
+      "E": "IAM role ในบัญชี accepter ไม่มี permissions ที่ถูกต้อง"
+    },
+    "answerTh": "คำตอบ A และ E: VPC peering สร้างไม่ได้เมื่อ CIDR ranges ซ้อนทับกัน และการสร้าง/accept peering ข้ามบัญชีต้องมี permissions ที่ถูกต้องในบัญชี requester/accepter ตาม workflow",
+    "distractorsTh": {
+      "B": "สามารถ peer VPC ข้าม Region ได้ หากเลือก inter-region peering และ Regions รองรับ",
+      "C": "Internet Gateway ไม่ใช่ prerequisite ของ VPC peering",
+      "D": "VPC peering ไม่ต้องแชร์ VPC ด้วย RAM; RAM ใช้แชร์ resource ประเภทอื่น เช่น Transit Gateway"
+    },
+    "shortNoteTh": "• VPC peering ไม่รองรับ overlapping IPv4/IPv6 CIDR ranges\n• Inter-region peering รองรับข้าม Region\n• Cross-account ต้องมีสิทธิ์สร้าง request และ accept ฝั่ง peer owner\n• Peering ไม่ transitive; ต้องเพิ่ม routes ทั้งสองฝั่ง",
+    "overviewTh": "ตรวจ CIDR non-overlap → ตรวจ IAM/CloudFormation execution role ใน requester และ accepter → สร้าง inter-region peering request → accept และเพิ่ม routes/security rules",
+    "overviewFlow": [
+      "Validate non-overlapping CIDRs",
+      "Verify cross-account IAM permissions",
+      "Create inter-Region peering",
+      "Accept and add routes"
+    ],
+    "memoryTipTh": "VPC peering fail: เช็ก CIDR overlap กับสิทธิ์ accept; คนละ Region ทำได้",
+    "references": [
+      {
+        "label": "VPC peering limitations",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+      },
+      {
+        "label": "Create a VPC peering connection",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/create-vpc-peering-connection.html"
+      }
+    ]
+  },
+  "129": {
+    "stemTh": "audit พบ Lambda execution roles หลายร้อยตัวมีสิทธิ์กว้างเกินไป ต้องหาว่าแต่ละ function ใช้ API calls และ resources ใดจริง เพื่อลด policy ด้วย effort ต่ำที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ CodeGuru profile Lambda แล้วเขียน policies จาก API calls",
+      "B": "เปิด CloudTrail และให้ IAM Access Analyzer สร้าง policies จาก activity logs แล้วตรวจทาน",
+      "C": "เขียน script parse CloudTrail และสร้าง policies เอง",
+      "D": "ส่ง logs เข้า EMR ประมวลผลแล้วสร้าง policies"
+    },
+    "answerTh": "คำตอบ B เปิด CloudTrail ให้บันทึก activity แล้วใช้ IAM Access Analyzer policy generation วิเคราะห์ CloudTrail events และเสนอ least-privilege policy สำหรับ role ที่ใช้งานจริง จากนั้นผู้ดูแลต้อง review ว่าครอบคลุม use cases ทั้งหมดก่อน deploy",
+    "distractorsTh": {
+      "A": "CodeGuru Profiler ใช้วิเคราะห์ performance ไม่ได้สร้าง IAM policy จาก API calls",
+      "C": "ทำเองได้แต่ต้องเขียน/ดูแล parser และ policy generation เพิ่ม effort มากกว่า Access Analyzer",
+      "D": "EMR เป็นระบบประมวลผลข้อมูลขนาดใหญ่เกินความจำเป็นสำหรับงานนี้"
+    },
+    "shortNoteTh": "• Access Analyzer policy generation ใช้ CloudTrail activity เพื่อแนะนำ permissions ที่ใช้งาน\n• ผลลัพธ์ขึ้นกับช่วงเวลาและ workload ที่บันทึก; permission ที่ใช้เป็นครั้งคราวอาจไม่ปรากฏ\n• Review resource ARNs, wildcards, condition keys และ test ก่อนแทน policy เดิม\n• CloudTrail data events อาจต้องเปิดแยกสำหรับบาง resource APIs",
+    "overviewTh": "เปิด CloudTrail event collection ให้ครอบคลุม → generate policy ต่อ Lambda execution role ด้วย Access Analyzer → review และเติม rare paths → ทดสอบใน staging แล้วแทน broad policies",
+    "overviewFlow": [
+      "CloudTrail activity records",
+      "Access Analyzer policy generation",
+      "Review missing/overbroad actions",
+      "Test and tighten Lambda roles"
+    ],
+    "memoryTipTh": "least privilege จาก usage จริงโดย effort ต่ำ = CloudTrail + IAM Access Analyzer policy generation",
+    "references": [
+      {
+        "label": "IAM Access Analyzer policy generation",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
+      },
+      {
+        "label": "CloudTrail event history",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+      }
+    ]
+  },
+  "130": {
+    "stemTh": "ต้องวิเคราะห์การใช้ EC2 instance ขนาดใหญ่และ EBS volumes ที่ utilization ไม่สม่ำเสมอ แล้วตัดสินใจ rightsizing ให้คุ้มค่า ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง OpsCenter dashboard จาก CloudWatch metrics แล้วเลือกขนาดตาม peak",
+      "B": "เปิด detailed monitoring แล้วเลือกขนาดตาม peak metrics",
+      "C": "ติดตั้ง CloudWatch agent, เปิด Compute Optimizer, รอให้เก็บข้อมูลอย่างน้อย 12 ชั่วโมง แล้วพิจารณาคำแนะนำ",
+      "D": "สมัคร Enterprise Support แล้วใช้ Trusted Advisor หลัง 12 ชั่วโมง"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Compute Optimizer วิเคราะห์ metric ของ EC2/EBS และเสนอ instance/volume configurations ที่เหมาะสมกว่า โดย CloudWatch agent ช่วยเก็บ guest OS metrics เช่น memory ที่ default EC2 metrics ไม่มี เพื่อประกอบคำแนะนำ",
+    "distractorsTh": {
+      "A": "OpsCenter ใช้ติดตาม operational issues ไม่ใช่ rightsizing recommendation engine",
+      "B": "Detailed monitoring เพิ่มความถี่ metric แต่การเลือกตาม peak อย่างเดียวอาจ overprovision และไม่ได้รับคำแนะนำที่ปรับตาม utilization",
+      "D": "Enterprise Support เพิ่มค่าใช้จ่ายและ Trusted Advisor ไม่ใช่ทางเลือกตรง/คุ้มที่สุดสำหรับการวิเคราะห์ rightsizing นี้"
+    },
+    "shortNoteTh": "• Compute Optimizer วิเคราะห์ utilization และให้ rightsizing recommendations\n• CloudWatch agent เก็บ memory/filesystem metrics ใน guest OS\n• รวบรวมข้อมูลระยะหนึ่งก่อนตัดสินใจ; ตรวจ seasonality, peak periods, license constraints และ performance risk\n• EBS recommendations พิจารณา IOPS/throughput/size ตาม metric",
+    "overviewTh": "ติดตั้ง CloudWatch agent ตามความจำเป็น → เปิด Compute Optimizer → รอ metric history ให้พอ → review recommendations และ forecast → ทดสอบ resize แล้ววัดผล",
+    "overviewFlow": [
+      "EC2 + EBS utilization metrics",
+      "CloudWatch agent for guest metrics",
+      "Compute Optimizer recommendations",
+      "Validate and rightsize"
+    ],
+    "memoryTipTh": "หา rightsizing จากข้อมูลการใช้งานแทนการเดา peak: Compute Optimizer; ใช้ agent เพื่อได้ memory metrics",
+    "references": [
+      {
+        "label": "AWS Compute Optimizer",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+      },
+      {
+        "label": "CloudWatch agent metrics",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "521": {
+    "stemTh":"Application account EC2 ใช้ NAT internet เพื่อ patch; patch repository อยู่ private VPC ใน core account; ต้องปิด internet ทั้งหมดแต่ยังเข้าถึง S3, Systems Manager และ repository ได้",
+    "optionsTh":{"A":"สร้าง NACL block port 80 และ custom VPN servers สองฝั่งเพื่อเข้า core VPC","B":"สร้าง private VIF สำหรับ Systems Manager/S3, ลบ NAT และสร้าง TGW ไป core repository","C":"สร้าง VPC endpoints สำหรับ Systems Manager/S3, ลบ NAT, สร้าง VPC peering ไป core private VPC และปรับ routes ทั้งสองฝั่ง","D":"สร้าง NACL block inbound port 80 และ TGW ไป core"},
+    "answerTh":"คำตอบ C: VPC endpoints ให้ EC2 ต่อ SSM/S3 ผ่าน private path; ลบ NAT/ไม่มี internet route ป้องกัน internet access; VPC peering กับ routes/security groups เชื่อม patch source repository แบบ private",
+    "distractorsTh":{"A":"NACL block port 80 ไม่ได้ห้าม internet ทั้งหมดและ custom VPN servers เพิ่มงานดูแล","B":"private VIF ไม่ใช่ endpoint สำหรับ SSM/S3 service APIs; TGW มีค่าใช้จ่ายสูงกว่า peering สำหรับสอง VPC ที่ต้องเชื่อมกัน","D":"block inbound port ไม่ได้หยุด outbound internet และ TGW เกินความจำเป็น"},
+    "shortNoteTh":"• S3 ใช้ gateway endpoint; Systems Manager ใช้ interface endpoints ที่จำเป็น เช่น ssm/ssmmessages/ec2messages ตาม Region/agent • VPC peering ไม่ transitive; เชื่อมเพียงสอง VPC • ลบ default route/NAT และตรวจ IPv6 egress ด้วย • endpoint policies, SGs และ routes ต้องครบ",
+    "overviewTh":"สร้าง S3 gateway endpoint และ SSM interface endpoints ใน application VPC; ลบ NAT gateway/default internet routes; peer กับ core VPC แล้วตั้ง routes, SG/NACL ให้เข้าถึงเฉพาะ patch repository instances",
+    "overviewFlow":["Application EC2", "SSM/S3 VPC endpoints", "VPC peering", "Core account private patch repository", "No NAT/internet route"],
+    "memoryTipTh":"ห้าม internet แต่ต้องเรียก AWS APIs ใช้ VPC endpoints; private VPC-to-VPC แบบตรงและเล็กใช้ peering",
+    "references":[{"label":"Systems Manager VPC endpoints","url":"https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html"},{"label":"S3 gateway endpoints","url":"https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"},{"label":"VPC peering","url":"https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"}]
+  },
+  "522": {
+    "stemTh":"แอป microservices อยู่ 5 VPC ใน us-east-2 และต้องเข้าถึงได้เพียง VPC เดียวใน eu-west-1; CIDRs ไม่ชนกัน; ต้องคุ้มค่าที่สุด",
+    "optionsTh":{"A":"สร้าง TGW ใน eu-west-1 แล้ว attach ทุก VPC ทั้งสอง Regions","B":"สร้าง TGW ต่อ Region, attach VPCs แล้ว peer TGWs","C":"ทำ full mesh peering ระหว่างทุก VPC","D":"สร้าง VPC peering จากแต่ละ us-east-2 VPC ไปยัง eu-west-1 VPC และตั้ง routes"},
+    "answerTh":"คำตอบ D: ต้องเชื่อมหลาย VPC ต้นทางไป VPC ปลายทางเดียวเท่านั้น; VPC peering ข้าม Region แบบ point-to-point คุ้มกว่า TGW และจำกัด connectivity ได้ตาม route/security rules",
+    "distractorsTh":{"A":"Transit Gateway ไม่สามารถ attach VPC ข้าม Region โดยตรง; ต้องมี TGW ต่อ Region แล้ว peer","B":"ทำได้แต่เพิ่มค่า TGW/peering และ complexity เกินข้อกำหนดหนึ่งปลายทาง","C":"full mesh เพิ่มจำนวน connections มากและเปิดการเชื่อมต่อ VPC ที่ไม่จำเป็น"},
+    "shortNoteTh":"• VPC peering เป็น non-transitive และเชื่อม CIDR ที่ไม่ overlap • ต้องสร้าง connection ต่อ source VPC • route tables/security groups จำกัดการเข้าถึง resources ใน destination VPC • ถ้าจำนวน VPC เพิ่มหรือมี central inspection อาจพิจารณา TGW",
+    "overviewTh":"สร้าง cross-Region VPC peering จาก 5 source VPCs ไปยัง target VPC เดียว; accept connections, ใส่ reciprocal routes และจำกัด destination security groups ให้เฉพาะ application subnets/ports",
+    "overviewFlow":["Five us-east-2 VPCs", "Five point-to-point cross-Region peerings", "One eu-west-1 target VPC"],
+    "memoryTipTh":"หลาย VPC ไปปลายทางเดียวและต้องประหยัด ใช้ peering ต่อ VPC; เลือก TGW เมื่อ scale/central routing คุ้มกว่า",
+    "references":[{"label":"VPC peering connections","url":"https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"}]
+  },
+  "523": {
+    "stemTh":"เว็บส่ง email ด้วย SES ต้องเปิด delivery troubleshooting logs และค้นด้วย recipient, subject, sent time ควรทำอะไรสองอย่าง?",
+    "optionsTh":{"A":"สร้าง SES configuration set ส่ง event ผ่าน Kinesis Data Firehose ไป S3","B":"เปิด CloudTrail logging ส่ง S3","C":"ใช้ Athena query logs ใน S3 ตาม recipient/subject/time","D":"ให้ SES ส่ง logs ไป CloudWatch log group","E":"ใช้ Athena CloudWatch connector query CloudWatch logs"},
+    "answerTh":"คำตอบ A และ C: SES configuration set ส่ง email event/delivery data ผ่าน Firehose ไป S3; Athena query records ตาม recipient, subject และ timestamp",
+    "distractorsTh":{"B":"CloudTrail เก็บ API/control-plane activity ไม่ใช่ email delivery events/message details ที่ใช้ค้นหา","D":"ตัวเลือกนี้ไม่ใช่ SES event destination ตาม architecture ที่โจทย์ระบุ","E":"Athena connector เพิ่ม complexity และต้นทาง logs ที่ตัวเลือก D ไม่ได้ตั้งค่า SES event publishing ถูกทาง"},
+    "shortNoteTh":"• Configuration set กำหนด event destination สำหรับ sends/delivery/bounce/complaint • เลือก event fields ที่ต้องใช้และจัด S3 partitioning • จำกัด recipient/subject logs เพราะอาจมี PII • Athena ใช้ Glue schema/catalog query แบบ SQL",
+    "overviewTh":"สร้าง configuration set, เปิด event types ที่ต้อง troubleshoot และตั้ง Kinesis Data Firehose destination ไป S3; สร้าง Athena table/partition projection แล้ว query recipient, subject, sent timestamp",
+    "overviewFlow":["Amazon SES send", "Configuration set events", "Kinesis Data Firehose", "S3 event logs", "Athena searches/reports"],
+    "memoryTipTh":"ต้องค้น delivery event details จาก SES ด้วย SQL ให้ส่ง configuration set events ไป S3 แล้ว query Athena",
+    "references":[{"label":"SES event destinations","url":"https://docs.aws.amazon.com/ses/latest/dg/event-publishing-add-event-destination.html"},{"label":"Firehose to S3","url":"https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html"}]
+  },
+  "524": {
+    "stemTh":"หลาย accounts ใช้ EC2 tags department/business unit/environment; ต้อง detect และ stop เฉพาะ development instances ที่ CPU เฉลี่ย ≤10% และ network I/O ≤5 MB อย่างน้อย 4 ใน 14 วันที่ผ่านมา; overhead ต่ำสุดใช้ Business Support",
+    "optionsTh":{"A":"ทำ CloudWatch dashboards ตาม tags แล้ว Lambda stop instances","B":"ใช้ Systems Manager ติดตาม utilization แล้ว CloudWatch/Lambda stop","C":"ใช้ Trusted Advisor low utilization recommendations ผ่าน EventBridge แล้ว Lambda กรอง tags และ stop instances","D":"เขียน Lambda เก็บ metrics ลง DynamoDB แล้วใช้ QuickSight dashboard หยุด instances"},
+    "answerTh":"คำตอบ C: Trusted Advisor low utilization checks มี EC2 recommendations และ EventBridge integration ช่วย trigger automation; Lambda กรอง development tags/เกณฑ์ แล้วหยุดเฉพาะ resources ที่ตรง",
+    "distractorsTh":{"A":"CloudWatch dashboard เป็น visualization ไม่ใช่ managed recommendation engine; ต้องเขียน custom history/threshold logic","B":"Systems Manager Fleet Manager ไม่คำนวณ utilization window/threshold ตามที่ระบุ","D":"ต้องสร้าง polling, storage, dashboard, evaluation pipeline เอง เพิ่มงานมาก"},
+    "shortNoteTh":"• Trusted Advisor availability/features ขึ้นกับ support plan และ current AWS account experience; ใช้ recommendations/event updates ตามที่รองรับ • ตรวจ tag scope/metrics window/instance state ก่อน stop • ใช้ dry-run/approval safeguards และ protect production instances • stopping ไม่ลดค่า EBS/public IPv4 บางประเภททั้งหมด",
+    "overviewTh":"subscribe to Trusted Advisor recommendation updates ผ่าน EventBridge; Lambda ตรวจ recommendation, tag Environment=development และช่วง metric ตาม policy ก่อนเรียก StopInstances; ส่งผลไป audit log/แจ้งทีม",
+    "overviewFlow":["Trusted Advisor low-utilization recommendation", "EventBridge", "Lambda filters by tags + threshold", "Stop approved development EC2"],
+    "memoryTipTh":"มี Business Support และต้องใช้ managed EC2 low-utilization recommendations ให้เริ่ม Trusted Advisor แล้ว automate เฉพาะ dev tags",
+    "references":[{"label":"Trusted Advisor recommendations in EventBridge","url":"https://docs.aws.amazon.com/awssupport/latest/user/cloudwatch-events-ta.html"}]
+  },
+  "525": {
+    "stemTh":"เว็บ stateless มี EC2 20 เครื่อง On-Demand หลัง NLB ใช้ตลอด 3 ปี; CPU ปกติ 10% แต่ peak 100% หลายชั่วโมง ต้องแก้ latency และลดค่าใช้จ่ายให้คุ้มที่สุด",
+    "optionsTh":{"A":"สร้าง ASG min20 desired28, ซื้อ RI สำหรับ 20","B":"สร้าง Spot Fleet request capacity 20 และกำหนด On-Demand","C":"สร้าง Spot Fleet maintain 20 ใช้ Spot และเปลี่ยน NLB เป็น ALB","D":"สร้าง ASG ผูก target group, min4/max28 และซื้อ RI สำหรับ 4"},
+    "answerTh":"คำตอบ D: ลด baseline จาก 20 เป็น 4 เมื่อ utilization ต่ำ แล้วให้ ASG scale out ได้ถึง 28 ช่วง peak; ซื้อ Reserved Instances สำหรับ steady baseline และจ่ายส่วน peak ตามต้องใช้",
+    "distractorsTh":{"A":"คง min20 ทำให้จ่ายค่า instance ที่ปกติใช้ CPU เพียง 10% แม้มี autoscaling","B":"Spot Fleet request ไม่รักษา capacity และตั้ง On-Demand 20 ไม่ได้ scale แก้ traffic peak ตามโจทย์","C":"Spot interruption เสี่ยง availability และการเปลี่ยน NLB เป็น ALB ไม่ได้แก้ scaling semantics ของ stateless app ตามที่ต้องการ"},
+    "shortNoteTh":"• ASG min/desired/max กำหนด floor/initial/ceiling; เพิ่ม target tracking/step scaling policy เพื่อให้ scale ตาม demand • RI/Savings Plan เป็น billing discount ไม่ใช่ capacity reservation (ยกเว้น zonal capacity reservation benefits บางกรณี) • ตรวจ NLB target registration/health checks และ warm-up",
+    "overviewTh":"ตั้ง ASG min=4/max=28 หลัง NLB, ใช้ dynamic scaling จาก request/CPU metrics; cover baseline 4 instances ด้วย commitment ที่เหมาะสม และตรวจ peak scale-out response/capacity",
+    "overviewFlow":["Normal load → 4-instance ASG baseline", "Peak demand → ASG scales toward 28", "NLB distributes requests", "Commitment discounts steady baseline"],
+    "memoryTipTh":"โหลดปกติต่ำแต่ peak สูง ใช้ ASG ต่ำสุดพอรับ baseline, scale out ช่วง peak แล้ว commitment เฉพาะ baseline",
+    "references":[{"label":"EC2 Auto Scaling policies","url":"https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html"},{"label":"Reserved Instances overview","url":"https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html"}]
+  },
+  "526": {
+    "stemTh":"โรงงานส่ง sensor data ทุก 5 วินาทีผ่าน IoT Core ไป S3 data lake ต้อง enrich และข้อมูลต้องเข้า S3 ภายใน 30 นาที; ไม่มี consumer อื่น; ต้องการต้นทุนต่ำสุด",
+    "optionsTh":{"A":"IoT topic รับข้อมูลและ IoT rule เรียก Lambda enrich แล้วเขียน S3","B":"ใช้ Basic Ingest → Firehose → Lambda transform → S3 โดย buffer 900 วินาที","C":"ส่ง IoT rule เข้า Timestream แล้ว Lambda อ่าน/enrich และเขียน S3","D":"ใช้ Basic Ingest → Kinesis Data Streams → Lambda consumer enrich/PutObject ไป S3"},
+    "answerTh":"คำตอบ A ตามเฉลย: IoT rule เรียก Lambda โดยตรงและ Lambda เขียน S3 ได้ภายใน SLA; ไม่ต้องเพิ่ม Firehose/Kinesis/Timestream เมื่อไม่มี consumer อื่นและต้นทุนเป็นเกณฑ์หลัก",
+    "distractorsTh":{"B":"Firehose เพิ่มบริการ/ค่าใช้จ่าย; 900 วินาทีอยู่ใน SLA แต่ buffer ไม่จำเป็นสำหรับ topology นี้","C":"Timestream เพิ่มฐานข้อมูลและ read pipeline ที่ไม่จำเป็น","D":"Kinesis Data Streams มีค่า shard/consumer และ buffering complexity ที่เกิน requirement"},
+    "shortNoteTh":"• Lambda direct invocation จาก IoT rule เหมาะกับปริมาณ/ขนาด payload ที่รองรับและงานสั้น • IoT Core rule action retries/error actions ต้องตั้งค่า • เขียนหนึ่ง object ต่อ message อาจสร้าง small-file/PUT cost; หาก volume สูงมาก Firehose buffering อาจถูกกว่า แม้เฉลยตั้งต้นเน้น minimum services • ทำ idempotency สำหรับ retry",
+    "overviewTh":"IoT Core topic รับ telemetry, rule เลือกข้อมูลและเรียก Lambda; Lambda enrich แล้ว PutObject ลง S3 ด้วย key partitioned ตาม device/time และมี retry/error handling",
+    "overviewFlow":["Sensors every 5 seconds", "AWS IoT Core topic/rule", "Lambda enrich", "Amazon S3 data lake"],
+    "memoryTipTh":"ต้อง enrich IoT payload และไม่มี consumer อื่น ถ้าปริมาณเหมาะสมให้ IoT Rule เรียก Lambda ตรงเพื่อลดบริการ",
+    "references":[{"label":"IoT rule Lambda action","url":"https://docs.aws.amazon.com/iot/latest/developerguide/lambda-rule.html"}]
+  },
+  "527": {
+    "stemTh":"Data lake อยู่ S3; data scientists EC2 อยู่ public subnets ในอีก account และมี IAM role ที่อ่าน S3 ได้แล้ว; policy อนุญาตเฉพาะ authorized networks (เลือกสองข้อ)",
+    "optionsTh":{"A":"สร้าง S3 gateway endpoint ใน VPC ของ data scientists","B":"สร้าง S3 access point ใน account ของ data scientists","C":"เพิ่ม role policy ที่ allow GetObject เมื่อ s3:DataAccessPointArn เป็น access point ARN ที่ถูกต้อง","D":"เพิ่ม route table route ไปยัง S3 access point","E":"เพิ่ม bucket policy allow GetObject เมื่อ s3:DataAccessPointArn ตรง access point ARN ที่ถูกต้อง"},
+    "answerTh":"คำตอบ A และ E ตามเฉลย: gateway endpoint บังคับ/ให้ S3 access ผ่าน VPC path; bucket policy ใช้ aws:SourceVpce หรือเงื่อนไข access point ARN จำกัดคำขอให้มาจาก authorized access path ตาม policy",
+    "distractorsTh":{"B":"access point ช่วยแยก policy/endpoint แต่ไม่ใช่ขั้นตอนหลักที่เฉลยเลือกและต้องตั้ง resource policy เพิ่ม","C":"identity policy ฝั่ง role คุม resource context แต่ไม่บังคับ network boundary ใน bucket policy ได้เท่ากัน","D":"route table ชี้ S3 traffic ไป gateway endpoint prefix list ไม่ได้ชี้ไป access point ARN"},
+    "shortNoteTh":"• S3 gateway endpoint ไม่ต้องมี public internet/NAT และ route table ใช้ prefix list • จำกัด network source ด้วย bucket policy aws:SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ",
+    "overviewTh":"สร้าง S3 gateway endpoint และ associate route tables ของ private/public subnets; เพิ่ม bucket policy อนุญาตเฉพาะ endpoint/access path ที่อนุมัติ พร้อมคง IAM role permissions และทดสอบจาก network อื่นว่าถูกปฏิเสธ",
+    "overviewFlow":["Data scientist EC2", "S3 gateway VPC endpoint", "Bucket policy network condition", "S3 data lake"],
+    "memoryTipTh":"จำกัด bucket ตามเครือข่าย ใช้ S3 VPC endpoint + bucket policy SourceVpce; access point ARN ต้องมี access point จริง",
+    "references":[{"label":"S3 gateway endpoint policies","url":"https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"},{"label":"S3 condition keys","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html"}]
+  },
+  "528": {
+    "stemTh":"ย้าย website container workloads จาก self-managed Kubernetes ไป EKS managed node groups และ PostgreSQL ไป RDS; ต้องประเมิน TCO ก่อน migration",
+    "optionsTh":{"A":"ขอ Migration Evaluator, รัน Collector, import data, configure scenario และ export Quick Insights report","B":"ใช้ DMS assessment report แล้ว Pricing Calculator คิด EKS","C":"ใช้ Application Migration Service สร้าง test instance และ TCO report","D":"อ่าน Cloud Economics Center framework และสร้าง CUR"},
+    "answerTh":"คำตอบ A: Migration Evaluator เก็บ on-prem utilization/inventory, สร้าง migration scenario และจัดทำ Quick Insights TCO report เพื่อเปรียบเทียบค่าใช้จ่ายปัจจุบันกับ AWS",
+    "distractorsTh":{"B":"DMS assess database migration compatibility ไม่ได้ประเมิน compute fleet TCO ครบ","C":"MGN ย้าย servers ไม่ได้สร้าง workload TCO report","D":"Cloud Value Framework เป็นกรอบประเมินประโยชน์ทางธุรกิจ ไม่ใช่ TCO tool/report ของ workload"},
+    "shortNoteTh":"• Collector ต้องเก็บข้อมูล usage อย่างเพียงพอและอาจใช้ credentials/inventory sources • Scenario ต้องระบุ target architecture/cost assumptions เช่น EKS nodes, RDS sizes, licensing/storage/network • ตรวจราคา Region และ commitment assumptions ก่อนใช้ report เป็น budget",
+    "overviewTh":"ตั้ง Migration Evaluator assessment, deploy collector ตาม environment, เก็บ usage/inventory, สร้าง target scenario สำหรับ EKS managed node groups กับ RDS PostgreSQL แล้ว export Quick Insights report",
+    "overviewFlow":["On-prem inventory/utilization", "Migration Evaluator Collector", "AWS migration scenario", "Quick Insights TCO report"],
+    "memoryTipTh":"ต้องการภาพรวม TCO workload ก่อนย้าย ใช้ Migration Evaluator; DMS/MGN เป็นเครื่องมือ migration execution/assessment เฉพาะด้าน",
+    "references":[{"label":"Migration Evaluator","url":"https://docs.aws.amazon.com/migration-evaluator/latest/userguide/what-is-migration-evaluator.html"}]
+  },
+  "529": {
+    "stemTh":"แพลตฟอร์ม ticketing บน ECS EC2 มี event dates/times ที่รู้ล่วงหน้าและใช้ predictive scaling; ดาวน์โหลด ticket assets จาก S3 ผ่าน NAT; ต้องลดค่าใช้จ่ายโดยไม่ลด availability (เลือกสองข้อ)",
+    "optionsTh":{"A":"สร้าง S3 gateway VPC endpoint","B":"เพิ่ม ECS capacity provider ใช้ Spot ASG และให้น้ำหนักเท่ากับ capacity provider เดิม","C":"จอง On-Demand Capacity Reservations สำหรับช่วงเวลาตาม scheduled scaling","D":"เปิด S3 Transfer Acceleration","E":"เปลี่ยน predictive scaling เป็น scheduled scaling สำหรับ event times"},
+    "answerTh":"คำตอบ A และ E: S3 gateway endpoint ตัด NAT data processing charges สำหรับ S3 traffic; เมื่อทราบเวลา event ล่วงหน้า scheduled scaling เตรียม capacity ก่อนโหลดพุ่งและลด overprovisioning จากการคาดการณ์",
+    "distractorsTh":{"B":"Spot อาจถูก reclaim และเพิ่ม availability risk สำหรับ ticket sales; capacity provider weighting ไม่รับประกันจำนวน task distribution แบบที่ต้องการ","C":"Capacity Reservations กัน capacity แต่ไม่ใช่ต้นทุนลดและไม่จำเป็นหาก ASG scale ได้","D":"Transfer Acceleration เพิ่มค่าใช้จ่ายและออกแบบสำหรับ upload/download ระยะไกล ไม่ใช่ internal same-Region S3 requests"},
+    "shortNoteTh":"• S3 gateway endpoint ใช้ private route ใน VPC และไม่ผ่าน NAT • Scheduled scaling ตั้ง desired/min/max ตามช่วงเวลาที่ทราบล่วงหน้า • predictive scaling ใช้ historical patterns; scheduled เหมาะกับ events ที่มี calendar ชัด • scale-out lead time และ ECS task startup ต้องทดสอบเพื่อ availability",
+    "overviewTh":"เพิ่ม S3 gateway endpoint ใน route tables ของ ECS subnets; สร้าง scheduled scaling actions ตามปฏิทิน event ให้ fleet scale ก่อนเริ่มขายและ scale down หลัง peak โดยรักษา minimum capacity ตาม SLA",
+    "overviewFlow":["ECS tasks", "S3 gateway endpoint", "S3 ticket assets without NAT", "Scheduled ASG scaling before known events"],
+    "memoryTipTh":"S3 ผ่าน NAT แพงให้เพิ่ม gateway endpoint; โหลดมีวันเวลารู้ล่วงหน้าใช้ scheduled scaling",
+    "references":[{"label":"S3 gateway endpoint","url":"https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"},{"label":"ASG scheduled scaling","url":"https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html"}]
+  }
+}

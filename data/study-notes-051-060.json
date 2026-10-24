@@ -1,0 +1,244 @@
+{
+  "51": {
+    "stemTh": "บริษัทประกันสุขภาพเก็บข้อมูล PII ใน S3 bucket และใช้ SSE-S3 อยู่ ต้องเปลี่ยนให้ object ทั้งหมดในปัจจุบันและในอนาคตเข้ารหัสด้วย key ที่ทีม security จัดการเอง bucket ยังไม่ได้เปิด versioning วิธีใดตรง requirement?",
+    "optionsTh": {
+      "A": "ตั้ง default encryption เป็น SSE-S3 ด้วย customer-managed key แล้วใช้ AWS CLI อัปโหลด object ใหม่ทั้งหมด พร้อม bucket policy ปฏิเสธ PutObject ที่ไม่เข้ารหัส",
+      "B": "ตั้ง default encryption เป็น SSE-KMS ด้วย KMS key ที่ทีม security จัดการ ตั้ง bucket policy บังคับ encryption แล้วใช้ AWS CLI อัปโหลด object เดิมใหม่เพื่อเข้ารหัสด้วย key ใหม่",
+      "C": "ตั้ง default encryption เป็น SSE-KMS แล้วให้ S3 เข้ารหัสอัตโนมัติเมื่อเรียก GetObject และ PutObject",
+      "D": "ตั้ง default encryption เป็น AES-256 ด้วย customer-managed key แล้ว deny unencrypted PutObject และอัปโหลด object เดิมใหม่"
+    },
+    "answerTh": "คำตอบ B: ใช้ SSE-KMS กับ customer-managed KMS key เพื่อให้ security team ควบคุม key policy และ grants ได้ ตั้ง default encryption สำหรับ uploads ใหม่ และคัดลอก/อัปโหลด object เดิมใหม่ให้ใช้ KMS key เพราะการเปลี่ยน default encryption ไม่ได้เปลี่ยน encryption ของ objects ที่มีอยู่",
+    "distractorsTh": {
+      "A": "SSE-S3 ใช้ S3-managed keys; ไม่สามารถกำหนด customer-managed key ให้ SSE-S3 ได้",
+      "C": "S3 เข้ารหัสระหว่าง PutObject ด้วย default encryption ไม่ได้เปลี่ยน ciphertext/key ตอน GetObject และการตั้ง default ไม่ได้ re-encrypt objects เก่า",
+      "D": "AES-256 ใน SSE-S3 ไม่รับ customer-managed key; ต้องใช้ SSE-KMS และระบุ KMS key"
+    },
+    "shortNoteTh": "• PII: ข้อมูลส่วนบุคคลที่ระบุตัวบุคคลได้\n• SSE-S3: server-side encryption ด้วย keys ที่ S3 จัดการ\n• SSE-KMS: S3 encrypts objects ด้วย AWS KMS key; เลือก customer-managed key เพื่อควบคุม access policy/audit\n• Customer-managed key: KMS key ที่ลูกค้าสร้างและจัดการ key policy/rotation/grants\n• Default bucket encryption: มีผลกับ objects ที่ upload ใหม่ ไม่ได้แก้ objects ที่มีอยู่ย้อนหลัง\n• Re-encryption: copy object กลับเข้าที่เดิมด้วย SSE-KMS หรือใช้ S3 Batch Operations/UpdateObjectEncryption ตามความเหมาะสม\n• Bucket policy: บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior",
+    "overviewTh": "สร้าง/เลือก customer-managed KMS key → ตั้ง S3 default encryption เป็น SSE-KMS ด้วย key นั้น → บังคับ uploads ใหม่ให้ใช้ encryption ที่กำหนด → re-encrypt objects เดิมแบบ bulk → ตรวจผลด้วย S3 Inventory/metadata",
+    "overviewFlow": ["Customer-managed KMS key", "S3 default SSE-KMS for new uploads", "Re-encrypt existing objects", "Verify encryption state"],
+    "memoryTipTh": "ต้องการ key ที่องค์กรคุมเอง = SSE-KMS + customer-managed KMS key; เปลี่ยน default ไม่แตะ object เก่า ต้อง re-encrypt แยก",
+    "sourceCaveatTh": "ตัวเลือก B อธิบายว่าใช้ AWS KMS-managed keys แต่เฉลยอธิบาย customer-managed key; เป็นคนละ key type ควรเลือก customer-managed KMS key ตาม requirement และ bucket policy ต้องปฏิเสธ uploads ที่ใช้ key/type อื่นตามจริง",
+    "references": [
+      {"label": "S3 encryption for existing objects", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/update-sse-encryption.html"},
+      {"label": "S3 default encryption", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html"},
+      {"label": "S3 SSE-KMS", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"}
+    ]
+  },
+  "52": {
+    "stemTh": "บริษัทให้บริการเว็บแอปที่มี dynamic content บน EC2 Auto Scaling group หลัง ALB และใช้ CloudFront โดยมี ALB เป็น origin; Route 53 ชี้ www.example.com ไป CloudFront ต้องทำให้แอป highly available และ fault tolerant ข้าม Region ด้วยวิธีใด?",
+    "optionsTh": {
+      "A": "deploy แอปชุดที่สองอีก Region แล้วสร้าง Route 53 failover record ใส่ CloudFront distributions ทั้งสองและ health checks",
+      "B": "deploy ALB, Auto Scaling group และ EC2 ใน Region ที่สอง เพิ่ม ALB เป็น CloudFront origin ที่สอง แล้วสร้าง origin group กำหนด primary/secondary",
+      "C": "เพิ่ม ASG และ EC2 ใน Region ที่สอง เพิ่ม target group เข้า ALB เดิม แล้วตั้ง ALB failover routing",
+      "D": "deploy แอปเต็มชุดและ CloudFront distribution อีกอัน แล้วสร้าง Global Accelerator ให้ทั้งสอง CloudFront distributions เป็น endpoints"
+    },
+    "answerTh": "คำตอบ B: สร้าง application stack ซ้ำในอีก Region และเพิ่ม ALB เป็น CloudFront origin สำรองใน origin group เมื่อ origin หลักตอบ error ตาม failover criteria CloudFront ส่งคำขอไป origin สำรอง โดยคง distribution และ URL ของผู้ใช้เดิม ไม่ต้องรอ DNS failover",
+    "distractorsTh": {
+      "A": "Route 53 ไม่สามารถใช้ CloudFront distribution เป็น failover endpoint ในรูปแบบที่ตัวเลือกสื่อ และการเปลี่ยน DNS เพิ่ม propagation/cache delay",
+      "C": "ALB เป็น regional service ไม่กระจาย target group ข้าม Region; ALB ไม่มี cross-Region failover routing algorithm ตามที่ระบุ",
+      "D": "Global Accelerator ใช้ endpoints เช่น ALB/EC2/EIP ไม่ใช้ CloudFront distributions เป็น endpoint types ตาม option; เพิ่ม service โดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• CloudFront distribution: CDN/global edge entry point สำหรับ content และ application traffic\n• Origin: backend ที่ CloudFront ส่ง request ไป เช่น ALB\n• Origin group: primary และ secondary origin พร้อม failover criteria\n• Cross-Region deployment: application stack ที่แยกกันทำงานในคนละ Region\n• ALB: regional Layer 7 load balancer; ไม่ balance ไป ALB คนละ Region ด้วย target group เดียว\n• Route 53 failover: DNS health-check routing ที่อาจมี DNS caching/propagation\n• Global Accelerator: static anycast IP และ routing ไป supported regional endpoints เช่น ALB/NLB/EC2",
+    "overviewTh": "ผู้ใช้ → CloudFront → primary ALB/ASG ใน Region หลัก → เมื่อ origin ล้มเหลวตาม status ที่กำหนด CloudFront → secondary ALB/ASG ใน Region สำรอง; แต่ละ Region ต้องมี capacity และ dependencies พร้อมใช้งาน",
+    "overviewFlow": ["Users", "CloudFront distribution", "Primary regional ALB + ASG", "Failover → secondary regional ALB + ASG"],
+    "memoryTipTh": "มี CloudFront อยู่แล้วและต้องการ web origin ข้าม Region failover = เพิ่ม origin + origin group; ALB เองไม่ทำ cross-Region failover",
+    "sourceCaveatTh": "CloudFront origin failover ทำงานเมื่อ primary origin ส่ง error ตาม status ที่ตั้ง และสำหรับ viewer methods GET/HEAD/OPTIONS เท่านั้น; ตรวจสอบ session/stateful writes และข้อมูลของ Region สำรองแยกต่างหาก",
+    "references": [
+      {"label": "CloudFront origin failover", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"},
+      {"label": "Origin group request behavior", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorOriginGroups.html"}
+    ]
+  },
+  "53": {
+    "stemTh": "บริษัทมีหลาย AWS accounts ใน Organizations และ account กลางด้าน transit ที่แชร์ Transit Gateway ให้ accounts อื่น ทุกสำนักงานทั่วโลกเชื่อม Site-to-Site VPN มายัง transit account และเปิด AWS Config ทุก account ทีม network ต้องจัดการรายการ internal IP ranges ของสำนักงานจากจุดเดียว เพื่อให้ developers นำไปอ้างอิงใน security rules ได้ วิธีใดมี operational overhead ต่ำที่สุด?",
+    "optionsTh": {
+      "A": "เก็บ IP ranges ใน JSON บน S3 แล้วใช้ SNS ทุก account แจ้ง Lambda ให้อัปเดต security group rules เมื่อไฟล์เปลี่ยน",
+      "B": "สร้าง AWS Config managed rule ที่เก็บ ranges ตรวจ security groups แล้ว auto-remediate เมื่อไม่ตรง",
+      "C": "สร้าง VPC prefix list ใน transit account ใส่ internal IP ranges และแชร์ผ่าน AWS RAM ให้ accounts อื่นใช้ใน security group rules",
+      "D": "สร้าง security group ที่มี IP ranges ใน transit account แล้วให้อีก accounts อ้างอิง nested security group reference ไปยัง group นั้น"
+    },
+    "answerTh": "คำตอบ C สร้าง customer-managed prefix list เพื่อรวม CIDR ranges ไว้ที่เดียว แชร์ผ่าน RAM แล้วให้ teams อ้างอิง prefix list ใน security group rules ของ VPCs หลาย account เมื่อทีม network เปลี่ยนรายการ CIDRs ก็แก้ prefix list กลางได้แทนการกระจายแก้ rules ด้วย Lambda",
+    "distractorsTh": {
+      "A": "สร้างระบบ custom event distribution, subscriber และ Lambda remediation หลาย account พร้อม retries/permissions; มีงานดูแลมากกว่า shared prefix list",
+      "B": "Config ตรวจ drift หลังสร้างหรือเปลี่ยน rule และ remediation ย้อนหลัง ไม่ใช่รายการกลางที่ developers สามารถนำไปอ้างอิงได้โดยตรง",
+      "D": "Security group reference ข้าม VPC/account มีขอบเขตและ connectivity constraints; security group แทน CIDR list แบบรวม/แชร์ข้ามหลาย account ไม่ได้อย่างยืดหยุ่นเท่า prefix list"
+    },
+    "shortNoteTh": "• VPC prefix list: กลุ่ม CIDR ที่ตั้งชื่อแล้วนำไปอ้างอิงใน route tables/security group rules\n• Customer-managed prefix list: เจ้าของกำหนด CIDR/version/capacity ได้\n• AWS RAM: แชร์ prefix list ไปยัง accounts/OU ใน Organizations\n• Security group: stateful firewall rules สำหรับ network interface\n• AWS Config: ตรวจ configuration compliance และ trigger remediation; ไม่ใช่ live centralized CIDR data source\n• Transit account: account กลางที่เป็นเจ้าของ network hub/VPNs\n• Central management: แก้ CIDR list ในที่เดียวแล้ว consumers ใช้ resource reference เดียวกัน",
+    "overviewTh": "ทีม network ปรับ CIDR ใน prefix list กลางของ transit account → RAM แชร์ resource ให้ member accounts → developers เพิ่ม security group rule โดยอ้าง prefix list ID → updates ใช้ source of truth กลาง ลด drift",
+    "overviewFlow": ["Transit account prefix list", "AWS RAM share to member accounts", "Developers reference prefix list in SG rules", "Network team updates CIDRs centrally"],
+    "memoryTipTh": "ต้องแชร์รายการ CIDRs ให้ security groups หลาย account และแก้จากจุดเดียว = customer-managed prefix list + RAM",
+    "references": [
+      {"label": "Share a prefix list using AWS RAM", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/sharing-managed-prefix-lists.html"},
+      {"label": "Customer-managed prefix lists", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html"}
+    ]
+  },
+  "54": {
+    "stemTh": "บริษัทมี static website บน S3 และ CloudFront; website เรียก API Gateway REST API ซึ่งแต่ละ method ใช้ Lambda ต้องการสร้าง CSV ทุกสองสัปดาห์เพื่อรายงาน memory ที่ Compute Optimizer แนะนำให้ Lambda แต่ละตัว, ต้นทุนที่แนะนำ และส่วนต่างจาก configuration ปัจจุบัน แล้วเก็บใน S3 วิธีใดใช้เวลาพัฒนาน้อยที่สุด?",
+    "optionsTh": {
+      "A": "เขียน Lambda ดึง metrics จาก CloudWatch Logs 2 สัปดาห์มาสร้าง CSV แล้วใช้ EventBridge ตั้งเวลา",
+      "B": "เปิดใช้ AWS Compute Optimizer ให้ Lambda เรียก ExportLambdaFunctionRecommendations ส่ง CSV ไป S3 แล้วตั้ง EventBridge ให้ทำงานทุกสองสัปดาห์",
+      "C": "เปิด Compute Optimizer และ enhanced infrastructure metrics แล้วตั้ง export schedule เป็น CSV จาก console ทุกสองสัปดาห์",
+      "D": "ซื้อ Business Support เปิด Trusted Advisor cost optimization แล้วตั้ง export CSV ไป S3 ทุกสองสัปดาห์"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS Compute Optimizer ที่วิเคราะห์ memory recommendations ให้ Lambda อยู่แล้ว แล้วเรียก ExportLambdaFunctionRecommendations เพื่อส่ง CSV ไป S3 จาก Lambda scheduler ที่ EventBridge ตั้งทุกสองสัปดาห์ จึงไม่ต้องเขียน logic วิเคราะห์ utilization และคำนวณราคาเอง",
+    "distractorsTh": {
+      "A": "CloudWatch logs ไม่ใช่ source ที่ Compute Optimizer ใช้สร้าง recommendation fields และต้องสร้างการคำนวณ memory/cost เองมากกว่าการ export API",
+      "C": "Compute Optimizer export ไม่ได้มี schedule cadence รายสองสัปดาห์ใน console ตามที่ระบุ; ใช้ API export แล้วให้ EventBridge เรียก Lambda ตามรอบ",
+      "D": "Trusted Advisor ไม่ได้แทน Lambda-specific recommendation export API และ Support plan เพิ่มค่าใช้จ่ายโดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• AWS Compute Optimizer: วิเคราะห์ utilization และให้ right-sizing recommendations\n• Lambda recommendations: แนะนำ configured memory และ projected performance/cost impacts\n• ExportLambdaFunctionRecommendations: API export recommendation data เป็น CSV และ metadata JSON ไป S3\n• EventBridge schedule: เรียก Lambda ตาม cadence เช่น ทุกสองสัปดาห์\n• CloudWatch Logs: เก็บ application logs; ไม่ใช่ recommendation export source\n• Cost delta: เปรียบเทียบต้นทุนปัจจุบันกับ projected cost หลังใช้ recommendation",
+    "overviewTh": "เปิด Compute Optimizer และรอ recommendation data → EventBridge เรียก exporter Lambda ทุก 14 วัน → Lambda เรียก ExportLambdaFunctionRecommendations พร้อม bucket/prefix → CSV และ metadata ถูกเขียนลง S3",
+    "overviewFlow": ["Compute Optimizer Lambda recommendations", "EventBridge every 2 weeks", "Exporter Lambda calls API", "CSV + metadata in S3"],
+    "memoryTipTh": "มี Compute Optimizer recommendation อยู่แล้ว ต้องการ CSV = เรียก export API; อย่าคำนวณ recommendation ซ้ำจาก logs เอง",
+    "references": [
+      {"label": "Export Lambda function recommendations API", "url": "https://docs.aws.amazon.com/compute-optimizer/latest/APIReference/API_ExportLambdaFunctionRecommendations.html"},
+      {"label": "Compute Optimizer recommendations export", "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/exporting-your-recommendations.html"}
+    ]
+  },
+  "55": {
+    "stemTh": "บริษัทมี factory/automation apps มากกว่า 20 ตัวอยู่ใน VPC เดียว ใช้ EC2, ECS และ RDS แบ่งเจ้าของตามสาม engineering teams และติด tag แยก application/team แต่ละทีมรับผิดชอบต้นทุนและ performance ของแอปตนเอง ต้องระบุต้นทุนรายเดือนตาม application/team, เปรียบเทียบ 12 เดือนย้อนหลัง และ forecast 12 เดือนข้างหน้า ควรทำขั้นตอนใดบ้าง? (เลือก 3 ข้อ)",
+    "optionsTh": {
+      "A": "เปิดใช้งาน user-defined cost allocation tags ที่แทน application และ team",
+      "B": "เปิด AWS-generated cost allocation tags ที่แทน application และ team",
+      "C": "สร้าง cost category แยกสำหรับทุก application",
+      "D": "เปิด IAM access ให้ Billing and Cost Management",
+      "E": "สร้าง cost budget",
+      "F": "เปิด Cost Explorer"
+    },
+    "answerTh": "คำตอบ A, D และ F: เปิด cost allocation tags เพื่อจัดค่าใช้จ่ายตาม tag ที่ทีมใช้อยู่ เปิด IAM access ให้ engineers ดู Billing/Cost Management แล้วเปิด Cost Explorer เพื่อดูย้อนหลังและใช้ forecast ได้ งบประมาณ cost budget ใช้แจ้งเตือน spend ไม่ใช่เครื่องมือหลักสำหรับรายงานย้อนหลัง/forecast ตามข้อกำหนดนี้",
+    "distractorsTh": {
+      "B": "AWS-generated tags สร้างโดย AWS เช่น createdBy ไม่ใช่ tags application/team ที่บริษัทกำหนดเอง",
+      "C": "Cost categories อาจช่วย map/group ค่าใช้จ่าย แต่ไม่จำเป็นเมื่อมี user-defined tags พร้อมแล้ว และตัวเลือกไม่ได้จัด access หรือ reporting/forecast ครบ",
+      "E": "Cost budget ติดตามค่าใช้จ่ายเทียบ budget/threshold และแจ้งเตือน ไม่ใช่ dashboard เปรียบเทียบ 12 เดือนและ forecast หลัก"
+    },
+    "shortNoteTh": "• User-defined cost allocation tags: tags ที่องค์กรกำหนดเองและ activate เพื่อแสดงใน cost reports\n• AWS-generated cost allocation tags: tags ที่ AWS สร้างให้อัตโนมัติ เช่น createdBy\n• Cost Explorer: วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast\n• IAM access to Billing: อนุญาต IAM users/roles เข้าถึง Billing and Cost Management console/API\n• Cost category: กฎจัดกลุ่ม costs ตาม account, service, tag หรือ dimension อื่น\n• Cost budget: ตั้งยอด/usage thresholds และ alerts; ไม่ใช่ historical analysis tool\n• Resource tags ต้องสม่ำเสมอและเปิดใช้งานก่อนใช้ group cost",
+    "overviewTh": "ติด app/team tags → activate เป็น cost allocation tags ใน Billing → เปิด IAM access ให้ engineers → Cost Explorer แสดง monthly costs ตาม tag และใช้ history สร้าง 12-month comparison/forecast",
+    "overviewFlow": ["Tag EC2/ECS/RDS resources by app/team", "Activate cost allocation tags", "Enable IAM billing access", "Cost Explorer history + forecast"],
+    "memoryTipTh": "อยากแยกค่าใช้จ่ายตาม tag และดูอดีต/forecast = เปิด tag + Cost Explorer + Billing IAM access; budget ใช้เตือนวงเงิน",
+    "references": [
+      {"label": "Activate user-defined cost allocation tags", "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"},
+      {"label": "Cost Explorer forecasts", "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-forecast.html"},
+      {"label": "Activate IAM access to Billing and Cost Management", "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/grantaccess.html"}
+    ]
+  },
+  "56": {
+    "stemTh": "ลูกค้ามีเว็บแอป on-premises ที่เรียก third-party API หลัง firewall ผู้ให้บริการรับ allow list ได้เพียง public CIDR block เดียว ต้องย้ายแอปไป EC2 หลัง ALB ใน VPC โดย ALB อยู่ public subnets, EC2 อยู่ private subnets และใช้ NAT Gateways ออก Internet จะคงการเรียก API ภายนอกหลัง migration อย่างไร?",
+    "optionsTh": {
+      "A": "ผูก customer-owned public IP block กับ VPC และเปิด public IP addressing สำหรับ public subnets",
+      "B": "ลงทะเบียน customer-owned public IP block ใน AWS สร้าง Elastic IPs จาก block แล้วผูก EIPs กับ NAT Gateways",
+      "C": "สร้าง EIPs จาก customer-owned block แล้วผูกกับ ALB",
+      "D": "ลงทะเบียน customer-owned public block และใช้ Global Accelerator ให้ใช้ EIPs จาก block พร้อม ALB เป็น endpoint"
+    },
+    "answerTh": "คำตอบ B: นำ public IPv4 block ขององค์กรมาใช้ใน AWS ด้วย BYOIP แล้ว allocate Elastic IPs จาก address pool ไปยัง NAT Gateways ที่ private EC2 ใช้ออกภายนอก third party จึง allowlist CIDR ขององค์กรได้ และ source IP ของ outbound traffic มาจาก NAT EIP ไม่ใช่ ALB",
+    "distractorsTh": {
+      "A": "public IP addressing บน public subnets ส่งผลกับ resources ที่อยู่ใน subnet นั้น ไม่ได้กำหนด egress IP เดียวให้ private instances",
+      "C": "ALB รับ inbound traffic ไปยัง web application; ไม่ใช่ outbound NAT path ที่ EC2 ใช้เรียก API ภายนอก",
+      "D": "Global Accelerator รับ inbound traffic ไป AWS endpoints ไม่ได้กำหนด egress source IP ของ private EC2; NAT Gateway เป็นทางออกของ workload"
+    },
+    "shortNoteTh": "• BYOIP: นำ public IPv4 address ranges ที่องค์กรเป็นเจ้าของมา advertise/use ใน AWS\n• Elastic IP: public IPv4 address คงที่จาก AWS/BYOIP pool\n• NAT Gateway: source-NAT outbound traffic จาก private subnet เป็น EIP\n• ALB: inbound Layer 7 frontend; ไม่ใช่ egress gateway\n• Global Accelerator: static anycast IP สำหรับ inbound traffic เข้า AWS applications\n• CIDR allow list: อนุญาตช่วง address; ต้องมอบ range ที่ครอบคลุม NAT EIPs ที่ใช้จริง\n• Multi-AZ NAT: ถ้ามีหลาย NAT Gateway ต้องแจ้ง EIP ทุกตัวหรือออกแบบ centralized egress ให้ provider allowlist ได้ตามที่รับได้",
+    "overviewTh": "Private EC2 → NAT Gateway → Internet → third-party API; เลือก EIP จาก customer-owned BYOIP range ให้ NAT Gateway ทุกตัวที่ใช้ เพื่อให้ผู้ให้บริการ allowlist ช่วง public CIDR เดียว",
+    "overviewFlow": ["Private EC2 instances", "NAT Gateway with BYOIP Elastic IP", "Internet egress", "Third-party API allowlists customer CIDR"],
+    "memoryTipTh": "ต้อง allowlist IP ที่ third party เห็นจาก outbound private workload = BYOIP EIP ที่ NAT Gateway; ALB/Global Accelerator เป็น inbound path",
+    "references": [
+      {"label": "Bring your own IP addresses (BYOIP)", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-byoip.html"},
+      {"label": "NAT gateways", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"}
+    ]
+  },
+  "57": {
+    "stemTh": "บริษัทมีหลาย AWS accounts ภายใต้ Organizations และใช้ SCP ผู้ดูแลแนบ SCP ให้ OU ที่มี account 1111-1111-1111 developers แจ้งว่าสร้าง S3 buckets ไม่ได้ ควรแก้ปัญหาอย่างไร?",
+    "optionsTh": {
+      "A": "เพิ่ม s3:CreateBucket แบบ Allow ลงใน SCP",
+      "B": "ย้าย account ออกจาก OU แล้วแนบ SCP โดยตรงกับ account",
+      "C": "เพิ่ม S3 permissions ที่ IAM users/roles ของ developers",
+      "D": "ถอด SCP ออกจาก account"
+    },
+    "answerTh": "คำตอบ C: SCP ที่โจทย์ให้ปฏิเสธเฉพาะ CloudTrail actions และไม่ได้ deny S3 จึงไม่ได้เป็นสาเหตุของการสร้าง bucket ไม่ได้ SCP เป็นเพียงเพดานสิทธิ์ ไม่ได้ grant action ให้ user; ต้องตรวจและเพิ่ม s3:CreateBucket ใน IAM policy ของ developer identity และตรวจ bucket naming/other controls ตามจำเป็น",
+    "distractorsTh": {
+      "A": "SCP Allow ไม่ได้ grant สิทธิ์ให้ IAM user โดยตรง; user/role ยังต้องมี identity-based Allow",
+      "B": "ย้าย account ไม่ได้แก้ IAM permission ภายในและไม่จำเป็นเมื่อ SCP ไม่ได้บล็อก S3",
+      "D": "ถอด SCP ไม่ช่วยหากสาเหตุคือ IAM entity ไม่มี permission และยังลด guardrail ด้าน CloudTrail โดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• SCP: จำกัด maximum permissions ที่ account ใช้ได้ แต่ไม่ให้ permissions\n• IAM identity policy: Allow ที่ต้องผูกกับ user/role/group เพื่อเรียก API action\n• Explicit Deny: SCP deny มีผลเหนือ IAM allow\n• s3:CreateBucket: API action สำหรับสร้าง S3 bucket\n• Policy evaluation: ต้องผ่านทั้ง SCP, IAM policies, permission boundary, session policy และ resource policy ตามกรณี\n• Troubleshooting: ดู error message, CloudTrail event, SCP ที่ inherit และ IAM policy simulator",
+    "overviewTh": "Developer identity ส่ง CreateBucket request → Organizations SCP ตรวจว่า action ไม่ถูกห้าม → IAM policy ต้อง Allow s3:CreateBucket → S3 ตรวจเงื่อนไขชื่อ bucket/region/permissions อื่น ถ้า SCP ไม่ deny ให้แก้ IAM identity policy",
+    "overviewFlow": ["Developer IAM identity", "SCP sets maximum permissions", "IAM policy must Allow s3:CreateBucket", "Amazon S3 evaluates request"],
+    "memoryTipTh": "SCP allow ไม่ได้แปลว่า user ได้สิทธิ์; SCP เป็นเพดาน ส่วน IAM policy เป็นผู้ grant สิทธิ์จริง",
+    "references": [
+      {"label": "SCP effects on permissions", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"},
+      {"label": "IAM policy evaluation logic", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"}
+    ]
+  },
+  "58": {
+    "stemTh": "แอป monolithic สำคัญต่อธุรกิจรันบน EC2 Amazon Linux 2 มีคำสั่งจาก legal ให้สำรองข้อมูลจาก encrypted EBS volume ไป S3 ทีมไม่มี SSH key pair สำหรับ instance และแอปต้องให้บริการต่อเนื่อง วิธีใดเหมาะสม?",
+    "optionsTh": {
+      "A": "แนบ IAM role ที่เขียน S3 ได้ให้ instance ใช้ Systems Manager Session Manager เข้าเครื่องและรันคำสั่ง copy ไป S3",
+      "B": "สร้าง AMI แบบ reboot instance แล้วเปิด EC2 ใหม่จาก AMI แนบ role แล้ว copy ข้อมูลไป S3",
+      "C": "ใช้ Data Lifecycle Manager ทำ EBS snapshot แล้ว copy data ไป S3",
+      "D": "สร้าง AMI เปิด EC2 ใหม่จาก AMI แนบ role แล้วรันคำสั่ง copy ไป S3"
+    },
+    "answerTh": "คำตอบ A ใช้ SSM Session Manager เข้าถึง instance โดยไม่ต้องใช้ SSH key และไม่ต้อง restart แอป แนบ instance profile ที่ least privilege ให้เขียน S3 แล้วคัดลอกข้อมูลจาก mounted EBS volume ไป bucket ขณะระบบยังทำงาน",
+    "distractorsTh": {
+      "B": "การสร้าง AMI พร้อม reboot ทำให้เกิด interruption และการเปิด instance ใหม่เพิ่มขั้นตอน/ค่าใช้จ่าย ทั้งที่เข้าถึงเครื่องเดิมผ่าน Systems Manager ได้",
+      "C": "EBS snapshot เก็บ block-level backup ใน EBS snapshot service ไม่ใช่ copy files เข้า S3 bucket ตามข้อกำหนด; DLM lifecycle จัดการ snapshot schedule",
+      "D": "สร้าง AMI/instance ใหม่เพิ่ม infrastructure และอาจทำให้ข้อมูล/สถานะไม่ตรง ณ เวลาสำรอง โดยไม่จำเป็นและเสี่ยงเปลี่ยนบริการ"
+    },
+    "shortNoteTh": "• AWS Systems Manager Session Manager: shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair\n• SSM Agent: agent บน EC2 ที่สื่อสารกับ Systems Manager; Amazon Linux 2 รองรับโดยทั่วไป\n• IAM instance profile: ให้ credentials ชั่วคราวแก่ EC2 role\n• S3 PutObject: ต้องมี permission เขียน object ไป bucket; จำกัด bucket/prefix เท่าที่จำเป็น\n• EBS encryption: ปกป้อง volume/snapshots at rest ด้วย KMS; copy files ไป S3 เป็นคนละ backup workflow\n• EBS snapshot: block-level point-in-time backup ของ volume ไม่ใช่ file copy เข้า S3 customer bucket\n• Application continuity: หลีกเลี่ยง reboot/replacement ใน production",
+    "overviewTh": "Attach instance role ที่มี S3 write access → ตรวจ SSM managed-node prerequisites → เปิด Session Manager session → copy dataset จาก EBS-mounted filesystem ไป S3 → ตรวจไฟล์และ checksum/backup completeness โดยแอปยังทำงาน",
+    "overviewFlow": ["EC2 + encrypted EBS volume", "SSM Session Manager (no SSH key)", "AWS CLI/S3 copy using instance role", "S3 backup bucket"],
+    "memoryTipTh": "ไม่มี SSH key แต่อยากจัดการ EC2 โดยไม่หยุดบริการ = Session Manager; attach role ให้ EC2 แล้วคัดลอกไฟล์ไป S3",
+    "sourceCaveatTh": "การ copy ไฟล์ขณะ application เขียนข้อมูลอาจได้ backup ที่ไม่สอดคล้องกัน ควรใช้ application-level quiesce/snapshot-consistent procedure หรือ backup tooling หากต้องการ point-in-time consistency; คำตอบนี้ตอบโจทย์การ copy และไม่หยุดบริการตามตัวเลือก",
+    "references": [
+      {"label": "Session Manager prerequisites", "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html"},
+      {"label": "Attach an IAM role to an EC2 instance", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/attach-iam-role.html"},
+      {"label": "Copying objects with AWS CLI", "url": "https://docs.aws.amazon.com/cli/latest/reference/s3/cp.html"}
+    ]
+  },
+  "59": {
+    "stemTh": "สถาปนิกต้องคัดลอกข้อมูลจาก S3 bucket ใน AWS account หนึ่งไปยัง bucket ใหม่ในอีก account และต้องใช้ AWS CLI ขั้นตอนใดร่วมกันจึงจะ copy ได้สำเร็จ? (เลือก 3 ข้อ)",
+    "optionsTh": {
+      "A": "แนบ bucket policy ที่ destination bucket เพื่ออนุญาต source bucket ให้ list destination, put object และ set ACL",
+      "B": "แนบ bucket policy ที่ source bucket อนุญาต user ใน destination account ให้ list source bucket และอ่าน objects",
+      "C": "สร้าง IAM policy ใน source account ให้ source user อ่าน source และเขียน destination รวมถึงตั้ง ACL",
+      "D": "สร้าง IAM policy ใน destination account ให้ destination user อ่าน source และ list/put objects ที่ destination รวมถึงตั้ง ACL",
+      "E": "รัน aws s3 sync ด้วย user ใน source account ระบุ source/destination buckets",
+      "F": "รัน aws s3 sync ด้วย user ใน destination account ระบุ source/destination buckets"
+    },
+    "answerTh": "คำตอบ B, D และ F: source bucket policy ต้องให้ destination user อ่านและ list source data; IAM policy ของ destination user ต้องอนุญาต read source และ write destination; จากนั้นรัน aws s3 sync ด้วย identity ฝั่ง destination เพื่อให้ object ที่สร้างเป็นของ destination account ตามเจตนาข้อสอบ",
+    "distractorsTh": {
+      "A": "bucket policy บน destination ไม่ได้ให้ source bucket อ่านได้ และ `Principal`/permissions ต้องวางบน resource ที่ถูกต้อง",
+      "C": "จะทำได้ถ้า source identity ได้รับ permissions ทั้งสองฝั่ง แต่ answer key เลือกให้ destination account เป็นผู้ดำเนินการเพื่อให้ ownership ฝั่งปลายทางถูกต้อง; source policy ใน B ยังจำเป็น",
+      "E": "ถ้ารันเป็น source user ต้องกำหนด destination bucket policy ให้ source principal เขียนได้และจัดการ object ownership/ACL เพิ่ม; ไม่ใช่ชุดสิทธิ์ที่ตัวเลือก B+D ให้"
+    },
+    "shortNoteTh": "• Cross-account S3 copy: ต้องมี identity permission และ source bucket resource policy ที่ยอมรับ principal ข้าม account\n• ListBucket: permission ระดับ bucket สำหรับ list keys\n• GetObject: อ่าน object ใน source bucket\n• PutObject: เขียน object ใน destination bucket\n• aws s3 sync: เปรียบเทียบ source/destination แล้วคัดลอกไฟล์ใหม่หรือเปลี่ยนแปลง\n• Object ownership: destination ownership ขึ้นกับ S3 Object Ownership/ACL configuration; Bucket owner enforced เป็นค่าแนะนำในระบบใหม่\n• ACL permissions: ต้องใช้เฉพาะเมื่อ ACLs เปิดและรูปแบบ ownership ต้องอาศัย ACL; ถ้า ACLs disabled ไม่ควรเรียก PutObjectAcl",
+    "overviewTh": "Destination user รับสิทธิ์อ่าน source จาก bucket policy + IAM policy → IAM policy ให้เขียน destination → credentials ของ destination user เรียก `aws s3 sync s3://source s3://destination` → ตรวจจำนวน objects, errors และ ownership",
+    "overviewFlow": ["Source bucket policy allows destination principal", "Destination user IAM policy allows Get/List + Put", "Run aws s3 sync as destination identity", "Verify destination objects/ownership"],
+    "memoryTipTh": "คัดลอกข้าม account ให้เช็กสองชั้น: source bucket trust destination user + destination IAM user อ่านต้นทาง/เขียนปลายทาง; ใช้ identity ฝั่งปลายทางเมื่ออยากให้ปลายทางเป็นเจ้าของ",
+    "sourceCaveatTh": "ตัวเลือก D ระบุการตั้ง SetObjectAcl แต่คำตอบนี้ขึ้นกับการเปิด ACLs และ ownership model; เมื่อใช้ Bucket owner enforced จะปิด ACLs และไม่ควรส่ง ACL headers ส่วน permission `s3:ListBucket` ต้องใช้ bucket ARN และ Get/PutObject ใช้ object ARN",
+    "references": [
+      {"label": "S3 cross-account access", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-overview.html"},
+      {"label": "S3 Object Ownership", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"},
+      {"label": "AWS CLI s3 sync", "url": "https://docs.aws.amazon.com/cli/latest/reference/s3/sync.html"}
+    ]
+  },
+  "60": {
+    "stemTh": "บริษัท deploy application ด้วย Lambda ใน CloudFormation stack และ production release ล่าสุดทำให้ระบบ outage หลายนาที ต้องเปลี่ยน deployment process ให้รองรับ canary release ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง alias ให้ Lambda version ใหม่ทุกครั้ง แล้วใช้ AWS CLI update-alias พร้อม routing-config ค่อย ๆ แบ่ง traffic ระหว่าง versions",
+      "B": "deploy app ใน CloudFormation stack ใหม่ แล้วใช้ Route 53 weighted routing แบ่ง traffic",
+      "C": "สร้าง Lambda version ใหม่ แล้วใช้ update-function-configuration พร้อม routing-config แบ่ง traffic",
+      "D": "ตั้ง CodeDeploy แล้วใช้ deployment configuration CodeDeployDefault.OneAtATime เพื่อแบ่ง traffic"
+    },
+    "answerTh": "คำตอบ A: Lambda alias สามารถชี้ไป primary version และ weighted routing configuration ส่งสัดส่วน traffic เล็กไป version ใหม่ก่อน จึงค่อยเพิ่ม traffic เมื่อผลดีและเปลี่ยนกลับ alias ได้เร็วถ้าพบปัญหา การจัดการ version/alias เหมาะกับ canary ของ Lambda โดยตรง",
+    "distractorsTh": {
+      "B": "Route 53 weighted routing แบ่ง DNS traffic ไป endpoints/records ไม่ใช่ Lambda versions ภายใน function และเพิ่ม stack/endpoint management",
+      "C": "routing-config เป็นคุณสมบัติของ Lambda alias ไม่ใช่ update-function-configuration; function configuration ไม่ใช้ split traffic ระหว่าง versions",
+      "D": "CodeDeploy รองรับ Lambda canary ได้ แต่ `CodeDeployDefault.OneAtATime` เป็น deployment config สำหรับ EC2/on-premises ไม่ใช่ Lambda traffic shifting; ต้องใช้ Lambda canary/linear config"
+    },
+    "shortNoteTh": "• Lambda version: immutable snapshot ของ code/configuration\n• Lambda alias: mutable pointer ไป version ที่ app/API เรียกใช้\n• Weighted alias routing: แบ่งสัดส่วน invocations ระหว่าง primary และ secondary versions\n• Canary release: ส่ง traffic จำนวนน้อยไป version ใหม่ ตรวจ metrics ก่อนขยาย\n• update-alias: API/CLI operation สำหรับปรับ alias และ routing configuration\n• CodeDeploy: deploy orchestration และ rollback; Lambda ใช้ deployment configs เช่น Canary/Linear\n• Route 53 weighted routing: แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias",
+    "overviewTh": "สร้าง immutable Lambda version → alias production ชี้ version ปัจจุบัน → กำหนด routing config ให้เปอร์เซ็นต์เล็กเรียก version ใหม่ → monitor errors/latency → เพิ่มสัดส่วนหรือย้าย alias กลับเมื่อผิดปกติ",
+    "overviewFlow": ["Publish Lambda version", "Production alias with weighted routing", "Small canary traffic to new version", "Monitor → increase traffic or rollback alias"],
+    "memoryTipTh": "Lambda canary = publish version + alias weighted routing config; ปรับ alias ไม่ใช่ function configuration",
+    "references": [
+      {"label": "Lambda aliases and weighted routing", "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html"},
+      {"label": "Lambda deployment preferences with CodeDeploy", "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html"}
+    ]
+  }
+}

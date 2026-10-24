@@ -1,0 +1,350 @@
+{
+  "241": {
+    "stemTh": "บริษัทมี smart vehicles ส่ง MQTT data เพิ่มขึ้นเรื่อย ๆ, process ทุก 5 นาที และ on-prem storage รับ peak ไม่ไหวจน data loss ต้อง migrate ไป AWS โดยลด operations ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Greengrass ส่ง Kafka MSK แล้ว S3/SageMaker ตรวจ anomaly",
+      "B": "ใช้ IoT Core รับข้อมูล, rules ส่งเข้า Kinesis Data Firehose เก็บ S3 และใช้ Kinesis Data Analytics ตรวจ anomaly",
+      "C": "ใช้ IoT FleetWise, Kinesis stream, Firehose แล้ว Glue ML transforms หา anomaly",
+      "D": "ใช้ Amazon MQ RabbitMQ และ Lookout for Metrics"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS IoT Core managed MQTT ingestion, IoT rules route telemetry เข้า Firehose เพื่อ buffer/deliver ไป S3 และใช้ streaming analytics service ประมวลผล/ตรวจ anomaly ลดภาระจัดการ broker/storage เอง",
+    "distractorsTh": {
+      "A": "MSK ต้องดูแล streaming cluster มากกว่า managed ingestion/delivery และ model inference เพิ่มขั้นตอน",
+      "C": "IoT FleetWise เป็น automotive-specific service ที่อาจไม่เหมาะกับ custom MQTT protocol; Glue ไม่ใช่ anomaly detection transform โดยอัตโนมัติ",
+      "D": "Amazon MQ broker ต้องดูแล capacity และ Lookout for Metrics ไม่ได้เป็น primary stream processing path"
+    },
+    "shortNoteTh": "• IoT Core รับ MQTT connections และ rules engine route messages\n• Firehose scales buffer/delivery to S3; Lambda can transform records\n• Stream analytics service names/features evolve; use a supported Kinesis Data Streams/Flink architecture today\n• Partition S3 output by vehicle/time and monitor delivery failures",
+    "overviewTh": "Vehicle MQTT → IoT Core → IoT rule → Firehose buffering to S3 → stream analytics processor emits anomaly events/results",
+    "overviewFlow": [
+      "Vehicles MQTT",
+      "AWS IoT Core",
+      "Firehose to S3",
+      "Streaming analytics detects anomalies"
+    ],
+    "memoryTipTh": "MQTT telemetry โตและต้องเก็บ data lake = IoT Core + Firehose + S3; analytics ประมวลผล stream แยก",
+    "sourceCaveatTh": "ชื่อ Kinesis Data Analytics ในข้อสอบเป็นชื่อเดิมและตัวเลือกผูก Firehose เป็น source อย่างคลุมเครือ; ปัจจุบัน streaming analytics มักใช้ Kinesis Data Streams หรือ Managed Service for Apache Flink แล้วส่งผลไป S3",
+    "references": [
+      {
+        "label": "AWS IoT rules",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
+      },
+      {
+        "label": "Kinesis Data Firehose",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+      },
+      {
+        "label": "Managed Service for Apache Flink",
+        "url": "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
+      }
+    ]
+  },
+  "242": {
+    "stemTh": "audit พบ developers commit IAM secret access keys ลง CodeCommit ต้องค้นหาและแก้ credentials รั่วโดยอัตโนมัติ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Systems Manager รัน script nightly ค้น credentials แล้ว rotate",
+      "B": "Lambda สแกน CodeCommit เป็นช่วง ๆ แล้วบันทึก keys ใน KMS",
+      "C": "ให้ Macie สแกน CodeCommit แล้ว Lambda disable keys",
+      "D": "ตั้ง CodeCommit trigger เรียก Lambda สแกน commit ใหม่; ถ้าพบให้ deactivate key ใน IAM และแจ้งผู้ใช้"
+    },
+    "answerTh": "คำตอบ D ใช้ repository trigger บน commit/push เรียก Lambda ให้ตรวจ source change; หากพบ access key ให้ disable/deactivate credential ทันทีและแจ้งเจ้าของ/ทีม security เพื่อ rotate และลบ secret จาก repository history ตามขั้นตอน",
+    "distractorsTh": {
+      "A": "nightly scan ปล่อยให้ secret ใช้ได้หลายชั่วโมงก่อนตรวจพบ",
+      "B": "เก็บ generated credentials ใน KMS ไม่ใช่วิธี scan/disable leaked key และ scheduled scan ช้ากว่า event trigger",
+      "C": "Macie ตรวจ sensitive data ใน S3 ไม่ได้ scan CodeCommit repository โดยตรง"
+    },
+    "shortNoteTh": "• CodeCommit trigger/Lambda สามารถตอบสนองหลัง repository events\n• ควรป้องกันก่อน commit ด้วย secret scanning hooks/CI checks ด้วย\n• Disable exposed key ก่อน แล้ว rotate credential และ purge history; deleting commit ไม่ invalidate secret\n• ใช้ IAM Access Analyzer/CloudTrail ตรวจการใช้งาน key หลัง exposure",
+    "overviewTh": "CodeCommit push trigger → Lambda ตรวจ diff/commit ด้วย secret patterns → disable compromised IAM key → SNS แจ้งเจ้าของ/security → rotate และ scrub repository history",
+    "overviewFlow": [
+      "New commit pushed",
+      "CodeCommit trigger → scanner Lambda",
+      "Disable exposed access key",
+      "Notify and rotate/remove secret"
+    ],
+    "memoryTipTh": "พบ access key หลัง commit = trigger scan ทันทีและ deactivate key; อย่ารอ nightly job",
+    "references": [
+      {
+        "label": "CodeCommit triggers",
+        "url": "https://docs.aws.amazon.com/codecommit/latest/userguide/how-to-notify-lambda.html"
+      },
+      {
+        "label": "Deactivate IAM access keys",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html"
+      }
+    ]
+  },
+  "243": {
+    "stemTh": "data lake S3 ต้องให้ hundreds of apps ข้ามบัญชีเข้าถึง โดยห้ามผ่าน public Internet และแต่ละแอปมี least privilege; ใช้ S3 access point จำกัดตาม VPC เลือกสองขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง S3 access point ต่อ app ใน bucket owner account จำกัดให้ VPC ของ app และปรับ bucket policy ให้เรียกผ่าน access point",
+      "B": "สร้าง S3 interface endpoint ทุก VPC แล้วทำ gateway attachment",
+      "C": "สร้าง S3 gateway endpoint ในทุก app VPC, จำกัด endpoint policy ให้ access point และระบุ route table",
+      "D": "สร้าง access point ในทุก app account แล้ว attach เข้ากับ bucket",
+      "E": "สร้าง gateway endpoint เฉพาะ data lake VPC"
+    },
+    "answerTh": "คำตอบ A และ C สร้าง access point ในบัญชีเจ้าของ bucket ต่อ application และตั้ง VPC restriction; ในแต่ละ consumer VPC สร้าง S3 gateway endpoint พร้อม endpoint policy จำกัด access point และผูก route tables ที่ใช้",
+    "distractorsTh": {
+      "B": "S3 gateway endpoint เหมาะกับ S3 private access และ interface endpoint ไม่ได้มี gateway attachment แบบนั้น",
+      "D": "S3 access point ต้องสร้างโดย bucket owner account (หรือ delegated management model ตามบริการ) ไม่ใช่สร้างแยกใน consumer accounts แล้ว attach",
+      "E": "endpoint ใน data lake VPC ไม่ครอบคลุม traffic จาก application VPCs"
+    },
+    "shortNoteTh": "• Access point policy แยก permissions ต่อ application และจำกัด VPC origin\n• Bucket policy สามารถบังคับ requests ให้ผ่าน access point ARN\n• Gateway endpoint route tables/private path ช่วยไม่ให้ออก public Internet\n• Cross-account IAM + endpoint + access point/bucket policies ต้องอนุญาตสอดคล้องกัน",
+    "overviewTh": "สร้าง access point ต่อ application ที่ bucket-owning account → จำกัด VPC และ permissions → consumer VPCs เพิ่ม gateway endpoint/policy/routes → bucket policy บังคับ access point path",
+    "overviewFlow": [
+      "App VPC gateway endpoint",
+      "Per-app S3 access point",
+      "Bucket policy allows approved access points",
+      "S3 data lake privately accessed"
+    ],
+    "memoryTipTh": "S3 data lake หลายแอปแบบ private/least privilege = access point ต่อแอป + gateway endpoint ต่อ VPC",
+    "references": [
+      {
+        "label": "S3 access points for VPCs",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+      },
+      {
+        "label": "S3 gateway endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      }
+    ]
+  },
+  "244": {
+    "stemTh": "EC2 ใน AWS ส่ง app logs CloudWatch และ query relational DB ใน data center; ต้องรู้ว่า EC2 เครื่องใดเชื่อม DB near real time และส่ง network traffic logs เข้า on-prem Splunk ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ส่ง VPC Flow Logs เข้า CloudWatch แล้ว export S3 ให้ Splunk pull ด้วย AWS keys",
+      "B": "เปิด VPC Flow Logs ไป CloudWatch Logs, ใช้ subscription filter ส่ง Firehose ไป Splunk และ Lambda processor แยก log events",
+      "C": "แก้แอปให้ log ทุก request แล้ว query S3 ด้วย Athena",
+      "D": "ส่ง logs เข้า Kinesis Data Analytics ทำ anomaly SQL แล้วส่ง Firehose"
+    },
+    "answerTh": "คำตอบ B เปิด VPC Flow Logs เพื่อบันทึก 5-tuple/network connection metadata แล้วส่งเข้า CloudWatch Logs; subscription filter ป้อน Kinesis Data Firehose และ Lambda processor จัดรูปแบบก่อนส่ง Splunk destination แบบ near real-time",
+    "distractorsTh": {
+      "A": "export S3 เป็นระยะช้าและใช้ long-lived access keys ให้ Splunk ไม่เหมาะ security",
+      "C": "ต้องแก้ทุกแอป/DB และไม่ใช่ network flow-level observability",
+      "D": "โจทย์ต้องส่ง flow logs ไป Splunk ไม่ได้ต้องทำ anomaly analytics; เพิ่ม service ที่ไม่จำเป็น"
+    },
+    "shortNoteTh": "• VPC Flow Logs บันทึก source/destination IP, ports, protocol, action และ interface metadata\n• Logs ไม่บันทึก packet payload และไม่ระบุ SQL semantics\n• CloudWatch Logs subscription filter ส่งข้อมูล streaming ไป Firehose\n• Firehose/Splunk endpoint ทำ batching/retries; กำหนด IAM/TLS และ data retention",
+    "overviewTh": "เปิด Flow Logs สำหรับ VPC/subnets/ENIs ไป CloudWatch Logs → subscription filter to Firehose → Lambda decompress/parse → Splunk destination",
+    "overviewFlow": [
+      "EC2 ↔ on-prem database flows",
+      "VPC Flow Logs",
+      "CloudWatch subscription → Firehose",
+      "Lambda processor → Splunk"
+    ],
+    "memoryTipTh": "รู้ว่า instance ไหนคุยกับ DB จาก network level = VPC Flow Logs แล้ว stream เข้า Splunk",
+    "references": [
+      {
+        "label": "VPC Flow Logs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
+      },
+      {
+        "label": "CloudWatch Logs subscription to Firehose",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters.html"
+      }
+    ]
+  },
+  "245": {
+    "stemTh": "ห้าทีมมีหลาย AWS accounts ต้องรวม spending ให้ finance และบังคับสร้าง resources ได้เฉพาะ US Regions; มี resources อยู่ผิด Region แล้ว ต้องเลือกสามขั้นตอนใดให้ operational efficiency สูง?",
+    "optionsTh": {
+      "A": "สร้าง management account และ Cost and Usage Reports ลง S3",
+      "B": "สร้าง Organization all features แล้วเชิญ existing accounts",
+      "C": "สร้าง OU และ SCP allow เฉพาะ US Regions",
+      "D": "สร้าง OU และ SCP deny Regions นอกสหรัฐ",
+      "E": "สร้าง IAM role ใน management account ให้ finance ดู Billing/Cost Explorer และอนุญาต assume",
+      "F": "สร้าง billing role ซ้ำในทุก account"
+    },
+    "answerTh": "คำตอบ B, D, E รวม accounts เข้า Organizations เพื่อ consolidated billing, ผูก OU ของ development teams กับ SCP explicit deny ต่อ Regions นอกสหรัฐ และสร้าง role ให้ finance team ดู consolidated Billing/Cost Explorer จาก management account",
+    "distractorsTh": {
+      "A": "CUR/S3 มีข้อมูลละเอียดแต่ไม่จำเป็นสำหรับการรวมยอดรายเดือนพื้นฐาน และตัวเลือกไม่ครอบคลุม Organizations guardrail",
+      "C": "SCP allow-list อาจปิดกั้น actions/global services ที่ไม่ได้อนุญาต; explicit deny นอก approved Regions เป็น pattern ที่ปลอดภัยกว่า",
+      "F": "สร้าง role ทุกบัญชีเพิ่มงานและไม่ได้จำเป็นสำหรับ consolidated billing view"
+    },
+    "shortNoteTh": "• Organizations consolidated billing รวม usage/cost จาก member accounts\n• SCP deny aws:RequestedRegion not-in allowlist; global service exceptions ต้องวางแผน\n• SCP ไม่ลบ/ย้าย resources ที่มีอยู่ใน Regions ต้อง inventory/remediate แยก\n• Finance role ใช้ Billing/Cost Explorer read-only และ MFA/SSO",
+    "overviewTh": "สร้าง Organization all features → invite accounts → จัดเข้า dev OU → แนบ SCP deny non-US Regions → สร้าง finance read-only role ใน management และใช้ Cost Explorer",
+    "overviewFlow": [
+      "Organizations consolidated billing",
+      "Development OU",
+      "SCP deny non-US Regions",
+      "Finance role reads consolidated costs"
+    ],
+    "memoryTipTh": "รวมค่าใช้จ่ายและบังคับ Region = Organizations + SCP ที่ OU; finance ดู consolidated billing จาก management account",
+    "references": [
+      {
+        "label": "Organizations consolidated billing",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+      },
+      {
+        "label": "aws:RequestedRegion",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-requestedregion"
+      }
+    ]
+  },
+  "246": {
+    "stemTh": "บริษัทใช้ AWS Organizations และมี security account ต้องให้ security team read-only access ทุก member accounts จากศูนย์กลาง ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ OrganizationAccountAccessRole สร้าง IAM policy ในแต่ละ member และ trust policy ระหว่าง policies",
+      "B": "ใช้ OrganizationAccountAccessRole สร้าง read-only IAM role ในแต่ละ member account และตั้ง trust ให้ security account assume",
+      "C": "ให้ security account assume OrganizationAccountAccessRole ใน management account",
+      "D": "ให้ security account assume OrganizationAccountAccessRole ในทุก member account โดยตรง"
+    },
+    "answerTh": "คำตอบ B ใช้ OrganizationAccountAccessRole ที่ management account assume เข้า member account เพื่อสร้าง role ใหม่ที่มี read-only policy และ trust security account; จากนั้น security team ใช้ role นี้ข้ามบัญชี",
+    "distractorsTh": {
+      "A": "IAM policies ไม่ใช่ principals และไม่สามารถตั้ง trust relationship ระหว่าง policies",
+      "C": "role ใน management account ไม่ได้ให้ read access เข้า member accounts",
+      "D": "OrganizationAccountAccessRole โดยปกติ trust management account ไม่ใช่ security member account; สร้าง dedicated role ที่ trust security account"
+    },
+    "shortNoteTh": "• Cross-account read-only role อยู่ในแต่ละ member account\n• Trust security account principal และ grant sts:AssumeRole permission ให้ security users/roles\n• ใช้ IAM Identity Center/permission sets เป็นทางเลือก workforce access สมัยใหม่\n• Centralize audit ด้วย CloudTrail organization trail",
+    "overviewTh": "ใช้ OrganizationAccountAccessRole เพื่อ provision read-only role ในทุก member account → trust security account → assign security users → assume roles และ audit access",
+    "overviewFlow": [
+      "Security account users",
+      "Assume member-account read-only role",
+      "Member account resources",
+      "Organization CloudTrail audit"
+    ],
+    "memoryTipTh": "security account อ่านทุก member = role read-only อยู่ใน member accounts และ trust security account",
+    "references": [
+      {
+        "label": "Cross-account roles in Organizations",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_access.html"
+      },
+      {
+        "label": "IAM cross-account role tutorial",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      }
+    ]
+  },
+  "247": {
+    "stemTh": "องค์กรมีหลายร้อย spoke VPCs ในหลาย accounts ใช้ NAT แต่ต้อง route private subnet internet egress ผ่าน central egress VPC ที่มี NAT Gateway อยู่แล้ว ควรทำอะไรเพิ่ม?",
+    "optionsTh": {
+      "A": "VPC peer ทุก spoke กับ egress VPC",
+      "B": "สร้าง Transit Gateway แชร์ให้ accounts, attach VPCs และตั้ง routes ผ่าน egress VPC/NAT",
+      "C": "สร้าง TGW ทุก account แล้ว attach NAT Gateway",
+      "D": "ใช้ PrivateLink เชื่อม egress VPC กับ spokes"
+    },
+    "answerTh": "คำตอบ B ใช้ Transit Gateway เป็น hub เชื่อม spoke VPCs และ central egress VPC จากนั้นเปลี่ยน private subnet default routes ให้ไป TGW และ egress VPC route table ส่งต่อผ่าน NAT Gateway ไป IGW",
+    "distractorsTh": {
+      "A": "peering จำนวนมากจัดการยากและไม่รองรับ transitive routing",
+      "C": "NAT Gateway attach กับ TGW ไม่ได้โดยตรง และ TGW ซ้ำทุกบัญชีไม่ใช่ central hub",
+      "D": "PrivateLink แชร์ service endpoints ไม่ใช่ general internet egress routing"
+    },
+    "shortNoteTh": "• Centralized egress pattern: spoke → TGW → egress VPC → NAT GW → IGW\n• Return routing/security inspection ต้อง symmetric และกำหนด routes ทั้งสองทาง\n• แชร์ TGW ด้วย RAM ข้ามบัญชี\n• เลือก NAT per AZ เพื่อ availability และพิจารณา data processing/cross-AZ costs",
+    "overviewTh": "สร้าง/share Transit Gateway → attach spoke และ egress VPC → private route tables default route ไป TGW → egress TGW attachment route ไป NAT subnet → NAT ไป IGW",
+    "overviewFlow": [
+      "Spoke private subnet",
+      "Transit Gateway",
+      "Central egress VPC",
+      "NAT Gateway → Internet"
+    ],
+    "memoryTipTh": "internet egress รวมศูนย์หลาย account = TGW hub + egress VPC NAT",
+    "references": [
+      {
+        "label": "Centralized egress with Transit Gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-nat-gateway.html"
+      },
+      {
+        "label": "Share Transit Gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html"
+      }
+    ]
+  },
+  "248": {
+    "stemTh": "เว็บแอป ECS หลัง ALB ถูก login failures จำนวนมากจากประมาณ 500 IPs ที่เปลี่ยนทุกสัปดาห์ ทำให้ authentication service overload ต้องลด failed attempts ด้วย operational efficiency สูงสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Firewall Manager สร้าง security group block IPs",
+      "B": "สร้าง AWS WAF rate-based rule แบบ Block แล้วผูก web ACL กับ ALB",
+      "C": "ใช้ Firewall Manager allow เฉพาะ CIDR ที่รู้จัก",
+      "D": "สร้าง WAF IP set block IP addresses ทั้งหมด"
+    },
+    "answerTh": "คำตอบ B ใช้ WAF rate-based rule นับ requests ต่อ source ตามช่วงเวลาและ block clients ที่เกิน threshold โดยไม่ต้องดูแล IP list ที่เปลี่ยนทุกสัปดาห์",
+    "distractorsTh": {
+      "A": "security groups ไม่ใช่เครื่องมือ rate-based application-layer blocking และ IPs dynamic",
+      "C": "allow-list CIDR อาจตัด legitimate global student users",
+      "D": "ต้องอัปเดต IP set ตลอดและ attack addresses เปลี่ยน จึงมี manual overhead"
+    },
+    "shortNoteTh": "• WAF rate-based rules aggregate requests by source IP or configured aggregation keys\n• ตั้ง threshold/measurement window ให้เหมาะกับ login endpoint และ user behavior\n• CAPTCHA/challenge, bot controls, account lockout/backoff อาจเสริมสำหรับ credential stuffing\n• ตรวจ false positives โดยใช้ Count mode ก่อน Block",
+    "overviewTh": "สร้าง WAF ACL → เพิ่ม rate-based rule scoped to login paths → เริ่ม Count, calibrate threshold → เปลี่ยน Block และ monitor authentication service load",
+    "overviewFlow": [
+      "Login requests to ALB",
+      "WAF rate-based aggregation",
+      "Block abusive sources",
+      "Authentication service protected"
+    ],
+    "memoryTipTh": "IP attack เปลี่ยนตลอดและต้องลด request rate = WAF rate-based rule ไม่ใช่ maintain IP set",
+    "references": [
+      {
+        "label": "AWS WAF rate-based rules",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+      },
+      {
+        "label": "AWS WAF on ALB",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html"
+      }
+    ]
+  },
+  "249": {
+    "stemTh": "SaaS มีลูกค้า SFTP หลายรายที่ allow-list IP endpoints และเปลี่ยน IP ไม่ได้; ต้องย้าย file transfer ไป AWS และลด operations ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ลงทะเบียน customer-owned IP block (BYOIP), สร้าง EIPs จาก pool และ assign ให้ AWS Transfer Family SFTP endpoint; เก็บไฟล์ใน S3",
+      "B": "ใช้ customer CIDR เป็น subnet แล้ว assign EIP ให้ ALB หน้า EC2 FTP servers",
+      "C": "ใช้ Route 53 records ชี้ NLB และ EC2 FTP fleet",
+      "D": "assign EIP ไป S3 VPC endpoint แล้วเปิด SFTP ใน bucket"
+    },
+    "answerTh": "คำตอบ A ใช้ Bring Your Own IP (BYOIP) ลงทะเบียน address range ของบริษัทใน AWS แล้ว allocate Elastic IPs จาก pool และผูกกับ AWS Transfer Family endpoint เพื่อคง IPs ที่ลูกค้า allow-list ไว้ พร้อมใช้ S3 เป็น managed storage",
+    "distractorsTh": {
+      "B": "ALB ไม่รองรับ EIP assign โดยตรงและยังต้องดูแล FTP server fleet",
+      "C": "DNS name ไม่ทำให้ IP ที่ลูกค้า allow-list คงที่ และต้องบริหาร EC2 FTP servers",
+      "D": "S3 VPC endpoint ไม่มี Elastic IP assignment และ S3 bucket ไม่เปิด SFTP native endpoint โดยตรง"
+    },
+    "shortNoteTh": "• Transfer Family managed SFTP supports S3/EFS storage backends\n• BYOIP process requires address ownership validation, prefix size/eligibility and lead time\n• EIP assignment keeps endpoint addresses static\n• Plan user identity provider, home directories, logging, encryption and client migration",
+    "overviewTh": "Register IPv4 block with AWS BYOIP → allocate EIPs → create Transfer Family SFTP endpoint using addresses → configure S3 backend/users → notify clients to retain allow-list IPs",
+    "overviewFlow": [
+      "Customer SFTP clients allow-list fixed IPs",
+      "BYOIP address pool",
+      "Transfer Family SFTP endpoint EIPs",
+      "Amazon S3 file storage"
+    ],
+    "memoryTipTh": "SFTP managed service แต่ IP ต้องคงเดิม = Transfer Family + BYOIP EIPs",
+    "references": [
+      {
+        "label": "Transfer Family BYOIP static IPs",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/requirements-static-ip.html"
+      },
+      {
+        "label": "Transfer Family SFTP",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+      }
+    ]
+  },
+  "250": {
+    "stemTh": "แอปบน EC2 5 เครื่องใน Region เดียวต้องการ network throughput สูงและ latency ต่ำระหว่างทุกเครื่อง; ไม่ต้องการ fault tolerance ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เปิด EC2 ทั้งห้าใน cluster placement group และเลือก instance types ที่รองรับ enhanced networking",
+      "B": "ใช้ ASG AZ เดียวและเพิ่ม ENI เครื่องละตัว",
+      "C": "ใช้ partition placement group",
+      "D": "ใช้ spread placement group และเพิ่ม ENI"
+    },
+    "answerTh": "คำตอบ A cluster placement group วาง instances ใกล้กันทาง physical/network ใน AZ เดียว เพื่อ low-latency, high-throughput communication; เลือก instance types ที่รองรับ enhanced networking/ENA ตาม workload",
+    "distractorsTh": {
+      "B": "เพิ่ม ENI ไม่ได้ทำให้ placement/network latency ระหว่างเครื่องดีขึ้นเท่า cluster placement",
+      "C": "partition placement group แยกกลุ่มเพื่อ fault isolation ของ distributed systems ไม่ได้ optimize tight low-latency networking",
+      "D": "spread placement กระจาย instances เพื่อ fault isolation ซึ่งสวนทางกับการวางใกล้กัน"
+    },
+    "shortNoteTh": "• Cluster placement group เหมาะกับ tightly coupled HPC/high-throughput low-latency traffic\n• ใช้ภายใน Availability Zone เดียวและ instance types ที่รองรับ enhanced networking\n• Capacity availability/launch order อาจมี constraints; ใช้ placement group strategy ตาม priority\n• No fault tolerance requirement ทำให้เลือก cluster strategy ได้ตรง performance goal",
+    "overviewTh": "สร้าง cluster placement group → launch instances ใน AZ เดียวด้วย compatible instance types/ENA → benchmark inter-instance bandwidth/latency",
+    "overviewFlow": [
+      "Five EC2 instances",
+      "Single-AZ cluster placement group",
+      "Enhanced networking",
+      "High-throughput low-latency links"
+    ],
+    "memoryTipTh": "EC2 คุยกันเร็วที่สุดใน AZ เดียว = cluster placement group + enhanced networking",
+    "references": [
+      {
+        "label": "EC2 placement groups",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
+      },
+      {
+        "label": "Enhanced networking",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking.html"
+      }
+    ]
+  }
+}

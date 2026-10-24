@@ -1,0 +1,240 @@
+{
+  "31": {
+    "stemTh": "บริษัท enterprise ต้องการให้ developers ซื้อ third-party software ผ่าน AWS Marketplace ได้เฉพาะรายการที่ procurement อนุมัติ และใช้ Private Marketplace ทีม procurement มี shared services account ในแต่ละ OU ต้องจำกัดผู้ดูแล Private Marketplace ไว้ที่ role ชื่อ procurement-manager-role ซึ่ง procurement managers assume ได้ ส่วน IAM users/groups/roles และ account administrators คนอื่นต้องถูกปฏิเสธการดูแล Private Marketplace วิธีใดมีประสิทธิภาพที่สุด?",
+    "optionsTh": {
+      "A": "สร้าง role procurement-manager-role ทุก account ให้ PowerUserAccess และใส่ inline deny ให้ users/roles ทุกคนต่อ managed policy AWSPrivateMarketplaceAdminFullAccess",
+      "B": "สร้าง role ดังกล่าวทุก account ให้ AdministratorAccess แล้วตั้ง permissions boundary โดยใช้ AWSPrivateMarketplaceAdminFullAccess กับ developer roles",
+      "C": "สร้าง role ดังกล่าวใน shared services accounts พร้อม AWSPrivateMarketplaceAdminFullAccess; ใช้ root-level SCP ปฏิเสธการดูแล Private Marketplace กับทุกคนยกเว้น role นี้ และใช้อีก SCP ป้องกันคนอื่นสร้าง role ชื่อนี้",
+      "D": "สร้าง role ดังกล่าวในทุก developer account ให้ Private Marketplace admin access แล้วผูก SCP ปฏิเสธสิทธิ์ทุกคนยกเว้น role นี้ เฉพาะ shared services accounts"
+    },
+    "answerTh": "คำตอบ C รวมศูนย์ role ไว้ใน shared services account ตาม OU และใช้ SCP ที่ระดับ root เพื่อบังคับ guardrail ครอบคลุมทุก account ในองค์กร ส่วน SCP อีกฉบับกันไม่ให้ผู้ดูแลคนอื่นสร้าง role ชื่อเดียวกันเพื่อหลบข้อจำกัด จากนั้นมอบ role ให้เฉพาะ procurement managers assume",
+    "distractorsTh": {
+      "A": "ต้องกระจาย role และ inline policy ไปทุก account และ deny การใช้ managed policy ไม่เท่ากับควบคุม API actions ทั้งหมดที่ใช้ administer Private Marketplace",
+      "B": "permissions boundary จำกัดเพดานสิทธิ์ของ developer roles แต่ไม่ได้สร้าง centralized procurement role หรือกัน account administrators ทั่วทั้งองค์กร",
+      "D": "วาง role ใน developer accounts และผูก SCP เฉพาะ shared services accounts ทำให้ scope และจุดบริหารไม่ตรง requirement; role ยังถูกสร้างซ้ำหลายที่"
+    },
+    "shortNoteTh": "• AWS Marketplace Private Marketplace: catalog ที่องค์กรอนุมัติสินค้าให้สมาชิกเลือกซื้อได้\n• IAM role: identity ที่ผู้ใช้หรือบริการ assume เพื่อรับ temporary credentials\n• AWSPrivateMarketplaceAdminFullAccess: managed policy สำหรับการจัดการ Private Marketplace\n• SCP: Organizations guardrail ที่กำหนดเพดาน permissions; ไม่ได้ grant permissions เอง\n• Root-level SCP: policy ที่มีผลครอบคลุม OU และ accounts ด้านล่างทั้งหมด\n• IAM permissions boundary: เพดานสูงสุดของ permissions ที่ identity-based policies ให้ได้\n• Shared services account: account กลางสำหรับบริการส่วนกลางของ OU/องค์กร",
+    "overviewTh": "กำหนด SCP ที่ระดับ root ให้ปฏิเสธ Private Marketplace administration ยกเว้น principal ARN ของ procurement-manager-role → จำกัดการสร้าง role ชื่อนี้ด้วย SCP อีกฉบับ → สร้าง role ใน shared services accounts และมอบ assume permission ให้ procurement managers",
+    "overviewFlow": ["Root SCP guardrail + protect role name", "Shared services account role", "Procurement managers assume role", "Approved Private Marketplace administration"],
+    "memoryTipTh": "ต้องบังคับข้อห้ามทุก account = SCP ที่ระดับสูง; ต้องให้คนกลุ่มเดียวทำงาน = role กลางที่ให้เฉพาะกลุ่ม assume และป้องกันการสร้าง role ปลอมชื่อเดียวกัน",
+    "sourceCaveatTh": "ใน implementation จริงต้องเขียน SCP exception ด้วย condition เช่น aws:PrincipalArn ที่ match role ARN และตรวจสอบ resource/action list ของ Private Marketplace; ชื่อ role เพียงอย่างเดียวไม่ใช่ตัวตนที่ปลอดภัยถ้าไม่ได้ป้องกันการสร้าง/assume role",
+    "references": [
+      {"label": "AWS Organizations SCPs", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"},
+      {"label": "AWS Marketplace Private Marketplace", "url": "https://docs.aws.amazon.com/marketplace/latest/buyerguide/private-marketplace.html"}
+    ]
+  },
+  "32": {
+    "stemTh": "บริษัทใช้ AWS Organizations เพื่อจำกัด developers ให้ใช้ได้เฉพาะ EC2, S3 และ DynamoDB โดย account อยู่ใน OU เฉพาะ สถาปนิกแนบ SCP ที่อนุญาตบริการเหล่านี้แล้ว แต่ IAM users ยังใช้บริการอื่นนอกนโยบายได้ ควรทำอย่างไรเพื่อห้ามการใช้บริการนอกขอบเขต?",
+    "optionsTh": {
+      "A": "เพิ่ม explicit Deny สำหรับแต่ละ AWS service ที่ต้องจำกัด",
+      "B": "นำ SCP ชื่อ FullAWSAccess ออกจาก developers OU/account หลังแนบ allow-list SCP ที่จำเป็นแล้ว",
+      "C": "แก้ FullAWSAccess ให้ปฏิเสธทุก service อย่างชัดเจน",
+      "D": "เพิ่ม explicit Deny ด้วย wildcard ไว้ท้าย SCP"
+    },
+    "answerTh": "คำตอบ B: ถ้าใช้ allow-list SCP เพื่อระบุบริการที่อนุญาต ต้องถอด FullAWSAccess ที่ยังอนุญาตทุก action ออกจากเส้นทาง policy ของ OU/account ด้วย และต้องแนบ allow-list ให้ครบทุกระดับจาก root ผ่าน OU ถึง account ก่อน ถอดนโยบายเดิม",
+    "distractorsTh": {
+      "A": "การ deny ทีละ service เป็นแนว deny-list ซึ่งเพิ่มภาระและต้องรู้บริการที่ห้ามทั้งหมด ไม่ใช่การจำกัดให้ใช้เฉพาะรายการที่อนุญาต",
+      "C": "ไม่ควรแก้ AWS managed FullAWSAccess; สร้าง SCP ขององค์กรเองและจัดการ attachments ตาม allow-list design",
+      "D": "Deny wildcard จะปฏิเสธทุกบริการรวม EC2/S3/DynamoDB จึงไม่ตรงนโยบายที่ต้องอนุญาตบางบริการ"
+    },
+    "shortNoteTh": "• SCP: กำหนด maximum permissions ของ principals ใน member accounts; ไม่ให้สิทธิ์ด้วยตัวเอง\n• FullAWSAccess: AWS managed SCP ที่อนุญาต AWS actions ทั้งหมด\n• Allow-list strategy: ต้องมี explicit Allow ผ่านทุกระดับของ Organizations path\n• Deny-list strategy: ปล่อย FullAWSAccess แล้วเพิ่ม explicit Deny สำหรับสิ่งที่ห้าม\n• Explicit Deny: มี precedence เหนือ Allow\n• IAM policy: ยังต้องอนุญาต action ให้ user/role ด้วย แม้ SCP จะอนุญาตแล้ว",
+    "overviewTh": "Root → OU → account: ทุกระดับใน path ต้องมี Allow ที่ครอบคลุม EC2, S3, DynamoDB และไม่แนบ FullAWSAccess ที่ระดับเดียวกันจนเปิดบริการอื่นไว้ หลังจากแนบ replacement allow policy ครบแล้วจึง detach FullAWSAccess ตามลำดับ",
+    "overviewFlow": ["Attach custom allow-list SCP along organization path", "Verify required services are allowed at every level", "Detach FullAWSAccess", "IAM policy still grants user-specific actions"],
+    "memoryTipTh": "ใส่ allow เฉพาะบริการแล้วยังใช้ได้ทุกอย่าง? ตรวจว่า FullAWSAccess ยังติดอยู่หรือไม่; allow-list ต้องถอดมันหลังเตรียม SCP ทดแทนครบ",
+    "references": [
+      {"label": "SCP evaluation", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html"},
+      {"label": "SCPs and authorization strategies", "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"}
+    ]
+  },
+  "33": {
+    "stemTh": "บริษัทให้บริการ REST API แบบ monolith บน EC2 5 เครื่องใน public subnets และ Route 53 ใช้ multivalue answer ชี้ไปยัง IP ทุกเครื่อง ช่วงหลังมี traffic พุ่งขึ้นฉับพลันจนแอปรับไม่ไหว ต้องรองรับโหลดที่เพิ่มและผันผวนโดยมี operational overhead ต่ำที่สุด ควรเลือกวิธีใด?",
+    "optionsTh": {
+      "A": "แยก API เป็น Lambda functions ใช้ API Gateway REST API ต่อ Lambda แล้วเปลี่ยน Route 53 ให้ชี้ API Gateway",
+      "B": "ทำ container และสร้าง EKS cluster บน EC2 พร้อม Kubernetes ingress แล้วชี้ Route 53 ไป ingress",
+      "C": "สร้าง Auto Scaling group ปรับจำนวน EC2 ตาม CPU และใช้ Lambda อัปเดต Route 53 เมื่อ Auto Scaling เปลี่ยน",
+      "D": "วาง ALB หน้า API ย้าย EC2 ไป private subnets เพิ่มเครื่องเป็น targets และให้ Route 53 ชี้ไป ALB"
+    },
+    "answerTh": "เฉลยตาม answer key คือ D: ALB กระจาย HTTP requests ไปยัง healthy EC2 targets และซ่อน backend IPs หลัง DNS endpoint ของ load balancer การย้าย EC2 ไป private subnets ลดการเปิดรับ traffic โดยตรง และเปลี่ยน DNS ไปยัง ALB ลดการดูแล multivalue records",
+    "distractorsTh": {
+      "A": "ต้อง refactor monolith เป็นหลาย Lambda และย้าย API behavior ไป API Gateway ซึ่งเป็นการเปลี่ยนแอปมากกว่าเพิ่ม load balancer หน้า EC2",
+      "B": "EKS เพิ่มภาระดูแล cluster, nodes, Kubernetes และ ingress; ไม่ใช่วิธี operational overhead ต่ำสำหรับ monolith ที่ทำงานอยู่",
+      "C": "ใช้ Auto Scaling ได้ แต่การอัปเดต DNS ตาม instance changes ไม่จำเป็นเมื่อใช้ load balancer; Route 53 ควรชี้ไป ALB คงที่"
+    },
+    "shortNoteTh": "• REST API: API ที่ใช้ HTTP methods/resources\n• ALB: Layer 7 load balancer กระจาย HTTP/HTTPS requests ตาม host/path และ health checks\n• Target group: กลุ่ม EC2/targets ที่ ALB ส่ง traffic ไปให้\n• Private subnet: subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง\n• Route 53 multivalue answer: คืนหลาย healthy records; ไม่ใช่ load balancer ที่ติดตาม capacity ของแอป\n• Auto Scaling group: เพิ่ม/ลด EC2 ตาม policies/metrics\n• EKS: managed Kubernetes control plane แต่ยังต้องบริหาร workloads/nodes",
+    "overviewTh": "Client → Route 53 alias → ALB ใน public subnets → healthy EC2 targets ใน private subnets; ALB กระจายคำขอและทำ health checks ส่วน capacity scaling ควรผูกกับ Auto Scaling group ถ้าต้องเพิ่มจำนวน instance ตามโหลด",
+    "overviewFlow": ["Mobile clients", "Route 53 alias", "Public ALB", "Private EC2 targets / Auto Scaling"],
+    "memoryTipTh": "เอา web/API เดิมขึ้นหน้าเว็บที่ต้องกระจาย traffic แบบดูแลง่าย = ALB; ถ้าโจทย์ต้องการ scale จำนวนเครื่องจริง ต้องมี Auto Scaling group ร่วมด้วย",
+    "sourceCaveatTh": "ตัวเลือก D ตาม answer key เพิ่ม ALB และกระจายโหลด แต่ไม่ได้ระบุ Auto Scaling group หรือ scaling policy จึงไม่เพิ่มจำนวน EC2 อัตโนมัติเมื่อ traffic สูงขึ้น หาก requirement หมายถึง elastic capacity จริง ควรใช้ ALB + EC2 Auto Scaling group; ไม่มีตัวเลือกใดระบุชุดนั้นครบ",
+    "references": [
+      {"label": "Application Load Balancer overview", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"},
+      {"label": "Dynamic scaling for EC2 Auto Scaling", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-dynamic-scaling.html"}
+    ]
+  },
+  "34": {
+    "stemTh": "บริษัทจัด OU ตาม engineering teams แต่ละ OU มีหลาย AWS accounts และมี account หลายร้อยบัญชี สถาปนิกต้องออกแบบให้แต่ละ OU ดู breakdown ของค่าใช้จ่ายการใช้งานข้าม accounts ของทีมตนเองได้ วิธีใดตรง requirement?",
+    "optionsTh": {
+      "A": "สร้าง CUR แยกแต่ละ OU ผ่าน AWS RAM และให้แต่ละทีมดูผ่าน QuickSight dashboard",
+      "B": "สร้าง CUR จาก Organizations management account แล้วให้แต่ละทีมดูข้อมูลผ่าน Amazon QuickSight dashboard",
+      "C": "สร้าง CUR ในทุก member account แล้วให้แต่ละทีมดูผ่าน QuickSight dashboard",
+      "D": "สร้าง CUR ด้วย Systems Manager และแสดงผ่าน Systems Manager OpsCenter dashboards"
+    },
+    "answerTh": "คำตอบ B: สร้าง Cost and Usage Report กลางจาก management/payer account เพื่อรวม consolidated billing data ของ member accounts ทั้งหมด แล้วใช้ QuickSight dashboard แสดงรายละเอียดตาม account/team โดยกำหนด permissions หรือ row-level access ให้แต่ละทีมเห็นเฉพาะข้อมูลที่เกี่ยวข้อง",
+    "distractorsTh": {
+      "A": "RAM ไม่ได้สร้าง CUR แยกตาม OU; การแตก report ต่อ OU เพิ่มงานและไม่ใช่กลไก cost-reporting ของ Organizations",
+      "C": "การสร้างรายงานแยกทุก account ทำให้ต้องรวมและดูแลข้อมูลหลายร้อยชุด และพลาดมุมมอง consolidated billing",
+      "D": "Systems Manager ไม่ใช่บริการสร้าง CUR หรือ billing dashboards; OpsCenter ใช้จัดการ operational issues"
+    },
+    "shortNoteTh": "• Cost and Usage Report (CUR): รายงาน line items ของค่าใช้จ่าย/การใช้ AWS services\n• Management/payer account: บัญชีรวม billing สำหรับ AWS Organizations\n• OU: กลุ่ม account ตามทีม/หน้าที่; CUR มี account IDs ให้จัดกลุ่มวิเคราะห์ได้\n• Amazon QuickSight: BI service สำหรับสร้าง dashboards จาก dataset เช่น CUR ที่ query ผ่าน Athena\n• Row-level security: กรองแถวข้อมูลให้แต่ละทีมเห็นเฉพาะ account ที่ได้รับอนุญาต\n• AWS RAM: แชร์ resource AWS ไม่ใช่ billing-report generator\n• Systems Manager OpsCenter: รวมและจัดการ operational issues",
+    "overviewTh": "CUR กลางใน management account → เก็บไฟล์ใน S3 และ query/เตรียม dataset → QuickSight dashboard รวมค่าใช้จ่ายตาม account/OU → ตั้ง dataset access control เพื่อแยกข้อมูลระหว่าง engineering teams",
+    "overviewFlow": ["Organization billing data", "Management account CUR → S3", "Query and prepare account-level dataset", "QuickSight dashboards with team access controls"],
+    "memoryTipTh": "ค่าใช้จ่ายรวมหลาย account เริ่มจาก CUR ใน management/payer account; การแชร์ dashboard แยกทีมทำใน BI permissions ไม่ใช่สร้าง CUR ผ่าน RAM",
+    "references": [
+      {"label": "AWS Cost and Usage Reports", "url": "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html"},
+      {"label": "QuickSight row-level security", "url": "https://docs.aws.amazon.com/quicksight/latest/userguide/row-level-security.html"}
+    ]
+  },
+  "35": {
+    "stemTh": "บริษัทเก็บข้อมูลบน Windows file server ใน on-premises และสร้างข้อมูลใหม่วันละ 5 GB ย้าย Windows workload บางส่วนไป AWS แล้วและต้องการให้ข้อมูลอยู่บน file system ใน cloud มี Direct Connect เชื่อม on-premises กับ AWS อยู่แล้ว ควรย้าย/ซิงก์ข้อมูลอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Storage Gateway File Gateway แทน Windows file server เดิม แล้วชี้ file share เดิมไปยัง gateway",
+      "B": "ใช้ AWS DataSync ตั้ง scheduled task รายวันเพื่อ replicate ระหว่าง Windows file server เดิมกับ Amazon FSx",
+      "C": "ใช้ AWS Data Pipeline ตั้งงานรายวันเพื่อ replicate ระหว่าง file server กับ Amazon EFS",
+      "D": "ใช้ AWS DataSync ตั้งงานรายวันเพื่อ replicate ระหว่าง file server กับ Amazon EFS"
+    },
+    "answerTh": "คำตอบ B ใช้ DataSync ทำงานถ่ายโอนข้อมูลแบบ scheduled จาก SMB share บน Windows file server ไป Amazon FSx for Windows File Server ซึ่งเป็น managed Windows file system บน AWS การ sync รายวันเหมาะกับการเปลี่ยนแปลงข้อมูลปริมาณ 5 GB ต่อวันและ Direct Connect เป็นเส้นทาง network ระหว่างต้นทางกับ AWS",
+    "distractorsTh": {
+      "A": "File Gateway ให้ access แบบ file protocol โดยมี S3 เป็น backing storage; ไม่ใช่การ replicate dataset ไป Windows file system ที่ workload บน AWS ต้องใช้",
+      "C": "Data Pipeline เป็นบริการ orchestration data workflows รุ่นเก่าและไม่ได้เป็นเครื่องมือ file transfer สำหรับงานนี้; EFS ใช้ NFS ไม่ใช่ Windows SMB file share แบบ native",
+      "D": "DataSync ทำงานได้ แต่ EFS เป็น NFS file system สำหรับ Linux workloads; ข้อมูล Windows share และ workload ต้องการ compatibility แบบ SMB จึงเลือก FSx for Windows"
+    },
+    "shortNoteTh": "• AWS DataSync: managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS\n• SMB: file sharing protocol ที่ใช้กับ Windows file servers\n• Amazon FSx for Windows File Server: managed native Windows file system รองรับ SMB และ Windows features\n• Amazon EFS: managed NFS file system ที่ใช้กับ Linux workloads\n• Storage Gateway File Gateway: ให้ NFS/SMB file interface กับ S3 object storage พร้อม cache\n• Direct Connect: private network connection จาก data center ไป AWS; ช่วยเส้นทาง transfer แต่ไม่ได้ทำ replication เอง\n• Scheduled task: ตั้ง DataSync ให้รันเป็นรอบ เช่น ทุกวัน",
+    "overviewTh": "DataSync agent เข้าถึง SMB share ที่ on-premises ผ่านเครือข่าย → ส่งข้อมูลผ่าน Direct Connect → DataSync task เขียนไป FSx for Windows File Server → ตั้ง schedule ให้ sync delta รายวันเพื่อคงข้อมูลบน cloud file system",
+    "overviewFlow": ["Windows SMB share on premises", "DataSync task over Direct Connect", "Amazon FSx for Windows File Server", "Daily synchronization"],
+    "memoryTipTh": "ต้นทาง Windows SMB และต้องการ file system Windows บน AWS = DataSync ไป FSx for Windows; EFS คือ NFS สำหรับ Linux",
+    "references": [
+      {"label": "DataSync locations for SMB", "url": "https://docs.aws.amazon.com/datasync/latest/userguide/creating-smb-location.html"},
+      {"label": "Using DataSync with FSx for Windows File Server", "url": "https://docs.aws.amazon.com/datasync/latest/userguide/create-fsx-location.html"}
+    ]
+  },
+  "36": {
+    "stemTh": "เว็บแอปใช้ static assets จาก S3 bucket ใน us-east-1 และต้องมีความทนทานข้าม AWS Regions โดยสร้าง bucket ใน Region ที่สองไว้แล้ว วิธีใดทำให้ได้ multi-Region resiliency โดยมี operational overhead ต่ำที่สุด?",
+    "optionsTh": {
+      "A": "ให้แอปเขียน object ลงทั้งสอง bucket และใช้ Route 53 weighted DNS ชี้ไป bucket ทั้งคู่",
+      "B": "ใช้ Lambda copy ทุก object ไป Region ที่สอง แล้วตั้ง CloudFront origin group ที่มี S3 buckets ทั้งสองเป็น origins",
+      "C": "เปิด S3 replication จาก bucket หลักไป bucket อีก Region และตั้ง CloudFront distribution origin group ที่มี buckets ทั้งสองเป็น origins",
+      "D": "เปิด S3 replication ไปอีก Region แล้วแก้โค้ดแอปให้โหลดจาก bucket สำรองเมื่อเกิด failover"
+    },
+    "answerTh": "คำตอบ C ใช้ S3 Cross-Region Replication ทำสำเนา object อัตโนมัติไป bucket อีก Region และให้ CloudFront origin group ลอง secondary origin เมื่อ primary ตอบ error ตาม status ที่กำหนด ผู้ใช้ยังเรียก URL เดิมของ CloudFront โดยไม่ต้องเปลี่ยนโค้ดหรือแก้ DNS เอง",
+    "distractorsTh": {
+      "A": "ให้แอปเขียนสองที่เองเพิ่ม application logic และ Route 53 weighted routing กระจาย request ไม่ได้ตรวจว่า object นั้นมีอยู่/primary origin ล้มเหลวหรือไม่",
+      "B": "Lambda copy เป็น custom replication ที่ต้องดูแล retry, events และ errors ทั้งที่ S3 replication มีให้โดยตรง",
+      "D": "ต้องแก้ application code/สลับปลายทางเมื่อ failover และเพิ่ม manual operation ที่ CloudFront origin failover ช่วยลดได้"
+    },
+    "shortNoteTh": "• S3 Cross-Region Replication (CRR): replicate new/updated objects ระหว่าง buckets ในคนละ Region เมื่อกำหนด versioning และ permissions\n• CloudFront origin group: primary/secondary origins สำหรับ origin failover ตาม HTTP status ที่เลือก\n• Origin failover: CloudFront ลอง secondary origin สำหรับ GET/HEAD/OPTIONS เมื่อ primary ส่ง error ที่ตั้งไว้\n• Route 53 weighted routing: กระจาย DNS responses ตาม weight ไม่ใช่ health-aware per-object content failover\n• Replication lag: CRR เป็น asynchronous จึงอาจมีช่วงที่ object ใหม่ยังไม่อยู่ bucket ปลายทาง\n• Static asset: ไฟล์รูป, CSS, JS ที่ไม่เปลี่ยนตามผู้ใช้",
+    "overviewTh": "อัปโหลด asset ไป S3 primary → CRR คัดลอกไป bucket ในอีก Region → CloudFront รับคำขอจากผู้ใช้และอ่าน primary → ถ้า primary ส่ง error ตาม failover criteria CloudFront ลอง secondary bucket โดย URL ฝั่งผู้ใช้คงเดิม",
+    "overviewFlow": ["Upload to S3 primary", "CRR to second Region", "CloudFront primary origin", "Fail over to secondary origin on configured errors"],
+    "memoryTipTh": "ต้องการ static content หลาย Region พร้อม URL เดิม = S3 CRR สำหรับ data copy + CloudFront origin group สำหรับ request failover",
+    "sourceCaveatTh": "S3 CRR ทำงานแบบ asynchronous และ CloudFront origin group failover เมื่อ primary ตอบ error ที่กำหนด ไม่ได้แก้กรณี object ใหม่ยัง replicate ไม่เสร็จโดยอัตโนมัติ ควรพิจารณา replication status/consistency ของการ publish assets",
+    "references": [
+      {"label": "S3 Cross-Region Replication", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"},
+      {"label": "CloudFront origin groups", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"},
+      {"label": "Origin group request behavior", "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorOriginGroups.html"}
+    ]
+  },
+  "37": {
+    "stemTh": "บริษัทมีเว็บแอปสามชั้น on-premises เขียนด้วย .NET และพึ่งพา MySQL หลัง traffic พุ่งจนระบบล่มและสร้างความเสียหาย ต้องย้ายขึ้น AWS เพื่อรองรับผู้ใช้ 200,000 คนต่อวัน พร้อมความสามารถในการ scale และ high availability ควรเลือกแนวทางใด?",
+    "optionsTh": {
+      "A": "ใช้ Elastic Beanstalk web server environment, RDS MySQL Multi-AZ และ NLB หน้า EC2 Auto Scaling ในหลาย AZ แล้ว Route 53 alias ไป NLB",
+      "B": "ใช้ CloudFormation สร้าง ALB หน้า EC2 Auto Scaling group ในสาม AZ และ Aurora MySQL Multi-AZ พร้อม Retain deletion policy แล้ว Route 53 alias ไป ALB",
+      "C": "ใช้ Elastic Beanstalk กระจาย web environment สอง Regions ใช้ ALB ต่อ Region, Aurora MySQL พร้อม cross-Region read replica และ Route 53 geoproximity",
+      "D": "ใช้ CloudFormation สร้าง ALB หน้า ECS บน Spot instances สาม AZ และ RDS MySQL instance พร้อม Snapshot deletion policy แล้ว Route 53 alias ไป ALB"
+    },
+    "answerTh": "คำตอบ B: ALB กระจาย web traffic และ EC2 Auto Scaling ปรับ capacity ข้ามสาม AZ ส่วน Aurora MySQL แบบ Multi-AZ ให้ฐานข้อมูลมีการทำซ้ำและ failover ภายใน Region Route 53 alias ผูก domain กับ ALB; Retain ช่วยคง database cluster ไว้เมื่อ stack ถูกลบโดยไม่ตั้งใจ",
+    "distractorsTh": {
+      "A": "NLB เน้น Layer 4 TCP/UDP ไม่ใช่ตัวเลือกทั่วไปสำหรับเว็บ HTTP/.NET; Elastic Beanstalk เป็น managed deployment แต่ตัวเลือกใช้ load balancer ที่ไม่เหมาะกับ web routing",
+      "C": "สอง Region เพิ่มความซับซ้อนและโจทย์ไม่ได้กำหนด disaster recovery ข้าม Region; read replica ไม่เท่ากับ database cluster failover แบบ Multi-AZ ตามต้องการ",
+      "D": "Spot instances อาจถูก reclaim และไม่เหมาะเป็นฐาน capacity ของบริการที่ต้องรองรับ demand อย่างเสถียร; RDS single instance ไม่ได้ให้ Multi-AZ HA ตามที่ระบุ"
+    },
+    "shortNoteTh": "• ALB: Layer 7 load balancer สำหรับ HTTP/HTTPS\n• EC2 Auto Scaling group: ปรับจำนวน EC2 ตาม demand และกระจายในหลาย AZ\n• Aurora MySQL: relational database compatible กับ MySQL ที่ AWS จัดการ\n• Multi-AZ: เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy\n• CloudFormation: Infrastructure as Code สำหรับสร้าง stack\n• Retain deletion policy: เก็บ resource ไว้เมื่อ stack ลบ เพื่อหลีกเลี่ยงการลบฐานข้อมูล\n• Route 53 alias: DNS alias ไป AWS load balancer\n• Spot: capacity ราคาต่ำแต่อาจถูกเรียกคืน",
+    "overviewTh": "Route 53 alias → ALB → EC2 Auto Scaling targets ในสาม AZ → Aurora MySQL cluster แบบ Multi-AZ; web tier เพิ่ม/ลดจำนวนเครื่องตามโหลด ขณะที่ฐานข้อมูลมี failover และ CloudFormation คงข้อมูลไว้เมื่อ stack ถูกลบ",
+    "overviewFlow": ["Route 53", "ALB", "EC2 Auto Scaling across 3 AZs", "Aurora MySQL Multi-AZ"],
+    "memoryTipTh": "เว็บต้องกระจาย HTTP + scale compute + database HA = ALB + EC2 Auto Scaling หลาย AZ + Multi-AZ database; อย่าใช้ Spot เป็น capacity หลักของเว็บ SLA",
+    "references": [
+      {"label": "Aurora high availability", "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"},
+      {"label": "EC2 Auto Scaling groups across AZs", "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html"},
+      {"label": "CloudFormation deletion policies", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html"}
+    ]
+  },
+  "38": {
+    "stemTh": "บริษัทใช้ AWS Organizations และต้องสร้าง SNS topic ในทุก member account เพื่อเชื่อมกับ third-party alerting system สถาปนิกมี CloudFormation template และ StackSets สำหรับ deploy อัตโนมัติ โดยเปิด trusted access กับ Organizations แล้ว ควร deploy StackSets อย่างไรให้ครอบคลุมทุก account รวมถึง account ที่เพิ่มใหม่?",
+    "optionsTh": {
+      "A": "สร้าง StackSet ใน member accounts ใช้ service-managed permissions และเปิด drift detection",
+      "B": "สร้าง stack ใน member accounts ใช้ self-service permissions และเปิด automatic deployment",
+      "C": "สร้าง StackSet ใน management account ใช้ service-managed permissions, deploy ไปทั้ง organization และเปิด automatic deployment",
+      "D": "สร้าง stack ใน management account ใช้ service-managed permissions และเปิด drift detection"
+    },
+    "answerTh": "คำตอบ C: สร้าง StackSet จาก management account โดยใช้ service-managed permissions ให้ CloudFormation จัดการ roles ข้าม account เลือก deployment target เป็น organization และเปิด automatic deployment เพื่อ deploy ไปยัง accounts ใหม่ที่เข้ามาภายหลัง",
+    "distractorsTh": {
+      "A": "StackSet แบบ service-managed จัดการจาก management account หรือ delegated admin ไม่ได้สร้าง StackSet แยกในทุก member account; drift detection ตรวจ drift แต่ไม่ได้ auto deploy account ใหม่",
+      "B": "ตัวเลือกสร้าง stack แยกและใช้ self-managed permissions ซึ่งต้องจัดการ roles เอง และไม่ได้มี StackSet organization auto deployment ตามที่ต้องการ",
+      "D": "สร้าง stack เดี่ยวใน management account ไม่ได้ deploy ไป member accounts; drift detection ไม่ทำให้เกิด deployment อัตโนมัติ"
+    },
+    "shortNoteTh": "• CloudFormation StackSets: deploy stack instances ไปหลาย accounts/Regions จาก template เดียว\n• Service-managed permissions: ใช้ AWS Organizations trusted access และให้ CloudFormation จัดการ IAM roles\n• Management account: สร้าง/บริหาร StackSets สำหรับองค์กร\n• Automatic deployment: deploy StackSet ไป account ใหม่ที่เข้า target organization/OU\n• Drift detection: ตรวจ resource จริงว่าต่างจาก template หรือไม่; ไม่ใช่ระบบ rollout\n• SNS topic: publish/subscribe messaging endpoint สำหรับส่ง alert notifications\n• Self-managed permissions: ต้องสร้างและบริหาร roles ที่ target accounts เอง",
+    "overviewTh": "Management account สร้าง StackSet → เปิด service-managed permission model → target organization → StackSets สร้าง SNS topic ใน member accounts และ automatic deployment นำ template ไปยัง account ใหม่ที่เข้ามาใน scope",
+    "overviewFlow": ["Management account StackSet", "Service-managed permissions + trusted access", "Deploy to organization", "Auto deploy to new member accounts"],
+    "memoryTipTh": "deploy resource ไปทุก account ใน Organizations และ account ใหม่ด้วย = StackSets + service-managed permissions + automatic deployment จาก management account",
+    "references": [
+      {"label": "StackSets with service-managed permissions", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-associate-stackset-with-org.html"},
+      {"label": "StackSets automatic deployment", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html"}
+    ]
+  },
+  "39": {
+    "stemTh": "บริษัทต้องย้าย workload Linux และ Windows จำนวนมากจาก physical servers และ VMs ใน on-premises ไป AWS ต้องเก็บรายละเอียด system configuration, performance, running processes และ network connections แบ่ง servers เป็นกลุ่มแอปสำหรับ migration และต้องการคำแนะนำ EC2 instance types ที่คุ้มค่า ควรเลือกขั้นตอนใดบ้าง? (เลือก 3 ข้อ)",
+    "optionsTh": {
+      "A": "ติดตั้ง AWS Application Discovery Agent บน physical machines และ VMs เพื่อประเมินระบบ",
+      "B": "ติดตั้ง AWS Systems Manager Agent บนเครื่องเหล่านั้นเพื่อรวบรวมข้อมูลการค้นพบระบบทั้งหมด",
+      "C": "จัดกลุ่ม servers เป็น applications ด้วย Systems Manager Application Manager",
+      "D": "จัดกลุ่ม servers เป็น applications สำหรับ migration ด้วย AWS Migration Hub",
+      "E": "ใช้ AWS Migration Hub สร้างคำแนะนำ EC2 instance types และค่าใช้จ่าย",
+      "F": "นำ server sizes เข้า Trusted Advisor เพื่อรับคำแนะนำ cost optimization"
+    },
+    "answerTh": "คำตอบ A, D และ E: Application Discovery Agent เก็บ inventory และ utilization/dependency data จากเครื่องจริงและ VM; Migration Hub ใช้จัดกลุ่ม servers เป็น applications และดูแล migration projects; EC2 recommendations ใน Migration Hub ใช้ข้อมูล specification/performance เพื่อแนะนำ instance type และค่าใช้จ่าย",
+    "distractorsTh": {
+      "B": "SSM Agent ใช้ให้ Systems Manager จัดการ instance/เซิร์ฟเวอร์ แต่ไม่ได้แทน Application Discovery Agent สำหรับเก็บ process/network connection inventory ตามโจทย์",
+      "C": "Systems Manager Application Manager ใช้ดูแล application resources บน AWS ไม่ใช่เครื่องมือหลักสำหรับจัดกลุ่ม discovered on-premises servers ใน migration portfolio",
+      "F": "Trusted Advisor ให้คำแนะนำ AWS account/resource ตาม checks แต่ไม่ใช่เครื่องมือรับ detailed discovery inventory เพื่อแนะนำ EC2 type สำหรับ migration planning"
+    },
+    "shortNoteTh": "• AWS Application Discovery Service: เก็บข้อมูล inventory และ dependency ของ on-premises servers\n• Discovery Agent: ติดตั้งบนเครื่องเพื่อเก็บ configuration, performance, process และ network connection data\n• AWS Migration Hub: ศูนย์กลางติดตาม migration และจัดกลุ่ม servers เป็น applications\n• EC2 instance recommendations: ประเมิน instance type จาก CPU/RAM specs และ utilization percentiles\n• Systems Manager Agent (SSM Agent): agent สำหรับจัดการ/รันคำสั่งบน managed nodes ไม่ใช่ตัว Discovery Agent\n• Trusted Advisor: ตรวจ best practices/cost opportunities ของทรัพยากร AWS",
+    "overviewTh": "ติด Discovery Agent บน servers → ส่งข้อมูล inventory/performance/dependencies ไป discovery repository → ใช้ Migration Hub จัดกลุ่มเครื่องเป็น applications → สร้าง EC2 instance recommendations เพื่อเลือกขนาดที่พอดีกับ utilization และต้นทุน",
+    "overviewFlow": ["On-prem servers + Discovery Agent", "Inventory / performance / dependencies", "Migration Hub application groups", "EC2 instance recommendations"],
+    "memoryTipTh": "เก็บข้อมูลเครื่องจริงใช้ Application Discovery Agent; จัดกลุ่ม/วางแผน migration ใช้ Migration Hub; sizing EC2 recommendation ก็มาจาก Migration Hub",
+    "references": [
+      {"label": "AWS Application Discovery Service agents", "url": "https://docs.aws.amazon.com/application-discovery/latest/userguide/discovery-agent.html"},
+      {"label": "Group servers into applications in Migration Hub", "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/grouping-servers.html"},
+      {"label": "How EC2 instance recommendations work", "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/how-ec2-recommendations-work.html"}
+    ]
+  },
+  "40": {
+    "stemTh": "บริการประมวลผลภาพอยู่ใน VPC สอง AZ แต่ละ AZ มี public และ private subnet แอปรันบน EC2 ใน private subnets หลัง ALB ใน public subnets และออก Internet ผ่าน NAT Gateway สองตัว แอปดึงข้อมูลจาก S3 ประมาณ 1 TB ต่อวัน ต้องลดค่าใช้จ่ายให้มากที่สุด โดยไม่ลดระดับความปลอดภัยหรือเพิ่มงานดูแล วิธีใดตรงโจทย์?",
+    "optionsTh": {
+      "A": "แทน NAT Gateways ด้วย NAT instances แล้วเพิ่ม route จาก private subnets ไป NAT instances",
+      "B": "ย้าย EC2 ไป public subnets แล้วลบ NAT Gateways",
+      "C": "สร้าง S3 Gateway VPC endpoint ใน VPC และกำหนด endpoint policy ให้เฉพาะ actions ที่ต้องใช้กับ bucket",
+      "D": "แนบ EFS ให้ EC2 แล้วเก็บภาพไว้ใน EFS แทน S3"
+    },
+    "answerTh": "คำตอบ C เพิ่ม S3 Gateway VPC endpoint เพื่อให้ EC2 ใน private subnets ติดต่อ S3 ผ่าน AWS network โดยไม่ผ่าน NAT Gateways จึงลด data processing/NAT costs สำหรับ traffic 1 TB ต่อวัน พร้อมคง EC2 ใน private subnet และใช้ endpoint policy จำกัด S3 actions ที่ต้องการ",
+    "distractorsTh": {
+      "A": "NAT instances ลดค่าบริการ managed NAT บางส่วนแต่ต้อง patch, scale, monitor และทำ HA เอง เพิ่ม operational work และยังมี data transfer ผ่าน NAT",
+      "B": "ย้าย EC2 ไป public subnets ทำให้เปิด exposure และต้องใช้ public addressing/security controls มากขึ้น จึงลด security posture",
+      "D": "เปลี่ยนที่เก็บ object ไป shared file system เพิ่ม migration/operation cost และไม่ได้แก้ network path ไป S3 ซึ่ง workload ยังต้องใช้อยู่"
+    },
+    "shortNoteTh": "• NAT Gateway: ให้ private subnet ออกไปยัง public services/Internet โดยไม่เปิด inbound ตรงถึง private instances; คิดค่าชั่วโมงและ data processing\n• S3 Gateway VPC endpoint: route S3 traffic จาก VPC ไป S3 ผ่าน AWS network โดยไม่มี hourly endpoint charge\n• Endpoint policy: จำกัด S3 principals/actions/resources ที่ผ่าน endpoint; ยังต้องสอดคล้องกับ IAM และ bucket policies\n• Private subnet: เก็บ application instances ที่ไม่ควรรับ Internet traffic โดยตรง\n• ALB: รับ web traffic สาธารณะและส่งต่อไป private targets\n• EFS: shared NFS file system ไม่ใช่สิ่งทดแทน S3 object storage โดยตรง\n• Data processing cost: traffic ไป S3 ผ่าน NAT ปริมาณสูงอาจมีค่า NAT สูง",
+    "overviewTh": "EC2 private subnet → route สำหรับ S3 prefix list ไป S3 Gateway Endpoint → S3 bucket; traffic S3 ไม่อ้อม NAT Gateway จึงลดค่าใช้จ่าย แต่ traffic Internet ทั่วไปยังออกผ่าน NAT ตามเดิม และ instances ยังคงอยู่ใน private subnets",
+    "overviewFlow": ["Private EC2", "S3 prefix-list route", "S3 Gateway VPC endpoint + endpoint policy", "Amazon S3"],
+    "memoryTipTh": "ดึง/ส่งข้อมูล S3 จำนวนมากจาก private subnet = เพิ่ม S3 Gateway Endpoint ก่อนแตะ NAT architecture; endpoint ไม่มี hourly charge และไม่ลดการป้องกันของ private subnet",
+    "references": [
+      {"label": "Gateway endpoints for Amazon S3", "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"},
+      {"label": "Control access to VPC endpoints using endpoint policies", "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"}
+    ]
+  }
+}

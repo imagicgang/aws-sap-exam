@@ -1,0 +1,346 @@
+{
+  "261": {
+    "stemTh": "บริษัทมี AWS accounts แยกตามแผนก ไม่มี central billing/management และใช้ Azure AD ต้องการรวม billing/accounts, federation แทน users manual และ temporary credentials เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง management account, Organizations และ invite existing accounts",
+      "B": "ใช้อีเมล account เดียวกันด้วย plus addressing",
+      "C": "ตั้ง IAM Identity Center ใน management account, เชื่อม Azure AD และ sync users/groups",
+      "D": "สร้าง AWS Managed Microsoft AD แล้วแชร์ผ่าน RAM",
+      "E": "สร้าง Identity Center permission sets แล้ว assign ให้ groups/accounts",
+      "F": "ตั้ง IAM ให้ทุก account authenticate ผ่าน Managed AD"
+    },
+    "answerTh": "คำตอบ A, C, E ใช้ AWS Organizations รวมบัญชีและ consolidated billing, IAM Identity Center เชื่อม Azure AD เพื่อ federation/auto provisioning และ permission sets มอบสิทธิ์ชั่วคราวให้ groups ในแต่ละ AWS account",
+    "distractorsTh": {
+      "B": "อีเมลคล้ายกันไม่ได้รวมบัญชีและอาจทำให้ account ownership/notifications สับสน",
+      "D": "ไม่จำเป็นต้องสร้าง/แชร์ AWS Managed Microsoft AD เมื่อมี Azure AD IdP อยู่แล้ว",
+      "F": "IAM users/Managed AD ซ้ำทุกบัญชีเพิ่มงานและไม่ใช้ Identity Center federation"
+    },
+    "shortNoteTh": "• Organizations จัดการหลายบัญชีและ consolidated billing\n• IAM Identity Center เชื่อม external IdP ผ่าน SAML/SCIM\n• Permission sets provision roles ใน target accounts และออก temporary credentials\n• ตั้ง MFA ที่ IdP และกำหนด least privilege per group/account",
+    "overviewTh": "สร้าง Organizations management account และ invite existing accounts → เชื่อม IAM Identity Center กับ Azure AD → SCIM sync groups/users → สร้าง permission sets และ assign accounts",
+    "overviewFlow": [
+      "Azure AD users/groups",
+      "IAM Identity Center federation",
+      "Permission sets",
+      "AWS accounts + consolidated billing"
+    ],
+    "memoryTipTh": "รวมบัญชี+federation+temporary credentials = Organizations + IAM Identity Center + permission sets",
+    "references": [
+      {
+        "label": "IAM Identity Center external IdP",
+        "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-idp.html"
+      },
+      {
+        "label": "Organizations consolidated billing",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+      }
+    ]
+  },
+  "262": {
+    "stemTh": "มี 20 Java/Node.js applications ใช้นาน ๆ ครั้ง, ส่วนใหญ่รันช่วงสิ้นเดือนและมี app สำคัญงาน Java ที่ใช้หลาย data sources นานหลายชั่วโมง; memory ส่วนมาก <1 GB แต่ peak 2.5 GB ต้อง standardize deployment และประหยัดสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง Lambda แยกทุกแอปและใช้ CloudTrail logs เช็ก completion",
+      "B": "รัน ECS containers บน EC2 ASG ที่ scale ตาม memory; สร้าง ECS task ต่อแอปและ scale tasks ตามโหลด",
+      "C": "ใช้ Elastic Beanstalk environment แยกทุกแอป",
+      "D": "รวมทุกแอปบน EC2 cluster และซื้อ 3-year RIs ครอบ max capacity"
+    },
+    "answerTh": "คำตอบ B ใช้ ECS tasks/container เดียวกันเป็น deployment model สำหรับ Java/Node workloads, วาง EC2 capacity ใน ASG และ scale host/task capacity ตาม memory utilization; จ่าย compute ตามช่วงงานและรองรับ Java batch ที่รันหลายชั่วโมง",
+    "distractorsTh": {
+      "A": "Lambda มี execution duration/architecture constraints และงาน Java หลายชั่วโมงไม่เหมาะ; CloudTrail ไม่ใช่ job completion monitor",
+      "C": "Environment แยก 20 ชุดทำให้ idle instances และ operational overhead สูง",
+      "D": "ซื้อ commitment เท่ากับ maximum ทำให้จ่าย capacity ว่างเกือบทั้งเดือน และรวม apps บน host เดียวเพิ่ม blast radius"
+    },
+    "shortNoteTh": "• ECS standardizes mixed-language workloads in container tasks\n• Cluster Auto Scaling/Capacity Providers เพิ่มลด EC2 capacity ตาม pending tasks\n• ใช้ Spot สำหรับ fault-tolerant batch tasks และ On-Demand baseline เมื่อเหมาะ\n• Autoscale memory metric ต้องนิยามระดับ service/cluster; batch job completion ควรใช้ workflow/CloudWatch events",
+    "overviewTh": "containerize apps → สร้าง ECS task definitions ต่อ workload → ใช้ EC2 capacity provider/ASG scale host memory + service tasks → schedule month-end jobs และ monitor CloudWatch",
+    "overviewFlow": [
+      "Java/Node containers",
+      "ECS task definitions",
+      "EC2 Auto Scaling capacity provider",
+      "Scale for month-end processing"
+    ],
+    "memoryTipTh": "batch app หลายภาษา ใช้ไม่บ่อยและมีงานยาว = ECS containers บน shared EC2 capacity ที่ autoscale",
+    "references": [
+      {
+        "label": "ECS capacity providers",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-capacity-providers.html"
+      },
+      {
+        "label": "ECS service auto scaling",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
+      }
+    ]
+  },
+  "263": {
+    "stemTh": "EMR cluster ใช้ EMRFS ทำงาน critical ทุกเช้า 6 ชั่วโมง แต่เวลาเสร็จไม่สำคัญ ต้องลด compute costs โดยงานหลักยังสำเร็จ ควรเลือก instance types/termination อย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Spot ทั้ง primary/core/task nodes แล้ว terminate cluster",
+      "B": "ใช้ On-Demand สำหรับ primary/core, Spot instance fleet สำหรับ task nodes, terminate cluster หลังงานเสร็จ และใช้ Savings Plan ครอบ On-Demand",
+      "C": "ใช้ On-Demand ทั้งหมดและ terminate หลังงาน",
+      "D": "ใช้ On-Demand primary/core, Spot task nodes แต่ terminate เฉพาะ task nodes"
+    },
+    "answerTh": "คำตอบ B คง primary/core nodes บน On-Demand เพื่อความเสถียรของ cluster/HDFS และใช้ Spot instance fleet สำหรับ task nodes ที่เพิ่ม compute ได้และทน interruption; terminate cluster หลังประมวลผล พร้อม Savings Plan สำหรับ baseline On-Demand usage",
+    "distractorsTh": {
+      "A": "primary/core Spot interruption อาจทำให้ cluster/job critical ล้มเหลว",
+      "C": "ใช้ On-Demand ทุก node แพงเกินเมื่อเวลาเสร็จไม่สำคัญและ task capacity แทนด้วย Spot ได้",
+      "D": "ปล่อย primary/core cluster ค้างหลังงานเสร็จทำให้เสียค่าใช้จ่ายต่อเนื่อง"
+    },
+    "shortNoteTh": "• EMR primary node จัดการ cluster; core nodes เก็บ HDFS data; task nodes เพิ่ม compute โดยไม่เก็บ HDFS data\n• Spot เหมาะกับ task nodes ที่รับ interruption ได้\n• EMRFS ใช้ S3 storage; cluster termination ไม่ลบ S3 data\n• Savings Plans cover eligible EC2 usage but not EMR service charges",
+    "overviewTh": "สร้าง EMR instance fleet: primary/core On-Demand และ task Spot → ใช้ EMRFS/S3 → ตั้ง step completion terminate cluster → ซื้อ Savings Plan เฉพาะ baseline usage ที่คาดการณ์ได้",
+    "overviewFlow": [
+      "EMR primary/core On-Demand",
+      "Spot task fleet",
+      "Run morning workload",
+      "Terminate cluster after completion"
+    ],
+    "memoryTipTh": "EMR ประหยัดโดยคง primary/core On-Demand ใช้ Spot กับ task nodes แล้ว terminate ทั้ง cluster",
+    "references": [
+      {
+        "label": "EMR instance fleets",
+        "url": "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-instance-fleet.html"
+      },
+      {
+        "label": "EMR Spot instances",
+        "url": "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-plan-spot.html"
+      }
+    ]
+  },
+  "264": {
+    "stemTh": "แอป EC2 ใน private subnets ต้องเรียก on-prem system ที่ firewall allow-list ได้เพียง EIP เดียว และต้องกู้คืน NAT failure อัตโนมัติ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง NAT Gateway ทุก AZ และ assign EIP เดียวกันให้ทั้งหมด",
+      "B": "แทน ALB ด้วย NLB และ assign EIP",
+      "C": "สร้าง NAT Gateway เดียวพร้อม EIP, monitor health ด้วย custom metric แล้ว Lambda สร้าง NAT GW ใหม่อีก subnet และย้าย EIP เมื่อเสีย",
+      "D": "assign EIP ให้ ALB และตั้ง Route 53 health check"
+    },
+    "answerTh": "คำตอบ C ใช้ NAT Gateway เป็น egress point ที่มี EIP allow-listed; automation monitor health/failure แล้วสร้าง replacement NAT Gateway และย้าย EIP/route ไป subnet ใหม่เพื่อฟื้นการเชื่อมต่ออัตโนมัติ",
+    "distractorsTh": {
+      "A": "EIP เดียวไม่สามารถผูกพร้อมกันกับ NAT Gateways หลายตัว",
+      "B": "ALB/NLB ไม่ได้ทำ outbound SNAT จาก private instances ไป on-prem",
+      "D": "ALB ไม่รองรับการ assign EIP โดยตรงและไม่ทำหน้าที่ NAT"
+    },
+    "shortNoteTh": "• NAT Gateway ใช้ EIP เป็น source IP ของ outbound traffic\n• NAT Gateway เป็น zonal; single NAT เป็น single-AZ dependency\n• Replacement automation ต้องรอ EIP association ให้สำเร็จและ update route tables พร้อม rollback\n• HA แบบหลาย NAT ต่อ AZ อาจต้อง allow-list หลาย IP; หาก firewall อนุญาต EIP เดียวต้องยอมรับ failover trade-offs",
+    "overviewTh": "สร้าง NAT GW พร้อม EIP → route private subnet egress ผ่าน NAT → monitor endpoint/health/metrics → เมื่อผิดปกติสร้าง replacement, associate EIP, update routes และ alert",
+    "overviewFlow": [
+      "Private EC2 instances",
+      "NAT Gateway with allow-listed EIP",
+      "On-prem firewall",
+      "Lambda automation replaces failed NAT"
+    ],
+    "memoryTipTh": "on-prem ต้อง allow-list source IP คงที่ = NAT Gateway EIP; replacement ต้อง re-associate EIP และแก้ routes",
+    "references": [
+      {
+        "label": "NAT Gateway basics",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+      },
+      {
+        "label": "NAT Gateway Elastic IP association",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-working-with.html"
+      }
+    ]
+  },
+  "265": {
+    "stemTh": "บริษัทมี Organizations เดิมมากกว่า 1,000 accounts และตั้ง developer organization ใหม่ ต้องย้าย 540 developer accounts โดยทุก account มีข้อมูลพร้อมทำงาน standalone เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "เรียก MoveAccount จาก management เดิมไป organization ใหม่",
+      "B": "management account เดิมเรียก RemoveAccountFromOrganization สำหรับ developer accounts",
+      "C": "member accounts เรียก RemoveAccountFromOrganization ด้วยตนเอง",
+      "D": "สร้าง placeholder member account ใน org ใหม่",
+      "E": "management account ใหม่เรียก InviteAccountToOrganization ให้ accounts",
+      "F": "แต่ละ developer account sign in และ accept invitation"
+    },
+    "answerTh": "คำตอบ B, E, F เอา member accounts ออกจาก organization เดิมให้กลายเป็น standalone accounts ก่อน จากนั้น management account ใหม่เชิญแต่ละบัญชีเข้า organization ใหม่ และแต่ละบัญชียอมรับคำเชิญ",
+    "distractorsTh": {
+      "A": "Organizations ไม่มีการย้าย account ระหว่าง organizations โดย MoveAccount ตรง ๆ; ต้อง leave/remove แล้ว invite",
+      "C": "การลบออกจาก organization ในขั้นตอน bulk ต้องทำจาก management account ตาม API/permissions workflow ที่ข้อสอบกำหนด",
+      "D": "ไม่จำเป็นต้องสร้าง placeholder account"
+    },
+    "shortNoteTh": "• Member account ต้องออกจาก org เดิมก่อน join organization ใหม่\n• ตรวจว่า standalone account มี payment method/contact/security details ครบก่อนออก\n• หลัง invitation acceptance จะกลับเข้าสู่ consolidated billing/controls ของ org ใหม่\n• เตรียม rollout batches/quotas สำหรับหลายร้อย account และ audit access",
+    "overviewTh": "ตรวจความพร้อม 540 accounts → management เดิม RemoveAccountFromOrganization → management ใหม่ InviteAccountToOrganization → account owners accept → ตรวจ OU/guardrails/billing",
+    "overviewFlow": [
+      "Existing organization",
+      "Remove accounts to standalone",
+      "New org invites accounts",
+      "Each account accepts invitation"
+    ],
+    "memoryTipTh": "ข้าม Organizations = ออกจากองค์กรเก่าก่อน แล้วองค์กรใหม่ invite และ member accept",
+    "references": [
+      {
+        "label": "Remove an account from an organization",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_remove.html"
+      },
+      {
+        "label": "Invite an account",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_invites.html"
+      }
+    ]
+  },
+  "266": {
+    "stemTh": "เว็บใช้ CloudFront serve images จาก S3 แต่บางครั้ง third-party tool upload corrupted images; มี Python logic ตรวจ corrupt แล้วต้องตรวจให้ latency ต่ำที่สุดระหว่าง ingest กับ serving ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Lambda@Edge viewer-response",
+      "B": "ใช้ Lambda@Edge origin-response",
+      "C": "ตั้ง S3 event notification เรียก AWS Lambda ตรวจ image เมื่อ upload",
+      "D": "ตั้ง S3 event notification เรียก Step Functions"
+    },
+    "answerTh": "คำตอบ C ให้ S3 event notification เรียก Lambda ทันทีหลัง object ถูกสร้าง/อัปโหลด แล้วใช้ Python logic ตรวจความถูกต้องก่อน object ถูกใช้/served ต่อไป",
+    "distractorsTh": {
+      "A": "viewer-response ทำงานตอน client request มาถึง CloudFront ช้าเกินไปและทำให้ทุก view ต้องตรวจซ้ำ",
+      "B": "origin-response ทำงานเมื่อ CloudFront fetch origin response ไม่ใช่ตอน ingest; latency และ cache behavior ไม่เหมาะ",
+      "D": "Step Functions เพิ่ม orchestration hop ทั้งที่การตรวจไฟล์เป็นงานตรงไปตรงมา"
+    },
+    "shortNoteTh": "• S3 event triggers Lambda on ObjectCreated events\n• Event delivery is at least once and asynchronous; invalid object may briefly exist before processing finishes\n• ใช้ quarantine prefix/tag และ only publish/promote valid images if serving must never expose corrupt file\n• Make validation idempotent and handle large objects within Lambda limits",
+    "overviewTh": "S3 upload ไป quarantine/input prefix → event invoke validation Lambda → valid files copy/promote ไป serving prefix; invalid files quarantine/alert → CloudFront origin ใช้เฉพาะ valid prefix",
+    "overviewFlow": [
+      "Third-party uploads to S3",
+      "S3 ObjectCreated event",
+      "Lambda validates image",
+      "Publish valid object to serving path"
+    ],
+    "memoryTipTh": "ตรวจไฟล์ทันทีตอนถูก ingest = S3 event → Lambda; ใช้ quarantine ถ้าห้าม serve ก่อนตรวจ",
+    "references": [
+      {
+        "label": "S3 event notifications",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+      },
+      {
+        "label": "Lambda with S3",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
+      }
+    ]
+  },
+  "267": {
+    "stemTh": "CodePipeline deploys app to EC2 Auto Scaling group ที่ instances เปลี่ยนบ่อย; ปัจจุบันต้องติดตั้ง CodeDeploy agent และ associate targets เองก่อน go-live ภายใน 24 ชั่วโมง ควร automate ด้วย overhead ต่ำสุดอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ EventBridge/Lambda associate instance ใหม่เข้า deployment group",
+      "B": "suspend ASG ระหว่าง deploy, สร้าง AMI ใหม่และเปลี่ยน launch template",
+      "C": "CodeBuild สร้าง AMI ใหม่แล้ว instance refresh",
+      "D": "สร้าง AMI ที่มี CodeDeploy agent, ให้ launch template ใช้ AMI และ associate CodeDeploy deployment group กับ Auto Scaling group"
+    },
+    "answerTh": "คำตอบ D bake CodeDeploy agent เข้า AMI และผูก deployment group กับ Auto Scaling group โดยตรง เพื่อให้ CodeDeploy ตรวจจับ/จัดการ instances ที่เข้า group ใหม่โดยอัตโนมัติระหว่าง deployment",
+    "distractorsTh": {
+      "A": "ต้องดูแล custom Lambda/event logic และ race conditions กับ lifecycle",
+      "B": "หยุด scaling ทำให้ availability ลดและต้องทำ AMI pipeline เองทุก deployment",
+      "C": "การสร้าง AMI ต่อ release เพิ่ม build/deploy complexity และไม่ใช้ CodeDeploy ASG integration ตรง ๆ"
+    },
+    "shortNoteTh": "• CodeDeploy deployment group รองรับ Auto Scaling group integration\n• Bake agent/configuration into launch AMI หรือ install ผ่าน user data/SSM\n• Configure deployment settings for newly launched instances and lifecycle hooks\n• Test deployment health/rollback before production release",
+    "overviewTh": "สร้าง golden AMI ที่ติด CodeDeploy agent → update launch template → associate ASG กับ CodeDeploy deployment group → CodePipeline deploy ให้ทั้ง existing/new instances",
+    "overviewFlow": [
+      "Golden AMI with agent",
+      "ASG launch template",
+      "CodeDeploy deployment group linked to ASG",
+      "New instances auto participate"
+    ],
+    "memoryTipTh": "CodeDeploy กับ ASG ที่ instances เปลี่ยนบ่อย = ผูก deployment group กับ ASG และ bake agent ใน AMI",
+    "references": [
+      {
+        "label": "CodeDeploy with Auto Scaling",
+        "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/integrations-aws-auto-scaling.html"
+      },
+      {
+        "label": "CodeDeploy agent",
+        "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/codedeploy-agent.html"
+      }
+    ]
+  },
+  "268": {
+    "stemTh": "เว็บมี EC2 สี่เครื่องหลัง ALB; เมื่อ instance ตาย operations ต้องเพิ่มเครื่องใหม่เอง ต้องเปลี่ยนให้ HA และ replacement อัตโนมัติโดย downtime ระหว่างเปลี่ยนน้อยที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ลบ ALB แล้วสร้าง ASG/launch template/ALB ใหม่ จากนั้นแนบ instances เดิม",
+      "B": "สร้าง ASG พร้อม launch template, ผูกกับ ALB เดิม และ attach instances ปัจจุบันเข้า ASG",
+      "C": "ลบ ALB/instances แล้วสร้างระบบใหม่ทั้งหมด",
+      "D": "สร้าง ASG ผูก ALB เดิมแล้วรอให้ ALB ลงทะเบียน instances เดิมเอง"
+    },
+    "answerTh": "คำตอบ B ค่อยสร้าง Auto Scaling group และ launch template ให้พร้อม, attach กับ ALB เดิม และ attach EC2 instances ที่ยังทำงานอยู่เข้า ASG เพื่อให้ ASG ดูแล health/replace โดยไม่ต้องเปลี่ยน endpoint/load balancer",
+    "distractorsTh": {
+      "A": "สร้าง ALB ใหม่ทำให้ต้องเปลี่ยน DNS/cutover และเพิ่ม downtime",
+      "C": "ลบ resources เดิมก่อนระบบใหม่พร้อมทำให้ downtime สูง",
+      "D": "ALB ไม่ได้ย้าย instances เข้าสู่ ASG โดยอัตโนมัติ; ต้อง attach instances กับ group"
+    },
+    "shortNoteTh": "• ASG can adopt existing instances with attach-instances workflow when compatible\n• ตั้ง desired/min/max เท่ากับ capacity ปัจจุบันก่อน migrate แล้วค่อยเปิด scaling\n• ตรวจ launch template, health checks, subnets/AZs, target group registration\n• ใช้ instance refresh หลัง adoption หากต้อง normalize AMI/config",
+    "overviewTh": "สร้าง launch template ที่ตรงกับ instances → สร้าง ASG ผูก ALB target group และตั้ง capacity เท่าปัจจุบัน → attach existing instances → ตรวจ health แล้วเปิด scaling/replacement",
+    "overviewFlow": [
+      "Existing ALB remains online",
+      "Create ASG + launch template",
+      "Attach current instances",
+      "ASG replaces unhealthy instances"
+    ],
+    "memoryTipTh": "ย้าย EC2 เดิมเข้า auto-recovery โดยไม่เปลี่ยน ALB = สร้าง ASG แล้ว attach existing instances",
+    "references": [
+      {
+        "label": "Attach EC2 instances to an Auto Scaling group",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/attach-instance-asg.html"
+      },
+      {
+        "label": "ASG attach load balancer",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/attach-load-balancer-asg.html"
+      }
+    ]
+  },
+  "269": {
+    "stemTh": "developer accounts สร้าง EC2/VPC ใน Region เดียวและดึง S3 ~1 TB/day ทำให้ NAT gateway processing/data transfer และ compute costs สูง ต้องบังคับ approved architectures ล่วงหน้าโดยไม่ทำให้ developers ช้า ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ SCP จำกัด instance types และให้ developers deploy approved VPC template ที่ใช้ S3 interface endpoints",
+      "B": "ใช้งบและ terminate resources เมื่อค่าใช้จ่ายเกินเกณฑ์",
+      "C": "สร้าง Service Catalog portfolio ของ VPC ที่มี S3 gateway endpoints และ EC2 types ที่อนุมัติ, share ให้ developer accounts, ใช้ launch constraint role และจำกัด IAM ให้ใช้ Service Catalog",
+      "D": "ใช้ Config ตรวจแล้ว terminate noncompliant resources หลังสร้าง"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Service Catalog products เป็น self-service approved patterns ที่ deploy ได้เร็วและคุมค่าใช้จ่าย: VPC มี S3 gateway endpoint (ลด NAT data processing) พร้อม approved EC2 choices และ launch constraint role บังคับ provisioning",
+    "distractorsTh": {
+      "A": "S3 gateway endpoint ลด NAT costs แต่ตัวเลือกพูดถึง interface endpoint ซึ่งมีค่า ENI/data processing; จำกัด resource ให้สร้างได้เฉพาะ CloudFormation เพิ่ม friction",
+      "B": "แจ้งเตือน/terminate หลังใช้เงินแล้วเป็น reactive และทำลาย workload",
+      "D": "Config remediation หลังสร้าง resource ช้าและอาจ terminate โดยกระทบงาน"
+    },
+    "shortNoteTh": "• S3 gateway endpoint ไม่มี hourly endpoint charge และ bypasses NAT for S3 traffic\n• Service Catalog standardizes approved architecture as products/portfolios\n• Launch constraints let admins use provisioning role while users self-service\n• IAM permission boundaries/SCPs complement catalog controls; verify developers cannot bypass templates",
+    "overviewTh": "สร้าง Service Catalog product: VPC + private subnets + S3 gateway endpoint + approved EC2 → share portfolio ผ่าน Organizations → ตั้ง launch constraint → grant developers launch-only access",
+    "overviewFlow": [
+      "Approved Service Catalog product",
+      "VPC with S3 gateway endpoint",
+      "Developer self-service launch",
+      "Avoid NAT charges + restricted EC2 choices"
+    ],
+    "memoryTipTh": "อยากบังคับ pattern ก่อนสร้างแต่ยัง self-service = Service Catalog; ลดค่า S3 ผ่าน NAT ใช้ gateway endpoint",
+    "references": [
+      {
+        "label": "S3 gateway endpoint pricing/routing",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "Service Catalog launch constraints",
+        "url": "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/constraints-launch.html"
+      }
+    ]
+  },
+  "270": {
+    "stemTh": "บริษัทจะมีหลายร้อย AWS accounts และ Regions ต้องปฏิเสธ operations ทุกอย่างที่อยู่นอก Regions ที่กำหนด ควรใช้วิธีใด?",
+    "optionsTh": {
+      "A": "สร้าง IAM conditional allow policies แยกทุกบัญชี",
+      "B": "สร้าง IAM users และ policy block regions แยกทุก user",
+      "C": "ตั้ง AWS Control Tower landing zone, สร้าง OUs และแนบ SCP deny Regions ที่ไม่อนุมัติ",
+      "D": "ใช้ Security Hub controls จำกัด Regions"
+    },
+    "answerTh": "คำตอบ C ใช้ Control Tower/Organizations จัด accounts เป็น OUs แล้วแนบ SCP ที่ deny aws:RequestedRegion นอก allow-list เพื่อบังคับ guardrail กลางครอบคลุม accounts ปัจจุบันและใหม่",
+    "distractorsTh": {
+      "A": "IAM policies ต้องดูแลซ้ำต่อ account/role และ user อาจมีสิทธิ์จาก policy อื่นถ้าไม่ explicit deny ครบ",
+      "B": "IAM users เพิ่มความเสี่ยงและภาระจัดการ; policy ซ้ำทุก user",
+      "D": "Security Hub ตรวจ security findings ไม่ได้บล็อก Region API calls"
+    },
+    "shortNoteTh": "• SCPs set maximum permissions and explicit deny blocks actions regardless of IAM allows\n• aws:RequestedRegion ไม่ครอบคลุม service global endpoints แบบเดียวกัน; add exceptions for required global services\n• Control Tower provides landing zone/OUs/guardrails governance\n• SCP does not remove resources already created in unapproved Regions",
+    "overviewTh": "ตั้ง Organizations/Control Tower → จัด accounts ใน OUs → แนบ Region deny SCP → เพิ่ม global-service exceptions → inventory/remediate existing resources",
+    "overviewFlow": [
+      "Control Tower landing zone",
+      "Accounts organized into OUs",
+      "SCP denies unapproved Regions",
+      "Global service exceptions + remediation"
+    ],
+    "memoryTipTh": "บังคับ Region ทั้งองค์กรแบบกันจริง = Organizations SCP deny aws:RequestedRegion ที่ OU",
+    "references": [
+      {
+        "label": "SCP examples for Regions",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+      },
+      {
+        "label": "Control Tower",
+        "url": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+      }
+    ]
+  }
+}

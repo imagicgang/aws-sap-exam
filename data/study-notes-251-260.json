@@ -1,0 +1,350 @@
+{
+  "251": {
+    "stemTh": "บริษัทมี REST API ให้ partner 6 รายในสหรัฐส่งยอดขายวันละครั้ง แต่พบ 1,000 requests/sec จาก 500 IP ทั่วโลกคาดว่าเป็น botnet ต้อง secure API ด้วยต้นทุนต่ำ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "วาง CloudFront+WAF block >5 requests/day และใช้ OAI auth กับ API Gateway",
+      "B": "วาง CloudFront+WAF และใช้ API key ใน custom origin header",
+      "C": "ใช้ WAF allow partner IPs, resource policy ตั้ง request limit และ API key",
+      "D": "ใช้ WAF allow partner IPs, usage plan กำหนด request limit และ API key"
+    },
+    "answerTh": "คำตอบ D จำกัด traffic ให้มาจาก partner IPs ด้วย AWS WAF IP set, ผูก WAF กับ Regional API Gateway และใช้ API key + usage plan เพื่อกำหนด quota/throttling ของ partner ที่ส่งวันละครั้ง ลด botnet requests และค่าใช้จ่าย",
+    "distractorsTh": {
+      "A": "OAI เป็นกลไก CloudFront-to-S3 origin access ไม่ใช่ identity ที่ API Gateway ใช้รับรอง CloudFront",
+      "B": "API key ใช้ระบุ/วัด usage ไม่ใช่ security secret ที่ควร hardcode เป็น origin authentication และ rate rule ต่อวันไม่เหมาะกับ 500 dynamic IPs",
+      "C": "API Gateway resource policy ไม่ใช่ quota manager; usage plan เป็นกลไก quota/throttle ต่อ API key"
+    },
+    "shortNoteTh": "• WAF IP set allow-list จำกัด source IPs; partner IPs ต้องคงที่/แจ้ง update process\n• API key + usage plan controls quota/throttling แต่ไม่ใช่ strong authentication\n• เพิ่ม IAM/Cognito/mTLS หากต้องการ authentication จริง\n• CloudFront ไม่จำเป็นเมื่อ API อยู่ regional และ partner IP allowlist บังคับได้ตรง ๆ",
+    "overviewTh": "สร้าง WAF ACL/IP set สำหรับ partner IPs → attach กับ API Gateway stage → สร้าง API key ต่อ partner และ usage plan quota/throttles → monitor rejected traffic",
+    "overviewFlow": [
+      "Known partner IP addresses",
+      "WAF IP allow-list",
+      "API Gateway usage plan",
+      "API key quota/throttling"
+    ],
+    "memoryTipTh": "partner น้อย IP ชัดเจนและมี quota ต่อราย = WAF IP allow-list + API key usage plan",
+    "references": [
+      {
+        "label": "API Gateway usage plans",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+      },
+      {
+        "label": "WAF IP set rules",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-ipset-match.html"
+      }
+    ]
+  },
+  "252": {
+    "stemTh": "ทีม database ต้อง monitor data activity ทั้งหมดบน Aurora PostgreSQL cluster ใน Region เดียว ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ DMS CDC ส่ง changes ผ่าน Firehose ไป OpenSearch",
+      "B": "ส่ง Aurora Database Activity Stream เข้า EventBridge แล้ว Lambda decrypt",
+      "C": "เปิด Database Activity Streams บน Aurora ให้ส่งเข้า Kinesis Data Streams แล้ว Firehose ส่งต่อไป S3",
+      "D": "ใช้ DMS CDC ส่งไป Redshift แล้ว query activity"
+    },
+    "answerTh": "คำตอบ C เปิด Amazon Aurora Database Activity Streams เพื่อ capture database activity แบบ near real-time ไป Kinesis Data Streams แล้วใช้ Firehose ส่ง events ไป S3 สำหรับ retention, analysis และ audit",
+    "distractorsTh": {
+      "A": "DMS CDC เน้น row-level data changes ไม่ใช่ complete database activity auditing",
+      "B": "Database Activity Streams integrate กับ Kinesis Data Streams; ตัวเลือก EventBridge/Lambda decrypt ไม่ตรง service path",
+      "D": "Redshift/DMS ไม่ใช่ audit trail ของทุก database activity"
+    },
+    "shortNoteTh": "• Database Activity Streams captures database audit/activity records and delivers to Kinesis Data Streams\n• Stream records are encrypted; use documented consumer integration/decryption workflow\n• Firehose can deliver to S3, OpenSearch and other destinations\n• Configure retention, access controls, alarms and account-level audit process",
+    "overviewTh": "เปิด Database Activity Streams บน Aurora cluster → configure Kinesis Data Streams → consumer/Firehose ingest activity records → archive in S3 and analyze",
+    "overviewFlow": [
+      "Aurora database activity",
+      "Database Activity Streams",
+      "Kinesis Data Streams",
+      "Firehose → S3 audit storage"
+    ],
+    "memoryTipTh": "audit database activity ทั้งหมดของ Aurora = Database Activity Streams → Kinesis Data Streams",
+    "references": [
+      {
+        "label": "Aurora Database Activity Streams",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/DBActivityStreams.html"
+      },
+      {
+        "label": "Firehose data stream source",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html"
+      }
+    ]
+  },
+  "253": {
+    "stemTh": "เกมเปิดตัวใช้ 12 เครื่อง r6g.16xlarge แต่ใช้ CPU/memory เพียงประมาณหนึ่งในสี่; demand ลดลงและผันผวน ต้องตั้ง ASG ให้ใช้ทรัพยากรคุ้มค่าและ scale ตาม CPU/memory ควรเลือกอะไร?",
+    "optionsTh": {
+      "A": "เปลี่ยนเป็น c6g.4xlarge min/desired 3 max 12",
+      "B": "เปลี่ยนเป็น m6g.4xlarge min/desired 3 max 12",
+      "C": "เปลี่ยนเป็น r6g.4xlarge min/desired 3 max 12",
+      "D": "ใช้ r6g.8xlarge min/desired 2 max 6"
+    },
+    "answerTh": "คำตอบ C จาก metrics ใช้ทรัพยากรประมาณ 25% การลดขนาดจาก r6g.16xlarge เป็น r6g.4xlarge แล้วยังคง memory-optimized family ให้สอดคล้องกับ workload พร้อม ASG min 3 เพื่อ HA และ max 12 เพื่อ scale ตาม demand",
+    "distractorsTh": {
+      "A": "CPU optimized อาจมี memory ต่อ vCPU ต่ำเกินไปเมื่อ workload เน้น memory",
+      "B": "General purpose เปลี่ยน family อาจลด memory headroom ที่ต้องใช้",
+      "D": "r6g.8xlarge ยังใหญ่กว่า required footprint และ min 2 อาจลด availability"
+    },
+    "shortNoteTh": "• Rightsizing ให้ยึด memory/CPU metrics จริงและ load testing\n• Memory-optimized family คง class เดิมหาก workload ต้องการ RAM สูง\n• ASG scaling policy ใช้ CPU/memory custom metrics ได้ แต่ metric ต้อง normalize per instance/ASG\n• minimum capacity ต้องสอดคล้อง HA/availability goal",
+    "overviewTh": "สร้าง ASG launch template ด้วย r6g.4xlarge → min/desired 3, max 12 → ตั้ง scaling policy จาก CPU และ custom memory metric → ทดสอบ game peak/latency",
+    "overviewFlow": [
+      "Observed utilization at 25%",
+      "Right-size memory-optimized instances",
+      "ASG min 3 / max 12",
+      "Scale on CPU + memory metrics"
+    ],
+    "memoryTipTh": "ใช้ memory-optimized แต่เครื่องใหญ่เกินประมาณ 4 เท่า = ลดจาก r6g.16xlarge เป็น r6g.4xlarge แล้ว autoscale",
+    "references": [
+      {
+        "label": "EC2 R instance family",
+        "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+      },
+      {
+        "label": "ASG scaling policies",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-simple-step.html"
+      }
+    ]
+  },
+  "254": {
+    "stemTh": "DynamoDB table เก็บประวัติ stock trades หลายล้าน records; โหลด records ใหม่ทุกเที่ยงคืน และอ่านแบบ burst ระหว่างวันโดยค้น keys กลุ่มเดิมซ้ำ ต้องลด DynamoDB costs ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "วาง ElastiCache cluster หน้า DynamoDB",
+      "B": "ใช้ DAX, auto scaling และ Savings Plans",
+      "C": "ใช้ provisioned capacity และ Savings Plans",
+      "D": "ใช้ DAX, เปลี่ยนเป็น provisioned capacity และเปิด DynamoDB auto scaling"
+    },
+    "answerTh": "คำตอบ D ใช้ DAX cache frequent reads ของ hot keys ลด DynamoDB read requests และเปลี่ยนจาก on-demand เป็น provisioned capacity พร้อม auto scaling เพื่อคุมต้นทุนเมื่อ pattern มี baseline และปรับ capacity ตาม bursts",
+    "distractorsTh": {
+      "A": "ElastiCache ต้องพัฒนา cache client/invalidation เอง; DAX เป็น cache ที่ integrate กับ DynamoDB API",
+      "B": "Savings Plans ไม่ได้ apply กับ DynamoDB capacity",
+      "C": "Provisioned auto scaling ลด cost ได้แต่ไม่ลด read request cost สำหรับ repeated hot keys เท่า DAX"
+    },
+    "shortNoteTh": "• DAX เป็น in-memory cache สำหรับ DynamoDB microsecond reads\n• Provisioned capacity + auto scaling คุ้มเมื่อ predictable baseline แต่ต้องตั้ง target utilization\n• Daily bulk writes อาจทำให้ write spikes; ใช้ on-demand/auto scaling ตาม workload\n• ตรวจ DAX cache hit ratio, node cost, consistency requirements and write-through semantics",
+    "overviewTh": "สร้าง DAX cluster และเชื่อม application reads → เปลี่ยน table เป็น provisioned capacity → ตั้ง DynamoDB auto scaling bounds → monitor consumed capacity/cache hit/latency",
+    "overviewFlow": [
+      "Repeated key reads",
+      "DAX cache",
+      "Provisioned DynamoDB capacity",
+      "Auto Scaling handles daily variation"
+    ],
+    "memoryTipTh": "DynamoDB read keys ซ้ำและอยากลด cost = DAX cache + provisioned capacity with auto scaling",
+    "references": [
+      {
+        "label": "DynamoDB Accelerator",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+      },
+      {
+        "label": "DynamoDB provisioned auto scaling",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/AutoScaling.html"
+      }
+    ]
+  },
+  "255": {
+    "stemTh": "central logging service บน EC2 หลัง NLB เปิดผ่าน PrivateLink interface endpoints ในหลายบัญชี แต่ clients ส่ง logs ไม่ได้ ต้องตรวจอะไรสองอย่าง?",
+    "optionsTh": {
+      "A": "ตรวจ NACL ระหว่าง logging subnets กับ NLB subnets",
+      "B": "ตรวจ NACL ระหว่าง logging subnets กับ interface endpoint subnets ทั้งสองทิศทาง",
+      "C": "ตรวจ EC2 security group ให้ ingress จาก NLB subnets",
+      "D": "ตรวจ EC2 security group ให้ ingress จาก client IPs",
+      "E": "ตรวจ NLB security group ให้ ingress จาก interface endpoint subnets"
+    },
+    "answerTh": "คำตอบ B และ E ตรวจ NACL ของ provider logging subnets และ consumer interface endpoint subnets ให้อนุญาต request/return traffic รวม ephemeral ports และตรวจ NLB security group ให้รับ ingress จาก endpoint subnet CIDRs",
+    "distractorsTh": {
+      "A": "NLB และ targets อยู่คนละเส้นทางใน PrivateLink; ตัวเลือกที่ต้องตรวจตาม flow คือ endpoint subnets ถึง service/backend subnets",
+      "C": "เป้าหมาย EC2 ingress source ผ่าน NLB/PrivateLink path ไม่ได้เป็น client IPs แบบตรงไปตรงมา; ต้องตรวจ NLB SG ก่อน",
+      "D": "client IPs ไม่ได้มาถึง targets โดยตรงผ่าน interface endpoint path และข้ามบัญชี/ENI handling",
+      "E": "NLB security group ต้องอนุญาต ingress จาก interface endpoint source subnets ตาม design"
+    },
+    "shortNoteTh": "• PrivateLink path: consumer endpoint ENI → provider NLB → targets\n• NACL stateless ต้อง permit both directions และ ephemeral ports\n• SG stateful; NLB SG และ target SG source ต้องสอดคล้องกับ NLB/PrivateLink source IP behavior\n• ตรวจ endpoint acceptance, DNS, health checks, target ports และ flow logs",
+    "overviewTh": "ยืนยัน endpoint ENI/subnets และ NLB target health → ตรวจ NACL ingress/egress ระหว่าง endpoint/provider subnets → allow endpoint subnet CIDRs ใน NLB SG → ตรวจ target SG/listener",
+    "overviewFlow": [
+      "Consumer interface endpoint ENI",
+      "NACL network path",
+      "NLB security group",
+      "Logging EC2 targets"
+    ],
+    "memoryTipTh": "PrivateLink connect ไม่ได้: ตรวจ NACL endpoint↔provider และ NLB security group ingress",
+    "references": [
+      {
+        "label": "PrivateLink endpoint service connectivity",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/configure-endpoint-service.html"
+      },
+      {
+        "label": "NLB security groups",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-security-groups.html"
+      }
+    ]
+  },
+  "256": {
+    "stemTh": "S3 มี objects หลายล้านรายการที่ถูกอ่านบ่อยและเข้ารหัส SSE-KMS; KMS costs เพิ่มจาก S3 requests ต้องลดค่าใช้จ่ายโดยแก้แอปน้อยที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ย้ายไป SSE-C bucket แล้ว Batch Copy",
+      "B": "สร้าง bucket ใช้ SSE-S3 แล้วใช้ S3 Batch Operations copy objects เก่าไป bucket ใหม่ด้วย SSE-S3",
+      "C": "ใช้ CloudHSM keys และ Batch Operations",
+      "D": "ย้ายไป Intelligent-Tiering และ Glacier Deep Archive หลัง 90 วัน"
+    },
+    "answerTh": "คำตอบ B ใช้ SSE-S3 ซึ่งไม่มี per-request KMS calls/cost และ S3 Batch Operations copy objects ที่มีอยู่ไป bucket ใหม่เพื่อเปลี่ยน encryption โดยไม่ต้องแก้แอปอย่างมาก",
+    "distractorsTh": {
+      "A": "SSE-C ทำให้แอปต้องส่ง customer keys ทุก request เพิ่ม key handling burden",
+      "C": "CloudHSM ไม่ใช่ S3 object encryption integration แบบที่ตัวเลือกเสนอและเพิ่ม cost",
+      "D": "ข้อมูลถูกเข้าถึงบ่อยจึงไม่เหมาะย้ายไป archive tiers และไม่แก้ KMS request charges โดยตรง"
+    },
+    "shortNoteTh": "• SSE-KMS requests incur KMS API usage; S3 Bucket Keys can reduce KMS request costs if retaining SSE-KMS\n• SSE-S3 removes KMS dependency when customer-managed key control is not required\n• Batch Operations copy can re-encrypt existing objects; verify metadata/tags/ACLs/versioning\n• For millions of objects, also consider enabling S3 Bucket Keys as a lower-change alternative",
+    "overviewTh": "เลือก SSE-S3 หาก policy อนุญาต → ตั้ง destination default encryption → สร้าง manifest → Batch Operations copy/re-encrypt objects → verify storage encryption and access",
+    "overviewFlow": [
+      "Frequently read SSE-KMS objects",
+      "SSE-S3 destination bucket",
+      "S3 Batch Operations copy",
+      "Lower KMS request volume"
+    ],
+    "memoryTipTh": "อยากลด KMS request cost และไม่ต้อง customer key = เปลี่ยน objects ไป SSE-S3; ถ้าต้อง KMS ให้ดู S3 Bucket Keys",
+    "sourceCaveatTh": "หากต้องคง SSE-KMS/customer-managed key ตาม compliance การเปลี่ยนเป็น SSE-S3 อาจไม่อนุญาต; ทางเลือกที่แก้ระบบน้อยกว่าคือเปิด S3 Bucket Keys เพื่อลดจำนวน KMS requests",
+    "references": [
+      {
+        "label": "S3 Bucket Keys",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+      },
+      {
+        "label": "S3 Batch Operations copy",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html"
+      }
+    ]
+  },
+  "257": {
+    "stemTh": "ผู้ใช้อัปโหลด photos จำนวนมากพร้อมกันผ่าน S3; Lambda มี concurrency limits และ writes ไป DynamoDB มีปัญหา performance ต้องเพิ่ม performance/reliability เลือกสองอย่างใด?",
+    "optionsTh": {
+      "A": "ปรับ DynamoDB RCUs",
+      "B": "ปรับ DynamoDB WCUs",
+      "C": "เพิ่ม ElastiCache ให้ Lambda",
+      "D": "ใส่ SQS ระหว่าง S3 และ Lambda พร้อม reprocessing logic",
+      "E": "ใช้ S3 Transfer Acceleration"
+    },
+    "answerTh": "คำตอบ B และ D ปรับ DynamoDB write capacity ให้รองรับ concurrent records และวาง SQS buffer ระหว่าง S3 events กับ Lambda เพื่อ smooth burst, ควบคุม consumer concurrency และ retry/reprocess failed photos",
+    "distractorsTh": {
+      "A": "อาการหลักเกิดจาก writes/data saves จึงต้องตรวจ WCUs ไม่ใช่เฉพาะ reads",
+      "C": "cache ไม่ได้เพิ่ม write throughput หรือแก้ Lambda concurrency",
+      "E": "Transfer Acceleration ลด upload latency ไม่แก้ backend processing concurrency/data write bottlenecks"
+    },
+    "shortNoteTh": "• SQS decouples S3 event producers from Lambda consumers\n• Lambda event source mapping concurrency/batch size can be tuned\n• DynamoDB write capacity/on-demand mode, hot partitions and throttling must be reviewed\n• S3 notifications may duplicate; make photo processing idempotent and configure DLQ",
+    "overviewTh": "S3 upload event → queue SQS → Lambda event source mapping processes with controlled concurrency → adjust DynamoDB WCU/on-demand and partition keys → retry/DLQ for failures",
+    "overviewFlow": [
+      "User photo upload to S3",
+      "S3 event → SQS",
+      "Concurrency-controlled Lambda",
+      "DynamoDB writes with capacity"
+    ],
+    "memoryTipTh": "พร้อมกันจน Lambda throttle และ DynamoDB write ตัน = SQS buffer + ปรับ WCU/write capacity",
+    "references": [
+      {
+        "label": "Lambda SQS event source scaling",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
+      },
+      {
+        "label": "DynamoDB write capacity",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+      }
+    ]
+  },
+  "258": {
+    "stemTh": "เว็บแอปอัปโหลด media files มี users ทั่ว US/Canada; app server ล้นและ file server ต้องขยายบ่อย ต้อง migrate/refactor, ให้เฉพาะ authenticated users upload และลด operational overhead ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ย้าย server ด้วย MGN ไป EC2 ASG, ALB, S3 และ Cognito",
+      "B": "ย้ายไป EC2 ASG, ALB, IAM Identity Center และ S3",
+      "C": "สร้าง static S3 website + AppSync/Lambda API + Cognito",
+      "D": "ใช้ AWS Amplify สร้าง/host static website ผ่าน CloudFront, เก็บ uploads ใน S3 และใช้ Cognito authentication"
+    },
+    "answerTh": "คำตอบ D ใช้ AWS Amplify ช่วยพัฒนา/โฮสต์ frontend static ผ่าน CloudFront, ใช้ S3 scalable object storage สำหรับ uploads และ Amazon Cognito authentication/authorization ให้เฉพาะ users ที่ login ส่งไฟล์ได้",
+    "distractorsTh": {
+      "A": "ย้าย monolithic server ยังต้องดูแล EC2 fleet และ app scaling/patching",
+      "B": "IAM Identity Center สำหรับ workforce access ไม่ใช่ customer user authentication",
+      "C": "ทำได้แต่ต้องสร้าง/ดูแล API/AppSync resolvers เพิ่ม; Amplify ช่วยรวม frontend hosting/auth/storage integration ได้ง่ายกว่า"
+    },
+    "shortNoteTh": "• Amplify Hosting ให้ CI/CD, CDN และ static web hosting\n• Cognito User Pools จัดการ customer sign-in; Identity Pools ออก AWS credentials ให้ upload S3 หากต้องใช้ direct upload\n• S3 multipart upload/presigned URLs รองรับ large media files\n• จำกัด bucket CORS, IAM policies, object ownership, file validation and malware scanning",
+    "overviewTh": "สร้าง Amplify frontend → เชื่อม Cognito user pool → สร้าง secure upload flow ไป S3 (presigned URL/Identity Pool) → ให้ CloudFront ส่ง frontend ทั่ว US/Canada",
+    "overviewFlow": [
+      "Users authenticate with Cognito",
+      "Amplify Hosting + CloudFront",
+      "Secure direct uploads to S3",
+      "No file server scaling"
+    ],
+    "memoryTipTh": "เว็บ upload media แบบไม่อยากดูแล app server = Amplify Hosting + Cognito + S3",
+    "references": [
+      {
+        "label": "AWS Amplify Hosting",
+        "url": "https://docs.amplify.aws/react/deploy-and-host/fullstack-branching/"
+      },
+      {
+        "label": "Cognito authentication with Amplify",
+        "url": "https://docs.amplify.aws/react/build-a-backend/auth/"
+      },
+      {
+        "label": "S3 presigned uploads",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+      }
+    ]
+  },
+  "259": {
+    "stemTh": "EC2 app instances ใน Auto Scaling group scale in/out บ่อยและ developers ต้องวิเคราะห์ application logs แต่ logs บน instance หายเมื่อ instance ถูก terminate ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เปิด ALB access logs ไป S3",
+      "B": "ติดตั้ง unified CloudWatch agent ให้ EC2 instances ส่ง application logs ไป CloudWatch Logs",
+      "C": "เปลี่ยน ASG เป็น step scaling",
+      "D": "เพิ่ม X-Ray tracing"
+    },
+    "answerTh": "คำตอบ B ให้ CloudWatch agent ส่ง application log files จากแต่ละ EC2 ไป CloudWatch Logs แบบรวมศูนย์ ทำให้ค้นและเก็บ logs ต่อได้แม้ instance ถูก scale-in",
+    "distractorsTh": {
+      "A": "ALB access logs แสดง request/load balancer details ไม่ใช่ application logs ภายใน instances",
+      "C": "เปลี่ยน scaling policy ไม่ได้ทำให้ logs persistent",
+      "D": "X-Ray เก็บ distributed traces ไม่ใช่ทดแทน application log archive"
+    },
+    "shortNoteTh": "• CloudWatch Logs agent/Unified agent tail files and forward logs\n• ตั้ง log group retention, IAM instance profile และ agent config via SSM\n• ใช้ structured JSON logs, stream naming by instance ID, query with Logs Insights\n• ตรวจ disk buffering/permissions เพื่อไม่ให้ logs หายใน network interruptions",
+    "overviewTh": "ติดตั้ง unified CloudWatch agent ผ่าน SSM → กำหนด log files/streams → ตั้ง retention และ IAM permissions → ใช้ Logs Insights วิเคราะห์หลัง instance terminate",
+    "overviewFlow": [
+      "EC2 application log files",
+      "CloudWatch unified agent",
+      "CloudWatch Logs central group",
+      "Logs persist beyond scale-in"
+    ],
+    "memoryTipTh": "instance ถูกลบแต่ต้องเก็บ app logs = ส่งออก CloudWatch Logs ด้วย unified agent",
+    "references": [
+      {
+        "label": "CloudWatch agent configuration",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Agent-Configuration-File-Details.html"
+      },
+      {
+        "label": "CloudWatch Logs Insights",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html"
+      }
+    ]
+  },
+  "260": {
+    "stemTh": "static site บน S3/CloudFront มี registration form เรียก API Gateway แล้ว Lambda ส่งต่อ external API แต่เจอ CORS error; CloudFront origin มี Access-Control-Allow-Origin แล้ว ควรแก้ที่ไหน?",
+    "optionsTh": {
+      "A": "เพิ่ม CORS AllowedOrigin ใน S3 bucket",
+      "B": "เปิด CORS ใน AWS WAF",
+      "C": "เปิด CORS ที่ API Gateway endpoint และให้ทุก response รวม Access-Control-Allow-Origin: https://www.example.com",
+      "D": "เปิด CORS ที่ Lambda เท่านั้นและใส่ header ใน return code"
+    },
+    "answerTh": "คำตอบ C กำหนด CORS ที่ API Gateway สำหรับ browser origin ของเว็บ และตรวจให้ preflight OPTIONS/ทุก response รวม error responses ส่ง Access-Control-Allow-Origin ที่ตรง origin จริง",
+    "distractorsTh": {
+      "A": "CORS ที่ S3 ควบคุม S3 origin responses ไม่ใช่ API Gateway endpoint responses",
+      "B": "WAF ไม่ได้ตั้ง CORS response policy สำหรับ API",
+      "D": "Lambda response headers อย่างเดียวอาจไม่ครอบคลุม API Gateway-generated errors/preflight; ต้องกำหนด API Gateway CORS configuration ด้วย"
+    },
+    "shortNoteTh": "• CORS เป็น browser policy ตรวจ response headers จาก API endpoint ที่ถูกเรียก\n• Allow-Origin ต้อง match exact scheme/host/port เช่น https://www.example.com ไม่ใช่ hostname อย่างเดียว\n• API Gateway ต้องตอบ OPTIONS preflight และ include headers/methods/credentials as needed\n• CloudFront S3 origin header ไม่ถูกส่งแทน response ของ API Gateway",
+    "overviewTh": "ตั้ง allowed origin/method/header ที่ API Gateway → configure OPTIONS preflight → ใส่ CORS headers ใน Lambda integration responses และ Gateway errors → ทดสอบจาก browser origin จริง",
+    "overviewFlow": [
+      "Browser from website origin",
+      "API Gateway CORS/preflight",
+      "Lambda integration response headers",
+      "External API forwarding"
+    ],
+    "memoryTipTh": "ฟอร์มเรียก API Gateway แล้ว CORS error = ตั้ง CORS ที่ API Gateway response และ OPTIONS ไม่ใช่ S3/CloudFront origin",
+    "references": [
+      {
+        "label": "API Gateway CORS",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html"
+      },
+      {
+        "label": "CORS protocol",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS"
+      }
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "331": {
+    "stemTh": "บริษัทจะย้ายแอปที่เขียนภาพหลายพันไฟล์ทุกคืนลง NFS ที่ on-premises ไป EC2 ที่ใช้ EFS โดยมี Direct Connect แล้ว ก่อน cutover ต้อง replicate ภาพใหม่ไป EFS ให้ดูแลงานน้อยที่สุดควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "รัน aws s3 sync ไป S3 แล้วใช้ Lambda คัดลอกภาพจาก S3 ไป EFS",
+      "B": "ติดตั้ง Storage Gateway file gateway แบบ NFS แล้วให้ server copy ไฟล์เข้า gateway เป็นระยะ",
+      "C": "ใช้ DataSync agent ส่งจาก NFS ไป S3 ผ่าน public VIF แล้วใช้ Lambda คัดลอกไป EFS",
+      "D": "ติดตั้ง DataSync agent บน on-prem server แล้วตั้ง scheduled task ส่ง NFS ไป EFS ผ่าน Direct Connect/private connectivity ทุก 24 ชั่วโมง"
+    },
+    "answerTh": "คำตอบ D ใช้ DataSync ย้ายข้อมูลโดยตรงจาก NFS ต้นทางไป EFS ปลายทาง ตั้ง schedule ทุก 24 ชั่วโมงและวิ่งผ่าน Direct Connect จึงไม่ต้องมี staging bucket, Lambda หรือ copy pipeline เพิ่ม",
+    "distractorsTh": {
+      "A": "ต้องสร้างทั้ง S3 staging, event handling และ Lambda copy ไป EFS เพิ่มส่วนประกอบและการดูแล",
+      "B": "File Gateway ใช้ expose S3 เป็น file interface ไม่ใช่เครื่องมือ replicate NFS ต้นทางเข้า EFS โดยตรง",
+      "C": "เส้นทางผ่าน S3 และ Lambda เพิ่มขั้นตอน; public VIF ไม่เหมาะเมื่อมี private connectivity และต้องการส่งเข้า EFS โดยตรง"
+    },
+    "shortNoteTh": "• DataSync รองรับ NFS source และ EFS destination พร้อม scheduled tasks และ incremental transfers\n• DataSync agent อ่านข้อมูลจาก NFS และเชื่อมกับ service endpoint ตาม network design\n• ตั้งค่าการเข้าถึง EFS, mount target/security group, IAM role และ encryption ให้ครบ\n• ข้อความตัวเลือกเรียก interface endpoint ว่า endpoint ของ EFS; ตรวจเอกสารปัจจุบันสำหรับ private DataSync service endpoint/เส้นทาง network ของ agent ก่อนติดตั้งจริง",
+    "overviewTh": "ติดตั้ง DataSync agent ในระบบ on-premises ที่ mount/อ่าน NFS ได้ สร้าง NFS source location และ EFS destination location แล้วตั้ง schedule ทุกวัน ใช้ Direct Connect/private connectivity เพื่อให้การ sync วิ่งบนเส้นทาง private และทำ incremental sync ก่อน cutover",
+    "overviewFlow": ["On-premises NFS", "DataSync agent", "Direct Connect private path", "Amazon EFS", "Daily scheduled incremental sync"],
+    "memoryTipTh": "ย้าย/ซิงก์ NFS ไป EFS โดยตรงเป็นรอบ ๆ ให้นึกถึง AWS DataSync",
+    "references": [{"label":"DataSync locations","url":"https://docs.aws.amazon.com/datasync/latest/userguide/working-with-locations.html"},{"label":"Using DataSync with EFS","url":"https://docs.aws.amazon.com/datasync/latest/userguide/create-efs-location.html"}]
+  },
+  "332": {
+    "stemTh": "เว็บหลัง CloudFront → ALB → ECS ยังเข้าได้ทั้งผ่าน CloudFront และ ALB โดยตรง แต่บริษัทต้องการให้เข้าถึงเว็บผ่าน CloudFront เท่านั้น ใช้ความพยายามน้อยที่สุดควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "แนบ security group ให้ CloudFront แล้วอนุญาต ALB ingress จาก security group นั้น",
+      "B": "ปรับ ALB security group ให้รับ ingress เฉพาะ CloudFront origin-facing managed prefix list",
+      "C": "สร้าง ELB interface endpoint แล้วเปลี่ยน ALB เป็น internal",
+      "D": "ดึง IP CloudFront จาก ip-ranges.json แล้วเพิ่ม IP ทั้งหมดเข้า ALB security group ด้วยตนเอง"
+    },
+    "answerTh": "คำตอบ B จำกัด ALB security group ให้รับ traffic เฉพาะ CloudFront origin-facing managed prefix list ทำให้ผู้ใช้เข้าถึง origin โดยตรงจากอินเทอร์เน็ตไม่ได้",
+    "distractorsTh": {
+      "A": "CloudFront distribution ไม่ได้มี security group ที่แนบแบบ EC2/ALB เพื่อใช้เป็น source โดยตรงตามแนวทางนี้",
+      "C": "interface endpoint ของ Elastic Load Balancing ใช้เข้าถึง ELB control plane API ไม่ได้เป็นทาง private สำหรับ end-user traffic ไป ALB และเปลี่ยน scheme เกินจำเป็น",
+      "D": "การดูแลรายการ CloudFront IP ranges เองมีโอกาสล้าสมัย; AWS managed prefix list อัปเดตช่วง IP ให้"
+    },
+    "shortNoteTh": "• CloudFront origin-facing managed prefix list ระบุ public IP ranges ที่ CloudFront ใช้เชื่อม origin\n• ใส่ prefix list เป็น source ใน ALB security group ingress ที่ port ของ origin\n• ยังควรเพิ่ม custom header secret หรือ origin access control สำหรับชั้นป้องกันเพิ่มเติมเมื่อเหมาะสม เพราะ allowlist IP เพียงอย่างเดียวอนุญาต CloudFront distributions อื่นได้\n• ตรวจ quota ของ security group rules เนื่องจาก managed prefix list อาจมี weight สูง",
+    "overviewTh": "แก้ security group ของ ALB ให้ยอมรับเฉพาะ source จาก CloudFront origin-facing prefix list บน listener port แล้วทดสอบว่า CloudFront ยังเข้าถึง origin ได้ ขณะที่ request จาก public client ไป ALB โดยตรงถูกปฏิเสธ",
+    "overviewFlow": ["Viewer", "CloudFront edge", "Origin-facing managed prefix list", "ALB security group allows CloudFront only", "ECS targets"],
+    "memoryTipTh": "บังคับ origin รับจาก CloudFront: จำกัด ALB security group ด้วย CloudFront origin-facing managed prefix list",
+    "references": [{"label":"CloudFront managed prefix list","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html#managed-prefix-list"},{"label":"Restrict access to an ALB using CloudFront prefix list","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html"}]
+  },
+  "333": {
+    "stemTh": "เว็บ forum ใช้ ALB, ECS Docker app, RDS MySQL และ ECR image ต้องมี DR SLA: RTO ไม่เกิน 24 ชั่วโมง, RPO ไม่เกิน 8 ชั่วโมง ต้องการแนวทางคุ้มค่าที่สุดควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง stack เหมือนกันสอง Region, snapshot ทุก 8 ชั่วโมง และเปิด multi-Region replication ของ RDS พร้อม Route 53 failover",
+      "B": "เก็บ ECR image สอง Region และ snapshot/copy ทุก 8 ชั่วโมง; ตอนเกิดเหตุค่อย deploy stack และ restore snapshot",
+      "C": "สร้าง full stack ใน Region สำรอง, backup MySQL ทุกชั่วโมงไป S3 และ copy ข้าม Region; import image ตอนเกิดเหตุ",
+      "D": "ตั้ง pilot light ใน Region สำรอง มี ALB และ EC2 Docker fleet ขั้นต่ำใน Auto Scaling group, ทำ RDS cross-Region read replica แล้ว promote และเปลี่ยน DNS เมื่อเกิดเหตุ"
+    },
+    "answerTh": "คำตอบ D ใช้ pilot light เพื่อลดค่าใช้จ่ายในช่วงปกติ แต่มี compute/data path พื้นฐานพร้อม; cross-Region read replica มีข้อมูลต่อเนื่องและ promote ได้ จึงรองรับ RTO 24 ชั่วโมง/RPO 8 ชั่วโมงเมื่อมี runbook",
+    "distractorsTh": {
+      "A": "สร้าง full duplicate environment เพิ่มค่าใช้จ่าย และข้อความ multi-Region replication ของ RDS ไม่ตรงกับ MySQL setup ที่ระบุอย่างกว้าง ๆ",
+      "B": "การ restore snapshot และ provision resources หลัง outage ทำให้ RTO สูงและมีหลายขั้นตอน แม้ cost ต่ำ",
+      "C": "มี full resources และ hourly backups เพิ่มต้นทุน; การนำ image เข้า ECR ตอนเกิดเหตุเพิ่ม dependency และเวลาฟื้นตัว"
+    },
+    "shortNoteTh": "• Pilot light เปิดส่วนสำคัญขั้นต่ำไว้ แล้ว scale/เปิดส่วนอื่นตอน failover\n• RDS cross-Region read replica รับ replication แบบ asynchronous และต้อง promote เป็น standalone DB ตอน DR\n• ECR images/configuration ต้องเข้าถึงได้ใน Region สำรอง เช่น replicate repository หรือ mirror image ล่วงหน้า\n• ทดสอบ runbook, DNS TTL, capacity, secrets, certificates และ RTO/RPO จริงเป็นระยะ",
+    "overviewTh": "เตรียม ALB, network และ Auto Scaling group ที่มี capacity ขั้นต่ำใน secondary Region ให้มี RDS read replica ตามข้อมูล primary และ image พร้อมใช้งาน เมื่อ primary ล้มเหลวให้ promote replica, scale ECS/EC2 capacity, ตรวจ health แล้วเปลี่ยน Route 53 DNS ไป ALB สำรอง",
+    "overviewFlow": ["Primary Region: ALB + ECS + RDS MySQL", "Cross-Region RDS read replica", "Secondary pilot light: ALB + minimum compute + image", "Promote, scale, then switch DNS during DR"],
+    "memoryTipTh": "RTO หลายชั่วโมงและต้องคุม cost: pilot light + cross-Region replica + ทดสอบขั้นตอน promote/scale/failover",
+    "references": [{"label":"Disaster recovery options in AWS","url":"https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"},{"label":"RDS read replicas","url":"https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"}]
+  },
+  "334": {
+    "stemTh": "บริษัทต้องย้ายระบบขึ้น AWS และมีมาตรฐาน compliance ต่างกันตามโครงการ ต้องมี multi-account baseline ที่ให้ management/security สม่ำเสมอแต่ปรับตาม account ได้ และเชื่อมกับ AD FS เดิมด้วย operational overhead ต่ำที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง Organizations, SCP เดียวและ OU เดียว, ตั้ง federation เอง และรวม Config/logging ด้วยกระบวนการ custom",
+      "B": "เปิด AWS Control Tower บน Organizations, ตรวจ controls/Config และเพิ่ม OUs ตามต้องการ; เชื่อม IAM Identity Center กับ AD FS",
+      "C": "สร้าง Organizations, SCP/OU/logging/Config/aggregators เอง และเชื่อม Identity Center กับ AD FS",
+      "D": "เปิด Control Tower และเชื่อม AD FS ด้วย IAM identity provider federation แบบ custom"
+    },
+    "answerTh": "คำตอบ B ใช้ Control Tower สร้าง landing zone, baseline accounts, OUs และ governance controls แบบ managed แล้วใช้ IAM Identity Center เชื่อม external identity provider AD FS ลดงานประกอบระบบเอง",
+    "distractorsTh": {
+      "A": "OU เดียวและ SCP เดียวไม่ยืดหยุ่นพอกับ compliance หลายแบบ และต้องประกอบ logging/config/federation เอง",
+      "C": "ทำได้แต่ต้องดูแล account factory, baseline, aggregation และ logging pipeline เองมากกว่า Control Tower",
+      "D": "การสร้าง IAM identity provider เองไม่ได้เชื่อมการจัดการ workforce access เข้ากับ Control Tower/IAM Identity Center ตามแนวทางที่ระบุ และใช้ control plane คนละชุด"
+    },
+    "shortNoteTh": "• AWS Control Tower สร้าง/กำกับ landing zone และ OUs ด้วย controls\n• OUs แบ่งตาม workload, environment หรือ compliance boundary เพื่อรับ policy ที่ต่างกัน\n• IAM Identity Center เชื่อม external identity provider ผ่าน SAML 2.0; AD FS เป็น IdP ได้\n• Control Tower ไม่แทนการออกแบบ SCP/Config เพิ่มเติมที่จำเป็นต่อข้อกำหนดเฉพาะองค์กร",
+    "overviewTh": "ตั้ง Control Tower บน Organizations เพื่อสร้าง baseline accounts และ governance จากนั้นสร้าง OUs ตาม compliance needs พร้อมเลือก controls ให้เหมาะสม เชื่อม workforce identities จาก AD FS ผ่าน IAM Identity Center แล้วให้ permission sets map ไปยัง accounts/roles",
+    "overviewFlow": ["On-premises AD FS", "IAM Identity Center external IdP", "AWS Control Tower landing zone", "OUs and controls", "Member accounts with shared baseline"],
+    "memoryTipTh": "ต้องการ multi-account landing zone, guardrails และ federation แบบ managed: Control Tower + IAM Identity Center external IdP",
+    "references": [{"label":"AWS Control Tower overview","url":"https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"},{"label":"Connect IAM Identity Center to external IdP","url":"https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-idp.html"}]
+  },
+  "335": {
+    "stemTh": "นิตยสารออนไลน์เปิด edition แรกที่แจกทั่วโลก เว็บไซต์ dynamic มี ALB, EC2 web/app tiers และ Aurora MySQL; มี static content และเกือบทั้งหมดเป็น read traffic คาดว่าจะมี traffic spike และต้องได้ performance สูงสุดในสัปดาห์แรก ควรทำอะไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ Aurora logical cross-Region replication, แทน web server ด้วย S3 และเปิด S3 replication",
+      "B": "ใช้ Auto Scaling, เพิ่ม Direct Connect และ deploy tiers ทั่วโลก",
+      "C": "ย้าย Aurora ไป RDS MySQL และย้ายทุก tier ไป private subnet",
+      "D": "ใช้ Aurora Global Database สำหรับ physical cross-Region replication, S3 CRR สำหรับ static resources และ deploy web/app tiers หลาย Region",
+      "E": "ใช้ Route 53 latency-based routing กับ CloudFront และทำ web/app tiers เป็น Auto Scaling groups"
+    },
+    "answerTh": "คำตอบ D และ E กระจายข้อมูลและ compute ไปใกล้ผู้ใช้: Aurora Global Database สำหรับข้าม Region, S3 cross-Region replication สำหรับ static data, CloudFront cache static content และ Route 53 latency routing ไปยัง regional web/app fleets ที่ scale ได้",
+    "distractorsTh": {
+      "A": "S3 ไม่สามารถแทน web/app servers ที่สร้าง dynamic content ได้ และ logical replication อาจมีผลต่อ performance/latency เมื่อเทียบกับ global database สำหรับ read traffic",
+      "B": "Direct Connect เป็น private connectivity สำหรับองค์กร ไม่ได้เร่ง public user traffic; ยังไม่ได้เสนอ global caching/database replication",
+      "C": "ย้ายเป็น RDS MySQL ไม่ได้แก้ global latency และการย้ายทุก tier ไป private subnet ไม่ได้เพิ่ม performance ให้ผู้ใช้"
+    },
+    "shortNoteTh": "• CloudFront edge caching ลด latency ของ static content และลด origin load\n• Route 53 latency-based routing เลือก regional endpoint ที่ latency ต่ำกว่า\n• Aurora Global Database replicate storage ข้าม Region และมี read-only secondary clusters สำหรับ local reads\n• S3 CRR กระจาย static objects ไป bucket ใน Region อื่น; Auto Scaling groups เพิ่ม web/app capacity ตาม demand\n• วางแผน write locality, replication lag และ consistency ของ dynamic pages",
+    "overviewTh": "กระจาย web/app stacks ใน Regions ที่ผู้ใช้หลักอยู่และตั้ง Auto Scaling; CloudFront cache static assets, S3 CRR เตรียม copies ในแต่ละ Region, Aurora Global Database ให้ regional read capacity และ Route 53 latency routing เลือก regional entry point",
+    "overviewFlow": ["Global users", "CloudFront static cache", "Route 53 latency routing", "Regional ALB → Auto Scaling web/app", "Aurora Global Database local reads", "S3 replicated static origin"],
+    "memoryTipTh": "global read-heavy launch: edge cache + latency routing + regional app scaling + global database reads + replicated static assets",
+    "references": [{"label":"Aurora Global Database","url":"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"},{"label":"S3 replication","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"},{"label":"CloudFront distributions","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"},{"label":"Route 53 latency routing","url":"https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"}]
+  },
+  "336": {
+    "stemTh": "บริษัทมี production gaming workload บน EC2 ที่ต้องพร้อมใช้งานตลอดปี และ analytics workload อ่านข้อมูล S3 ซึ่งหยุดชั่วคราวแล้วทำต่อได้ ต้องลดต้นทุนมากที่สุดอย่างไร?",
+    "optionsTh": {
+      "A": "ซื้อ EC2 Instance Savings Plan ให้ gaming และใช้ On-Demand กับ analytics",
+      "B": "ซื้อ EC2 Instance Savings Plan ให้ gaming และใช้ Spot Instances กับ analytics",
+      "C": "ใช้ Spot กับทั้ง gaming และ analytics แล้วใช้ Service Catalog",
+      "D": "ใช้ On-Demand กับ gaming และ Spot กับ analytics พร้อม Service Catalog"
+    },
+    "answerTh": "คำตอบ B ใช้ Savings Plan ลดราคาสำหรับ gaming capacity ที่ใช้งานต่อเนื่องและต้องพร้อมเสมอ ส่วน analytics ที่หยุดและเริ่มใหม่ได้เหมาะกับ Spot Instances ราคาต่ำกว่า",
+    "distractorsTh": {
+      "A": "On-Demand สำหรับ batch analytics ที่ทน interruption ได้มีต้นทุนสูงกว่า Spot โดยไม่จำเป็น",
+      "C": "Spot อาจถูก reclaim จึงเสี่ยงกับ production game ที่ต้อง available ตลอด; Service Catalog ไม่ได้ให้ส่วนลด EC2 ด้วยตัวเอง",
+      "D": "On-Demand gaming พลาดส่วนลด commitment สำหรับโหลดทั้งปี และ Service Catalog ไม่ได้ลดราคาโดยตรง"
+    },
+    "shortNoteTh": "• Savings Plans ลดราคาแลกกับ commitment ระยะเวลา/จำนวนการใช้งาน\n• Spot ใช้ spare EC2 capacity และอาจถูก interrupt; เหมาะกับงาน fault-tolerant/checkpointable\n• Service Catalog ควบคุม provisioning/catalog ไม่ใช่กลไกส่วนลด\n• ออกแบบ analytics ให้ checkpoint และ retry เมื่อ Spot interruption",
+    "overviewTh": "วิเคราะห์ baseline gaming ตลอดปีแล้วซื้อ Savings Plan ให้พอดีกับ steady capacity ที่ต้องพร้อมเสมอ ส่วน analytics ใช้ Spot fleet/Auto Scaling พร้อม interruption handling และอ่าน source data จาก S3 เพื่อเริ่มงานต่อได้",
+    "overviewFlow": ["Always-on gaming EC2 → Savings Plan", "Interruptible analytics → Spot Instances", "Analytics reads from S3 and checkpoints progress"],
+    "memoryTipTh": "โหลดประจำและต้องพร้อมใช้ให้ใช้ commitment; งานทนหยุดได้ให้ใช้ Spot",
+    "references": [{"label":"Savings Plans","url":"https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"},{"label":"Spot instance interruptions","url":"https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html"}]
+  },
+  "337": {
+    "stemTh": "บริษัทมี production accounts หลายร้อยบัญชีและใช้ AWS Backup ต้องทำให้ backups ทนต่อ ransomware ที่ใช้ privileged credentials ใน production account ได้ ต้องทำอะไร? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "ทำ cross-account backup ไป AWS Backup vaults ใน designated non-production accounts",
+      "B": "เพิ่ม SCP จำกัดการแก้ไข AWS Backup vaults",
+      "C": "เปิด AWS Backup Vault Lock ใน compliance mode",
+      "D": "กำหนด backup service role แบบ least privilege",
+      "E": "กำหนด backup frequency, lifecycle และ retention ให้มี backup ใน cold tier เสมอ",
+      "F": "เขียน backup ทั้งหมดลง S3 ใน non-production account ที่เปิด Object Lock"
+    },
+    "answerTh": "คำตอบตามเฉลยคือ A, B และ C: เก็บสำเนาข้ามบัญชี, จำกัดการแก้ vault ด้วย SCP และใช้ Vault Lock แบบ compliance เพื่อป้องกันการลบ/แก้ recovery points แม้ผู้ใช้มีสิทธิ์สูง ต้นฉบับมีตัวอักษร C ซ้ำ จึงแก้ตัวอักษรช้อยส์ที่ซ้ำเป็น D และเลื่อนช้อยส์ถัดไปเป็น E–F เพื่อให้อ้างอิงได้ถูกต้อง",
+    "distractorsTh": {
+      "D": "least privilege เป็นแนวปฏิบัติที่ดี แต่เพียงอย่างเดียวไม่ทำให้ backups ทนต่อ privileged credentials ที่ถูกยึดได้",
+      "E": "การกำหนดให้มี backup ใน cold tier ควบคุมค่าใช้จ่ายและระยะเก็บ ไม่ได้ป้องกันผู้มี privileged credentials ใน production ลบหรือแก้ backup ได้",
+      "F": "S3 Object Lock อาจใช้สร้าง immutable backup design ได้ แต่ตัวเลือกนี้ต้องออกแบบ integration เพิ่ม และไม่ใช่ชุดคำตอบที่เฉลยกำหนด"
+    },
+    "shortNoteTh": "• Cross-account backup แยกสำเนาออกจาก security boundary ของ production account\n• Vault Lock compliance mode ทำให้ lock state/retention เปลี่ยนหรือลบไม่ได้เมื่อถึงช่วงที่กำหนด แม้ root user ตามเงื่อนไขของ compliance mode\n• SCP เป็น guardrail ป้องกัน principals ใน account เรียก actions ที่แก้ backup/vault\n• ใช้ delegated backup admin, MFA, monitoring และทดสอบ restore ควบคู่กัน",
+    "overviewTh": "ตั้ง backup copy ไป vault ในบัญชีแยกที่ credentials ของ production ใช้แก้ไม่ได้ ล็อก vault ด้วย compliance-mode Vault Lock และใช้ Organizations SCP จำกัดการเปลี่ยนแปลง policy/vault actions; แยกผู้ดูแล backup และ monitor การลบ/เปลี่ยน backup policy",
+    "overviewFlow": ["Production accounts", "AWS Backup cross-account copy", "Isolated backup account vault", "Vault Lock compliance mode", "SCP protects backup controls"],
+    "memoryTipTh": "ransomware ใช้ admin creds: แยก backup ไปอีก account + immutability ด้วย Vault Lock + SCP guardrail",
+    "references": [{"label":"AWS Backup cross-account backup","url":"https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html"},{"label":"AWS Backup Vault Lock","url":"https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"},{"label":"SCPs","url":"https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"}]
+  },
+  "338": {
+    "stemTh": "บริษัทต้องรวม CloudWatch Logs จากหลาย AWS accounts ไว้ใน central logging account โดย log ต้องอยู่ใน Region ที่สร้าง จากนั้น normalize เป็นรูปแบบกลางและ stream ไป security tool; ingestion volume สูงและเปลี่ยนตามเวลาทำงาน ต้อง scale ตามโหลด ใช้ Control Tower design ควรทำอะไร? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "สร้าง destination Kinesis data stream ใน central logging account",
+      "B": "สร้าง destination SQS queue ใน central account",
+      "C": "สร้าง IAM role ให้ CloudWatch Logs เขียน Kinesis ได้ พร้อม trust policy แล้วตั้ง subscription filter ในแต่ละ member account/log group",
+      "D": "สร้าง IAM role ให้ CloudWatch Logs เขียน SQS และตั้ง filter เดียวสำหรับทุก log group",
+      "E": "สร้าง Lambda ใน central account เพื่อ normalize logs แล้วส่งต่อ security tool",
+      "F": "สร้าง Lambda ใน member accounts เพื่อ normalize logs แล้วส่ง security tool"
+    },
+    "answerTh": "คำตอบ A, C และ E ใช้ Kinesis Data Streams รับ log events ข้ามบัญชีใน Region เดิม, CloudWatch Logs subscription filters ส่ง log ไป stream ผ่าน IAM role และ Lambda กลาง normalize/forward ข้อมูล โดย Kinesis ปรับ throughput ตาม shard/capacity strategy",
+    "distractorsTh": {
+      "B": "SQS ไม่ใช่ subscription destination สำหรับ CloudWatch Logs cross-account log delivery ในรูปแบบที่ตัวเลือกนี้อธิบาย",
+      "D": "CloudWatch Logs subscription filter ผูกกับ log group; ข้อเสนอ SQS และ single filter รวมทุก group ไม่ตรงรูปแบบการ ingest ที่กำหนด",
+      "F": "ประมวลผลในทุก member account กระจายการดูแลและส่งออกจากหลาย account แทนการ normalize ใน central logging account"
+    },
+    "shortNoteTh": "• CloudWatch Logs subscription filters stream log events ไป Kinesis Data Streams หรือ supported destinations\n• Central destination และ source log groups ต้องอยู่ Region-compatible; ข้อมูลคงอยู่ใน Region ต้นทางตาม requirement\n• Kinesis Data Streams รับ bursts โดยเพิ่ม capacity/shards หรือใช้ on-demand mode ตาม workload\n• Lambda consumer normalize และส่งไป security tool; ตั้ง retry, DLQ/on-failure destination, batching และ monitoring",
+    "overviewTh": "สร้าง Kinesis stream ใน central account ของแต่ละ Region ให้ CloudWatch Logs ใน member accounts assume delivery role แล้วส่ง subscription events ไป stream; Lambda consumer ใน central account แปลง schema และ stream ต่อไป security tool",
+    "overviewFlow": ["Member-account CloudWatch log groups", "Subscription filter + cross-account role", "Regional Kinesis Data Stream in central account", "Central Lambda normalization", "Security tool"],
+    "memoryTipTh": "รวม log ข้ามบัญชีแต่คง Region: CloudWatch Logs subscription → central Kinesis → central Lambda normalize",
+    "references": [{"label":"Cross-account CloudWatch Logs subscriptions","url":"https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CrossAccountSubscriptions.html"},{"label":"Subscription filters with Kinesis","url":"https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters.html"},{"label":"Kinesis Data Streams capacity modes","url":"https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html"}]
+  },
+  "339": {
+    "stemTh": "บริษัทจะย้าย legacy app server และ SQL Server database จาก VMware ไป AWS; แต่ละ VM ใช้ข้อมูล 500 TB บนหลาย volumes มี Direct Connect 10 Gbps ที่ยังว่าง ต้องลด downtime ให้น้อยที่สุด ควรทำอะไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ AWS Server Migration Service replication job ย้าย database server VM",
+      "B": "ใช้ VM Import/Export import application server VM",
+      "C": "export VM images ไป Snowball Edge Storage Optimized",
+      "D": "ใช้ AWS Server Migration Service replication job ย้าย application server VM",
+      "E": "ใช้ DMS replication instance ย้าย database ไป Amazon RDS"
+    },
+    "answerTh": "คำตอบ D และ E แยกวิธีตามชนิด workload: ใช้ server replication migration สำหรับ application VM และ AWS DMS สำหรับ SQL Server database ไป RDS พร้อมทำ ongoing replication ก่อน cutover ผ่าน Direct Connect",
+    "distractorsTh": {
+      "A": "database migration ระดับ VM ไม่ให้ความสามารถ schema/data replication และ cutover ที่ DMS มีสำหรับย้าย database ไป RDS",
+      "B": "VM Import/Export เป็น image import ไม่ได้ทำ ongoing replication ต่อเนื่อง จึงเพิ่ม downtime เมื่อคัดลอกข้อมูลจำนวนมาก",
+      "C": "Snowball เป็นการขนส่ง offline data/image และไม่เหมาะเมื่อมี Direct Connect 10 Gbps ที่ว่างและต้องลด downtime"
+    },
+    "shortNoteTh": "• Server Migration Service เป็นคำเรียกในชุดข้อสอบเดิม; ปัจจุบัน workload server replication มักใช้ AWS Application Migration Service (MGN)\n• Database Migration Service ทำ full load และ CDC/ongoing replication สำหรับ source-target ที่รองรับ\n• 500 TB อาจใช้เวลาส่งนานแม้ Direct Connect 10 Gbps; เริ่ม replication ล่วงหน้า, track lag และวาง cutover window\n• ตรวจ SQL Server feature/version/license compatibility เมื่อเลือก Amazon RDS target",
+    "overviewTh": "เริ่ม replication ของ application VM ไป AWS ล่วงหน้า แล้วทดสอบ instance ที่สร้างได้ ขณะเดียวกันใช้ DMS replicate SQL Server data/changes ไป RDS ผ่าน Direct Connect เมื่อ lag ต่ำและทดสอบผ่าน ให้หยุด writes ชั่วคราว, รอ catch-up และ cutover application",
+    "overviewFlow": ["VMware application server → server replication service", "On-prem SQL Server → Direct Connect → DMS full load + CDC", "Amazon EC2 app + Amazon RDS", "Low-downtime cutover"],
+    "memoryTipTh": "server OS image ใช้ server replication; relational database ไป managed DB ใช้ DMS full load + CDC",
+    "references": [{"label":"AWS Application Migration Service","url":"https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"},{"label":"AWS DMS ongoing replication","url":"https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html"}]
+  },
+  "340": {
+    "stemTh": "บริษัทมี on-prem fleet และ EC2 ใน AWS Organizations ที่มีหลายร้อย VPC ต้องเชื่อมทุกบัญชีเข้ากับ on-prem โดยมี Site-to-Site VPN เชื่อมอยู่ในบัญชีเดียวแล้ว และต้องควบคุมว่า VPC ใดคุยกับ VPC อื่นได้ ใช้ operational effort ต่ำที่สุดควรทำอะไร? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "สร้าง Transit Gateway ในบัญชีหนึ่งแล้วแชร์ข้ามบัญชีด้วย AWS RAM",
+      "B": "สร้าง attachments สำหรับ VPCs และ VPNs ทั้งหมด",
+      "C": "สร้าง Transit Gateway route tables แล้ว associate VPC/VPN attachments เพื่อควบคุมเส้นทาง",
+      "D": "สร้าง VPC peering ระหว่าง VPC ทุกคู่",
+      "E": "สร้าง attachments ระหว่าง VPC และ VPNs",
+      "F": "ตั้ง route tables บน VPCs และ VPNs เท่านั้น"
+    },
+    "answerTh": "คำตอบ A, B และ C ใช้ Transit Gateway เป็น hub, แชร์ไปยังบัญชีอื่นผ่าน RAM, attach VPC/VPN และแยก route tables เพื่อกำหนด segmentation ว่า attachment กลุ่มใดสื่อสารถึงกัน",
+    "distractorsTh": {
+      "D": "การทำ full mesh peering ระหว่างหลายร้อย VPC ซับซ้อนและไม่รองรับ transitive routing",
+      "E": "การเชื่อม VPC กับ VPN โดยตรงแบบทุกคู่ไม่ใช่สถาปัตยกรรม hub ที่ scale ได้; VPC ต่อ TGW และ VPN ต่อ TGW เป็น attachment แยกกัน",
+      "F": "VPC route tables อย่างเดียวไม่สร้าง central connectivity หรือกำหนด TGW-level segmentation; ต้องตั้ง TGW route table association/propagation ด้วย"
+    },
+    "shortNoteTh": "• Transit Gateway เป็น regional hub สำหรับเชื่อม VPCs และ VPNs\n• AWS RAM แชร์ TGW ให้ accounts/Organizations อื่นสร้าง VPC attachment ได้\n• TGW route table association เลือกว่า attachment ใช้ route table ใด; propagation/blackhole routes ควบคุม reachability\n• ต้องมี VPC subnet routes, return routes ฝั่ง on-prem, VPN routing/BGP และ security rules ให้ครบ",
+    "overviewTh": "สร้าง TGW ใน network account แล้วแชร์ผ่าน RAM ให้ workload accounts จากนั้นสร้าง VPC attachments และแนบ VPN เดิมกับ TGW จัด attachment เข้า TGW route tables ตาม trust zone และกำหนด propagation/route entries เพื่อให้เฉพาะ VPC ที่อนุญาตเชื่อมกันและไป on-prem ได้",
+    "overviewFlow": ["Workload VPCs across accounts", "AWS RAM shared Transit Gateway", "Segmented TGW route tables", "Existing Site-to-Site VPN", "On-premises network"],
+    "memoryTipTh": "หลายร้อย VPC + VPN + ต้องควบคุมเส้นทาง: Transit Gateway แชร์ด้วย RAM และแยก TGW route tables",
+    "references": [{"label":"Share a Transit Gateway","url":"https://docs.aws.amazon.com/vpc/latest/tgw/tgw-transit-gateways.html#tgw-sharing"},{"label":"Transit Gateway route tables","url":"https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html"},{"label":"Transit Gateway VPN attachments","url":"https://docs.aws.amazon.com/vpc/latest/tgw/tgw-vpn-attachments.html"}]
+  }
+}

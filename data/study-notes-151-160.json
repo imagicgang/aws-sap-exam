@@ -1,0 +1,347 @@
+{
+  "151": {
+    "stemTh": "เว็บแอปที่ย้ายมาจาก on-prem มี frontend เป็น static site บน EC2 และ Python backend บน EC2; ใช้เฉลี่ยไม่กี่แสน requests ต่อเดือนและพีคช่วงกลางวัน ต้องลดต้นทุนโดยคง availability เลือกสองอย่างใด?",
+    "optionsTh": {
+      "A": "เปลี่ยนทุก instance เป็น compute optimized",
+      "B": "ย้าย static frontend ไป Amazon S3",
+      "C": "deploy frontend บน Elastic Beanstalk โดยใช้ instance type เดิม",
+      "D": "เปลี่ยน backend ทุกเครื่องเป็น Spot Instances",
+      "E": "ย้าย backend ไป burstable general purpose instances ที่มีจำนวน cores เท่าเดิม"
+    },
+    "answerTh": "คำตอบ B และ E โฮสต์ static frontend บน S3 ลดค่า EC2 ที่ idle และใช้ burstable instances สำหรับ backend ที่โหลดส่วนใหญ่ต่ำแต่ต้องรองรับช่วงกลางวัน โดยคง Auto Scaling/Load Balancer เพื่อ availability",
+    "distractorsTh": {
+      "A": "compute optimized อาจแพง/ไม่ตรง workload ที่โหลดเบาเป็นส่วนใหญ่",
+      "C": "Elastic Beanstalk ยังใช้ EC2 capacity จึงไม่ได้กำจัดค่า frontend instances",
+      "D": "Spot อาจถูก reclaim ระหว่างพีคและกระทบเว็บที่ต้องพร้อมใช้งาน"
+    },
+    "shortNoteTh": "• S3 static website hosting ลด compute สำหรับ HTML/CSS/JS; production มักวาง CloudFront/OAC หน้า private S3\n• Burstable T instances สะสม CPU credits เมื่อโหลดต่ำและใช้ตอนพีค\n• ตรวจ CPU credit mode/metrics และประสิทธิภาพที่ p95/p99\n• คง backend หลาย AZ และ autoscaling ตาม demand",
+    "overviewTh": "ย้าย static assets ไป S3/CloudFront → backend ใช้ burstable instance family และ autoscaling หลาย AZ → วัด CPU credit balance/latency ระหว่าง lunch peak",
+    "overviewFlow": [
+      "Static frontend → S3/CloudFront",
+      "Python backend → burstable EC2",
+      "Auto Scaling across AZs",
+      "Monitor CPU credits and latency"
+    ],
+    "memoryTipTh": "frontend static ใช้ S3; backend โหลดเบาส่วนใหญ่แต่มีพีค ใช้ burstable instances",
+    "references": [
+      {
+        "label": "S3 static website hosting",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html"
+      },
+      {
+        "label": "Burstable performance instances",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances.html"
+      }
+    ]
+  },
+  "152": {
+    "stemTh": "แพลตฟอร์ม EKS ใช้ EC2 และ RDS MySQL มี peak demand สูงเป็นครั้งคราวตามวันจัดงาน ต้องการ cost effectiveness สูงสุด รวม workload ใหม่บน Fargate ควรเลือกแนวทางใด?",
+    "optionsTh": {
+      "A": "ซื้อ Standard RIs ให้ EC2 baseline, Spot สำหรับ peak และซื้อ DB RI ครอบ peak ทั้งปี",
+      "B": "ซื้อ Compute Savings Plans สำหรับ medium load, On-Demand Capacity Reservations สำหรับ peak และ DB RI สำหรับ baseline",
+      "C": "ซื้อ EC2 Instance Savings Plans สำหรับ baseline, Spot สำหรับ peak และ DB RI baseline; scale DB instance ขึ้นช่วง peak",
+      "D": "ซื้อ Compute Savings Plans ครอบ baseline ของ EKS, ใช้ Spot รับ peak, ซื้อ RDS RI ครอบ baseline และ scale DB instance ขึ้นชั่วคราวช่วงงาน"
+    },
+    "answerTh": "คำตอบ D ซื้อ Compute Savings Plans สำหรับ compute usage ที่คาดการณ์แน่นอนและยืดหยุ่นทั้ง EC2/Fargate, ใช้ Spot สำหรับงาน EKS ที่ทน interruption ได้ในช่วง peak, ซื้อ RDS Reserved Instance สำหรับ database baseline แล้วปรับ DB instance size ชั่วคราวตาม event demand",
+    "distractorsTh": {
+      "A": "ซื้อ RI ให้ database ครอบ peak ทั้งปีทำให้จ่าย capacity ที่ไม่ได้ใช้ และ Standard RI ยืดหยุ่นน้อยกว่า",
+      "B": "Capacity Reservations รับประกัน capacity แต่ไม่ใช่เครื่องมือคุ้มค่าโดยตัวมันเองและอาจเสียค่าใช้จ่าย; medium baseline กับ peak แยกไม่เหมาะ",
+      "C": "EC2 Instance Savings Plan ยืดหยุ่นน้อยกว่า Compute Savings Plan เมื่อมีทั้ง EC2 และ Fargate"
+    },
+    "shortNoteTh": "• Savings Plans cover predictable baseline spend; Compute SP ใช้ได้กับ EC2/Fargate/Lambda ตาม plan terms\n• Spot ใช้สำหรับ fault-tolerant/interruption-tolerant capacity\n• RDS Reserved Instances ลดราคาสำหรับ database baseline; provisioned scaling รับ peak\n• วาง event calendar, warm-up, quota/capacity checks และ load test",
+    "overviewTh": "หา baseline EKS compute → Compute Savings Plans → Spot capacity cho interruptible peak workloads → RDS RI baseline → temporarily scale RDS around known event dates",
+    "overviewFlow": [
+      "Committed baseline: Compute Savings Plan",
+      "Elastic peak: EKS Spot capacity",
+      "Database baseline: RDS RI",
+      "Scale database for event peaks"
+    ],
+    "memoryTipTh": "จ่ายส่วนลดให้ฐานโหลดแน่นอน, ใช้ Spot กับ peak ที่ทน interruption ได้, scale DB ตามวันงาน",
+    "references": [
+      {
+        "label": "Compute Savings Plans",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+      },
+      {
+        "label": "EKS Spot capacity",
+        "url": "https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html"
+      },
+      {
+        "label": "RDS Reserved Instances",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+      }
+    ]
+  },
+  "153": {
+    "stemTh": "Elastic Beanstalk + Aurora เว็บใช้ CloudFront และทุกสัปดาห์หยุดแอปเพื่อ maintenance ช่วงหยุดต้องให้ผู้ใช้เห็นข้อความจาก S3 แทน error โดยเริ่มจากสร้าง S3 bucket แล้วควรทำสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "อัปโหลดหน้า informational แบบ static ไป S3",
+      "B": "สร้าง CloudFront distribution ใหม่โดยใช้ S3 เป็น origin",
+      "C": "เพิ่ม S3 เป็น origin ที่สองใน distribution เดิมและตั้งสิทธิ์ origin access",
+      "D": "ระหว่าง maintenance เปลี่ยน default cache behavior ให้ใช้ S3 origin และเปลี่ยนกลับเมื่อเสร็จ",
+      "E": "สร้าง cache behavior ใหม่ path pattern เป็น wildcard แล้วลบเมื่อ maintenance จบ",
+      "F": "ตั้ง Elastic Beanstalk ให้เสิร์ฟ traffic จาก S3"
+    },
+    "answerTh": "คำตอบ A, C, D อัปโหลดหน้า maintenance ไป S3, เพิ่ม S3 เป็น second origin ใน CloudFront distribution เดิม และระหว่าง maintenance เปลี่ยน default behavior ให้ route ไป S3 จากนั้นเปลี่ยนกลับ วิธีนี้คง alternate domain และ distribution เดิม",
+    "distractorsTh": {
+      "B": "distribution ใหม่เพิ่มการเปลี่ยน DNS/certificate และไม่จำเป็นเมื่อเพิ่ม origin ในของเดิมได้",
+      "E": "cache behavior path pattern ใช้ route ตาม URL path ไม่ใช่การสลับทั้งเว็บ maintenance ด้วย wildcard แบบในตัวเลือก",
+      "F": "Elastic Beanstalk ไม่ได้ให้ S3 เป็น origin/traffic source โดยตรง"
+    },
+    "shortNoteTh": "• CloudFront distribution มีหลาย origins และ cache behaviors เลือก origin\n• OAI เป็นแนวทางเดิม; สำหรับระบบใหม่แนะนำ Origin Access Control (OAC) กับ S3 REST origin\n• เปลี่ยน default behavior ต้องระวัง propagation time และ cache invalidation\n• หน้า maintenance อาจตั้ง no-cache/short TTL เพื่อกลับมาได้เร็ว",
+    "overviewTh": "อัปโหลด maintenance page → เพิ่ม private S3 origin ใน distribution เดิมและให้ CloudFront เข้าถึงผ่าน OAC/OAI → ตอน maintenance เปลี่ยน default origin → invalidation หากจำเป็น → revert behavior",
+    "overviewFlow": [
+      "S3 maintenance page",
+      "Second private CloudFront origin",
+      "Switch default behavior during maintenance",
+      "Restore application origin"
+    ],
+    "memoryTipTh": "สลับหน้า maintenance ทั้งเว็บไซต์: เพิ่ม S3 origin แล้วเปลี่ยน default CloudFront behavior ชั่วคราว",
+    "sourceCaveatTh": "ตัวเลือกใช้ OAI ซึ่งเป็นวิธีเก่า; สำหรับ CloudFront/S3 configuration ใหม่ใช้ Origin Access Control (OAC) แทน หากระบบเดิมมี OAI อยู่ยังทำงานได้",
+    "references": [
+      {
+        "label": "CloudFront origins and behaviors",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html"
+      },
+      {
+        "label": "Restrict access to S3 origin with OAC",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+      }
+    ]
+  },
+  "154": {
+    "stemTh": "แอปเรียก Lambda ด้วย version ARN; ทีมปรับ environment variables เพื่อจูน image processing แล้ว publish version ใหม่ทุกครั้ง จึงต้องแก้ client และทำให้ผู้ใช้สะดุด ต้องลดการเปลี่ยน client อย่างไร?",
+    "optionsTh": {
+      "A": "แก้ environment variables ของ published version โดยตรงและใช้ $LATEST",
+      "B": "ย้าย parameters ไป DynamoDB แล้วให้ Lambda โหลดทุกครั้ง",
+      "C": "hardcode parameters และ publish version ใหม่ทุกครั้ง",
+      "D": "สร้าง Lambda alias ให้ client ใช้ alias ARN แล้วเปลี่ยน alias ให้ชี้ version ใหม่หลังทดสอบ"
+    },
+    "answerTh": "คำตอบ D ให้ client เรียก alias ARN ที่คงที่ เช่น prod; หลังทดสอบ version ใหม่แล้วปรับ alias ชี้ไปยัง version นั้นได้โดยไม่ต้องแก้ client และสามารถใช้ weighted alias traffic shifting ได้",
+    "distractorsTh": {
+      "A": "published versions เป็น immutable และ $LATEST ไม่ใช่ production version ที่ควรใช้ release แบบควบคุม",
+      "B": "เพิ่ม DynamoDB call/latency/cost และไม่ได้จำเป็นเพียงเพื่อเปลี่ยน Lambda version; ยังต้องออกแบบ consistency",
+      "C": "ยังต้อง deploy version ใหม่และ client อาจต้องแก้ ARN เหมือนเดิม"
+    },
+    "shortNoteTh": "• Lambda versions เป็น immutable snapshots ของ code/config\n• Alias เป็น pointer ไปยัง version และสามารถมี routing configuration\n• ใช้ alias สำหรับ stable environment names และ canary/linear rollout\n• environment variable change ต้อง publish version ใหม่จึงจะเป็น snapshot ที่อ้างอิงได้",
+    "overviewTh": "publish tested Lambda version → ชี้ alias production ไป version ใหม่ → client ใช้ alias ARN คงที่ → monitor metrics และ rollback alias หากมีปัญหา",
+    "overviewFlow": [
+      "Publish new immutable version",
+      "Test version",
+      "Update stable alias",
+      "Clients keep same alias ARN"
+    ],
+    "memoryTipTh": "อย่าให้ client เปลี่ยน ARN ทุก release: ให้เรียก Lambda alias ที่ชี้ version ปัจจุบัน",
+    "references": [
+      {
+        "label": "Lambda aliases",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html"
+      },
+      {
+        "label": "Lambda versions",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html"
+      }
+    ]
+  },
+  "155": {
+    "stemTh": "บริษัท media ต้องการ multi-Region app พร้อม DynamoDB Global Tables และ public ALB ทุก Region; public DNS ดูแลเอง ต้องให้บริการผ่าน apex domain ด้วย effort ต่ำสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ย้าย DNS ไป Route 53 แล้วชี้ apex ด้วย CNAME ไป ALB และใช้ geolocation routing",
+      "B": "วาง NLB หน้า ALB และใช้ CNAME apex ไป NLB static IP",
+      "C": "สร้าง AWS Global Accelerator มี endpoint groups ไปยัง ALBs ในแต่ละ Region แล้วใช้ static IP ของ accelerator ทำ DNS record apex",
+      "D": "สร้าง API Gateway/Lambda proxy แล้วทำ CNAME ไป API URL"
+    },
+    "answerTh": "คำตอบ C สร้าง Global Accelerator และกำหนด regional endpoint groups ที่ชี้ ALB; accelerator ให้ static anycast IPs ที่ใส่เป็น A/AAAA records ของ apex domain ได้โดยไม่ต้องย้าย DNS provider",
+    "distractorsTh": {
+      "A": "DNS CNAME ที่ zone apex ไม่รองรับทั่วไป และการย้าย DNS ไม่จำเป็นเพียงเพื่อใช้ Global Accelerator",
+      "B": "CNAME ไป static IP ไม่ถูกหลัก DNS; สำหรับ IP ใช้ A record และเพิ่ม NLB โดยไม่จำเป็น",
+      "D": "เพิ่ม Lambda/API Gateway proxy เป็นชั้นและภาระใหม่ ไม่ได้ตรงกับ ALB multi-Region"
+    },
+    "shortNoteTh": "• Global Accelerator ให้ static anycast IPs และ health-based regional routing\n• รองรับ ALB endpoints ในหลาย Regions\n• Apex/zone apex ใช้ A/AAAA address records; CNAME ที่ apex อาจขัดข้อกำหนด DNS\n• ตรวจ health checks, endpoint weights และ client affinity ตาม app behavior",
+    "overviewTh": "สร้าง accelerator → เพิ่ม listener และ endpoint groups ต่อ Region → ใส่ ALB endpoints และ health settings → ตั้ง A/AAAA records ที่ apex DNS ให้ชี้ Global Accelerator IPs",
+    "overviewFlow": [
+      "Apex DNS A/AAAA records",
+      "Global Accelerator static IPs",
+      "Regional endpoint groups",
+      "ALBs + DynamoDB Global Tables"
+    ],
+    "memoryTipTh": "ต้อง apex domain + static IPs + multi-Region ALB routing โดยไม่ย้าย DNS = Global Accelerator",
+    "references": [
+      {
+        "label": "Global Accelerator overview",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      },
+      {
+        "label": "Global Accelerator endpoint groups",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups.html"
+      }
+    ]
+  },
+  "156": {
+    "stemTh": "ทีมสร้าง serverless API ด้วย API Gateway และ Lambda หลายฟังก์ชันใช้ shared libraries/custom classes ต้องการ deployment ที่ง่ายและ reuse code ดี ควรเลือกอะไร?",
+    "optionsTh": {
+      "A": "แพ็ก libraries เป็น Docker image ใน S3 แล้วสร้าง Lambda layer",
+      "B": "แพ็ก libraries เป็น ECR image แล้วสร้าง Lambda layer จาก image",
+      "C": "รัน shared libraries ใน ECS Fargate แล้วให้ Lambda ใช้ container เป็น layer",
+      "D": "แพ็ก libraries, classes และ Lambda function code ใน container image เก็บ ECR แล้ว deploy Lambda ด้วย image"
+    },
+    "answerTh": "คำตอบ D ใช้ Lambda container image packaging รวม dependencies/shared code กับ function code แล้ว push ไป Amazon ECR จากนั้นกำหนดแต่ละ Lambda ให้ใช้ image package ที่เหมาะสม ช่วยรวม dependency environment ใน artifact เดียว",
+    "distractorsTh": {
+      "A": "Lambda layers ไม่ได้ใช้ Docker image ที่เก็บใน S3 เป็น source โดยตรง; layer เป็น ZIP archive",
+      "B": "ECR image ใช้เป็น Lambda deployment package ได้ แต่ไม่สามารถใช้ image เป็น Lambda layer source",
+      "C": "Lambda ไม่ mount ECS container เป็น layer; การแยก service เพิ่ม network/runtime complexity"
+    },
+    "shortNoteTh": "• Lambda container images เก็บใน ECR และรองรับ image-based deployment package\n• Lambda layers ใช้ ZIP archives แยก dependencies; ไม่ใช่ container image layer\n• Image ต้องเป็น Lambda-compatible Linux image และรองรับ architecture/runtime requirement\n• แชร์ base image/build pipeline ได้ แต่แต่ละ Lambda function ต้องมี handler/runtime configuration ถูกต้อง",
+    "overviewTh": "ทำ base image/CI build สำหรับ dependencies → รวม handler และ libraries ใน Lambda-compatible image → push ECR → configure Lambda functions จาก image และ rollout versions/aliases",
+    "overviewFlow": [
+      "Shared base libraries/classes",
+      "Lambda-compatible container image",
+      "ECR repository",
+      "Lambda functions deploy image package"
+    ],
+    "memoryTipTh": "อยากแพ็ก Lambda พร้อม dependency ทั้งชุดเป็น Docker = Lambda container image จาก ECR; layer แบบเดิมต้องเป็น ZIP",
+    "references": [
+      {
+        "label": "Lambda container images",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/images-create.html"
+      },
+      {
+        "label": "Lambda layers",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/chapter-layers.html"
+      }
+    ]
+  },
+  "157": {
+    "stemTh": "โรงงานใช้ IP cameras กับ ML model จาก SageMaker ตรวจ defect ต้องตอบพนักงานผ่าน local Linux API และต้องทำงานได้แม้ Internet ล่ม ควร deploy model อย่างไร?",
+    "optionsTh": {
+      "A": "ส่ง camera streams ไป Kinesis ใน AWS แล้วเรียก SageMaker endpoint/Lambda",
+      "B": "ติดตั้ง AWS IoT Greengrass ที่ local server, deploy model เป็น component ดึง still images และทำ inference ในเครื่อง จากนั้นเรียก local API",
+      "C": "ใช้ Snowball device รัน SageMaker endpoint และ EC2 inference",
+      "D": "ใช้ Amazon Monitron บนกล้องเพื่อ detect defects"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS IoT Greengrass ทำ edge deployment ให้ model และ inference runtime อยู่บน local server โดย component ดึงภาพจากกล้องและเรียก local API ได้แม้ connectivity ไป AWS หยุด",
+    "distractorsTh": {
+      "A": "ต้องพึ่ง network และ SageMaker endpoint ใน AWS จึงทำงานไม่ได้เมื่อ Internet ขาด",
+      "C": "Snowball Edge ไม่ใช่วิธีง่ายตรงสำหรับ deploy SageMaker edge inference ตาม requirement",
+      "D": "Monitron ใช้ predictive maintenance สำหรับเครื่องจักร ไม่ใช่ computer vision model บน IP camera"
+    },
+    "shortNoteTh": "• Greengrass deploys components/models ที่ edge และทำงาน local offline ตาม configuration\n• Sync/updates กับ cloud จะรอเมื่อ connectivity กลับมา\n• ต้องตรวจ model runtime/hardware acceleration, camera access, local storage และ component lifecycle\n• ออกแบบ local API call ให้ retry/idempotent และบันทึก telemetry offline",
+    "overviewTh": "นำ SageMaker-trained model ไปแพ็ก component → provision Greengrass บน local Linux server → อ่าน still images จาก IP cameras → local inference → ส่งผลไป local feedback API",
+    "overviewFlow": [
+      "IP cameras",
+      "Greengrass local server + model",
+      "Offline edge inference",
+      "Local API feedback"
+    ],
+    "memoryTipTh": "ต้อง inference ได้ตอน Internet ล่ม = deploy model ที่ edge ด้วย IoT Greengrass",
+    "references": [
+      {
+        "label": "IoT Greengrass ML inference",
+        "url": "https://docs.aws.amazon.com/greengrass/v2/developerguide/what-is-iot-greengrass.html"
+      },
+      {
+        "label": "SageMaker edge deployment",
+        "url": "https://docs.aws.amazon.com/sagemaker/latest/dg/edge.html"
+      }
+    ]
+  },
+  "158": {
+    "stemTh": "ต้องทำ business case ย้าย data center on-prem ไป AWS โดยมี CMDB export รายการ server ต้องการวิธีคุ้มค่าที่สุด ควรใช้บริการใด?",
+    "optionsTh": {
+      "A": "AWS Well-Architected Tool นำ CMDB เข้าไปสร้าง recommendations",
+      "B": "Migration Evaluator วิเคราะห์และ upload ผ่าน data import template",
+      "C": "เขียน resource matching rules แล้วเรียก AWS Price List Bulk API",
+      "D": "ใช้ Application Discovery Service import CMDB แล้วทำ analysis"
+    },
+    "answerTh": "คำตอบ B ใช้ Migration Evaluator รับ inventory export ผ่าน data import template เพื่อวิเคราะห์ on-prem footprint, utilization/assumptions และสร้าง business case พร้อมประมาณค่าใช้จ่าย AWS",
+    "distractorsTh": {
+      "A": "Well-Architected Tool ใช้ review workload architecture ไม่ใช่เครื่องมือ business case จาก CMDB",
+      "C": "สร้างระบบ matching/price calculations เองมี effort สูง",
+      "D": "Application Discovery Service เหมาะกับ discovery data collection แต่โจทย์มี CMDB export และต้องการ business case คุ้มค่า จึงใช้ Migration Evaluator โดยตรง"
+    },
+    "shortNoteTh": "• Migration Evaluator ช่วย build migration business case/TCO estimate\n• CMDB inventory ต้องมีข้อมูลเครื่อง/CPU/memory/storage และ assumptions ที่เหมาะสม\n• ตรวจ licensing, utilization, growth, HA, DR และ migration costs ก่อนเสนอ estimate\n• ราคาจริงเปลี่ยนตาม Region, pricing model และส่วนลดองค์กร",
+    "overviewTh": "เตรียม CMDB export → map columns ตาม Migration Evaluator template → upload/import inventory → ตรวจ assumptions/utilization และ generate business case → ทำ sensitivity analysis",
+    "overviewFlow": [
+      "CMDB server inventory",
+      "Migration Evaluator import template",
+      "Analyze footprint and assumptions",
+      "Produce migration business case"
+    ],
+    "memoryTipTh": "มี CMDB แล้วต้องการ business case ย้าย AWS = Migration Evaluator",
+    "references": [
+      {
+        "label": "Migration Evaluator",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/migration-evaluator/welcome.html"
+      }
+    ]
+  },
+  "159": {
+    "stemTh": "เว็บไซต์ EC2 หลัง ALB ใช้ AWS WAF แต่เจอ Layer 7 attacks ที่สร้าง traffic สูงจาก IP addresses จำนวนมากและเปลี่ยน IP ตลอด ต้องลดผลกระทบโดยดูแลน้อยที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "CloudWatch alarm หา IP แล้วเพิ่มแต่ละ IP เข้า WAF deny list",
+      "B": "เพิ่ม AWS Shield Advanced และลงทะเบียน ALB เป็น protected resource",
+      "C": "CloudWatch alarm แล้ว Lambda block IP ผ่าน subnet route table",
+      "D": "หา pattern IP แล้วใช้ Route 53 geolocation ปิดประเทศต้นทาง"
+    },
+    "answerTh": "คำตอบ B เพิ่ม AWS Shield Advanced และ protect ALB เพื่อรับการป้องกัน DDoS เพิ่มเติม พร้อม AWS DDoS Response Team/visibility และการทำงานร่วมกับ WAF สำหรับ Layer 7 mitigation ตามบริการที่เปิดใช้",
+    "distractorsTh": {
+      "A": "distributed attack มี IP เปลี่ยนจำนวนมาก ทำ IP deny list แบบ manual ไม่ scale และอาจ block ผู้ใช้จริง",
+      "C": "route table ไม่ใช่กลไก blacklist source IP ต่อ destination subnet แบบละเอียด และเพิ่ม automation/operational overhead",
+      "D": "geolocation block กว้างเกินไปและอาจตัดผู้ใช้ legitimate โดยไม่ตรงกับ IP attack pattern"
+    },
+    "shortNoteTh": "• Shield Standard ให้ baseline DDoS protection; Shield Advanced เพิ่ม protections/response/visibility สำหรับ protected resources\n• ผูก AWS WAF web ACL กับ ALB และพิจารณา rate-based rules/bot controls สำหรับ L7 abuse\n• Shield Advanced อาจมีค่าใช้จ่าย/commitment; ประเมินความคุ้มค่าและการเปิด DRT\n• Monitor ALB/WAF metrics และปรับ rule แบบไม่ false-positive",
+    "overviewTh": "เปิด Shield Advanced subscription → เพิ่ม ALB เป็น protected resource → ยืนยัน WAF web ACL association และตั้ง rate-based/managed rules → monitor incidents และใช้ DDoS Response Team ตามเงื่อนไข",
+    "overviewFlow": [
+      "Distributed Layer 7 traffic",
+      "Shield Advanced protects ALB",
+      "WAF managed/rate-based rules",
+      "Monitor and respond"
+    ],
+    "memoryTipTh": "DDoS ที่กระจาย IP จำนวนมาก: Shield Advanced + WAF บน ALB; อย่าพึ่ง block IP ทีละตัว",
+    "references": [
+      {
+        "label": "AWS Shield Advanced",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html"
+      },
+      {
+        "label": "AWS WAF rate-based rules",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+      }
+    ]
+  },
+  "160": {
+    "stemTh": "critical app มี DynamoDB table และ Aurora MySQL cluster ใน Region เดียว แต่ application tier อยู่สอง Region; policy กำหนดให้ data tier อยู่สอง Region ด้วย และ RTO/RPO ไม่เกินไม่กี่นาที เลือกสองขั้นตอนใด?",
+    "optionsTh": {
+      "A": "เพิ่ม Region ให้ Aurora MySQL cluster เป็น Global Database",
+      "B": "เพิ่ม Region ให้ทุก table ใน Aurora cluster",
+      "C": "ตั้ง scheduled cross-Region backups สำหรับ DynamoDB และ Aurora",
+      "D": "เพิ่ม Region replica ให้ DynamoDB Global Table",
+      "E": "ใช้ Route 53 Application Recovery Controller ทำ database backup/recovery อัตโนมัติ"
+    },
+    "answerTh": "คำตอบ A และ D ใช้ Aurora Global Database เพิ่ม secondary Region ให้ Aurora และเปลี่ยน DynamoDB table เป็น Global Table เพิ่ม replica Region เพื่อให้ data tier replicate ข้าม Region อย่างต่อเนื่องและพร้อมสำหรับ DR",
+    "distractorsTh": {
+      "B": "Aurora เป็น cluster/database ไม่ได้เพิ่ม Region แยกให้แต่ละ table",
+      "C": "scheduled backups มี RPO ตามรอบ backup ซึ่งอาจเกินไม่กี่นาที และไม่ใช่ replication พร้อมใช้งาน",
+      "E": "Route 53 ARC ช่วยควบคุม recovery/routing readiness ไม่ได้ทำ database replication หรือ backups เอง"
+    },
+    "shortNoteTh": "• Aurora Global Database replicates ไป secondary Regions ด้วย low-latency storage replication; failover ต้องออกแบบ/ทดสอบ\n• DynamoDB Global Tables replicate table data ข้าม Regions\n• ระวัง write conflicts/multi-active semantics และข้อมูลที่ต้องสอดคล้องกันระหว่าง stores\n• วัด RTO/RPO จริงรวม app routing, secrets, network, dependencies และ failback",
+    "overviewTh": "เพิ่ม secondary Region ให้ Aurora Global Database → เพิ่ม replica Region ใน DynamoDB Global Table → deploy/configure app tier ที่สอง Region → ทำ recovery runbook และทดสอบ RTO/RPO",
+    "overviewFlow": [
+      "Aurora Global Database secondary",
+      "DynamoDB Global Tables replica",
+      "Application deployed in both Regions",
+      "Test regional recovery"
+    ],
+    "memoryTipTh": "RTO/RPO ระดับนาทีต้องมี replication ข้าม Region: Aurora Global Database + DynamoDB Global Tables",
+    "references": [
+      {
+        "label": "Aurora Global Database",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+      },
+      {
+        "label": "DynamoDB Global Tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      }
+    ]
+  }
+}

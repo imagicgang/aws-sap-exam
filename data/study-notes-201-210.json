@@ -1,0 +1,348 @@
+{
+  "201": {
+    "stemTh": "Aurora MySQL instance มี connection overload; ส่วนใหญ่ app ทำ INSERT และเก็บ credentials ใน plaintext config ต้องรองรับ connection load, เก็บ secret ปลอดภัย และ rotate อัตโนมัติ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "วาง RDS Proxy หน้า DB และเก็บ credentials ใน Secrets Manager",
+      "B": "วาง RDS Proxy และเก็บ credentials ใน Parameter Store",
+      "C": "สร้าง Aurora Replica และเก็บ credentials ใน Secrets Manager",
+      "D": "สร้าง Aurora Replica และเก็บ credentials ใน Parameter Store"
+    },
+    "answerTh": "คำตอบ A ใช้ RDS Proxy pool/multiplex database connections ลด connection storms และเก็บ DB secret ใน AWS Secrets Manager ซึ่งรองรับ managed rotation integration สำหรับ RDS/Aurora",
+    "distractorsTh": {
+      "B": "Parameter Store เก็บ SecureString ได้ แต่ Secrets Manager เป็นบริการที่เหมาะกับ credential lifecycle/rotation โดยตรง",
+      "C": "Aurora Replica ช่วย read scaling ไม่ได้แก้ connection overload จาก write-heavy workload",
+      "D": "replica ไม่แก้ write connection pressure และ Parameter Store ไม่ใช่ทางเลือกตรงสำหรับ managed DB secret rotation"
+    },
+    "shortNoteTh": "• RDS Proxy pools/reuses connections และ integrate กับ Secrets Manager\n• Aurora inserts/write traffic ยังเข้า writer; read replicas ไม่เพิ่ม write capacity\n• เปิด secret rotation และตรวจ Lambda/network access\n• RDS Proxy ไม่ได้ทำให้ unlimited connections; ปรับ pool/DB capacity และ application behavior ด้วย",
+    "overviewTh": "ย้าย plaintext credentials ไป Secrets Manager → เปิด rotation → สร้าง RDS Proxy เชื่อม secret/Aurora → ปรับแอปใช้ proxy endpoint → monitor client/database connections",
+    "overviewFlow": [
+      "Application",
+      "RDS Proxy connection pooling",
+      "Aurora MySQL writer",
+      "Secrets Manager rotated credentials"
+    ],
+    "memoryTipTh": "DB connections ล้น + credential rotation = RDS Proxy + Secrets Manager",
+    "references": [
+      {
+        "label": "RDS Proxy with Aurora",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.html"
+      },
+      {
+        "label": "Secrets Manager rotation for Aurora",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_turn-on-for-db.html"
+      }
+    ]
+  },
+  "202": {
+    "stemTh": "เว็บ ecommerce ใช้ EC2 fleet ใน ASG หลาย AZ และ RDS MySQL; DR ต้องมี RPO 30 วินาที/RTO 10 นาที และคุ้มค่าที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สำรองทุก 30 วินาทีด้วย AWS Backup แล้วใช้ Route 53 geolocation",
+      "B": "เตรียม infrastructure ด้วย IaC, สร้าง RDS cross-Region read replica, ใช้ Elastic Disaster Recovery replicate EC2 ต่อเนื่อง โดย DR ASG มี minimum capacity และ Route 53 failover",
+      "C": "สำรองทุก 30 วินาทีและ restore EC2/RDS ด้วย manual process",
+      "D": "ใช้ Aurora Global Database และ run ASG เต็ม capacity ใน DR Region"
+    },
+    "answerTh": "คำตอบ B ใช้ IaC เตรียม environment สำรอง, cross-Region RDS read replica สำหรับฐานข้อมูล, Elastic Disaster Recovery สำหรับ continuous replication ของ EC2 และเปิด capacity ขั้นต่ำใน Region สำรองเพื่อให้ RTO ต่ำ โดย Route 53 health-based failover ส่ง traffic ไปปลายทางสำรอง",
+    "distractorsTh": {
+      "A": "AWS Backup ไม่สามารถสร้าง snapshot ทุก 30 วินาทีได้ และ backup restore ไม่ทัน RTO 10 นาที; geolocation ไม่ใช่ health failover",
+      "C": "backup cadence/restore ทำให้ RPO/RTO เกินเป้าหมาย",
+      "D": "เปิด ASG เต็ม capacity ที่ DR มีค่าใช้จ่ายสูงกว่า minimum warm capacity และ Aurora Global DB ไม่ตรงกับ RDS MySQL source โดยตรง"
+    },
+    "shortNoteTh": "• Elastic Disaster Recovery ทำ continuous block replication สำหรับ EC2/server workloads\n• RDS cross-Region replica lag ต้อง monitor เพื่อบรรลุ RPO\n• Warm standby/minimum DR capacity เป็น trade-off cost vs RTO\n• Failover automation ต้องทดสอบ data promotion, DNS/health checks, dependencies และ scaling",
+    "overviewTh": "Provision DR network/app ด้วย IaC → เปิด RDS cross-region replica และ DRS agent → รัน ASG minimum capacity → ตั้ง Route 53 failover/health check → ทดสอบ promote และ scale-up ให้ทัน RTO",
+    "overviewFlow": [
+      "Primary EC2 + RDS MySQL",
+      "Continuous DRS replication",
+      "Cross-Region RDS replica + warm capacity",
+      "Route 53 failover within RTO"
+    ],
+    "memoryTipTh": "RPO วินาที/RTO นาทีโดยไม่จ่าย full scale ตลอด = continuous replication + warm standby",
+    "references": [
+      {
+        "label": "AWS Elastic Disaster Recovery",
+        "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+      },
+      {
+        "label": "RDS cross-Region read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html"
+      }
+    ]
+  },
+  "203": {
+    "stemTh": "ต้องย้าย MySQL database 60 TB จาก on-prem ไป Aurora MySQL ครั้งเดียว; internet bandwidth ต่ำและคาดว่าใช้เวลาหนึ่งเดือน ต้องลด migration time มากที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ตั้ง Direct Connect 1 Gbps แล้วใช้ DMS",
+      "B": "ใช้ DataSync บน internet และ Application Migration Service",
+      "C": "ส่งข้อมูลลง Snowball Edge/S3 แล้วใช้ DMS migrate จาก S3 เข้า Aurora",
+      "D": "ใช้ Snowball Adapter แล้วใช้ Application Migration Service เข้า Aurora"
+    },
+    "answerTh": "คำตอบ C ใช้ Snowball Edge ขนข้อมูล bulk จำนวน 60 TB เข้า AWS/S3 โดยไม่ติด bottleneck internet จากนั้นใช้ AWS DMS อ่านไฟล์ dump จาก S3 และโหลดเข้า Aurora MySQL",
+    "distractorsTh": {
+      "A": "การขอและ provision Direct Connect ใช้เวลา และ 1 Gbps อาจยังช้ากว่าวิธี offline transfer สำหรับ data size นี้",
+      "B": "DataSync ใช้ internet เดิมที่จำกัด และ Application Migration Service ใช้ย้าย server disks ไม่ใช่ database schema/data migration",
+      "D": "Snowball Adapter/บริการ legacy ไม่ใช่แนวทางปัจจุบัน และ Application Migration Service ไม่ทำ database engine migration"
+    },
+    "shortNoteTh": "• Snowball Edge ช่วย offline bulk data transfer เมื่อ bandwidth จำกัด\n• DMS ใช้กับ database migration; อาจทำ initial load และ CDC หากต้องลด downtime\n• S3 data dump ต้องสร้างใน format/source path ที่ DMS รองรับ\n• วาง data validation, schema conversion และ cutover plan",
+    "overviewTh": "Export MySQL database เป็นไฟล์ที่รองรับ → โหลดลง Snowball Edge/S3 → ใช้ SCT หาก schema ต้องแปลง → ตั้ง DMS จาก S3 endpoint ไป Aurora → validate/cutover",
+    "overviewFlow": [
+      "Export 60 TB database",
+      "Snowball Edge transfer to S3",
+      "DMS loads data to Aurora MySQL",
+      "Validate and cut over"
+    ],
+    "memoryTipTh": "ข้อมูลหลายสิบ TB แต่ network ช้า = offline Snowball transfer; database engine migration ใช้ DMS",
+    "references": [
+      {
+        "label": "DMS S3 source endpoint",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.S3.html"
+      },
+      {
+        "label": "Snowball Edge overview",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatis.html"
+      }
+    ]
+  },
+  "204": {
+    "stemTh": "มี EC2 instances persistent 20 เครื่องและ EBS volumes หลายลูก ต้องสำรองข้าม Region, กู้คืน configuration ภายใน 1 วัน, ยอมรับข้อมูลสูญหายไม่เกิน 1 วัน และทีมมีคนน้อย ควรใช้วิธีใด?",
+    "optionsTh": {
+      "A": "ทำ snapshots หลาย volume ทุกวันด้วย SSM runbooks แล้ว copy ข้าม Region และใช้ CloudFormation restore",
+      "B": "ใช้ DLM daily snapshots แล้วสั่ง DLM restore volumes เมื่อเกิดเหตุ",
+      "C": "ใช้ AWS Backup daily plan สำหรับ EC2, copy backups ข้าม Region และ restore instances/volumes จาก vault โดยใช้ CloudFormation network template",
+      "D": "รัน EC2 replicas ใน Region สำรองและ DataSync คัดลอกทุกวัน"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS Backup จัดตาราง backup EC2 instance พร้อม EBS volumes และ copy recovery points ไป backup vault ใน Region สำรอง; เมื่อเกิดเหตุสร้าง network ด้วย CloudFormation แล้ว restore instance configuration จาก vault",
+    "distractorsTh": {
+      "A": "SSM runbooks ต้องสร้าง/ดูแล automation และ copy/retention เองมากกว่า AWS Backup",
+      "B": "DLM จัด lifecycle snapshots ได้ แต่ workflow restore instance/configuration ข้าม Region ซับซ้อนกว่า",
+      "D": "รัน duplicate fleet ตลอดมีค่าใช้จ่ายสูงและ DataSync ไม่ใช่วิธี backup EBS volume snapshots"
+    },
+    "shortNoteTh": "• AWS Backup centralizes schedules, retention, vaults, cross-Region copies และ restore\n• Daily backup = RPO สูงสุดประมาณหนึ่งวันตามเวลารอบและ copy completion\n• EC2 restore อาจสร้าง instance ใหม่ ต้องเตรียม networking, AMI, key pairs, IAM, quotas และ DNS\n• ทดสอบ restore จริงเพื่อยืนยัน RTO ภายในหนึ่งวัน",
+    "overviewTh": "สร้าง daily AWS Backup plan → copy recovery points ไป vault Region สำรอง → ตั้ง retention/permissions → CloudFormation สร้าง network → ซ้อม restore EC2/EBS และเปลี่ยน traffic",
+    "overviewFlow": [
+      "Daily EC2/EBS backup",
+      "Cross-Region backup vault copy",
+      "IaC restores network",
+      "AWS Backup restore and cutover"
+    ],
+    "memoryTipTh": "ยอมเสียข้อมูลได้หนึ่งวันและกู้ในวันเดียวโดยทีมเล็ก = AWS Backup daily + cross-region vault copy",
+    "references": [
+      {
+        "label": "AWS Backup cross-Region copy",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html"
+      },
+      {
+        "label": "AWS Backup EC2 restore",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-ec2.html"
+      }
+    ]
+  },
+  "205": {
+    "stemTh": "เว็บไซต์ static ใช้ S3/CloudFront ให้ upload/download ไฟล์ใหญ่ โดยต้องเข้ารหัสทั้ง in transit และ at rest เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "เปิด S3 server-side encryption",
+      "B": "ใส่ aws:SecureTransport=true ใน S3 ACL",
+      "C": "สร้าง bucket policy ปฏิเสธ operations ที่ไม่เข้ารหัส",
+      "D": "เปิด SSE-KMS บน CloudFront",
+      "E": "ตั้ง CloudFront redirect HTTP requests ไป HTTPS",
+      "F": "ใส่ RequireSSL option ในทุก S3 presigned URL"
+    },
+    "answerTh": "คำตอบ A, C, E เปิด server-side encryption ที่ S3 สำหรับ encryption at rest, ตั้ง bucket policy deny requests ที่ไม่ใช้ HTTPS/หรือไม่มี encryption headers ตาม requirement, และตั้ง CloudFront redirect-to-HTTPS สำหรับ viewer traffic",
+    "distractorsTh": {
+      "B": "ACL ไม่รองรับ policy conditions แบบ aws:SecureTransport; ต้องใช้ bucket policy",
+      "D": "CloudFront ไม่เข้ารหัส origin data at rest ด้วย SSE-KMS; encryption at rest áp dụngกับ S3 objects",
+      "F": "presigned URLs ไม่ได้มี RequireSSL option ตามตัวเลือก; ใช้ bucket policy ปฏิเสธ non-TLS"
+    },
+    "shortNoteTh": "• S3 default encryption ครอบคลุม objects ใหม่; เลือก SSE-S3 หรือ SSE-KMS ตาม key control\n• Deny aws:SecureTransport=false บังคับ TLS สำหรับ S3 API ทั้ง upload/download\n• CloudFront viewer protocol policy redirect HTTP→HTTPS\n• หากต้อง enforce SSE-KMS เฉพาะ uploads ตรวจ x-amz-server-side-encryption headers/policy; ACL ไม่ใช่ที่ใส่ condition",
+    "overviewTh": "เปิด S3 default encryption → bucket policy deny non-TLS และ validate encryption on PUT → ตั้ง CloudFront viewer protocol redirect HTTPS → ทดสอบ direct S3 และ CloudFront upload/download paths",
+    "overviewFlow": [
+      "Viewer HTTPS to CloudFront",
+      "CloudFront forwards securely",
+      "S3 policy denies non-TLS",
+      "S3 SSE encrypts objects at rest"
+    ],
+    "memoryTipTh": "TLS ระหว่างทาง: bucket policy SecureTransport + CloudFront HTTPS; at rest: S3 SSE",
+    "references": [
+      {
+        "label": "S3 default encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html"
+      },
+      {
+        "label": "Require HTTPS in S3 bucket policy",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-https.html"
+      },
+      {
+        "label": "CloudFront viewer protocol policy",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-viewers-to-cloudfront.html"
+      }
+    ]
+  },
+  "206": {
+    "stemTh": "Lambda ใน production ต่อ Microsoft SQL Server บน RDS; dev ได้เห็น credentials แต่ production secret ต้องเข้ารหัสด้วย key ที่ IT security group ควบคุมและ rotate อัตโนมัติ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เก็บ credentials ใน Parameter Store SecureString ด้วย CMK และจำกัด access",
+      "B": "เข้ารหัส credentials ด้วย default Lambda key แล้วเก็บ environment variables",
+      "C": "เก็บ credentials ใน Lambda environment variables และเข้ารหัสด้วย CMK",
+      "D": "เก็บใน Secrets Manager secret ที่ใช้ customer-managed KMS key; Lambda role อ่าน secret และจำกัด key/secret ให้ IT security ควบคุม"
+    },
+    "answerTh": "คำตอบ D ใช้ Secrets Manager เก็บ production credentials โดย encrypt ด้วย customer-managed KMS key ที่ IT security ควบคุมและหมุนเวียนได้; ให้ Lambda execution role อ่าน secret เฉพาะที่จำเป็น และจำกัด key administration/decrypt access",
+    "distractorsTh": {
+      "A": "Parameter Store SecureString ทำได้ แต่โจทย์ต้องการ credential rotation; Secrets Manager มี rotation lifecycle integration ตรงกว่า",
+      "B": "environment variables ทำให้ credential อยู่ใน Lambda configuration และไม่ได้ใช้ security-owned customer key ตามต้องการ",
+      "C": "Lambda environment variable encryption ช่วยป้องกัน at rest แต่ secret management/rotation และ access separation ด้อยกว่า Secrets Manager"
+    },
+    "shortNoteTh": "• Secrets Manager จัดการ secret versions/rotation ได้\n• Customer-managed KMS key แยก key administration/access control\n• Lambda role ใช้ secretsmanager:GetSecretValue; KMS decrypt ผ่าน service context ตาม policy\n• แยก permission ของ IT security (key/secret admin) จาก application runtime ที่อ่านเฉพาะ secret",
+    "overviewTh": "สร้าง CMK ใน security boundary → เก็บ RDS credentials ใน Secrets Manager → ตั้ง rotation → ให้ Lambda role อ่าน secret → จำกัด key policy/secret policy และ audit CloudTrail",
+    "overviewFlow": [
+      "Production RDS credentials",
+      "Secrets Manager secret",
+      "Customer-managed KMS encryption + rotation",
+      "Lambda role retrieves at runtime"
+    ],
+    "memoryTipTh": "production DB credential ต้อง rotate และใช้ key security team คุม = Secrets Manager + CMK",
+    "references": [
+      {
+        "label": "Secrets Manager rotation",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+      },
+      {
+        "label": "Secrets Manager KMS encryption",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/security-encryption.html"
+      }
+    ]
+  },
+  "207": {
+    "stemTh": "บริษัทจะย้าย .NET app แบบเดิมที่มี load-balanced web/app tiers และ SQL Server ต้องใช้ managed services เท่าที่ทำได้ ไม่ rewrite และลด licensing cost เมื่อ scale ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "EC2 Auto Scaling + ALB สำหรับ web/app tiers และใช้ Aurora PostgreSQL เปิด Babelfish เพื่อ replatform SQL Server",
+      "B": "นำเข้า server images ด้วย DMS และเปลี่ยน database เป็น DynamoDB",
+      "C": "containerize ไป EKS และใช้ RDS for SQL Server",
+      "D": "แยกทุก function เป็น Lambda และย้ายข้อมูลไป S3/Athena"
+    },
+    "answerTh": "คำตอบ A คง .NET code บน EC2 Auto Scaling/ALB โดยไม่ rewrite และย้าย SQL Server ไป Aurora PostgreSQL with Babelfish ซึ่งรองรับ T-SQL compatibility ลดการพึ่ง SQL Server licensing เมื่อเทียบกับ RDS SQL Server",
+    "distractorsTh": {
+      "B": "DMS ไม่ใช่เครื่องมือสร้าง server images และ DynamoDB ต้องเปลี่ยน data model/application code",
+      "C": "EKS เพิ่ม operational overhead และ RDS SQL Server ยังคง SQL Server licensing costs",
+      "D": "serverless decomposition และ S3/Athena ต้อง rewrite architecture/data access อย่างมาก"
+    },
+    "shortNoteTh": "• Babelfish for Aurora PostgreSQL รองรับ T-SQL compatibility subset; ทดสอบ features/queries ก่อน migration\n• EC2 Auto Scaling + ALB แก้ tier scaling โดยไม่ต้อง rewrite app\n• License savings ต้องเทียบ SQL Server dependencies, CAL/features และ migration effort\n• Babelfish migration may require SCT/assessment and application validation",
+    "overviewTh": "Assessment SQL Server compatibility → pilot Babelfish conversion → migrate schema/data → deploy .NET web/app EC2 tiers in ASGs behind ALBs → validate performance/licensing",
+    "overviewFlow": [
+      ".NET web/app tiers",
+      "ALB + EC2 Auto Scaling",
+      "Aurora PostgreSQL with Babelfish",
+      "Validate T-SQL compatibility"
+    ],
+    "memoryTipTh": "ไม่ rewrite .NET แต่ลด SQL Server license = replatform DB ไป Aurora PostgreSQL + Babelfish",
+    "references": [
+      {
+        "label": "Babelfish for Aurora PostgreSQL",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish.html"
+      },
+      {
+        "label": "Babelfish migration considerations",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-compatibility.html"
+      }
+    ]
+  },
+  "208": {
+    "stemTh": "SaaS API บน EKS us-east-1 หลัง ALB ใช้ REST methods พิเศษ LINK/UNLINK/LOCK/UNLOCK; ผู้ใช้นอกสหรัฐตอบสนองช้าและไม่สม่ำเสมอ ต้องแก้โดยลด operational overhead ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "วาง CloudFront หน้า ALB",
+      "B": "ใช้ API Gateway edge-optimized endpoint ไป ALB",
+      "C": "ใช้ AWS Global Accelerator และกำหนด ALB เป็น endpoint",
+      "D": "deploy APIs ซ้ำในสอง Regions แล้วใช้ Route 53 latency routing"
+    },
+    "answerTh": "คำตอบ C Global Accelerator ใช้ AWS global network และ anycast IPs พา clients ต่างประเทศไปยัง ALB Region ที่เหมาะสม ลด latency/jitter โดยไม่ต้องเปลี่ยน API methods หรือ deploy stack หลาย Regions",
+    "distractorsTh": {
+      "A": "CloudFront รองรับเฉพาะ HTTP methods ที่กำหนดและมีข้อจำกัดกับ non-standard methods เช่น LINK/UNLINK/LOCK/UNLOCK ตามโจทย์",
+      "B": "API Gateway integration เพิ่ม hop/operational configuration และมี method support constraints",
+      "D": "การ deploy และ synchronize app/state หลาย Region เพิ่ม operations มากกว่า accelerator หน้า Region เดียว"
+    },
+    "shortNoteTh": "• Global Accelerator รองรับ TCP/UDP traffic ไป ALB endpoints และใช้ AWS backbone\n• CloudFront เหมาะกับ cacheable HTTP(S); ต้องตรวจ allowed methods ก่อนใช้กับ custom verbs\n• GA ไม่ cache response; ลด network path latency และช่วย health-based routing\n• วัด latency จาก client geographies หลังเปิดใช้งาน",
+    "overviewTh": "สร้าง Global Accelerator standard accelerator → listener ตาม ports/protocol → endpoint group us-east-1 ที่ชี้ ALB → client ใช้ static anycast IP/DNS name",
+    "overviewFlow": [
+      "Global clients",
+      "Global Accelerator edge entry",
+      "AWS global network",
+      "ALB → EKS API"
+    ],
+    "memoryTipTh": "API ใช้ HTTP verbs พิเศษและผู้ใช้อยู่ทั่วโลก = Global Accelerator หน้า ALB; ไม่เพิ่ม CloudFront method constraints",
+    "references": [
+      {
+        "label": "Global Accelerator overview",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      },
+      {
+        "label": "CloudFront allowed HTTP methods",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html#DownloadDistValuesAllowedHTTPMethods"
+      }
+    ]
+  },
+  "209": {
+    "stemTh": "IoT sensors หลายล้านตัวส่ง MQTT ทุก 5 นาทีไป custom broker บน EC2 เครื่องเดียวจน overloaded และข้อมูลหาย; ใช้ domain iot.example.com กับ Route 53 และ DynamoDB ต้องเพิ่ม reliability อย่างไร?",
+    "optionsTh": {
+      "A": "ทำ ALB/ASG หน้า MQTT broker แล้วให้ broker เก็บข้อมูล",
+      "B": "ใช้ AWS IoT Core, ตั้ง custom domain, ชี้ DNS ไป IoT Core Data-ATS endpoint และใช้ IoT rule เขียน DynamoDB",
+      "C": "วาง NLB/Global Accelerator หน้า broker เดิม",
+      "D": "ใช้ Greengrass เป็น cloud broker แล้วส่ง Lambda ไป DynamoDB"
+    },
+    "answerTh": "คำตอบ B ใช้ AWS IoT Core managed MQTT broker รองรับ device connections scale ได้, ตั้ง custom domain configuration และ DNS ให้ชี้ Data-ATS endpoint แล้วใช้ IoT rule route telemetry ไป DynamoDB",
+    "distractorsTh": {
+      "A": "ALB ไม่รองรับ MQTT protocol ตามรูปแบบนี้ และ broker/DB on one instance ยังเป็นจุดเสี่ยง",
+      "C": "NLB ช่วย network entry แต่ broker เดี่ยวและ custom data handling ยังเป็น bottleneck",
+      "D": "Greengrass เป็น edge runtime สำหรับ local processing ไม่ใช่ managed cloud MQTT ingestion endpoint"
+    },
+    "shortNoteTh": "• IoT Core managed broker ใช้ MQTT over TLS และ certificate-based device auth ได้\n• IoT rules route/transform telemetry ไป DynamoDB, Timestream, S3 และ targets อื่น\n• ตั้ง quotas, throttling, retry/error actions, message size and fleet provisioning\n• Custom domain + ATS endpoint requires certificates/domain config and correct DNS",
+    "overviewTh": "Provision IoT Core custom domain/certificate → update Route 53 CNAME → register/provision device certificates → IoT rule writes normalized telemetry to DynamoDB → monitor rejected/throttled messages",
+    "overviewFlow": [
+      "Sensors → MQTT/TLS",
+      "AWS IoT Core Data-ATS custom domain",
+      "IoT rule",
+      "DynamoDB storage"
+    ],
+    "memoryTipTh": "ล้านอุปกรณ์ MQTT + EC2 broker overload = AWS IoT Core managed endpoint + IoT rule",
+    "references": [
+      {
+        "label": "AWS IoT Core custom domain",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-custom-endpoints.html"
+      },
+      {
+        "label": "AWS IoT rules",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
+      }
+    ]
+  },
+  "210": {
+    "stemTh": "Linux EC2 hosts ใช้ SSH key pair เฉพาะเครื่อง ต้องหมุนทุก key ตามคำขออัตโนมัติ เก็บ private keys แบบ encrypted และยอม downtime ต่ำกว่า 1 นาที ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เก็บ keys ใน Secrets Manager; rotation schedule เรียก Lambda สร้าง key pairs เปลี่ยน public keys บน EC2 และอัปเดต private keys ใน Secrets Manager",
+      "B": "เก็บเป็น String ใน Parameter Store แล้วใช้ maintenance window สร้าง/rotate keys",
+      "C": "import EC2 key pairs เข้า KMS และเปิด automatic rotation",
+      "D": "ใช้ Fleet Manager Run Command สร้าง key pairs บน instances"
+    },
+    "answerTh": "คำตอบ A ใช้ Secrets Manager เก็บ private keys แบบเข้ารหัสและ rotation schedule เรียก Lambda สร้าง key pair ใหม่ต่อ instance, อัปเดต authorized_keys บน host แล้วบันทึก private key ใหม่ใน secret; ทำได้แบบ rolling เพื่อจำกัด downtime",
+    "distractorsTh": {
+      "B": "เก็บ plain String ไม่เข้ารหัส และ maintenance window ไม่ใช่ secret rotation lifecycle ที่เหมาะ",
+      "C": "EC2 SSH key pairs ไม่ใช่ KMS keys ที่ import แล้วเปิด automatic rotation ได้",
+      "D": "สร้าง keys บน host โดยไม่จัดเก็บ/แจก private key อย่างปลอดภัยและควบคุม rotation centrally"
+    },
+    "shortNoteTh": "• Secrets Manager custom rotation ใช้ Lambda rotation function สำหรับ secret ที่ไม่ใช่ AWS-native credentials\n• EC2 key pair private key แสดงให้เห็นตอนสร้าง; ต้องจัดเก็บอย่างปลอดภัย\n• Rotate host public key ใน authorized_keys ด้วย SSM/SSH automation แล้วทดสอบ login ด้วย key ใหม่ก่อนลบเก่า\n• ทำ staged/rolling rotation, rollback path และ audit; ห้ามล็อกตัวเองออก",
+    "overviewTh": "สร้าง per-instance secret → rotation Lambda generate key pair → ใช้ SSM Run Command เปลี่ยน authorized_keys แบบ rolling → validate connection → commit private key ใหม่ใน Secrets Manager และ revoke key เก่า",
+    "overviewFlow": [
+      "Secrets Manager encrypted private key",
+      "Rotation Lambda generates replacement",
+      "SSM updates authorized_keys per host",
+      "Verify then retire old key"
+    ],
+    "memoryTipTh": "SSH private keys ไม่ใช่ KMS rotation: เก็บ Secrets Manager แล้วใช้ custom Lambda/SSM หมุน public key บน host",
+    "references": [
+      {
+        "label": "Secrets Manager Lambda rotation functions",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets-lambda-function-overview.html"
+      },
+      {
+        "label": "EC2 key pairs",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-key-pairs.html"
+      }
+    ]
+  }
+}

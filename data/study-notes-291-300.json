@@ -1,0 +1,344 @@
+{
+  "291": {
+    "stemTh": "ตลาดส่ง streaming data ด้วยอัตราคงที่; nightly aggregate process ใช้ 4 ชั่วโมง ไม่ critical และ run พรุ่งนี้แทนได้ถ้าล้ม ปัจจุบัน ingestion EC2 RI เปิดตลอดและ batch On-Demand ทุกคืน ต้องเลือกแบบคุ้มสุดก่อน RI หมดอายุ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Firehose ลง S3 แล้ว launch EC2 On-Demand batch ทุกคืน",
+      "B": "ใช้ Firehose ลง S3 และ AWS Batch บน Spot Instances ทำ nightly processing",
+      "C": "ซื้อ RI 3 ปีสำหรับ ingestion และใช้ Batch Spot",
+      "D": "ส่ง Firehose ลง Redshift แล้วให้ Lambda query ทุกคืน"
+    },
+    "answerTh": "คำตอบ B ใช้ Firehose เก็บ streaming data ลง S3 แทน ingestion servers ที่เปิดตลอด และใช้ AWS Batch รัน nightly batch บน Spot capacity ที่หยุด/ลองใหม่ได้เมื่อ Spot ถูก reclaim",
+    "distractorsTh": {
+      "A": "ยังจ่าย On-Demand rate สำหรับ batch nodes และต้องดูแล launch/terminate scripts",
+      "C": "ผูก long-term RI สำหรับ ingestion ที่อาจยกเลิกได้ และยังคงมี always-on compute",
+      "D": "Lambda จำกัดเวลาและ Redshift cluster สำหรับ aggregate ครั้งเดียวเพิ่มค่าใช้จ่าย"
+    },
+    "shortNoteTh": "• Kinesis Data Firehose เขียน stream เข้า S3 แบบ managed delivery\n• AWS Batch จัดคิว/compute environments และ Spot เหมาะกับ retryable jobs\n• ตั้ง retry/attempts, checkpointing, queue priority และ job timeout\n• Spot max price cap setting เป็นแนวทางเก่า; ปัจจุบันเน้น allocation strategy/capacity-optimized และ interruption handling",
+    "overviewTh": "เปลี่ยน ingestion path เป็น Firehose → S3 → schedule AWS Batch job บน Spot compute environment → retry failed job วันถัดไป/ภายใน window → terminate compute เมื่อว่าง",
+    "overviewFlow": [
+      "Streaming ingestion",
+      "Firehose to S3",
+      "AWS Batch Spot workers",
+      "Retry if interrupted"
+    ],
+    "memoryTipTh": "งาน batch กลางคืนไม่ critical และ retry ได้ = เก็บ S3 แล้วใช้ AWS Batch Spot",
+    "sourceCaveatTh": "ตัวเลือกกำหนด maximum Spot price 50% ซึ่งเป็น price-cap behavior แบบเก่าและไม่ใช่แนวทางแนะนำทั่วไปในปัจจุบัน; ให้ใช้ Spot allocation/capacity optimization และรับ interruption อย่างเหมาะสม",
+    "references": [
+      {
+        "label": "AWS Batch Spot compute environments",
+        "url": "https://docs.aws.amazon.com/batch/latest/userguide/spot_fleet_IAM_role.html"
+      },
+      {
+        "label": "Kinesis Data Firehose to S3",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/basic-deliver.html"
+      }
+    ]
+  },
+  "292": {
+    "stemTh": "SFTP site บน Linux VM ต้องย้ายไป AWS ให้ HA, มี static public IPs สำหรับ vendor allow-list และไฟล์ยังต้องเข้าถึงผ่าน NFS สำหรับ downstream apps; มี Direct Connect แล้ว ต้องลด operations อย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Transfer Family VPC internet-facing endpoint, EIP ต่อ subnet, EFS multi-AZ เป็น storage และให้ downstream mount EFS",
+      "B": "ใช้ Transfer Family public endpoint และ EFS",
+      "C": "ใช้ MGN ย้าย Linux VM, EIP และ EFS",
+      "D": "ใช้ Transfer Family กับ FSx for Lustre multi-AZ"
+    },
+    "answerTh": "คำตอบ A ใช้ AWS Transfer Family เป็น managed SFTP server บน VPC-hosted internet-facing endpoint พร้อม Elastic IP addresses คงที่ต่อ AZ และ EFS multi-AZ เป็น backend เพื่อให้ SFTP uploads และ NFS downstream share ใช้ชุดข้อมูลเดียวกัน",
+    "distractorsTh": {
+      "B": "public endpoint แบบ managed ไม่ได้กำหนด customer-owned EIPs/static IP set ตามข้อกำหนดเท่า VPC-hosted endpoint",
+      "C": "ยังต้องดูแล Linux server/SFTP และไม่ได้ลด operations เท่า Transfer Family",
+      "D": "FSx for Lustre ไม่ใช่ NFS share ที่เหมาะกับ file workloads นี้และไม่ตรง downstream access"
+    },
+    "shortNoteTh": "• Transfer Family รองรับ SFTP และ EFS backend\n• VPC-hosted internet-facing endpoint รองรับ EIP assignment เพื่อ allow-list\n• EFS regional filesystem แชร์ NFS ข้าม AZ ให้ downstream apps\n• จัดการ users/SSH keys, home directories, EFS POSIX permissions และ file ownership",
+    "overviewTh": "สร้าง EFS multi-AZ → Transfer Family VPC endpoint พร้อม EIPs → migrate SFTP users/keys → downstream servers mount EFS via NFS → vendor allow-list IPs",
+    "overviewFlow": [
+      "Vendor SFTP clients",
+      "Transfer Family endpoint with EIPs",
+      "EFS shared filesystem",
+      "Downstream NFS applications"
+    ],
+    "memoryTipTh": "SFTP + static IP + downstream NFS share = Transfer Family VPC endpoint + EIP + EFS",
+    "references": [
+      {
+        "label": "Transfer Family EFS storage",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/create-server-sftp.html"
+      },
+      {
+        "label": "Transfer Family static IP endpoint",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/requirements-static-ip.html"
+      }
+    ]
+  },
+  "293": {
+    "stemTh": "ASG ใช้สอง /24 subnets ใน VPC /23; มี AZ3 ใหม่และต้องเพิ่ม AZ โดยไม่เพิ่ม IPv4 CIDR และไม่ให้ service downtime; ASG max 20 instances ต้องแบ่ง subnet ใหม่อย่างไร?",
+    "optionsTh": {
+      "A": "ย้าย ASG ไป AZ2 ชั่วคราว, แบ่ง/สร้าง subnet เล็กใน CIDR เดิมทีละช่วง, ย้าย instances และสุดท้ายให้ ASG ใช้ subnets ใหม่ทั้ง 3 AZ",
+      "B": "terminate instances ในแต่ละ AZ, ลบ/สร้าง subnet ใหม่ทีละตัว แล้วค่อยย้าย ASG",
+      "C": "สร้าง VPC ใหม่ CIDR เดิมและย้าย ASG",
+      "D": "ปรับ subnet CIDR ที่มีอยู่ให้เล็กลงโดยตรง แล้วสร้าง AZ3 subnet"
+    },
+    "answerTh": "คำตอบ A ใช้การย้าย workload แบบ staged: รัน service ใน AZ2 ก่อน, ปลด/แบ่ง CIDR ของ AZ1 เป็น subnet ที่เล็กลงและย้าย ASG, จากนั้นแบ่ง/สร้าง subnets ใหม่สำหรับ AZ2/AZ3 จาก address ranges เดิมแล้วอัปเดต ASG ให้กระจายในสาม AZ โดยรักษา capacity ทุกช่วง",
+    "distractorsTh": {
+      "B": "terminate instances ก่อนมี capacity replacement ทำให้ downtime และ availability ลด",
+      "C": "VPC CIDR ซ้ำไม่ได้ route/peer ได้โดยง่ายและ migration เพิ่ม downtime",
+      "D": "CIDR ของ subnet ที่ใช้งานอยู่ไม่สามารถเปลี่ยน size ให้เล็กลงตรง ๆ โดยไม่ย้ายออก/ลบ subnet ก่อน"
+    },
+    "shortNoteTh": "• ต้องย้าย instances ออกจาก subnet ก่อนลบ/แบ่ง subnet CIDR\n• subnet CIDR ที่ active ปรับขนาดไม่ได้ตามใจ; plan address ranges และ routes carefully\n• ใช้ ASG capacity rebalance/health checks และทยอยย้าย traffic\n• Connectivity on-prem ต้องตรวจ route tables, ACLs และ firewall allowlists ระหว่าง migration",
+    "overviewTh": "กำหนด staged subnet migration plan → รักษา service บน AZ2 → เปลี่ยน AZ1 subnet เป็น /25 และ attach ASG → ย้าย AZ2 เป็น /25 → สร้าง AZ3 /25 จาก address space ที่ว่าง → เปิด ASG ทั้งสาม AZ",
+    "overviewFlow": [
+      "Keep service in surviving subnet",
+      "Recreate smaller subnets from freed CIDR",
+      "Move ASG capacity incrementally",
+      "Enable third Availability Zone"
+    ],
+    "memoryTipTh": "ขยาย AZ โดยไม่เพิ่ม CIDR = ปลด workload แล้วแบ่ง CIDR เดิมเป็น subnets เล็กแบบ staged",
+    "references": [
+      {
+        "label": "VPC subnet sizing",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
+      },
+      {
+        "label": "ASG subnet/AZ behavior",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-add-availability-zone.html"
+      }
+    ]
+  },
+  "294": {
+    "stemTh": "บริษัทใช้ CloudFormation deploy ทุก resource และต้องให้ทุก business unit ใช้ Project tag จาก predefined values เพื่อ chargeback; Cost Explorer พบค่าไม่ตรง ต้อง enforce tags ใหม่โดย effort ต่ำสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง tag policy allowed values และ SCP deny CloudFormation CreateStack เว้นแต่มี Project tag แล้ว attach SCP ทุก OU",
+      "B": "สร้าง tag policy ต่อ OU และ SCP deny CreateStack without tag",
+      "C": "ใช้ tag policy กับ IAM policy ต่อ user",
+      "D": "ใช้ Service Catalog TagOptions บังคับค่าทุก CloudFormation stack"
+    },
+    "answerTh": "คำตอบ A ใช้ Organizations tag policy เพื่อกำหนด allowed project values และ SCP บังคับให้ CloudFormation stack request มี project tag ก่อนสร้าง stack ใน OUs ที่เกี่ยวข้อง",
+    "distractorsTh": {
+      "B": "tag policies ควร attach ให้ target OUs ตามค่าของแต่ละ BU; ข้อ A สอดคล้องคำตอบข้อสอบซึ่งรวม policy standard ที่ management/organization scope",
+      "C": "IAM policy ต่อ user ต้องดูแลซ้ำและไม่ centralize",
+      "D": "Service Catalog ต้องย้าย workflows ทุกทีมไป deploy product ซึ่งมี effort สูงกว่า"
+    },
+    "shortNoteTh": "• Tag policy standardizes allowed values/casing and helps compliance reporting; it does not enforce resource tagging alone\n• SCP with aws:RequestTag/Project can deny create calls missing tag where action supports request tags\n• CloudFormation tags at stack level may not automatically guarantee every nested resource receives tags; use template propagation/stack policies\n• For strict per-resource enforcement, use service-specific tag-on-create controls/Config detection",
+    "overviewTh": "กำหนด Project tag policy values → SCP deny CloudFormation CreateStack หากไม่มี tag → update templates to pass/propagate Project tag → validate resources and Cost Explorer",
+    "overviewFlow": [
+      "Allowed project values",
+      "CloudFormation request tag",
+      "SCP preventive check",
+      "Resources appear in cost allocation"
+    ],
+    "memoryTipTh": "บังคับ tag ตอน deploy ด้วย CloudFormation = Tag Policy สำหรับมาตรฐาน + SCP ตรวจ RequestTag",
+    "sourceCaveatTh": "Tag policies เพียงอย่างเดียวไม่บังคับ tag creation และ stack-level tags ไม่ได้ propagate ไปทุก resource type เสมอ; ต้องตรวจ template resource tags และ API condition support เพื่อให้ requirement ครอบคลุมจริง",
+    "references": [
+      {
+        "label": "Organizations tag policies",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
+      },
+      {
+        "label": "CloudFormation resource tags",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-resource-tags.html"
+      }
+    ]
+  },
+  "295": {
+    "stemTh": "ASG ใช้ instance type เดียวและ CPU/memory ต่ำ ต้องลด EC2 cost ถาวรและลดจำนวนครั้งที่ต้องแก้ configuration ในอนาคต ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เพิ่มหลาย instance types ที่มี properties คล้ายกัน",
+      "B": "ใช้ utilization เลือก instance type ที่ตรง requirement แล้วแทน type เดิมใน ASG",
+      "C": "กำหนด CPU/memory requirements ใน launch template แล้วให้ ASG เลือก type เอง",
+      "D": "เขียน script ใช้ Price List API เลือก types อัตโนมัติ"
+    },
+    "answerTh": "คำตอบ B วิเคราะห์ CPU/memory ใช้จริงแล้วเลือก instance type ที่เหมาะกับ workload จากนั้นเปลี่ยน ASG ให้ใช้ขนาดที่พอดี ลด overprovisioning โดยไม่ต้องสร้าง automation/script ซับซ้อน",
+    "distractorsTh": {
+      "A": "instance type diversification เพิ่ม availability สำหรับ Spot แต่ไม่ได้ลดขนาด/ค่าใช้จ่ายอัตโนมัติ",
+      "C": "Launch templates โดยทั่วไปกำหนด instance type หรือ attribute-based selection แทนการกำหนด generic CPU/memory requirements ในรูปแบบนั้น",
+      "D": "Price List API ให้ราคาสินค้า ไม่ได้วัด workload compatibility/performance และ custom script เพิ่ม maintenance"
+    },
+    "shortNoteTh": "• Rightsize จาก CPU/memory/network/utilization history และ load tests\n• เลือก family ให้ตรง workload type; validate architecture/AMI/license compatibility\n• ASG can use mixed instance types for capacity availability after selecting suitable baseline\n• ใช้ Compute Optimizer recommendations เป็น input แต่ต้อง validate peak/seasonality",
+    "overviewTh": "เก็บ utilization history → เลือก instance type ที่พอดี → update launch template/ASG → instance refresh แบบ rolling → verify latency, CPU/memory headroom และ cost",
+    "overviewFlow": [
+      "Current underutilized instances",
+      "Analyze workload metrics",
+      "Select right-sized type",
+      "Update ASG and validate"
+    ],
+    "memoryTipTh": "ลด cost ถาวรจากเครื่องว่าง = เลือก instance type ให้ตรง CPU/memory ก่อน แล้วแก้ ASG",
+    "references": [
+      {
+        "label": "EC2 instance types",
+        "url": "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
+      },
+      {
+        "label": "Compute Optimizer EC2 recommendations",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ec2-recommendations.html"
+      }
+    ]
+  },
+  "296": {
+    "stemTh": "ECS/API Gateway app ใช้ Aurora และ DynamoDB ต้อง DR ไป Region อื่นที่ RPO 2 ชั่วโมง/RTO 4 ชั่วโมง และคุ้มค่า ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "Aurora Global Database + DynamoDB Global Tables และ CloudFront origin failover",
+      "B": "เขียน custom replication ด้วย DMS/Streams/Lambda และ Route 53 failover",
+      "C": "AWS Backup cross-Region copies แล้ว Route 53 failover",
+      "D": "Aurora Global Database + DynamoDB Global Tables, API Gateway Regional endpoints ทั้งสอง Regions และ Route 53 failover routing"
+    },
+    "answerTh": "คำตอบ D ใช้ Aurora Global Database และ DynamoDB Global Tables replicate data ไป Region สำรอง พร้อม deploy API Gateway Regional API ในทั้งสอง Regions และใช้ Route 53 health-based failover สลับ traffic",
+    "distractorsTh": {
+      "A": "CloudFront origin failover ไม่เหมาะเป็น generic API Gateway regional failover mechanism และไม่จัดการ DNS endpoint routing ตามโจทย์",
+      "B": "custom replication code เพิ่ม operational overhead เมื่อ managed multi-Region replication มีให้",
+      "C": "backup/restore อาจไม่ทัน RTO 4 ชั่วโมง/ต้อง restore databases และ data RPO 2 ชั่วโมงขึ้นกับ schedule"
+    },
+    "shortNoteTh": "• Aurora Global DB/DynamoDB Global Tables เป็น managed cross-Region replication\n• Route 53 failover needs health checks and regional API endpoints\n• Replication is asynchronous; monitor lag against RPO\n• Test failover/failback and provision quotas/secrets/network in secondary",
+    "overviewTh": "เพิ่ม Aurora secondary Global Database Region และ DynamoDB Global Tables replica → deploy API Gateway Regional endpoints ในทั้งสอง Regions → Route 53 failover + health checks → test recovery",
+    "overviewFlow": [
+      "Primary application/data Region",
+      "Aurora Global Database + DynamoDB Global Tables",
+      "Secondary Regional API",
+      "Route 53 failover"
+    ],
+    "memoryTipTh": "DR แบบ managed สำหรับ Aurora+DynamoDB = Global Database + Global Tables + Route 53 failover",
+    "references": [
+      {
+        "label": "Aurora Global Database",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+      },
+      {
+        "label": "DynamoDB Global Tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      },
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
+      }
+    ]
+  },
+  "297": {
+    "stemTh": "CloudFront cache hit ratio ลดลงเพราะ query strings บาง URLs เรียง parameter ไม่เหมือนกันและใช้ตัวพิมพ์ใหญ่/เล็กปะปน ต้องเพิ่ม cache hit ratio ให้เร็วที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Lambda@Edge viewer request sort query parameters และแปลงเป็น lowercase",
+      "B": "ปิด caching ตาม query strings ทั้งหมด",
+      "C": "แก้ reverse proxy หลัง load balancer ให้ normalize URLs",
+      "D": "เปิด CloudFront case-insensitive query string processing"
+    },
+    "answerTh": "คำตอบ A ใช้ Lambda@Edge viewer request event normalize URL ก่อน cache key lookup โดยเรียง query parameters และแปลง parameter names/values ตาม semantics ของแอปให้เป็น canonical form จึงรวม cache keys ที่เทียบเท่ากัน",
+    "distractorsTh": {
+      "B": "การปิด query-string cache variation อาจทำให้ response ผิดตาม user/query และลด correctness",
+      "C": "แก้ origin-side URL หลัง CloudFront cache key ถูกสร้างแล้ว จึงไม่เพิ่ม cache hit ratio ที่ edge",
+      "D": "CloudFront ไม่มี setting ทั่วไปที่ทำให้ query string comparisons case-insensitive ตามตัวเลือก"
+    },
+    "shortNoteTh": "• Viewer-request functions run before cache key computation\n• Normalize only parameters whose order/case is semantically irrelevant; values may be case-sensitive\n• Lambda@Edge has deployment/replication latency; CloudFront Functions may be lighter for simple rewrites but exam choice specifies Lambda@Edge\n• Update cache policy to include only required query parameters",
+    "overviewTh": "กำหนด canonical query-string rules → Lambda@Edge viewer request sorts/normalizes → associate with distribution → invalidate old cache if needed → monitor hit ratio and response correctness",
+    "overviewFlow": [
+      "Viewer request URL",
+      "Normalize query string at edge",
+      "Canonical cache key",
+      "Higher CloudFront cache hit ratio"
+    ],
+    "memoryTipTh": "cache key ต่างเพราะ query order/case = normalize URL ก่อน cache lookup ที่ viewer request",
+    "references": [
+      {
+        "label": "Lambda@Edge viewer request events",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-cloudfront-trigger-events.html"
+      },
+      {
+        "label": "CloudFront cache keys and query strings",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/QueryStringParameters.html"
+      }
+    ]
+  },
+  "298": {
+    "stemTh": "Aurora MySQL cluster มี write transactions จำนวนมาก ต้อง replicate data ไป Region อื่นเพื่อ DR RPO 1 ชั่วโมงด้วยต้นทุนต่ำที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เปลี่ยนเป็น Aurora Global Database และสร้าง secondary Region",
+      "B": "เปิด Backtrack และ Lambda copy snapshots รายวัน",
+      "C": "ใช้ DMS CDC ไป S3 ข้าม Region",
+      "D": "ตั้ง Aurora backup ทุกชั่วโมงไปอีก Region"
+    },
+    "answerTh": "คำตอบ A ใช้ Aurora Global Database เพื่อ replicate changes ต่อเนื่องไป Region สำรอง ซึ่งรองรับ RPO ต่ำกว่าหนึ่งชั่วโมงและหลีกเลี่ยงการย้าย snapshots เป็นรอบสำหรับฐานข้อมูลที่มี writes มาก",
+    "distractorsTh": {
+      "B": "Backtrack เป็นการย้อนเวลาใน cluster เดียว ไม่ใช่ cross-Region replication; daily copy เกิน RPO",
+      "C": "DMS CDC ไป S3 ต้องสร้าง/ดูแล pipeline และไม่ใช่ database failover target พร้อมใช้",
+      "D": "Aurora automated backup frequency/การ copy ไม่รองรับ schedule รายชั่วโมงตามที่ตัวเลือกกล่าว"
+    },
+    "shortNoteTh": "• Aurora Global Database replicates storage changes asynchronously across Regions\n• Secondary cluster ready for promotion; monitor lag and practice failover\n• Global Database adds secondary-region infrastructure cost; compare with RPO/RTO need\n• Backups remain necessary for recovery from logical corruption/ransomware",
+    "overviewTh": "สร้าง Aurora Global Database secondary ใน Region DR → เปิด cross-Region replication → monitor lag <1h → กำหนด promotion/runbook และทดสอบ recovery",
+    "overviewFlow": [
+      "Write-heavy Aurora primary",
+      "Continuous Global Database replication",
+      "Secondary Region cluster",
+      "Promote for DR"
+    ],
+    "memoryTipTh": "RPO ต่ำกว่า 1 ชั่วโมงสำหรับ Aurora write-heavy = Global Database; snapshot hourly ไม่ใช่ทางเลือกตรง",
+    "references": [
+      {
+        "label": "Aurora Global Database",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+      }
+    ]
+  },
+  "299": {
+    "stemTh": "legacy app มี stateless app tier บน EC2 เครื่องใหญ่จน CPU 100% และ MySQL บน EC2 เครื่องเดียว; ต้อง HA และ downtime จาก patching ลดลง โดยเปลี่ยนน้อยที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เปลี่ยน app เป็น Lambda และ database เป็น DocumentDB",
+      "B": "ใช้เครื่อง Graviton เล็กลง/ASG และย้าย database ไป DynamoDB",
+      "C": "containerize บน ECS และย้าย database ไป Neptune",
+      "D": "สร้าง AMI ที่มี SSM Agent, ใช้ launch template กับ EC2 ASG เครื่องเล็กลงหลัง ALB และย้าย MySQL ไป Aurora MySQL"
+    },
+    "answerTh": "คำตอบ D ทำ app tier ให้ scale ได้ด้วย ALB+ASG บน instance types ที่ rightsized, ใช้ Systems Manager Agent สำหรับ patch management/automation และย้าย MySQL ไป Aurora MySQL managed database เพื่อลด operational work และเพิ่ม HA",
+    "distractorsTh": {
+      "A": "การแปลง stateless app เป็น Lambda และเปลี่ยน MySQL เป็น DocumentDB เป็น rewrite/data model change มาก",
+      "B": "Graviton ต้องตรวจ binary compatibility และ DynamoDB ต้องเปลี่ยน relational model",
+      "C": "Neptune เป็น graph database และ ECS containerization เพิ่มงานโดยไม่จำเป็น"
+    },
+    "shortNoteTh": "• SSM Patch Manager/maintenance windows ทำ patching แบบ managed ลด downtime risk\n• ASG หลาย AZ + ALB ช่วย availability/scale out\n• Aurora MySQL มี managed failover/read replicas; migrate compatibility and schema carefully\n• AMI bake pipeline/instance refresh ช่วย rolling updates",
+    "overviewTh": "สร้าง hardened AMI พร้อม SSM Agent → ASG ในหลาย AZ หลัง ALB ด้วย smaller instances และ CPU scaling → migrate MySQL ไป Aurora → ใช้ SSM maintenance windows/rolling refresh",
+    "overviewFlow": [
+      "ALB distributes requests",
+      "EC2 Auto Scaling across AZs",
+      "SSM managed patching",
+      "Aurora MySQL managed database"
+    ],
+    "memoryTipTh": "แก้ CPU 100% และทำ app/database HA โดยไม่ rewrite = ALB+ASG rightsizing + Aurora MySQL",
+    "references": [
+      {
+        "label": "Systems Manager Patch Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html"
+      },
+      {
+        "label": "Aurora MySQL high availability",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+      }
+    ]
+  },
+  "300": {
+    "stemTh": "บริษัทสำรวจ application estate ที่ไม่รู้ dependencies ทั้งหมด; app หนึ่งมี custom IP protocol port 1000 ที่ latency sensitive ต้องย้าย dependencies พร้อมกัน และติด Application Discovery Agent เก็บข้อมูลมาหลายเดือนแล้ว ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Migration Hub network graph หา servers ที่เชื่อมกับ app, เปิด data exploration/Athena query flows port 1000 แล้วสร้าง move group จากผล",
+      "B": "ใช้ MGN network graph ทดสอบ servers ทุกเครื่องแล้วสร้าง move group",
+      "C": "ใช้ Network Access Analyzer query port 1000 จาก Migration Hub",
+      "D": "ติด CloudWatch agent แล้วส่ง logs ไป S3 เพื่อหา port 1000"
+    },
+    "answerTh": "คำตอบ A ใช้ AWS Migration Hub network visualization ร่วมกับ data exploration/Athena เพื่อ query collected network connection data และหา servers ที่สื่อสารกับ application บน port 1000 จากนั้นสร้าง move group สำหรับ migration wave ที่ต้องย้ายพร้อมกัน",
+    "distractorsTh": {
+      "B": "Application Migration Service ใช้ migrate servers ไม่ใช่ dependency discovery/port graph analytics",
+      "C": "Network Access Analyzer วิเคราะห์ AWS network reachability ไม่ได้ query on-prem Discovery Agent historical data",
+      "D": "CloudWatch agent ไม่ใช่เครื่องมือ network dependency discovery สำหรับ on-prem estate"
+    },
+    "shortNoteTh": "• Application Discovery Agent records server/process/network connections\n• Migration Hub data exploration stores discovery data for Athena queries\n• Custom port/protocol dependencies can be grouped into migration waves\n• Validate inferred dependencies with application owners and firewall logs before cutover",
+    "overviewTh": "เลือก source servers ใน Migration Hub → เปิด data exploration → query Athena connections where destination/source port 1000 → identify dependent servers → create move group",
+    "overviewFlow": [
+      "Discovery Agent collected flows",
+      "Migration Hub network visualization",
+      "Athena query on port 1000",
+      "Create migration move group"
+    ],
+    "memoryTipTh": "หาความสัมพันธ์ server/port จาก Discovery Agent = Migration Hub network graph + Athena data exploration",
+    "references": [
+      {
+        "label": "Application Discovery Service data exploration",
+        "url": "https://docs.aws.amazon.com/application-discovery/latest/userguide/data-exploration.html"
+      },
+      {
+        "label": "Migration Hub network visualization",
+        "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/network-visualization.html"
+      }
+    ]
+  }
+}

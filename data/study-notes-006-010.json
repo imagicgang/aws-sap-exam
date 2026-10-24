@@ -1,0 +1,107 @@
+{
+  "6": {
+    "stemTh": "บริษัทค้าปลีกต้องส่งไฟล์ข้อมูลหลายไฟล์ให้บริษัทคู่ค้า ไฟล์อยู่ใน Amazon S3 bucket ของ Account A ซึ่งเป็นบัญชีของบริษัทค้าปลีก ฝั่งคู่ค้าต้องการให้ IAM user ชื่อ User_DataProcessor ซึ่งอยู่ใน AWS account ของตนเอง (Account B) เข้าถึงไฟล์ได้ ต้องทำขั้นตอนใดร่วมกันบ้างจึงจะให้ user นี้เข้าถึง S3 bucket ได้? (เลือก 2 ข้อ)",
+    "optionsTh": {
+      "A": "เปิดใช้ CORS สำหรับ S3 bucket ใน Account A",
+      "B": "ใน Account A กำหนด S3 bucket policy ตาม JSON ที่แสดง โดยมี Effect เป็น Allow และระบุ s3:GetObject กับ s3:ListBucket แต่ไม่ได้ระบุ Principal",
+      "C": "ใน Account A กำหนด S3 bucket policy ตาม JSON ที่แสดง โดยระบุ Principal เป็น IAM user User_DataProcessor ใน Account B และอนุญาต s3:GetObject กับ s3:ListBucket",
+      "D": "ใน Account B กำหนด IAM permissions policy ให้ User_DataProcessor โดยอนุญาต s3:GetObject และ s3:ListBucket กับ ARN ของ bucket/object ตาม JSON ที่แสดง",
+      "E": "ใน Account B กำหนด permissions policy ให้ User_DataProcessor แต่ใส่ Principal ลงใน policy แบบ identity-based ตาม JSON ที่แสดง"
+    },
+    "answerTh": "เฉลยตาม answer key คือ C และ D: การเข้าถึงข้ามบัญชีต้องอนุญาตทั้งสองฝั่ง—bucket policy ใน Account A ต้องเชื่อถือ principal จาก Account B และ IAM identity policy ใน Account B ต้องให้สิทธิ์แก่ User_DataProcessor\nข้อควรระวังจากการตรวจ PDF: JSON ในตัวเลือก C และ D ใส่ s3:ListBucket ไว้กับ ARN แบบ object (bucket/*) ซึ่งไม่ใช่ resource type ที่ถูกต้องสำหรับ ListBucket ตามเอกสาร AWS ควรแยก statement: s3:ListBucket ใช้ ARN ของ bucket โดยตรง และ s3:GetObject ใช้ ARN ของ object เช่น bucket/* ดังนั้น C,D เป็นคำตอบตามเจตนาข้อสอบเรื่อง cross-account แต่ JSON ตามต้นฉบับยังต้องแก้ก่อนใช้จริง",
+    "distractorsTh": {
+      "A": "CORS ควบคุมว่าเว็บจาก origin ใดเรียก S3 ผ่าน browser ได้ ไม่ได้ให้ IAM user จากอีก account มีสิทธิ์อ่าน bucket",
+      "B": "Bucket policy เป็น resource-based policy จึงต้องระบุ Principal ที่ได้รับอนุญาต; JSON นี้ไม่มี Principal และจึงไม่กำหนดว่าบัญชี/user ใดจะได้รับสิทธิ์ อีกทั้ง resource ของ ListBucket ในต้นฉบับไม่ถูกชนิด",
+      "E": "IAM identity policy ที่ผูกกับ user ไม่ใช้ Principal เพื่อระบุผู้รับสิทธิ์ เพราะตัว policy ถูก attach กับ user อยู่แล้ว การใส่ Principal เป็นรูปแบบของ resource-based policy ไม่ใช่ identity-based policy และ Resource ในต้นฉบับยังมีข้อผิดพลาดเรื่อง ListBucket ด้วย"
+    },
+    "shortNoteTh": "• Cross-account access: ต้องให้สิทธิ์ฝั่ง identity ใน Account B และ resource policy ฝั่ง bucket ใน Account A สอดคล้องกัน\n• IAM identity-based policy: ผูกกับ user/role/group และโดยทั่วไปไม่มี Principal\n• S3 bucket policy: resource-based policy ที่ระบุ Principal\n• CORS: กฎสำหรับ browser ที่ควบคุม cross-origin requests ไม่ใช่ระบบ authorization ของ IAM\n• s3:GetObject: อ่าน object; Resource ต้องเป็น object ARN เช่น arn:aws:s3:::bucket-name/*\n• s3:ListBucket: แสดงรายการ object; Resource ต้องเป็น bucket ARN เช่น arn:aws:s3:::bucket-name\n• Effect Allow: อนุญาต action ที่ระบุเมื่อ policy และ policy อื่น ๆ ไม่ได้ปฏิเสธ",
+    "overviewTh": "Account A ให้ bucket policy เชื่อถือ IAM user จาก Account B; Account B ให้ identity policy กับ user เพื่อเรียก action ที่ต้องใช้ แล้วตรวจว่า action และ resource ARN จับคู่ชนิดกัน—ListBucket กับ bucket ARN, GetObject กับ object ARN",
+    "overviewFlow": ["User_DataProcessor (Account B)", "IAM identity policy", "Cross-account request", "S3 bucket policy (Account A)"],
+    "memoryTipTh": "ข้าม account ต้องมี allow สองด้าน: ฝั่ง user ให้สิทธิ์ตัวเอง และฝั่ง resource เชื่อถือ user; จำคู่ ARN: ListBucket = bucket, GetObject = object",
+    "sourceCaveatTh": "ต้นฉบับ PDF มี policy JSON ครบ แต่ ARN ของ ListBucket ในเฉลยที่เสนอไม่ตรงกับ resource type ที่ AWS กำหนด จึงควรถือว่าเฉลยเป็นเจตนาข้อสอบและแก้ policy ก่อนใช้จริง",
+    "references": [
+      {"label": "How Amazon S3 works with IAM", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html"},
+      {"label": "Required permissions for Amazon S3 API operations", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html"}
+    ]
+  },
+  "7": {
+    "stemTh": "บริษัทมีเว็บแอปแบบเดิมบน Amazon EC2 และต้องปรับเป็น microservices ที่ทำงานใน containers มีแอปสองเวอร์ชันสำหรับ production และ testing ภาระงานเปลี่ยนแปลงได้ แต่ทราบค่าต่ำสุดและสูงสุด สถาปนิกต้องออกแบบสถาปัตยกรรม serverless ที่ลดความซับซ้อนในการดูแลให้มากที่สุด โซลูชันใดคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "อัปโหลด container images เป็น Lambda functions จำกัด concurrency ให้รับ peak load และสร้าง API Gateway integration แยกสำหรับ production กับ testing",
+      "B": "อัปโหลด container images ไป Amazon ECR สร้าง Amazon ECS clusters ที่ปรับขนาดอัตโนมัติสองชุดและใช้ Fargate เพื่อรองรับโหลด deploy tasks จาก ECR แล้วสร้าง Application Load Balancer แยกสองตัวเพื่อส่ง traffic ไปแต่ละ cluster",
+      "C": "อัปโหลด images ไป ECR สร้าง Amazon EKS clusters ที่ปรับขนาดอัตโนมัติสองชุดและใช้ Fargate deploy tasks จาก ECR แล้วสร้าง Application Load Balancer แยกสองตัว",
+      "D": "อัปโหลด container images ไป AWS Elastic Beanstalk สร้าง environment และ deployment แยก production/testing แล้วสร้าง Application Load Balancer สองตัว"
+    },
+    "answerTh": "คำตอบ B ใช้ ECS บน Fargate: ECR เก็บ container images, ECS จัดการ tasks/services และ Fargate ดูแลเครื่องที่รัน container โดยไม่ต้องจัดการ EC2 เอง แยก cluster/environment สำหรับ production กับ testing แล้วปรับจำนวน tasks ตามโหลด วิธีนี้รองรับงานต่อเนื่องแบบ microservices โดยมีภาระจัดการน้อยกว่า EKS",
+    "distractorsTh": {
+      "A": "Lambda รองรับ container image ได้ แต่รูปแบบ function invocation และข้อจำกัดเวลา/การทำงานเหมาะกับงาน event-driven หรือ request สั้น ๆ มากกว่า service ที่รันเป็น container tasks ต่อเนื่อง และ concurrency cap ไม่ได้ทำให้ได้ ECS-style service autoscaling",
+      "C": "EKS บน Fargate เป็นตัวเลือกที่ใช้ได้ แต่ยังเพิ่มภาระ Kubernetes control plane, cluster configuration และการจัดการ Kubernetes objects ซึ่งเกินความจำเป็นเมื่อโจทย์เน้น operational complexity ต่ำ",
+      "D": "Elastic Beanstalk จัดการ environment ได้ แต่โดยทั่วไปสร้างและดูแล EC2/Auto Scaling resources อยู่เบื้องหลัง จึงไม่ใช่ serverless container architecture ที่ลดการจัดการ host ได้เท่า ECS Fargate"
+    },
+    "shortNoteTh": "• Container image: package แอปและ dependency สำหรับรันเป็น container\n• ECR: registry สำหรับเก็บและดึง container images\n• ECS: orchestrator ของ AWS สำหรับจัดการ container tasks/services\n• Fargate: compute แบบ serverless สำหรับ ECS/EKS ไม่ต้อง provision EC2 worker nodes\n• EKS: Kubernetes managed control plane; ยืดหยุ่นแต่มีองค์ประกอบ Kubernetes ให้ดูแล\n• Auto scaling: เพิ่ม/ลด tasks ตาม metric/โหลด\n• ALB: กระจาย HTTP/HTTPS traffic ไปยัง service targets\n• Elastic Beanstalk: managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด",
+    "overviewTh": "สร้าง image ครั้งเดียวใน ECR → แยก ECS services/cluster ตาม environment → Fargate รัน tasks → Application Load Balancer ส่งคำขอเข้า service → autoscaling ปรับจำนวน tasks ตามโหลด",
+    "overviewFlow": ["ECR images", "ECS services แยก environment", "Fargate tasks", "Application Load Balancer"],
+    "memoryTipTh": "Container service ที่ต้องการลดงานดูแลและไม่ต้องการ Kubernetes features ให้เริ่มที่ ECS + Fargate; เลือก EKS เมื่อจำเป็นต้องใช้ ecosystem/API ของ Kubernetes"
+  },
+  "8": {
+    "stemTh": "บริษัทมีเว็บแอปหลายชั้นบน EC2 หลัง Application Load Balancer (ALB) และอยู่ใน Auto Scaling group โดยมี ALB และ Auto Scaling group สำเนาไว้ใน AWS Region สำรอง แต่ตั้ง min/max capacity ของ Auto Scaling group ฝั่งสำรองเป็นศูนย์ ข้อมูลอยู่ใน Amazon RDS Multi-AZ และมี read replica ใน Region สำรอง ผู้ใช้เข้าแอปผ่าน Route 53 record บริษัทต้องการลด RTO ให้ต่ำกว่า 15 นาทีด้วยการ fail over ไป Region สำรองโดยอัตโนมัติ แต่งบไม่พอสำหรับ active-active ควรแนะนำอะไร?",
+    "optionsTh": {
+      "A": "เปลี่ยน Route 53 เป็น latency-based routing ให้กระจาย traffic ระหว่าง ALB สอง Region สร้าง Lambda ใน Region สำรองเพื่อ promote read replica และแก้ capacity ของ Auto Scaling group แล้วให้ CloudWatch alarm จาก HTTPCode_Target_5XX_Count ของ ALB หลักเรียก Lambda",
+      "B": "สร้าง Lambda ใน Region สำรองเพื่อ promote read replica และปรับ Auto Scaling group ตั้ง Route 53 health check เพื่อตรวจเว็บแอป และส่ง SNS notification ไป trigger Lambda เมื่อ health check unhealthy เปลี่ยน Route 53 record เป็น failover policy เพื่อส่ง traffic ไป ALB สำรองเมื่อ health check ล้มเหลว",
+      "C": "ตั้ง Auto Scaling group ใน Region สำรองให้มี capacity เท่ากับ Region หลัก ใช้ Route 53 latency-based routing กระจาย traffic ไป ALB ทั้งสอง ลบ read replica แล้วแทนด้วย RDS instance แยกและจำลองข้อมูลข้าม Region ด้วย snapshots และ S3",
+      "D": "ใช้ AWS Global Accelerator โดยตั้ง ALB สอง Region เป็น endpoint น้ำหนักเท่ากัน สร้าง Lambda เพื่อ promote read replica และปรับ Auto Scaling group แล้วใช้ CloudWatch alarm จาก ALB หลักเรียก Lambda"
+    },
+    "answerTh": "คำตอบ B เป็นรูปแบบ pilot light/warm standby: ให้แอปใน Region สำรองหยุดไว้เพื่อลดค่าใช้จ่าย แต่เตรียม ALB และ read replica ไว้ Health check ตรวจ Region หลัก เมื่อผิดปกติ Lambda promote replica และปรับ Auto Scaling capacity ส่วน Route 53 failover ส่งผู้ใช้ไป ALB สำรอง จึงได้ automatic failover โดยไม่ต้องจ่าย active-active ตลอดเวลา",
+    "distractorsTh": {
+      "A": "Latency-based routing กระจายผู้ใช้ไปทั้งสอง Region ตั้งแต่ปกติ และ CloudWatch 5XX ไม่ได้แทนการตรวจ primary health พร้อมสั่ง Route 53 failover ตามที่ต้องการ จึงไม่ใช่ standby แบบชัดเจนและอาจส่ง traffic ไปฝั่งที่ยังปิด capacity",
+      "C": "ตั้ง capacity เต็มทั้งสอง Region และกระจาย traffic เป็น active-active ทำให้มีค่าใช้จ่ายสูงกว่า งบไม่พอ และการทำสำเนาด้วย snapshots ไม่เหมาะกับการจำลองใกล้ real time เพื่อ RTO ต่ำกว่า 15 นาที",
+      "D": "Global Accelerator ที่กำหนดน้ำหนักเท่ากันส่ง traffic เข้า endpoint ทั้งสองในภาวะปกติ จึงเป็น active-active แทน standby และส่วน CloudWatch alarm ยังไม่ใช่ Route 53 failover routing ตามคำขอ"
+    },
+    "shortNoteTh": "• RTO: เวลาสูงสุดที่ยอมให้บริการหยุดก่อนกลับมาใช้งาน\n• RDS Multi-AZ: high availability ภายใน Region ไม่ใช่การทำ disaster recovery ข้าม Region โดยตัวมันเอง\n• Read replica: สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover\n• Auto Scaling min/max = 0: มี configuration พร้อมแต่ไม่รัน EC2 จนกว่าจะปรับ capacity\n• Route 53 health check + failover routing: ตรวจ primary แล้วเลือก primary/secondary record\n• Lambda: ทำ automation เช่น promote replica และปรับ Auto Scaling group\n• SNS: ส่ง notification ไปยัง subscriber; ใช้ส่งสัญญาณให้ Lambda ทำงานผ่าน integration/subscription\n• Active-active: สอง Region รับ traffic พร้อมกัน; standby ลดค่าใช้จ่ายปกติแต่ต้องเพิ่ม capacity ตอน failover\n• CloudWatch 5XX metric: วัด server errors จาก target ไม่จำเป็นต้องแปลว่า Region ใช้งานไม่ได้ทั้งหมด",
+    "overviewTh": "ปกติผู้ใช้ไป primary และ EC2 ฝั่งสำรองยังปิดอยู่ → Route 53 health check พบ primary ล้มเหลว → SNS/Lambda สั่ง promote RDS replica และเพิ่ม ASG capacity → Route 53 failover เปลี่ยน traffic ไป ALB สำรอง",
+    "overviewFlow": ["Primary Region รับ traffic", "Route 53 health check", "Lambda promote DB + เพิ่ม ASG", "Route 53 failover ไป standby"],
+    "memoryTipTh": "ถ้างบไม่พอ active-active แต่ต้อง fail over เร็ว ให้เตรียม data/โครงสร้างไว้และปิด compute สำรอง; health check ตัดสินเส้นทาง ส่วน automation เปิด capacity"
+  },
+  "9": {
+    "stemTh": "บริษัทโฮสต์แอปสำคัญบน Amazon EC2 เพียงหนึ่ง instance แอปใช้ Amazon ElastiCache for Redis แบบ single-node และ Amazon RDS for MariaDB หนึ่ง DB instance เพื่อให้แอปทำงานได้ ทุกส่วนต้อง healthy และ active สถาปนิกต้องปรับสถาปัตยกรรมให้กู้คืนจากความขัดข้องโดยอัตโนมัติและ downtime ต่ำที่สุด ควรเลือกขั้นตอนใดร่วมกัน? (เลือก 3 ข้อ)",
+    "optionsTh": {
+      "A": "ใช้ Elastic Load Balancer กระจาย traffic ไป EC2 หลายเครื่อง และให้ EC2 อยู่ใน Auto Scaling group ที่มี minimum capacity สองเครื่อง",
+      "B": "ใช้ Elastic Load Balancer กระจาย traffic ไป EC2 หลายเครื่อง และตั้ง EC2 เป็น unlimited mode",
+      "C": "สร้าง RDS read replica ใน Availability Zone เดียวกัน แล้ว promote replica เป็น DB หลักเมื่อเกิดความขัดข้อง",
+      "D": "ปรับ RDS เป็น Multi-AZ deployment ที่ครอบคลุม Availability Zones สองแห่ง",
+      "E": "สร้าง ElastiCache for Redis replication group แล้วให้ cluster ใช้ Auto Scaling group ที่มี minimum capacity สองเครื่อง",
+      "F": "สร้าง ElastiCache for Redis replication group และเปิด Multi-AZ ให้ cluster"
+    },
+    "answerTh": "คำตอบ A, D, F ทำให้แต่ละชั้นมีการสำรองและ failover อัตโนมัติ: EC2 อย่างน้อยสองเครื่องหลัง load balancer, RDS Multi-AZ มี standby สำหรับ DB failover และ Redis replication group แบบ Multi-AZ มี replica ให้ failover เมื่อ primary node หรือ AZ มีปัญหา",
+    "distractorsTh": {
+      "B": "Unlimited mode เป็นเรื่อง CPU credit ของ EC2 burstable instance ช่วยให้ใช้ CPU เกิน baseline ได้ แต่ไม่ได้สร้าง instance สำรองหรือกู้คืนจาก host/AZ failure",
+      "C": "Read replica ใน AZ เดียวกันยังมีความเสี่ยงร่วมกับ DB หลักและการ promote เป็นขั้นตอนที่ต้องจัดการ ไม่ใช่ RDS Multi-AZ automatic failover ที่โจทย์ต้องการ",
+      "E": "ElastiCache nodes ไม่ได้ผูกกับ EC2 Auto Scaling group แบบนี้ การทำ high availability ใช้ replication group และ Multi-AZ/failover ของ ElastiCache เอง"
+    },
+    "shortNoteTh": "• Elastic Load Balancer: กระจายคำขอไปยังหลาย EC2 instances\n• EC2 Auto Scaling minimum capacity 2: รักษา instance อย่างน้อยสองเครื่องไว้\n• Unlimited mode: อนุญาต burst CPU ต่อเนื่องโดยคิดค่า surplus credits ไม่ใช่ HA\n• RDS Multi-AZ: synchronous standby ในอีก AZ และจัดการ DB failover อัตโนมัติ\n• Read replica: สำเนาอ่านที่ promote ได้ แต่ไม่ได้เท่ากับ Multi-AZ standby\n• ElastiCache Redis replication group: primary/replicas สำหรับทำซ้ำข้อมูลและ failover\n• Multi-AZ: วาง nodes ข้าม AZ เพื่อลด single-AZ failure domain",
+    "overviewTh": "แอป EC2: ALB → ASG อย่างน้อย 2 instances; relational DB: RDS Multi-AZ; cache: Redis replication group Multi-AZ → แต่ละ tier มีเส้นทางสำรองของตัวเอง",
+    "overviewFlow": ["ALB + EC2 Auto Scaling", "RDS Multi-AZ", "Redis replication group", "Automatic failover"],
+    "memoryTipTh": "แยกคิดทีละชั้น: compute ใช้ ASG + load balancer, RDS ใช้ Multi-AZ, Redis ใช้ replication group + Multi-AZ; CPU unlimited ไม่ใช่การสำรองระบบ"
+  },
+  "10": {
+    "stemTh": "บริษัทค้าปลีกมี ecommerce application บน AWS โดย EC2 instances อยู่หลัง Application Load Balancer (ALB) และใช้ Amazon RDS เป็นฐานข้อมูล Amazon CloudFront มี origin เดียวชี้ไปที่ ALB และ cache เนื้อหา static ส่วน Route 53 ให้บริการ public DNS zones\nหลังอัปเดตแอป ALB ส่ง HTTP 502 (Bad Gateway) เป็นบางครั้ง สาเหตุคือ HTTP headers ที่แอปส่งกลับมามีรูปแบบผิด แต่ถ้าผู้ใช้ reload ทันทีหน้าเว็บจะกลับมาได้ ระหว่างรอแก้ต้นเหตุ สถาปนิกต้องแสดง custom error page แทนหน้า error มาตรฐานของ ALB โดยใช้ภาระดูแลน้อยที่สุด ควรทำอะไรบ้าง? (เลือก 2 ข้อ)",
+    "optionsTh": {
+      "A": "สร้าง Amazon S3 bucket ตั้งให้ host static website แล้วอัปโหลด custom error pages ไว้ใน S3",
+      "B": "สร้าง CloudWatch alarm ให้เรียก Lambda เมื่อ ALB health-check metric Target.FailedHealthChecks มากกว่า 0 แล้วให้ Lambda แก้ forwarding rule ของ ALB ให้ชี้ไป public web server",
+      "C": "เพิ่ม health checks ให้ Route 53 records ตั้ง fallback target และแก้ DNS records ให้ชี้ไปหน้าเว็บสาธารณะ",
+      "D": "สร้าง CloudWatch alarm ให้เรียก Lambda เมื่อ ALB health-check metric Elb.InternalError มากกว่า 0 แล้วให้ Lambda เปลี่ยน forwarding rule ไปยัง public web server",
+      "E": "กำหนด CloudFront custom error response ให้ใช้หน้า error ที่กำหนดเอง และปรับ DNS record ให้ชี้ไปยังหน้าเว็บสาธารณะตามแนวทางในตัวเลือก"
+    },
+    "answerTh": "Answer key เลือก A และ E: เก็บหน้า error แบบ static ใน S3 แล้วกำหนด CloudFront custom error response ให้ส่งหน้า error นั้นเมื่อ origin (ALB) ตอบ 502 วิธีนี้ให้ CloudFront จัดการ error response โดยไม่ต้องสร้าง Lambda/CloudWatch automation เพื่อเปลี่ยน routing ทุกครั้งที่เกิดเหตุ\nหมายเหตุ: ข้อความในตัวเลือก E เรื่องแก้ DNS ให้ชี้ไปยังหน้าเว็บสาธารณะไม่ค่อยสอดคล้องกับกลไก CloudFront custom error page; ส่วนหลักที่ตรงโจทย์คือ S3 เป็นที่เก็บไฟล์และ CloudFront map 502 ไปหน้า error นั้น",
+    "distractorsTh": {
+      "B": "Target.FailedHealthChecks วัดการตรวจสุขภาพ target และการเปลี่ยน ALB forwarding rule ผ่าน Lambda เพิ่ม automation ที่ซับซ้อน ไม่ได้ใช้กลไก custom error page โดยตรง",
+      "C": "Route 53 health check/failover เปลี่ยน endpoint หรือ DNS answer แทนการแสดง error page ใน CloudFront และ DNS caching อาจทำให้การสลับไม่ทันที",
+      "D": "การใช้ CloudWatch alarm และ Lambda เพื่อแก้ forwarding rule มีงานดูแลสูงกว่า และ metric เฉพาะนี้ไม่ได้จัดหน้า 502 ที่ผู้ใช้เห็นโดยตรง"
+    },
+    "shortNoteTh": "• HTTP 502 Bad Gateway: gateway/proxy ได้ response ที่ใช้ไม่ได้จาก upstream เช่น ALB พบ malformed headers\n• S3 static website: ใช้โฮสต์ไฟล์ HTML error page แบบคงที่\n• CloudFront custom error response: กำหนด status code เช่น 502 ให้แสดงหน้า error จาก origin/page path ที่เลือก\n• Origin: แหล่งที่ CloudFront ดึงเนื้อหา เช่น ALB หรือ S3\n• Route 53 DNS: แปลงชื่อโดเมนไป endpoint; การเปลี่ยน DNS ไม่ใช่การแก้ response ใน request ปัจจุบัน\n• CloudWatch alarm + Lambda: ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components\n• Target health check: ตรวจว่า target ใช้งานได้ ไม่เหมือนการแทนเนื้อหา error response",
+    "overviewTh": "ผู้ใช้ → Route 53 → CloudFront → ALB; เมื่อ origin ตอบ 502 CloudFront custom error response เลือกไฟล์หน้า error ที่เก็บใน S3 แล้วส่งหน้าแทนให้ผู้ใช้",
+    "overviewFlow": ["Visitor", "CloudFront distribution", "ALB origin returns 502", "Custom error page from S3"],
+    "memoryTipTh": "ถ้าต้องเปลี่ยนหน้า error ที่ผู้ใช้เห็นผ่าน CDN ให้คิด CloudFront custom error response + ที่เก็บไฟล์ static; DNS failover ใช้เปลี่ยนปลายทาง ไม่ได้แต่งหน้า 502",
+    "sourceCaveatTh": "คำอธิบายต้นฉบับบอกว่าใช้ CloudFront custom error page แต่ถ้อยคำเรื่องแก้ DNS ในตัวเลือก E ไม่ชัดว่าเกี่ยวกับการ map error อย่างไร ให้ยึดกลไก custom error response เป็นแกนและตรวจ DNS requirement ก่อนนำไปใช้จริง"
+  }
+}

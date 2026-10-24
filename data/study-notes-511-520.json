@@ -1,0 +1,112 @@
+{
+  "511": {
+    "stemTh":"แอป EC2 poll EFS หาไฟล์ใหม่ แล้วเลือก Docker image และรัน container นานได้ 2 ชั่วโมง; container เขียนผลกลับ EFS ต้องเลิกใช้ EC2 ที่รัน containers",
+    "optionsTh":{"A":"รัน processing เป็น Fargate tasks และใช้ EventBridge rule ตรวจ EFS uploads เพื่อเริ่ม task","B":"รัน processing เป็น Fargate tasks และ Fargate service สำหรับ logic โดย EFS event notification เรียก service","C":"ย้าย uploads ไป S3; S3 event เรียก Lambda เลือก image แล้วเริ่ม ECS Fargate task และแก้ processing ให้ใช้ S3","D":"แปลงทุก processing เป็น Lambda container functions และให้ decision Lambda เลือก function; ใช้ S3 events"},
+    "answerTh":"คำตอบ C: S3 event notification เรียก Lambda เมื่อมี object ใหม่; Lambda เลือก ECS Fargate task สำหรับงานยาว 2 ชั่วโมงและไม่ต้องดูแล EC2 worker; Fargate task อ่าน/เขียน object ใน S3",
+    "distractorsTh":{"A":"EFS ไม่มี native object-created event notification แบบ S3 และ EventBridge ไม่ trigger จาก EFS file create โดยตรง","B":"EFS ไม่มี event notification ตามที่ระบุ และต้องมี service fleet เพิ่ม","D":"Lambda execution timeout สูงสุด 15 นาที จึงทำ processing ที่นานถึง 2 ชั่วโมงไม่ได้"},
+    "shortNoteTh":"• ECS Fargate tasks รองรับงาน container ยาวและลดการดูแล host • S3 event notifications อาจส่งซ้ำ/ไม่เรียงลำดับ ควรทำ idempotency • หากต้องการ orchestration/retry/state ใช้ Step Functions หรือ queue ระหว่าง notification กับ task • EFS เป็น file system ไม่ใช่ event bus",
+    "overviewTh":"อัปโหลดไฟล์เข้า S3, event เรียก decision Lambda ให้เลือก task definition/image และเรียก ECS RunTask บน Fargate; task ประมวลผลตาม object key แล้วเขียนผลลง S3",
+    "overviewFlow":["File upload → S3", "S3 ObjectCreated event", "Lambda selects ECS task definition", "Fargate task processes object", "Output → S3"],
+    "memoryTipTh":"งาน container ยาวเป็นชั่วโมงใช้ Fargate task; event trigger จาก object ใช้ S3 ไม่ใช่ EFS",
+    "references":[{"label":"S3 event notifications","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"},{"label":"ECS RunTask with Fargate","url":"https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html"}]
+  },
+  "512": {
+    "stemTh":"มีคลังวิดีโอ news 30 TB บนเทป on-prem และ MAM อ้างอิง; ต้องย้ายเข้า AWS, ทำ searchable catalog จาก objects/scenery/faces ที่มี face catalog อยู่แล้ว โดยลด ops และรบกวนระบบเดิมน้อยที่สุด ใช้ Direct Connect",
+    "optionsTh":{"A":"ติดตั้ง File Gateway on-prem ให้ MAM push วิดีโอเข้า S3; สร้าง Rekognition collection จาก face catalog แล้วใช้ Lambda เรียก Rekognition ประมวลผล S3 videos และส่ง metadata เข้า MAM","B":"ใช้ Tape Gateway และให้ Rekognition ประมวลผลวิดีโอใน virtual tapes","C":"stream archive ผ่าน Kinesis Video Streams แล้วให้ Rekognition ประมวลผล live streams","D":"รัน OpenCV บน EC2/EBS ประมวลผลเองและ copy files เข้า S3"},
+    "answerTh":"คำตอบ A: File Gateway ให้ระบบ MAM เดิมเขียนไฟล์ผ่าน file interface และเก็บ object ใน S3; Rekognition Video วิเคราะห์วิดีโอที่เก็บใน S3 แบบ asynchronous และ collection ใช้ค้น/ระบุ faces จาก catalog",
+    "distractorsTh":{"B":"Rekognition Video ทำงานกับวิดีโอใน S3/streaming inputs ตาม API ไม่ได้วิเคราะห์ virtual tape โดยตรง","C":"Kinesis Video Streams เหมาะกับ ingest stream ไม่ใช่ bulk archive 30 TB และเพิ่มการเปลี่ยนระบบ","D":"ดูแล EC2/OpenCV เอง เพิ่มงานมากและต้องพัฒนา recognition/search pipeline"},
+    "shortNoteTh":"• File Gateway cache ใช้ local file protocol และเก็บ data เป็น S3 objects • Rekognition Video StartFaceDetection/StartLabelDetection เป็น asynchronous jobs สำหรับ S3 video • Face collection ต้องสร้าง/index faces จากภาพบุคคลและจัดการ consent/privacy • S3 objects backing gateway อาจต้องรอ upload completion ก่อนเรียก analyze",
+    "overviewTh":"ให้ MAM ส่ง archive files ไป File Gateway ผ่าน LAN; gateway upload เป็น S3 objects; trigger workflow เรียก Rekognition video APIs ด้วย face collection; เก็บ job results/metadata และส่งกลับ MAM ผ่าน API/integration",
+    "overviewFlow":["MAM archive", "On-prem File Gateway", "Amazon S3 video objects", "Rekognition Video + face collection", "Metadata back to MAM catalog"],
+    "memoryTipTh":"ลดการเปลี่ยน MAM เดิมใช้ File Gateway; วิเคราะห์วิดีโอ archive ใน S3 ใช้ Rekognition Video แบบ async",
+    "references":[{"label":"File Gateway","url":"https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"},{"label":"Rekognition Video stored videos","url":"https://docs.aws.amazon.com/rekognition/latest/dg/video.html"}]
+  },
+  "513": {
+    "stemTh":"องค์กรหลาย accounts มี EC2 Standard Reserved Instances 3 ปีหมดอายุและต้องใช้ EC2 ต่ออีก 3 ปี; เพิ่ม serverless workload ต้องหากลยุทธ์ประหยัดสูงสุด",
+    "optionsTh":{"A":"ซื้อ 3-year Standard RIs แบบ All Upfront เพิ่ม และซื้อ 3-year Compute Savings Plan แบบ All Upfront ใน management account สำหรับ compute ส่วนเพิ่ม","B":"ซื้อ 1-year Compute Savings Plan No Upfront แยกทุก member account","C":"ซื้อ 3-year EC2 Instance Savings Plan No Upfront และ 3-year Compute Savings Plan No Upfront ใน management account","D":"ซื้อ 3-year EC2 Instance Savings Plan All Upfront แยกทุก member account"},
+    "answerTh":"คำตอบ A ตามเฉลย: workload EC2 เดิมคงที่ต่อเนื่องอีก 3 ปีได้ส่วนลดสูงจาก Standard RI All Upfront; Compute Savings Plan ครอบคลุม compute usage ที่ยืดหยุ่นกว่า รวม serverless/Lambda eligible usage ตามแผน",
+    "distractorsTh":{"B":"1-year/no-upfront ให้ส่วนลดต่ำกว่าและแยกซื้อแต่ละ account อาจใช้ commitment รวมได้ไม่มีประสิทธิภาพ","C":"EC2 Instance Savings Plan ผูก family/Region flexibility ต่างจาก Standard RI และ No Upfront ได้ส่วนลดน้อยกว่า; commitment สองชั้นเสี่ยง overcommit","D":"ซื้อแยก member accounts จำกัดการ sharing benefits และไม่ครอบคลุม serverless workload"},
+    "shortNoteTh":"• Standard RI เหมาะกับ EC2 configuration คงที่และมี marketplace/modify rules • Savings Plans benefits share across accounts ตาม consolidated billing settings • Compute Savings Plans ครอบคลุม Lambda/Fargate eligible spend แต่ต้องดู usage coverage • All Upfront ลด effective cost แลกกับจ่ายก่อน; วิเคราะห์ recommendations/commitment utilization ก่อนซื้อ",
+    "overviewTh":"วิเคราะห์ baseline EC2 usage 3 ปีเพื่อเลือก Standard RI ที่ตรง instance/Region/platform; ซื้อ Compute Savings Plan สำหรับ growth/serverless usage โดยระวังไม่ commit เกิน baseline และเปิด discount sharing ใน organization",
+    "overviewFlow":["Predictable EC2 baseline → Standard RIs", "Variable/new Lambda compute → Compute Savings Plan", "Consolidated billing benefit sharing"],
+    "memoryTipTh":"EC2 คงที่ตรงรูปแบบใช้ RI; compute หลากหลายรวม serverless ใช้ Compute Savings Plan; อย่าลืมเทียบ upfront/term",
+    "references":[{"label":"Reserved Instances sharing","url":"https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html"},{"label":"Savings Plans","url":"https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"}]
+  },
+  "514": {
+    "stemTh":"แพลตฟอร์ม static content แจกไฟล์จาก S3 bucket เดียวให้ลูกค้าทั่วโลกใน accounts ของตน; uploads จาก on-prem ผ่าน S3 File Gateway; ต้องให้ลูกค้าอ่านจาก Region ใกล้สุด และให้ on-prem ต่อ S3 แบบ private/latency ต่ำที่สุด (เลือกสองข้อ)",
+    "optionsTh":{"A":"ใช้ S3 Multi-Region Access Points","B":"ใช้ S3 CRR คัดลอกข้อมูลไปหลาย Regions","C":"ใช้ Lambda ติดตาม client routing","D":"ใช้ Site-to-Site VPN ต่อ Multi-Region Access Point","E":"ใช้ AWS PrivateLink และ Direct Connect ต่อ Multi-Region Access Point"},
+    "answerTh":"คำตอบ A และ E: Multi-Region Access Point ให้ global endpoint ที่ route requests ไป bucket/Region ที่เหมาะและรองรับ failover; private connectivity ผ่าน Direct Connect + PrivateLink ลดการเปิด traffic ผ่าน public internet สำหรับ on-prem access",
+    "distractorsTh":{"B":"CRR เป็นกลไก replication แต่ไม่ได้จัดการ global request routing ด้วยตัวเอง","C":"Lambda routing logic เพิ่ม custom control plane และ overhead ที่ MRAP จัดการให้","D":"VPN อย่างเดียวไม่ใช่ private endpoint integration ที่โจทย์ระบุสำหรับ MRAP; DX + PrivateLink เป็น path ที่ต้องการ"},
+    "shortNoteTh":"• MRAP ใช้ global endpoint และ traffic routing controls; buckets ต้องมี replication/permissions ตาม design • S3 MRAP private connectivity ใช้ AWS PrivateLink interface endpoint และ supported Direct Connect routing • ตรวจว่า File Gateway upload path เข้าถึง private endpoint/Region ได้และ latency จริง",
+    "overviewTh":"สร้าง MRAP ครอบ S3 buckets ใน Regions เป้าหมาย, ตั้ง replication/failover controls; สร้าง PrivateLink access สำหรับ MRAP และ route on-prem ผ่าน Direct Connect/private VIF; ลูกค้าใช้ MRAP global endpoint",
+    "overviewFlow":["On-prem File Gateway", "Direct Connect → PrivateLink", "S3 Multi-Region Access Point", "Nearest healthy regional bucket", "Global customers"],
+    "memoryTipTh":"S3 multi-Region content ให้ client ใกล้สุดใช้ MRAP; private on-prem path ใช้ PrivateLink/DX",
+    "references":[{"label":"S3 Multi-Region Access Points","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"},{"label":"MRAP private connectivity","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPointPrivateConnectivity.html"}]
+  },
+  "515": {
+    "stemTh":"ย้าย VMware VMs หลายร้อยเครื่องให้เร็วที่สุด; แต่ละ VM มี Windows shared folder >100 GB; compliance ต้องอนุมัติทุก software install/change บน VM; มี DX 10 Gbps",
+    "optionsTh":{"A":"สร้าง VM images แล้วใช้ MGN; copy share ไป EFS และ remap หลัง migration","B":"ติดตั้ง Discovery agentless appliance แล้ว review portfolio ใน Migration Hub","C":"ใช้ Application Migration Service agentless appliance กับ vCenter, copy file share ไป FSx for Windows File Server และ remap share หลังย้าย","D":"ลง Discovery/MGN agents บน hypervisors และ copy shares ไป FSx"},
+    "answerTh":"คำตอบ C (ตัวเลือกที่มี agentless MGN appliance): appliance ลดการติดตั้ง agent ทีละ VM ให้ผ่าน change control; FSx for Windows File Server รองรับ SMB shared folders ที่เข้ากับ Windows workloads และ DX ส่งข้อมูลปริมาณมากได้เร็ว",
+    "distractorsTh":{"A":"EFS เป็น NFS ไม่ใช่ Windows SMB share; ยังต้องติดตั้ง/configure migration components และใช้ VM Import/Export ไม่เหมือน MGN workflow","B":"Discovery assessment ไม่ได้ทำ replication/migration ของ workloads หรือย้าย shared files ให้","C-alt":"Snowcone มีความจุน้อยเกิน workload ขนาดนี้และทำให้ logistics ช้า","D":"agent installation บนแต่ละ VM/hypervisor ขัดข้อจำกัด change approvals และมี operational work สูง"},
+    "shortNoteTh":"• MGN agentless replication สำหรับ VMware ต้อง deploy appliance/connector และเช็ค current support/limitations • FSx for Windows File Server ให้ SMB shares/AD integration • แยก VM replication กับ file share migration ให้ชัด; ใช้ DataSync/Robocopy/FSx tools ตามความเหมาะสม • Source options มีตัวเลือกซ้ำ letter C และ OCR ผิด; เนื้อหาตัวเลือก Snowcone แทรกอยู่กลางตัวเลือก C จึงไม่ควรถือเป็นตัวเลือกที่สมบูรณ์",
+    "overviewTh":"ติดตั้ง agentless migration components ที่ vCenter โดยผ่าน change process ระดับ infrastructure; ทำ replication ของ VMs; ย้าย Windows share ไป FSx for Windows File Server ผ่าน network path และหลัง cutover remap share paths ให้คง UNC locations",
+    "overviewFlow":["VMware vCenter agentless migration appliance", "MGN replication over 10 Gbps DX", "FSx for Windows file share migration", "Cutover VMs and remap SMB shares"],
+    "memoryTipTh":"ห้ามแตะ software ใน VM ให้เลือก agentless migration; Windows shared folder ใช้ FSx for Windows ไม่ใช่ EFS",
+    "references":[{"label":"AWS Application Migration Service agentless","url":"https://docs.aws.amazon.com/mgn/latest/ug/agentless.html"},{"label":"FSx for Windows File Server","url":"https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"}]
+  },
+  "516": {
+    "stemTh":"หลาย AWS accounts ใน Organizations ต้องเก็บ account activity แล้ว query จากที่ส่วนกลางด้วย SQL ควรใช้ solution ใด?",
+    "optionsTh":{"A":"สร้าง CloudTrail trail แยกทุก account, ส่ง CloudWatch Logs และ query Logs Insights","B":"ให้ delegated administrator สร้าง CloudTrail Lake event data store สำหรับ organization management events แล้ว query ใน CloudTrail Lake","C":"สร้าง organization trail แล้ว query ผ่าน Event History page","D":"ใช้ StackSets สร้าง CloudTrail Lake data store แยกทุก account แล้ว query แยก"},
+    "answerTh":"คำตอบ B: CloudTrail Lake organization event data store รวม events จาก accounts ที่เลือกไว้ใน central queryable store และรองรับ SQL queries",
+    "distractorsTh":{"A":"ต้องดูแล trails/permissions หลาย account และ Logs Insights เป็น query language/workspace คนละระบบกับ central SQL event store","C":"Event History เป็น console lookup ไม่ใช่ SQL query ที่เก็บรวมระยะยาวตาม requirement","D":"data stores แยก account เพิ่มการรวมผลและ ops"},
+    "shortNoteTh":"• CloudTrail Lake event data stores เก็บ events ให้ query แบบ SQL • Delegated administrator จัดการ organization-level store • ตั้ง retention, encryption, selectors และ cost controls • เลือก management events หรือ data events ตาม auditing scope",
+    "overviewTh":"กำหนด delegated administrator, สร้าง CloudTrail Lake organization event data store เลือก accounts/events/retention แล้วเปิด SQL queries จากศูนย์กลาง",
+    "overviewFlow":["Organization accounts", "CloudTrail Lake organization data store", "Central SQL queries"],
+    "memoryTipTh":"ต้องรวม audit activity หลาย account แล้วเขียน SQL ใช้ CloudTrail Lake organization data store",
+    "references":[{"label":"CloudTrail Lake organization data store","url":"https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake-organizations.html"}]
+  },
+  "517": {
+    "stemTh":"เว็บใช้ API Gateway HTTP API เรียก Lambda; บริษัทมี third-party IdP ออก OAuth tokens อยู่แล้วและต้องทำ user authorization แบบ integrated",
+    "optionsTh":{"A":"ตั้ง Lambda authorizer บน API Gateway ตรวจ tokens จาก IdP และบังคับทุก route; client ส่ง token ใน Authorization header","B":"ใช้ Directory Service เป็น authorizer และตั้ง Identity Center SAML app","C":"ต่อ IdP กับ Identity Center แล้วให้ API Gateway zero-config auth และใช้ STS tokens","D":"สร้าง IAM users แล้วส่ง request parameters ใน Authorization header"},
+    "answerTh":"คำตอบ A: Lambda authorizer ตรวจ OAuth/JWT token จาก identity provider ที่มีอยู่ แล้วกำหนด authorization บนทุก API route; web app ส่ง bearer token ใน Authorization header",
+    "distractorsTh":{"B":"Directory Service ไม่ใช่ API Gateway OAuth authorizer โดยตรงและเพิ่มองค์ประกอบที่ไม่จำเป็น","C":"API Gateway HTTP API ไม่ได้มี zero-configuration IAM Identity Center auth ตามที่ระบุ และ STS credentials ไม่ใช่ OAuth access token ของ app","D":"IAM user request parameters ไม่ใช่การ validate OAuth token และ long-lived user credentials เสี่ยง"},
+    "shortNoteTh":"• HTTP API รองรับ JWT authorizer สำหรับ OIDC-compatible IdP โดยตรงในกรณีที่ claims/scopes ตรง; ตัวเลือก Lambda authorizer ยืดหยุ่นกว่าแต่มี code/latency • ตรวจ issuer, audience, signature, expiry, scopes • ใช้ least privilege per route และ cache authorization response อย่างระวัง",
+    "overviewTh":"รับ OAuth access token จาก existing IdP; API Gateway authorizer ตรวจ signature/issuer/audience/expiry และ scopes ก่อนส่ง request ให้ Lambda; ใช้ native JWT authorizer หาก IdP เป็น OIDC-compatible เพื่อลด custom code",
+    "overviewFlow":["Web app obtains OAuth token from IdP", "Authorization: Bearer token", "API Gateway authorizer validates token", "Authorized request → Lambda"],
+    "memoryTipTh":"มี OAuth/JWT IdP อยู่แล้ว ให้ API Gateway validate token ด้วย JWT/Lambda authorizer; อย่าสับสนกับ STS/IAM user auth",
+    "references":[{"label":"HTTP API JWT authorizers","url":"https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html"},{"label":"HTTP API Lambda authorizers","url":"https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-lambda-authorizer.html"}]
+  },
+  "518": {
+    "stemTh":"หลายพัน EC2 มี EBS unencrypted volumes ต้องเข้ารหัสอัตโนมัติและห้ามทีมสร้าง volume ใหม่แบบไม่เข้ารหัส ควรทำอย่างไร?",
+    "optionsTh":{"A":"AWS Config rule + Automation สร้าง encrypted volume และ KMS key policy deny unencrypted volumes","B":"Fleet Manager list + Automation และใช้ SCP deny unencrypted volumes","C":"Fleet Manager list + Automation และเปิด account-level EBS encryption by default","D":"AWS Config managed rule + auto remediation ผ่าน Systems Manager Automation และเปิด EBS encryption by default"},
+    "answerTh":"คำตอบ D: Config ตรวจ resource compliance และเรียก Automation remediation; account/Region EBS encryption by default ป้องกันการสร้าง volume ใหม่แบบ unencrypted",
+    "distractorsTh":{"A":"KMS key policy ควบคุมการใช้ key ไม่ใช่กลไกบังคับ encryption setting ใน EBS CreateVolume API","B":"Fleet Manager ไม่ใช่ compliance detector แบบ continuously evaluated และ SCP ไม่ได้มีเงื่อนไขง่าย ๆ ที่บังคับ EBS encryption โดยตรงเท่ account setting","C":"เปิด default encryption ป้องกันของใหม่ แต่ไม่มี Config remediation สำหรับ volumes เดิม"},
+    "shortNoteTh":"• EBS encryption by default ตั้งแยกต่อ account/Region • volume เดิมที่ unencrypted ต้อง snapshot/copy encrypted และสลับ attachment อย่างมีแผน • Config auto remediation ใช้ SSM Automation role/documents • อย่าลืมตรวจ AMI/snapshots/launch templates ด้วย",
+    "overviewTh":"เปิด EBS encryption by default ทุก Region/account; ตั้ง Config rule ตรวจ unencrypted volumes และ remediation runbook สร้าง encrypted replacement จาก snapshot, attach/cutover ตาม workload policy",
+    "overviewFlow":["EBS encryption by default blocks future unencrypted volumes", "AWS Config detects existing noncompliance", "SSM Automation creates encrypted replacement", "Application cutover"],
+    "memoryTipTh":"ป้องกัน EBS ใหม่ใช้ encryption by default; แก้ของเดิมใช้ Config + Automation remediation",
+    "references":[{"label":"EBS encryption by default","url":"https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"},{"label":"AWS Config remediation","url":"https://docs.aws.amazon.com/config/latest/developerguide/remediation.html"}]
+  },
+  "519": {
+    "stemTh":"ECS workload มีราว 100 services เปลี่ยนมาใช้ Fargate และกังวลจำนวน tasks เข้าใกล้ account quota; ต้องเตือนทีมเมื่อใช้ถึง 80%",
+    "optionsTh":{"A":"monitor Sample Count ต่อ ECS service แล้วหาร SERVICE_QUOTA(service)","B":"monitor AWS/Usage service quota metrics, ตั้ง CloudWatch math expression usage/quota >80% และ SNS alert","C":"เขียน Lambda poll running tasks และแจ้งเมื่อมากกว่า 80 tasks","D":"สร้าง Config rule เทียบ SERVICE_QUOTA กับ 80 แล้วส่ง SES"},
+    "answerTh":"คำตอบ B: CloudWatch AWS/Usage metrics แสดง service quota usage; ใช้ metric math เทียบ usage กับ SERVICE_QUOTA แล้วตั้ง alarm ส่ง SNS เมื่อเกิน threshold 80%",
+    "distractorsTh":{"A":"Sample Count ต่อ service ไม่ใช่ quota utilization metric ที่ใช้สูตรตามตัวเลือก","C":"ค่า 80 เป็นจำนวน task คงที่ ไม่ใช่ 80% ของ quota และ Lambda poll เพิ่มงานดูแล","D":"Config ไม่ใช่ระบบ metric time-series สำหรับ quota utilization alarms"},
+    "shortNoteTh":"• CloudWatch usage metrics มี dimension service/resource/region ตาม quota • SERVICE_QUOTA function/metric math ใช้หา quota value • ตั้ง alarm missing data/period ให้เหมาะและส่ง SNS topic ให้ทีม • ตรวจว่า quota ที่เลือกตรง Fargate task quota scope",
+    "overviewTh":"ค้น metric namespace AWS/Usage สำหรับ ECS/Fargate quota dimension, สร้าง CloudWatch alarm จาก usage ratio 0.8 และเชื่อม SNS notification endpoint ของ development team",
+    "overviewFlow":["Fargate task usage metric", "CloudWatch AWS/Usage", "Usage ÷ service quota", "Alarm at 80% → SNS"],
+    "memoryTipTh":"แจ้งเตือนก่อน service quota เต็ม ใช้ CloudWatch AWS/Usage และ quota metric math ไม่ hardcode จำนวน",
+    "references":[{"label":"CloudWatch usage metrics","url":"https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Usage-Metrics.html"},{"label":"SERVICE_QUOTA metric math","url":"https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/using-metric-math.html"}]
+  },
+  "520": {
+    "stemTh":"Python Lambda functions และ shared layer เป็น .zip ใน S3; ต้อง auto scan CVEs ทั้ง functions/layer และ code scans หา data leaks เฉพาะบาง functions (เลือกสามข้อ)",
+    "optionsTh":{"A":"เปิด Amazon Inspector และ automated CVE scans","B":"เปิด Lambda standard scanning และ Lambda code scanning ใน Inspector","C":"เปิด GuardDuty Lambda Protection","D":"เปิด code scanning ใน Monitor settings เฉพาะ Lambda functions ที่เลือก","E":"ติด tag ยกเว้น code scans ให้ functions ที่ไม่ต้อง scan","F":"ใช้ Inspector สแกน S3 bucket ที่เก็บ zip files"},
+    "answerTh":"คำตอบ A, B และ D: Inspector เปิด Lambda standard scanning สำหรับ package CVEs และ Lambda code scanning สำหรับ source code; เปิดเฉพาะ function ที่ต้อง code scan ผ่าน Monitor settings ตามข้อกำหนด",
+    "distractorsTh":{"C":"GuardDuty Lambda Protection วิเคราะห์ network activity เพื่อหา threats ไม่ใช่ CVE/source-code scan","E":"โจทย์ระบุเลือก functions ที่ต้อง scan; เปิด monitor settings เฉพาะ function นั้นตรงกว่าใช้ exclusion tag","F":"Inspector ไม่สแกน arbitrary source ZIP files ใน S3 เป็น Lambda code scan; เปิดบน deployed Lambda resources"},
+    "shortNoteTh":"• Inspector standard scanning ตรวจ package vulnerabilities ของ deployed Lambda • Code scanning วิเคราะห์ code vulnerabilities/secrets ตาม supported runtimes • Lambda layer dependencies scan coverage/configuration verify ใน current console • GuardDuty Lambda Protection เป็น network threat detection ต่างวัตถุประสงค์",
+    "overviewTh":"เปิด Inspector automated Lambda standard scanning account-wide; เปิด Lambda code scanning integration; เลือก Monitor settings เฉพาะ functions ที่อยู่ใน scope code scan; ตรวจ findings สำหรับ functions/layers",
+    "overviewFlow":["Deployed Lambda functions + layers", "Inspector standard CVE scan", "Selected functions → code scan", "Findings for remediation"],
+    "memoryTipTh":"CVE scan ใช้ Inspector standard; ตรวจ data leak ใน source code ใช้ Inspector code scanning และเลือกเฉพาะ functions",
+    "references":[{"label":"Inspector Lambda scanning","url":"https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html"}]
+  }
+}

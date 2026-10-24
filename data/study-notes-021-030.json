@@ -1,0 +1,243 @@
+{
+  "21": {
+    "stemTh": "บริษัทใช้ Active Directory (AD) ภายในองค์กรเพื่อยืนยันตัวตน และต้องการใช้ระบบยืนยันตัวตนเดิมเพื่อเข้า AWS accounts ที่อยู่ใน AWS Organizations มี Site-to-Site VPN เชื่อมจาก on-premises ไปยังทุก account อยู่แล้ว นโยบายความปลอดภัยต้องกำหนดการเข้าถึงแบบมีเงื่อนไขตามกลุ่มผู้ใช้และบทบาท และต้องจัดการตัวตนไว้ที่เดียว วิธีใดตอบโจทย์?",
+    "optionsTh": {
+      "A": "ตั้งค่า AWS IAM Identity Center (ชื่อเดิม AWS Single Sign-On) ให้เชื่อมกับ AD ผ่าน SAML 2.0 และเปิด provision ผู้ใช้อัตโนมัติด้วย SCIM v2.0 จากนั้นให้สิทธิ์เข้า AWS accounts ด้วย ABAC",
+      "B": "ใช้ IAM Identity Center เป็นแหล่ง identity เอง เปิด SCIM v2.0 และให้สิทธิ์เข้า account ด้วย permission sets",
+      "C": "ตั้ง SAML identity provider ใน IAM ของ account หนึ่ง สร้าง IAM users ที่จับคู่กับผู้ใช้ federated ให้สิทธิ์ตาม AD groups แล้วใช้ IAM users ข้าม account",
+      "D": "ตั้ง OIDC identity provider ใน IAM ของ account หนึ่ง สร้าง IAM roles ให้ federated users ตาม AD groups แล้วใช้ cross-account IAM roles"
+    },
+    "answerTh": "เฉลยตามข้อสอบคือ A: ใช้ IAM Identity Center เป็นจุดจัดการสิทธิ์เข้า AWS accounts และ federate การ sign-in กับ identity provider ที่ใช้ AD อยู่แล้วผ่าน SAML 2.0 พร้อม provision users/groups ด้วย SCIM หาก IdP รองรับ วิธีนี้คงการจัดการบัญชีผู้ใช้ที่ต้นทาง และใช้ attributes/groups เพื่อควบคุมสิทธิ์แบบมีเงื่อนไขได้",
+    "distractorsTh": {
+      "B": "เปลี่ยนไปจัดการผู้ใช้ใน IAM Identity Center เอง จึงไม่ใช้ AD เดิมเป็นแหล่ง identity และ SCIM ไม่ได้ทำให้ผู้ใช้มาจาก AD โดยอัตโนมัติ",
+      "C": "สร้าง IAM users แยกและกระจายการจัดการข้ามหลาย account เพิ่มภาระและไม่ใช่แนวทาง central access management; ผู้ใช้ federated ควรรับ role ไม่ใช่สร้าง IAM user ต่อคน",
+      "D": "OIDC ไม่ใช่ federation protocol ที่โจทย์ระบุสำหรับการเชื่อม workforce AD; ยังต้องสร้างและดูแล cross-account roles เองแทนการกำหนด account access ผ่าน Identity Center"
+    },
+    "shortNoteTh": "• Active Directory (AD): directory สำหรับผู้ใช้ กลุ่ม และการยืนยันตัวตนขององค์กร\n• IAM Identity Center: จัดการ sign-in และมอบหมายสิทธิ์ให้ AWS accounts หลายบัญชีจากศูนย์กลาง\n• SAML 2.0: federation มาตรฐานสำหรับส่งผลการยืนยันตัวตนจาก IdP ไปยังบริการ\n• SCIM: protocol สำหรับ provision และ sync users/groups จาก IdP\n• ABAC: ควบคุมสิทธิ์จาก attributes เช่น department หรือ role\n• Permission set: ชุดกำหนดสิทธิ์ที่ Identity Center ใช้สร้าง role ใน account เป้าหมาย\n• OIDC: federation ที่พบบ่อยกับแอปและ workload identity\n• VPN: ช่องทางเครือข่ายเข้ารหัสระหว่าง on-premises กับ VPC; ไม่ได้ซิงก์ identity ด้วยตัวเอง",
+    "overviewTh": "ผู้ใช้ลงชื่อเข้า IdP ที่เชื่อมกับ AD → IAM Identity Center รับการยืนยันตัวตนผ่าน SAML → SCIM ทำให้ users/groups พร้อมสำหรับการมอบหมาย → Identity Center ใช้ account assignments และ attributes/permission sets เพื่อให้สิทธิ์แก่ AWS accounts",
+    "overviewFlow": ["AD / corporate IdP", "SAML sign-in + SCIM provisioning", "IAM Identity Center", "AWS accounts / roles"],
+    "memoryTipTh": "ถ้ามี workforce identity อยู่แล้วและต้องเข้า AWS หลาย account จากศูนย์กลาง ให้นึกถึง IAM Identity Center + external IdP; SAML ใช้ sign-in ส่วน SCIM ใช้ sync users/groups",
+    "references": [
+      {"label": "IAM Identity Center: external identity providers", "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-idp.html"},
+      {"label": "IAM Identity Center: Microsoft AD directory", "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html"}
+    ]
+  },
+  "22": {
+    "stemTh": "บริษัทให้บริการ REST API ด้วย API Gateway, Lambda และ DynamoDB และพบข้อผิดพลาดจาก PUT เพิ่มขึ้น คำขอส่วนใหญ่มาจาก client จำนวนน้อยที่ยืนยันด้วย API keys โดย client รายหนึ่งส่งคำขอจำนวนมาก API ไม่ใช่ระบบวิกฤตและ client retry คำขอที่ล้มเหลวได้ แต่ error ถูกแสดงให้ลูกค้าเห็นจนกระทบชื่อเสียง ควรปรับปรุงประสบการณ์ลูกค้าอย่างไร?",
+    "optionsTh": {
+      "A": "เพิ่ม retry แบบ exponential backoff พร้อม jitter ที่ client และดัก error เพื่อแสดงข้อความที่เหมาะสม",
+      "B": "กำหนด throttling ผ่าน usage plan ที่ API Gateway และให้ client จัดการ HTTP 429 ได้อย่างเหมาะสม",
+      "C": "เปิด API caching ใน production แล้วทำ load test 10 นาทีเพื่อตรวจขนาด cache",
+      "D": "กำหนด reserved concurrency ให้ Lambda เพื่อสำรองทรัพยากรเมื่อ traffic เพิ่มฉับพลัน"
+    },
+    "answerTh": "คำตอบ B จำกัดอัตราการเรียกของ client ที่ใช้ API key ผ่าน usage plan จึงแยกควบคุม client ที่ส่ง PUT มากเกินไปได้ เมื่อเกิน rate/burst limit API Gateway ตอบ 429 Too Many Requests; client ควรหน่วงและ retry อย่างมี backoff แทนแสดง error ที่ทำให้ผู้ใช้เข้าใจว่าระบบพัง",
+    "distractorsTh": {
+      "A": "Backoff+jitter เป็นแนวทาง retry ที่ดี แต่ไม่จำกัด client ต้นเหตุหรือป้องกัน downstream ถูกถล่ม และตัวเลือกเน้นเพียงข้อความ error",
+      "C": "Caching เหมาะกับคำขออ่านที่ผลลัพธ์ซ้ำกัน ไม่ช่วยลด PUT ที่เปลี่ยนข้อมูล และไม่ใช่วิธีจำกัด client รายใดรายหนึ่ง",
+      "D": "Reserved concurrency ใช้จำกัดหรือกัน concurrency ให้ Lambda ไม่ใช่กลไก quota ต่อ API key; อาจทำให้ throttling ที่ Lambda แทนและไม่แก้ประสบการณ์ client"
+    },
+    "shortNoteTh": "• API Gateway usage plan: ผูก API keys กับ stage/method และกำหนด rate, burst, quota ต่อ client ได้\n• Throttling: คุมอัตราคำขอเพื่อป้องกัน backend รับโหลดเกิน\n• HTTP 429: Too Many Requests; client ควร retry แบบหน่วงเวลาและเคารพ rate limit\n• Exponential backoff: เพิ่มเวลารอเป็นลำดับเมื่อ retry; jitter เพิ่มเวลาสุ่มเพื่อลดการ retry พร้อมกัน\n• API caching: เก็บผลตอบกลับเพื่อเร่งคำขออ่านซ้ำ ไม่ใช่กลไกจัดการ PUT\n• Lambda reserved concurrency: กำหนดเพดานหรือกันส่วน concurrency ของฟังก์ชัน",
+    "overviewTh": "API key ระบุ client → usage plan บังคับ target rate/burst เฉพาะ client → คำขอที่เกินถูกตอบ 429 → client แสดงสถานะที่เข้าใจง่ายและ retry แบบ backoff เมื่อเหมาะสม; backend จึงไม่ถูก client เดียวครอบงำ",
+    "overviewFlow": ["Client + API key", "API Gateway usage plan", "429 เมื่อเกิน rate/burst", "Client handles and retries responsibly"],
+    "memoryTipTh": "โจทย์ระบุ API key และ client รายหนึ่งยิงถี่ = คุมราย client ด้วย API Gateway usage plan; 429 ต้องถูก client จัดการ ไม่ใช่แสดงเป็น server failure",
+    "references": [
+      {"label": "Throttle requests to REST APIs in API Gateway", "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"},
+      {"label": "Usage plans and API keys", "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"}
+    ]
+  },
+  "23": {
+    "stemTh": "แอปประมวลผลข้อมูลขนาดใหญ่รันบน EC2 หลายร้อยเครื่องและใช้ shared file system บน EC2 อีกหลายเครื่องเพื่อเก็บข้อมูล 200 TB งานรายเดือนอ่านและแก้ไขเพียงบางไฟล์เพื่อสร้างรายงาน ใช้เวลาประมาณ 72 ชั่วโมง compute อยู่ใน Auto Scaling group แต่เครื่อง storage เปิดตลอด ทั้งหมดอยู่ Region เดียว ต้องลดค่าใช้จ่ายโดยเปลี่ยน shared file system ให้ยังอ่านข้อมูลที่ต้องใช้ได้เร็วตลอด 72 ชั่วโมง วิธีใดลดค่าใช้จ่ายรวมได้มากที่สุด?",
+    "optionsTh": {
+      "A": "ย้ายข้อมูลไป S3 Intelligent-Tiering ก่อนเริ่มงานแต่ละเดือนสร้าง FSx for Lustre ใหม่และใช้ lazy loading เพื่อโหลดข้อมูลจาก S3 ตามการใช้งาน จากนั้นลบ file system เมื่อจบงาน",
+      "B": "ย้ายข้อมูลไป EBS volume ขนาดใหญ่ที่เปิด Multi-Attach แล้วแนบ volume เดียวกันให้ทุก instance ใน Auto Scaling group และถอดเมื่อจบงาน",
+      "C": "ย้ายข้อมูลไป S3 Standard แล้วสร้าง FSx for Lustre ใหม่แบบ batch loading ก่อนงาน เริ่มใช้ร่วมกันแล้วลบหลังงานจบ",
+      "D": "ย้ายข้อมูลไป S3 แล้วใช้ AWS Storage Gateway file gateway เป็น shared storage สำหรับงาน และลบ gateway หลังงาน"
+    },
+    "answerTh": "เฉลยตามข้อสอบคือ A: เก็บชุดข้อมูลหลักใน S3 แล้วสร้าง FSx for Lustre เฉพาะช่วงที่ทำงาน ใช้ lazy loading เพื่อดึงไฟล์เมื่อถูกอ่าน แทนจ่ายค่า file server ตลอดเดือน และไม่ต้องโหลดข้อมูลทั้ง 200 TB ล่วงหน้าหากงานใช้เพียงบางส่วน หลังจบงานลบ file system เพื่อลดค่าใช้จ่ายต่อเนื่อง",
+    "distractorsTh": {
+      "B": "EBS Multi-Attach ไม่ใช่ POSIX shared file system ทั่วไปที่หลายร้อย EC2 ใช้พร้อมกันได้โดยไม่มี cluster file system; ยังมีค่า storage ตลอดและมีข้อจำกัดการ attach",
+      "C": "Batch loading ดึงชุดข้อมูลเข้ามาล่วงหน้าทั้งชุด ทำให้เสียเวลา/ค่าใช้จ่ายกับข้อมูลที่งานไม่ได้อ่าน และ S3 Standard แพงกว่า tiering สำหรับข้อมูลไม่ค่อยถูกใช้",
+      "D": "File Gateway ถูกออกแบบให้ client เข้าถึง S3 ผ่าน file protocols พร้อม cache; การ provision gateway/cache สำหรับงาน 72 ชั่วโมงเพิ่มส่วนประกอบและไม่ได้ให้ throughput แบบ scratch FSx ที่โจทย์ต้องการ"
+    },
+    "shortNoteTh": "• Shared file system: filesystem ที่หลาย compute nodes mount เพื่ออ่าน/เขียนไฟล์ร่วมกัน\n• Amazon S3: object storage สำหรับเก็บชุดข้อมูลหลักอย่างทนทานและจ่ายตามการจัดเก็บ/การเรียก\n• S3 Intelligent-Tiering: ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost\n• FSx for Lustre: parallel file system ประสิทธิภาพสูงสำหรับงาน HPC/analytics\n• Lazy loading: ดึงข้อมูลจาก S3 เมื่อ workload เปิดอ่าน แทนโหลดทั้งหมดก่อนเริ่ม\n• Batch loading: นำเข้าชุดข้อมูลล่วงหน้าเข้าระบบไฟล์\n• EBS Multi-Attach: attach volume บางชนิดให้หลาย EC2 ใน AZ เดียว แต่แอปต้องจัดการ concurrency/filesystem semantics\n• Storage Gateway File Gateway: ให้ file interface ไปยัง object storage พร้อม local cache",
+    "overviewTh": "S3 เก็บ data lake ระยะยาว → ก่อนรันงานสร้าง FSx for Lustre → ผูกข้อมูล S3 และอ่านแบบ lazy loading ให้ Lustre ดึงเฉพาะข้อมูลที่งานใช้ → compute cluster ประมวลผลด้วย file system throughput สูง → ลบ FSx หลังงานเสร็จ",
+    "overviewFlow": ["S3 data repository", "Create temporary FSx for Lustre", "Lazy-load requested files", "72-hour compute run → delete FSx"],
+    "memoryTipTh": "งาน HPC ใช้ข้อมูลเพียงบางส่วนเป็นช่วง ๆ = S3 เก็บหลัก + FSx for Lustre ชั่วคราว + lazy loading; อย่าจ่าย file server ตลอดเดือน",
+    "references": [
+      {"label": "FSx for Lustre data repositories", "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/create-fs-put.html"},
+      {"label": "FSx for Lustre: data repository tasks and lazy loading", "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/data-repository-tasks.html"},
+      {"label": "S3 Intelligent-Tiering", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"}
+    ]
+  },
+  "24": {
+    "stemTh": "บริษัทกำลังสร้างบริการที่รับ TCP บน static port ต้องมีความพร้อมใช้งานสูง กระจายข้าม Availability Zones และเข้าถึงผ่าน DNS สาธารณะชื่อ my.service.com อีกทั้งต้องมี IP address คงที่เพื่อให้บริษัทอื่นเพิ่มลง allow list ได้ โดย deploy ในหลาย AZ ของ Region เดียว วิธีใดตอบโจทย์?",
+    "optionsTh": {
+      "A": "สร้าง EC2 พร้อม Elastic IP ต่อเครื่อง สร้าง NLB แต่ชี้ DNS ไปยัง Elastic IP ของ EC2 โดยตรง แล้วส่ง IP เหล่านั้นให้บริษัทอื่น",
+      "B": "สร้าง ECS cluster กำหนด public IP ให้ cluster สร้าง NLB และชี้ A record ไปยัง public IP ของ cluster",
+      "C": "สร้าง EC2 ในหลาย AZ จัด Elastic IP หนึ่ง address ต่อ AZ แล้วกำหนดให้ NLB ใช้ Elastic IP เหล่านั้น สร้าง target group ลงทะเบียน EC2 และสร้าง Route 53 A alias ไปยัง DNS name ของ NLB",
+      "D": "สร้าง ECS service หลัง ALB เพื่อรับ TCP แล้วใช้ CNAME ผูก public IP ของ hosts"
+    },
+    "answerTh": "คำตอบ C ใช้ Network Load Balancer เพราะรองรับ TCP และกำหนด Elastic IP คงที่ให้แต่ละ AZ ได้ Target group กระจายคำขอไปยัง EC2 และ Route 53 alias ให้ชื่อ my.service.com ชี้ไปยัง NLB โดยไม่ผูก DNS กับ IP ของ backend แต่ละเครื่อง",
+    "distractorsTh": {
+      "A": "DNS ที่ชี้ตรงไป EC2 จะข้าม NLB ทำให้ไม่ได้ใช้ load balancing และ AZ failover ของ NLB; IP ของ instance ยังเพิ่มงานและเปลี่ยนได้เมื่อเปลี่ยนเครื่อง",
+      "B": "ECS cluster ไม่มี public IP เดียวที่ใช้แทนบริการและเป็นเป้าของ NLB ตามที่เขียน; ควร register service tasks/targets ใน target group",
+      "D": "ALB ทำงานที่ HTTP/HTTPS layer ไม่ใช่ TCP listener ทั่วไป และ CNAME ไม่สามารถผูกกับชุด static IP ของ hosts ตามคำอธิบายนี้"
+    },
+    "shortNoteTh": "• TCP: transport protocol ที่ใช้ port และ connection; NLB รองรับ Layer 4\n• Network Load Balancer: กระจาย TCP/UDP/TLS traffic และมี node ต่อ AZ\n• Elastic IP: IPv4 public address คงที่ที่เลือกผูกให้ NLB ต่อ subnet/AZ\n• Target group: รายชื่อ backend targets และ health checks\n• Route 53 A alias: DNS record ที่ชี้ชื่อโดเมนไป AWS resource เช่น ELB โดยตรง\n• ALB: load balancer ชั้น HTTP/HTTPS (Layer 7)\n• Allow list: รายการ IP ที่ระบบปลายทางอนุญาตให้เชื่อมต่อ",
+    "overviewTh": "ผู้ใช้เรียก my.service.com → Route 53 alias ตอบ DNS ของ NLB → NLB รับ TCP ที่ static port ด้วย EIP ประจำแต่ละ AZ → เลือก healthy EC2 จาก target group; ปลายทางภายนอก allowlist EIP ของ NLB",
+    "overviewFlow": ["my.service.com", "Route 53 alias", "NLB + one EIP per AZ", "Healthy EC2 targets"],
+    "memoryTipTh": "ต้องการ TCP + IP คงที่ + หลาย AZ = NLB พร้อม EIP ต่อ AZ; DNS ชี้ไป NLB ไม่ใช่ IP ของ backend",
+    "references": [
+      {"label": "Create a Network Load Balancer", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/create-network-load-balancer.html"},
+      {"label": "Route traffic to an ELB load balancer", "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-elb-load-balancer.html"}
+    ]
+  },
+  "25": {
+    "stemTh": "บริษัทมี analytics platform แบบ redundant 12 servers ใน data center ทำงาน scheduled jobs รายชั่วโมงและรายวัน ใช้เวลา 20 นาทีถึง 2 ชั่วโมงและมี SLA เข้มงวด คิดเป็น 65% ของการใช้งาน ส่วน user jobs ใช้เวลาต่ำกว่า 5 นาที ไม่มี SLA คิดเป็น 35% เมื่อระบบมีปัญหา scheduled jobs ต้องยังทำ SLA ได้ แต่ user jobs เลื่อนได้ ต้องย้ายไป EC2 แบบคิดตามการใช้งาน ไม่มี commitment ระยะยาว รักษา HA และ SLA พร้อมลดต้นทุนให้มากที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "กระจาย 12 เครื่องใน 2 AZ: AZ ละ 2 On-Demand พร้อม Capacity Reservations และ 4 Spot",
+      "B": "กระจาย 12 เครื่องใน 3 AZ: ให้ 4 On-Demand พร้อม Capacity Reservations อยู่ AZ เดียว ส่วนที่เหลือเป็น Spot",
+      "C": "กระจาย 12 เครื่องใน 3 AZ: AZ ละ 2 On-Demand ที่ใช้ Savings Plan และ 2 Spot",
+      "D": "กระจาย 12 เครื่องใน 3 AZ: AZ ละ 3 On-Demand พร้อม Capacity Reservations และ 1 Spot"
+    },
+    "answerTh": "เฉลยตามข้อสอบคือ D: กระจายทั้งสาม AZ เพื่อไม่ให้ความผิดพลาดของ AZ เดียวหยุดระบบ ใช้ On-Demand พร้อม Capacity Reservations เป็นฐานสำหรับงาน scheduled ที่มี SLA และใช้ Spot เป็นสัดส่วนสำหรับงานที่ยืดหยุ่นได้ โดยยังไม่มี commitment แบบ Savings Plan",
+    "distractorsTh": {
+      "A": "มีเพียงสอง AZ จึงทนต่อ failure ได้ต่ำกว่าแบบสาม AZ และสัดส่วน Spot สูงทำให้ capacity ที่อาจถูกเรียกคืนกระทบงานที่มี SLA",
+      "B": "วาง On-Demand capacity ทั้งหมดใน AZ เดียว; หาก AZ นั้นล้มเหลว งานที่มี SLA สูญเสียฐาน capacity ที่จองไว้",
+      "C": "Savings Plan เป็น commitment การใช้จ่าย/ระยะเวลา จึงขัดกับข้อกำหนดไม่มี long-term commitment และ Spot ยังเป็น capacity ที่ถูกเรียกคืนได้"
+    },
+    "shortNoteTh": "• On-Demand Instances: จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว\n• Spot Instances: ใช้ EC2 capacity ส่วนเกินราคาต่ำ แต่ AWS อาจ interruption ได้ จึงเหมาะกับงานที่ retry/เลื่อนได้\n• Capacity Reservation: จองความจุ On-Demand ใน AZ เฉพาะ ไม่ใช่ส่วนลดราคา\n• Savings Plans: commitment ระยะ 1 หรือ 3 ปีแลกกับราคาต่ำกว่า On-Demand\n• Availability Zone: failure domain แยกภายใน Region\n• SLA: ข้อตกลงระดับบริการ; งานที่มี SLA ควรวางบน capacity ที่คาดการณ์และกระจาย failure domain",
+    "overviewTh": "กระจาย capacity ข้ามสาม AZ → จัด On-Demand ที่จอง capacity ให้กับ scheduled workload ที่ต้องรักษา SLA → ใช้ Spot กับงาน user ที่ยอม delay/retry ได้ → เมื่อ Spot ถูก reclaim ระบบยังมีฐาน On-Demand รองรับงานสำคัญ",
+    "overviewFlow": ["Scheduled jobs / strict SLA", "Reserved On-Demand across 3 AZs", "Flexible user jobs", "Spot capacity with retry/delay"],
+    "memoryTipTh": "งานมี SLA ให้วางบน On-Demand/Capacity Reservation; งานเลื่อนได้ใช้ Spot; กระจายฐาน capacity ข้ามหลาย AZ และหลีกเลี่ยง Savings Plans เมื่อห้าม commitment ระยะยาว",
+    "sourceCaveatTh": "Capacity Reservation จอง capacity ใน AZ ที่ระบุ แต่ไม่ได้ทำให้ workload failover ข้าม AZ โดยอัตโนมัติ; ต้องออกแบบ scheduler/Auto Scaling และการกระจายงานให้ใช้ capacity ที่เหลือได้เมื่อ AZ มีปัญหา",
+    "references": [
+      {"label": "Capacity Reservations", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html"},
+      {"label": "Spot Instance interruptions", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html"},
+      {"label": "Savings Plans", "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"}
+    ]
+  },
+  "26": {
+    "stemTh": "แอปอ่าน credentials ของ Amazon RDS for MySQL จากไฟล์เข้ารหัสใน S3 ต้องปรับปรุงความปลอดภัย: รหัสผ่านต้องสุ่มอย่างแข็งแรงและเก็บใน managed service ที่ปลอดภัย, deploy resources ผ่าน CloudFormation และหมุน credentials ทุก 90 วัน สถาปนิกกำลังเขียน template วิธีใดตอบโจทย์ด้วย operational overhead ต่ำที่สุด?",
+    "optionsTh": {
+      "A": "สร้าง secret ใน AWS Secrets Manager สร้าง Lambda สำหรับหมุนรหัสผ่าน และกำหนด Secrets Manager RotationSchedule ให้หมุนทุก 90 วัน",
+      "B": "เก็บเป็น SecureString ใน Systems Manager Parameter Store สร้าง Lambda และกำหนด Parameter Store RotationSchedule",
+      "C": "สร้าง secret ใน Secrets Manager กับ Lambda แล้วสร้าง EventBridge scheduled rule ให้เรียก Lambda ทุก 90 วัน",
+      "D": "เก็บเป็น SecureString ใน Parameter Store แล้วใช้ AWS AppSync DataSource หมุนรหัสผ่านอัตโนมัติ"
+    },
+    "answerTh": "คำตอบ A ใช้ Secrets Manager ซึ่งสร้าง secret แบบสุ่มและรองรับการหมุน secret แบบกำหนดเวลาโดยตรงผ่าน RotationSchedule ใน CloudFormation การใช้ทรัพยากร rotation ที่ AWS จัดเตรียมไว้ลดงานเขียนและดูแล scheduler เอง และกำหนดรอบทุก 90 วันได้",
+    "distractorsTh": {
+      "B": "Parameter Store เก็บ SecureString ได้ แต่ไม่มี Parameter Store RotationSchedule ตามที่ตัวเลือกอ้าง; ต้องสร้างระบบหมุนเอง",
+      "C": "ทำได้ด้วย Lambda และ EventBridge แต่ต้องดูแล schedule, permissions, error handling และ logic เอง จึงมี operational overhead มากกว่า native Secrets Manager rotation",
+      "D": "AppSync DataSource เชื่อม GraphQL API กับ data source ไม่ใช่บริการหมุนรหัสผ่าน RDS และ Parameter Store ไม่ได้จัด rotation workflow แบบนี้ให้เอง"
+    },
+    "shortNoteTh": "• AWS Secrets Manager: จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials\n• Secret: ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น\n• RotationSchedule: CloudFormation resource สำหรับกำหนด secret rotation interval และ Lambda rotation function\n• Lambda rotation function: อัปเดต credential ในฐานข้อมูลและ secret ให้สอดคล้องกัน\n• Parameter Store SecureString: parameter เข้ารหัส เหมาะเก็บ configuration/secret แต่ rotation ต้องประกอบระบบเอง\n• EventBridge schedule: เรียก target ตามเวลา ต้องตั้ง permissions/retry/error handling\n• CloudFormation: ประกาศและสร้าง infrastructure จาก template",
+    "overviewTh": "CloudFormation สร้าง secret และ rotation function → RotationSchedule เรียก workflow ทุก 90 วัน → workflow สร้างรหัสใหม่ เปลี่ยนรหัสที่ RDS แล้วอัปเดต secret → แอปอ่าน credentials ปัจจุบันจาก Secrets Manager",
+    "overviewFlow": ["CloudFormation", "Secrets Manager secret + rotation Lambda", "Every 90 days: update RDS credential", "Update secret for application retrieval"],
+    "memoryTipTh": "ต้องการเก็บและหมุน database password โดยดูแลงานน้อย = Secrets Manager + RotationSchedule; Parameter Store SecureString คือ storage ไม่ใช่ rotation workflow",
+    "references": [
+      {"label": "Rotate AWS Secrets Manager secrets", "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"},
+      {"label": "AWS::SecretsManager::RotationSchedule", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-secretsmanager-rotationschedule.html"}
+    ]
+  },
+  "27": {
+    "stemTh": "บริษัทเก็บข้อมูลใน DynamoDB หลายตารางและต้องการเปิดข้อมูลสาธารณะผ่าน API ง่าย ๆ บน HTTPS ด้วยสถาปัตยกรรม serverless ที่ scale ตาม demand อัตโนมัติ วิธีใดบ้างตรงเงื่อนไข? (เลือก 2 ข้อ)",
+    "optionsTh": {
+      "A": "สร้าง API Gateway REST API และเชื่อม DynamoDB โดยตรงด้วย AWS integration ของ API Gateway",
+      "B": "สร้าง API Gateway HTTP API และเชื่อม DynamoDB โดยตรงด้วย AWS integration",
+      "C": "สร้าง API Gateway HTTP API เชื่อม Lambda functions ที่อ่าน/เขียน DynamoDB แล้วคืนผล",
+      "D": "สร้าง Global Accelerator และเชื่อม Lambda@Edge functions เพื่อคืนข้อมูล DynamoDB",
+      "E": "สร้าง Network Load Balancer แล้วตั้ง listener rules ส่งต่อไป Lambda functions"
+    },
+    "answerTh": "คำตอบ A และ C: REST API ของ API Gateway รองรับ AWS service integration เพื่อเรียก DynamoDB โดยตรง ส่วน HTTP API ใช้ Lambda integration เพื่อทำ business logic และเข้าถึง DynamoDB ได้ ทั้งสองแนวทางเป็น serverless endpoint ผ่าน HTTPS และ scale ตาม traffic โดยไม่ต้องดูแล API server",
+    "distractorsTh": {
+      "B": "HTTP API ไม่มี direct AWS service integration แบบ REST API สำหรับเชื่อม DynamoDB ตามที่ตัวเลือกอ้าง; ใช้ Lambda integration เป็นทางเลือก",
+      "D": "Lambda@Edge ทำงานแนบกับ CloudFront ไม่ใช่ integration ของ Global Accelerator ตามตัวเลือก และไม่ใช่ API-to-DynamoDB architecture ที่ตรงนี้",
+      "E": "NLB ไม่ได้ใช้ listener rules เพื่อเรียก Lambda targets แบบที่ระบุ; API Gateway เป็น managed API front door ที่ตรงโจทย์กว่า"
+    },
+    "shortNoteTh": "• API Gateway REST API: API management ที่รองรับ AWS service integration และ mapping ไป DynamoDB\n• API Gateway HTTP API: API แบบเบาและราคาประหยัด เชื่อม Lambda ได้โดยตรง\n• AWS integration: API Gateway เรียก AWS service API โดยไม่ต้องมี Lambda intermediary\n• Lambda: serverless compute สำหรับ validation/business logic และ DynamoDB SDK calls\n• DynamoDB: managed NoSQL key-value/document database ที่ scale ได้\n• Global Accelerator: ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration\n• Lambda@Edge: รัน code ที่ CloudFront edge locations\n• NLB: Layer 4 load balancer สำหรับ connection-based traffic",
+    "overviewTh": "แบบที่ 1: Client → HTTPS API Gateway REST API → direct AWS integration → DynamoDB. แบบที่ 2: Client → HTTPS API Gateway HTTP API → Lambda → DynamoDB; เลือกแบบหลังเมื่อมี business logic ที่ต้องเขียนเอง",
+    "overviewFlow": ["Public HTTPS client", "API Gateway REST (direct DynamoDB) OR HTTP API", "Lambda for HTTP API option", "DynamoDB tables"],
+    "memoryTipTh": "ข้อสอบนี้เทียบตรง ๆ: REST API ต่อ AWS service ได้โดยตรง; HTTP API ใช้ Lambda integration สำหรับ DynamoDB",
+    "references": [
+      {"label": "API Gateway: choose between REST and HTTP APIs", "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"},
+      {"label": "Set up API Gateway AWS service integration", "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-aws-integrations.html"},
+      {"label": "Set up API Gateway Lambda integration", "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-integrations.html"}
+    ]
+  },
+  "28": {
+    "stemTh": "บริษัทจดทะเบียน domain ใหม่ 10 ชื่อเพื่อใช้ทำ marketing และต้อง redirect ผู้เข้าชมของแต่ละ domain ไป URL ปลายทางเฉพาะ ข้อมูล domain กับ URL อยู่ใน JSON และ DNS อยู่ใน Route 53 ต้องสร้างบริการ redirect ที่รับ HTTP และ HTTPS โดยใช้ operational effort ต่ำที่สุด ควรเลือกขั้นตอนใดบ้าง? (เลือก 3 ข้อ)",
+    "optionsTh": {
+      "A": "สร้าง dynamic webpage บน EC2 ให้อ่าน JSON ร่วมกับ event แล้วตอบ redirect URL",
+      "B": "สร้าง Application Load Balancer ที่มี HTTP และ HTTPS listeners",
+      "C": "สร้าง Lambda function ให้อ่าน JSON ร่วมกับ request event เพื่อค้นหา URL ปลายทางและตอบ redirect",
+      "D": "ใช้ API Gateway custom domain เพื่อ publish Lambda function",
+      "E": "สร้าง CloudFront distribution และ deploy Lambda@Edge function",
+      "F": "สร้าง certificate ด้วย ACM และใส่ domain ทั้งหมดเป็น Subject Alternative Names"
+    },
+    "answerTh": "เฉลยตามข้อสอบคือ C, D และ F: Lambda อ่าน host/domain จาก request แล้วค้น URL ใน JSON และตอบ redirect; API Gateway custom domain เปิด endpoint ให้ Lambda โดยไม่ต้องดูแล EC2; ACM certificate ที่มี SAN ครอบคลุมทุก domain ใช้เปิด HTTPS",
+    "distractorsTh": {
+      "A": "EC2 ต้องดูแลระบบปฏิบัติการ เว็บเซิร์ฟเวอร์ scaling และ availability เพิ่มภาระปฏิบัติการ",
+      "B": "ALB สามารถรับ HTTP/HTTPS และส่งไป Lambda target ได้ แต่ยังต้องจัดการ target group, listeners และการเชื่อม DNS/certificate; ข้อสอบเลือก API Gateway เป็นขั้นตอนที่สั้นกว่า",
+      "E": "CloudFront + Lambda@Edge เป็น edge solution ที่มีการกระจาย deployment และ configuration เพิ่ม ไม่จำเป็นสำหรับ redirect service ปริมาณ/ขอบเขตตามโจทย์"
+    },
+    "shortNoteTh": "• HTTP redirect: ตอบ status code เช่น 301/302 พร้อม Location header ไป URL ปลายทาง\n• Lambda: ทำ lookup domain ใน JSON และสร้าง redirect response โดยไม่ต้องมี server ถาวร\n• API Gateway custom domain: ผูก domain ที่ควบคุมกับ API และ certificate\n• ACM: จัดการ TLS certificates; Subject Alternative Name (SAN) เพิ่ม domain names ที่ certificate ครอบคลุม\n• Route 53: DNS service สำหรับชี้ domain ไป custom endpoint\n• ALB: รองรับ HTTP/HTTPS listeners และ Lambda targets แต่ต้องตั้ง routing/listeners\n• CloudFront: CDN/edge distribution; Lambda@Edge รัน code ที่ edge events\n• HTTP และ HTTPS: HTTP ไม่เข้ารหัส; HTTPS ใช้ TLS certificate",
+    "overviewTh": "Route 53 ชี้แต่ละ domain ไป API endpoint → API Gateway รับคำขอ → Lambda อ่าน hostname/path และ lookup JSON → ส่ง redirect response พร้อม Location → ACM certificate ใช้กับ custom domain สำหรับ TLS",
+    "overviewFlow": ["10 domains → Route 53", "API Gateway custom domain + ACM SAN certificate", "Lambda looks up host in JSON", "HTTP redirect response to matching URL"],
+    "memoryTipTh": "redirect ที่อ่าน mapping จาก JSON และต้อง serverless = Lambda ทำ lookup; API Gateway เปิด API domain; ACM SAN ครอบคลุมหลายชื่อ",
+    "sourceCaveatTh": "โจทย์ระบุรับทั้ง HTTP และ HTTPS แต่ API Gateway custom domain ให้บริการผ่าน TLS/HTTPS; หากต้องการรับ HTTP แล้ว redirect ไป HTTPS ต้องมี HTTP listener/endpoint เพิ่มเพื่อส่ง redirect โดยตรง หรือออกแบบ ALB/CloudFront ให้รับ HTTP แล้ว redirect ตามต้องการ ตัวเลือก C+D+F ตาม answer key จึงไม่อธิบายการรับ HTTP แบบชัดเจน",
+    "references": [
+      {"label": "API Gateway custom domain names", "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-custom-domains.html"},
+      {"label": "ACM certificate domain names and SANs", "url": "https://docs.aws.amazon.com/acm/latest/userguide/acm-public-certificates.html"},
+      {"label": "ALB Lambda targets", "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html"}
+    ]
+  },
+  "29": {
+    "stemTh": "บริษัทมีหลาย AWS accounts ภายใต้ AWS Organizations แต่ละ account มี VPC, EC2 และ containers ทีม compliance ติดตั้ง security tools บน EC2 ในแต่ละ VPC และส่งข้อมูลมายัง account เฉพาะของทีม compliance ทรัพยากรที่เกี่ยวข้องติด tag costCenter=compliance บริษัทต้องการคำนวณค่าใช้จ่าย EC2 ของ security tools ให้แม่นที่สุดเพื่อ charge ไปยัง account ของ compliance ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ที่ management account เปิดใช้งาน user-defined tag costCenter ตั้ง Cost and Usage Reports (CUR) รายเดือนลง S3 ใน management account แล้วใช้ tag breakdown หาต้นทุนทรัพยากรที่ติด tag",
+      "B": "เปิด tag ใน member accounts สร้าง CUR ลง S3 ที่ management account และเรียก Lambda รายเดือนเพื่อรวมต้นทุนตาม tag",
+      "C": "เปิด tag ใน member accounts แล้วสั่งสร้าง CUR จาก management account จากนั้นใช้ tag breakdown คำนวณต้นทุน",
+      "D": "สร้าง custom report ใน AWS Trusted Advisor organization view เพื่อสรุป billing รายเดือนตาม tag"
+    },
+    "answerTh": "คำตอบ A ใช้ consolidated billing/CUR ที่ management account และเปิดใช้งาน user-defined cost allocation tag จากบัญชีดังกล่าว จากนั้นรายงาน CUR ให้รายละเอียดการใช้งานและค่าใช้จ่ายแยกตาม resource/tag จึงคำนวณต้นทุนของ EC2 ที่ติด costCenter=compliance ได้ละเอียดที่สุด",
+    "distractorsTh": {
+      "B": "ต้องเปิดใช้งาน cost allocation tag ใน management/payer account ก่อน และตัวเลือกเพิ่ม Lambda ทั้งที่สามารถ query breakdown จาก CUR ได้",
+      "C": "เปิด tag เฉพาะ member accounts ไม่ตรงขั้นตอนเปิดใช้งาน cost allocation tag สำหรับ consolidated billing ใน management account ตามแนวโจทย์",
+      "D": "Trusted Advisor ไม่ใช่ billing detail dataset สำหรับคำนวณ resource cost ตาม user-defined tag; ใช้ CUR และ Cost Explorer/cost allocation tags"
+    },
+    "shortNoteTh": "• AWS Organizations management account: บัญชีบริหารองค์กรและ consolidated billing\n• Cost allocation tag: user-defined tag ที่เปิดใช้งานเพื่อจัดกลุ่มค่าใช้จ่าย\n• Cost and Usage Report (CUR): รายละเอียดการใช้งานและค่าใช้จ่ายระดับ line item ส่งออกไป S3\n• Resource-level cost: รายการค่าใช้จ่ายที่ผูกกับทรัพยากร/usage line item\n• S3: เก็บไฟล์ CUR สำหรับ query/วิเคราะห์ต่อ\n• AWS Trusted Advisor: ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail\n• Tagging: ค่า tag ต้องสม่ำเสมอและทรัพยากรที่ต้องการคิดต้นทุนต้องติด tag ถูกต้อง",
+    "overviewTh": "ติด tag costCenter=compliance ให้ EC2 security tools → management account เปิดใช้งาน cost allocation tag → CUR ส่ง line items ไป S3 → query/filter resource tags เพื่อรวมค่าใช้จ่ายจริงตามทีม",
+    "overviewFlow": ["EC2 security tools tagged costCenter=compliance", "Activate cost allocation tag", "Organization CUR in S3", "Aggregate tagged line items for chargeback"],
+    "memoryTipTh": "ต้องการ chargeback แม่นระดับ resource = เปิด cost allocation tag แล้วใช้ CUR; Trusted Advisor เป็นคำแนะนำ ไม่ใช่รายงานต้นทุนละเอียด",
+    "references": [
+      {"label": "Activating user-defined cost allocation tags", "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"},
+      {"label": "What are Cost and Usage Reports?", "url": "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html"}
+    ]
+  },
+  "30": {
+    "stemTh": "บริษัทมี 50 AWS accounts ใน AWS Organizations แต่ละบัญชีมีหลาย VPC ต้องการใช้ AWS Transit Gateway เชื่อม VPC ข้าม member accounts และเมื่อสร้าง account ใหม่ต้อง automate การสร้าง VPC ใหม่พร้อม transit gateway attachment ต้องทำขั้นตอนใดบ้าง? (เลือก 2 ข้อ)",
+    "optionsTh": {
+      "A": "แชร์ Transit Gateway จาก management account ไปยัง member accounts ด้วย AWS Resource Access Manager",
+      "B": "แชร์ Transit Gateway ด้วย Service Control Policy (SCP) ของ Organizations",
+      "C": "เปิด CloudFormation StackSets จาก management account เพื่อสร้าง VPC และ VPC transit gateway attachment ใน member account แล้วแนบเข้ากับ Transit Gateway โดยระบุ Transit Gateway ID",
+      "D": "ใช้ StackSets สร้าง VPC และ peering transit gateway attachment แล้วแชร์ attachment กลับด้วย service-linked role",
+      "E": "แชร์ Transit Gateway จาก management account ผ่าน AWS Service Catalog"
+    },
+    "answerTh": "คำตอบ A และ C: AWS RAM แชร์ Transit Gateway ข้าม account ใน Organizations ให้ account สมาชิกนำไปใช้ได้ จากนั้น CloudFormation StackSets ใช้ deploy template ข้าม accounts เพื่อสร้าง VPC และ VPC attachment โดยอ้าง Transit Gateway ID ที่แชร์ไว้ จึงทำซ้ำอัตโนมัติเมื่อมี account ใหม่",
+    "distractorsTh": {
+      "B": "SCP กำหนดขอบเขตสิทธิ์สูงสุดของ principals ใน Organizations แต่ไม่ได้แชร์ resource หรือสร้าง cross-account resource share",
+      "D": "Transit Gateway peering attachment ใช้เชื่อม Transit Gateway สองตัว ไม่ใช่ attachment สำหรับเชื่อม VPC ใน account; service-linked role ไม่ได้แทนการแชร์ผ่าน RAM",
+      "E": "Service Catalog ทำ product provisioning/catalog แต่กลไกแชร์ Transit Gateway ข้าม account คือ RAM"
+    },
+    "shortNoteTh": "• AWS Transit Gateway: network hub สำหรับเชื่อม VPCs และ on-premises networks ผ่าน attachments/routes\n• VPC attachment: เชื่อม VPC เข้ากับ Transit Gateway\n• AWS RAM: แชร์ทรัพยากร เช่น Transit Gateway ไปยัง accounts/OU ใน Organizations\n• CloudFormation StackSets: deploy CloudFormation stacks ไปหลาย accounts/Regions จาก administrator account\n• Organizations: จัดกลุ่มและบริหาร AWS accounts\n• SCP: guardrail จำกัด permissions ที่ principals ใน account ใช้ได้ ไม่ได้ grant/share resource\n• Peering attachment: เชื่อม Transit Gateway สองตัวเข้าหากัน ไม่ใช่ VPC attachment",
+    "overviewTh": "Management account แชร์ Transit Gateway ด้วย RAM → account สมาชิกได้รับสิทธิ์ใช้ TGW → StackSets deploy template สร้าง VPC และ VPC attachment ใน account ใหม่ → attachment ใช้ TGW ID ที่แชร์และ route tables ที่กำหนดเพื่อให้ VPC ติดต่อกัน",
+    "overviewFlow": ["Management account Transit Gateway", "AWS RAM share to organization", "CloudFormation StackSets in new member account", "Create VPC + VPC attachment"],
+    "memoryTipTh": "แชร์ AWS resource ข้าม account = RAM; deploy ซ้ำหลาย accounts = StackSets; เชื่อม VPC ใช้ VPC attachment ไม่ใช่ TGW peering",
+    "references": [
+      {"label": "Share a Transit Gateway", "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html#tgw-sharing"},
+      {"label": "CloudFormation StackSets with Organizations", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs.html"},
+      {"label": "Transit Gateway VPC attachments", "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-vpc-attachments.html"}
+    ]
+  }
+}

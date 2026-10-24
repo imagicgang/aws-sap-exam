@@ -1,0 +1,332 @@
+{
+  "281": {
+    "stemTh": "IoT fleet เก็บ ORC files บน HDFS ใน persistent EMR cluster; Presto query scan data มากแต่รันไม่เกิน 15 นาทีและใช้เฉพาะ 17:00–22:00 ต้องลดต้นทุนและยัง query SQL ได้ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เก็บใน S3 แล้ว query ด้วย Redshift Spectrum",
+      "B": "เก็บใน S3, catalog ด้วย Glue Data Catalog และ query ด้วย Athena",
+      "C": "ใช้ EMRFS และ Presto บน EMR ต่อ",
+      "D": "ย้ายไป Redshift cluster"
+    },
+    "answerTh": "คำตอบ B ย้าย ORC files ไป S3, ใช้ Glue Data Catalog เก็บ schema/partitions และ Athena serverless SQL query เฉพาะเวลาต้องใช้ โดยไม่ต้องเปิด EMR cluster ค้างทั้งวัน",
+    "distractorsTh": {
+      "A": "Redshift Spectrum ต้องพึ่ง Redshift cluster และเพิ่ม cost/operations เมื่อ query เป็นช่วงสั้น",
+      "C": "persistent EMR cluster เสียค่า EC2 แม้ช่วงไม่มี query",
+      "D": "Redshift cluster คง capacity ตลอดและอาจ overprovision สำหรับงานไม่เกิน 15 นาที"
+    },
+    "shortNoteTh": "• Athena query ORC columnar files บน S3 แบบ serverless\n• Glue Catalog เก็บ table/schema/partition metadata\n• Partitioning และ columnar compression ลด bytes scanned/cost\n• ตั้ง workgroup limits/encryption/query result location",
+    "overviewTh": "ย้าย ORC files ไป S3 → สร้าง Glue Catalog tables/partitions → Athena query ตามต้องการช่วง 17:00–22:00 → terminate/ลด EMR cluster หลัง migration",
+    "overviewFlow": [
+      "IoT ORC data",
+      "S3 data lake",
+      "Glue Data Catalog",
+      "Athena serverless SQL"
+    ],
+    "memoryTipTh": "SQL query เป็นช่วงสั้นและไม่อยากจ่าย cluster ค้าง = S3 + Glue Catalog + Athena",
+    "references": [
+      {
+        "label": "Athena with ORC",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+      },
+      {
+        "label": "Glue Data Catalog",
+        "url": "https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html"
+      }
+    ]
+  },
+  "282": {
+    "stemTh": "Organizations หลายบัญชีมี RDS/DynamoDB costs สูงและยังไม่มี tag strategy; CloudFormation มี guideline ให้ทุก resource มี cost center/project ID ต้อง tag ของเดิมและบังคับกับของใหม่ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ Tag Editor tag resources เดิมและเปิด cost allocation tags",
+      "B": "ใช้ Config แจ้ง untagged แล้ว Lambda tag ทุกชั่วโมง",
+      "C": "ใช้ Tag Editor tag ของเดิม, เปิด cost allocation tags และใช้ SCP ปฏิเสธสร้างทรัพยากรที่ไม่มี CostCenter/ProjectID",
+      "D": "สร้าง cost allocation tags แล้วแก้ federated roles เท่านั้น"
+    },
+    "answerTh": "คำตอบ C แก้ทรัพยากรเดิมผ่าน Tag Editor, activate cost allocation tags ใน Billing และใช้ SCP/IAM conditions บังคับ tags ตอนสร้าง resource เพื่อให้ future RDS/DynamoDB resources ถูกติด tag ตั้งแต่ต้น",
+    "distractorsTh": {
+      "A": "เปิด cost allocation tags ไม่ได้ป้องกัน resources ใหม่ที่ไม่มี tags",
+      "B": "Config/Lambda แก้หลัง resource ถูกสร้างและเพิ่ม delay/automation maintenance",
+      "D": "federated roles ไม่ครอบคลุมทุก principal/role และไม่แก้ของเดิม"
+    },
+    "shortNoteTh": "• Cost allocation tags ต้อง activate ใน Billing console จึงปรากฏใน cost reports\n• SCP deny ใช้ aws:RequestTag/<key> สำหรับ tag-on-create actions และต้องครอบ CreateTags/related APIs\n• AWS Config/tag policies ตรวจมาตรฐานและ noncompliance แต่ไม่ใช่ preventive enforcement alone\n• ทดสอบ CloudFormation execution role เพื่อไม่ให้ tag guardrail block deployments",
+    "overviewTh": "Tag Editor อัปเดต resources เดิม → activate CostCenter/ProjectID cost allocation tags → สร้าง SCP tag-on-create guardrail → ตรวจ CloudFormation templates และรายงาน billing",
+    "overviewFlow": [
+      "Existing resources → Tag Editor",
+      "Activate cost allocation tags",
+      "SCP enforces future tags",
+      "Cost Explorer by cost center/project"
+    ],
+    "memoryTipTh": "ต้นทุนแยกตามทีม: tag ของเดิม + activate cost allocation tags + บังคับ tag ตอนสร้างด้วย SCP",
+    "references": [
+      {
+        "label": "Activate user-defined cost allocation tags",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"
+      },
+      {
+        "label": "SCP require tags",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html#example-require-tag-on-create"
+      }
+    ]
+  },
+  "283": {
+    "stemTh": "ต้องส่งข้อมูลจาก on-prem ไป S3 buckets ในสาม accounts แบบ private โดยข้อมูลห้ามผ่าน Internet และยังไม่มี dedicated connectivity เลือกสองขั้นตอนใด?",
+    "optionsTh": {
+      "A": "สร้าง networking account/VPC และ Direct Connect private VIF ระหว่าง on-prem กับ AWS",
+      "B": "ใช้ Direct Connect public VIF ไป private VPC",
+      "C": "สร้าง S3 interface endpoint ใน networking account",
+      "D": "สร้าง S3 gateway endpoint ใน networking account",
+      "E": "peer VPC ของ bucket accounts กับ networking VPC"
+    },
+    "answerTh": "คำตอบ A และ C ใช้ Direct Connect private VIF เข้า networking VPC แล้วสร้าง S3 interface endpoint ที่เข้าถึงได้ผ่าน private network เพื่อให้ on-prem ส่งข้อมูลเข้า S3 ในหลายบัญชีโดยไม่ออก public Internet",
+    "distractorsTh": {
+      "B": "Public VIF ใช้เข้าถึง AWS public services ไม่ใช่ private VPC endpoints",
+      "D": "S3 gateway endpoint ใช้ได้เฉพาะจาก VPC route tables ไม่สามารถเข้าถึงจาก on-prem ผ่าน private VIF โดยตรง",
+      "E": "VPC peering ไม่ใช่ทางที่จำเป็นเมื่อมี centralized endpoint และไม่รองรับ transitive access แบบทั่วไป"
+    },
+    "shortNoteTh": "• S3 interface endpoint ใช้ PrivateLink และ private IPs ให้ on-prem clients เข้าถึงผ่าน DX/VPN routing ได้\n• Gateway endpoint ผูก route tables ของ VPC และไม่ให้ on-prem access โดยตรง\n• Cross-account bucket permissions ต้องตั้ง IAM/bucket policies ต่อ target accounts\n• DX ต้องมี BGP/private VIF routing และ endpoint DNS resolution",
+    "overviewTh": "ตั้ง Direct Connect private VIF เข้า networking VPC → สร้าง S3 interface endpoint → route/DNS ให้ on-prem resolve private endpoint → อนุญาต bucket access ทั้งสามบัญชี",
+    "overviewFlow": [
+      "On-prem network",
+      "Direct Connect private VIF",
+      "S3 interface VPC endpoint",
+      "S3 buckets across accounts"
+    ],
+    "memoryTipTh": "S3 private endpoint ที่ on-prem เข้าถึงผ่าน DX = interface endpoint; gateway endpoint ใช้จาก VPC route table",
+    "references": [
+      {
+        "label": "S3 interface endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "Direct Connect private virtual interfaces",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+      }
+    ]
+  },
+  "284": {
+    "stemTh": "ร้านอาหารมี DynamoDB traffic peak คาดการณ์ได้ 4 ชั่วโมง/วัน; provisioned table ตั้ง RCUs/WCUs ตาม peak แต่ช่วงอื่นโหลดต่ำ ต้องลด cost และ operational overhead ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ลด RCUs/WCUs แบบคงที่",
+      "B": "เปลี่ยนเป็น on-demand capacity",
+      "C": "เปิด DynamoDB auto scaling สำหรับ provisioned table",
+      "D": "ซื้อ reserved capacity ครอบ peak 4 ชั่วโมง/วัน"
+    },
+    "answerTh": "คำตอบ C เปิด DynamoDB auto scaling ให้ปรับ provisioned RCUs/WCUs ขึ้นลงตาม utilization ทำให้มี capacity พอช่วง peak และลด provisioned capacity ช่วง off-peak โดยไม่ต้องปรับมือ",
+    "distractorsTh": {
+      "A": "ลด capacity คงที่เสี่ยง throttling ช่วง peak",
+      "B": "On-demand สะดวกแต่ workload มี predictable peak/low period จึงอาจจ่าย request cost มากกว่า auto scaling provisioned mode",
+      "D": "Reserved capacity ลดราคาแต่ครอบ capacity ตลอดเวลา ไม่ได้คิดตาม 4 ชั่วโมง peak"
+    },
+    "shortNoteTh": "• DynamoDB auto scaling ใช้ target utilization และ min/max bounds\n• Scale-up/down มี delay/cooldown; pre-warm/ scheduled capacity สำหรับ abrupt known peaks\n• Provisioned capacity เหมาะกับ predictable workloads; on-demand เหมาะกับ unpredictable bursts\n• ใช้ CloudWatch throttles/consumed capacity ปรับ bounds",
+    "overviewTh": "คง provisioned mode → เปิด auto scaling สำหรับ read/write capacity → ตั้ง target utilization/min/max → monitor peak throttling และ off-peak consumed units",
+    "overviewFlow": [
+      "Provisioned DynamoDB table",
+      "Auto Scaling target utilization",
+      "Scale up during 4-hour peak",
+      "Scale down off-peak"
+    ],
+    "memoryTipTh": "peak predictable ทุกวันและ off-peak ต่ำ = provisioned DynamoDB + auto scaling",
+    "references": [
+      {
+        "label": "DynamoDB auto scaling",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/AutoScaling.html"
+      }
+    ]
+  },
+  "285": {
+    "stemTh": "blog app ใช้ API Gateway/DynamoDB/Lambda; อยากให้ comments ใหม่ปรากฏให้ users แบบ real time เพื่อลด latency และ UX ดีขึ้น ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ edge-optimized API และ CloudFront cache",
+      "B": "ให้ client poll comments ทุก 10 วินาที",
+      "C": "ใช้ AWS AppSync และ WebSockets/subscriptions ส่ง comments แบบ real time",
+      "D": "เพิ่ม Lambda concurrency limit"
+    },
+    "answerTh": "คำตอบ C ใช้ AWS AppSync subscriptions บน WebSocket ให้ clients รับการเปลี่ยนแปลง comment ทันทีเมื่อมี event โดยไม่ต้อง polling เป็นช่วง ๆ",
+    "distractorsTh": {
+      "A": "CloudFront caching อาจทำให้ comments ใหม่ stale และไม่ใช่ push channel",
+      "B": "polling เพิ่ม latency, request volume และ cost",
+      "D": "Lambda concurrency มีผลกับ backend processing capacity ไม่ได้สร้าง real-time client notifications"
+    },
+    "shortNoteTh": "• AppSync subscriptions deliver real-time updates to subscribed clients\n• Authorization rules จำกัดว่าใคร subscribe/read comments ได้\n• DynamoDB/AppSync mutations trigger subscription events ตาม schema/config\n• วาง reconnect behavior, offline clients, filtering และ fanout scale",
+    "overviewTh": "สร้าง AppSync GraphQL API → mutation เพิ่ม comment → clients subscribe ผ่าน WebSocket → AppSync ส่ง update ไป subscribers ที่ได้รับอนุญาต",
+    "overviewFlow": [
+      "User posts comment",
+      "AppSync mutation",
+      "WebSocket subscription event",
+      "Other users see comment immediately"
+    ],
+    "memoryTipTh": "ต้อง push comment แบบ real time ไม่ poll = AppSync subscriptions/WebSockets",
+    "references": [
+      {
+        "label": "AppSync real-time subscriptions",
+        "url": "https://docs.aws.amazon.com/appsync/latest/devguide/aws-appsync-real-time-data.html"
+      }
+    ]
+  },
+  "286": {
+    "stemTh": "Organizations มีหลายร้อย accounts ให้ teams สร้าง S3 access points เองได้ แต่ access points ต้องเข้าถึงได้เฉพาะจาก VPC ห้าม public internet วิธีบังคับจากส่วนกลางและดูแลง่ายสุดคืออะไร?",
+    "optionsTh": {
+      "A": "เพิ่ม condition ใน access point policy ที่ resource ตัวเอง",
+      "B": "สร้าง SCP ที่ root ปฏิเสธ s3:CreateAccessPoint หาก NetworkOrigin ไม่ใช่ VPC",
+      "C": "ใช้ StackSets สร้าง IAM policy allow เฉพาะ VPC access",
+      "D": "เพิ่มเงื่อนไขใน S3 bucket policy"
+    },
+    "answerTh": "คำตอบ B ใช้ SCP ระดับ root/OU จำกัดการสร้าง S3 access points ให้ condition key s3:AccessPointNetworkOrigin เป็น VPC เพื่อบังคับทุก account ตั้งแต่ขั้น create",
+    "distractorsTh": {
+      "A": "ผู้สร้าง access point อาจตั้ง policy เองและไม่ได้บังคับ centrally ทุก account",
+      "C": "IAM policy allow-only ต้อง deploy/maintain ซ้ำและ user อาจได้รับสิทธิ์อื่น; SCP guardrail กลางกว่า",
+      "D": "bucket policy ไม่ใช่จุดควบคุมการ CreateAccessPoint action และอาจมีหลาย buckets"
+    },
+    "shortNoteTh": "• SCP central guardrail applies to member accounts but does not grant permissions\n• ตรวจ condition key/service action compatibility และ explicit exceptions\n• Access point policy ยังต้องกำหนด object-level permissions หลังสร้าง\n• VPC origin restriction ใช้แยก network origin; ไม่เท่ากับ IAM authorization",
+    "overviewTh": "สร้าง SCP deny CreateAccessPoint เมื่อ network origin ไม่ใช่ VPC → attach root/OU → ตรวจ access point policies และทดสอบ create public/VPC endpoints",
+    "overviewFlow": [
+      "Developer creates access point",
+      "Organization SCP checks network origin",
+      "Only VPC-origin access points allowed",
+      "Access point policy grants least privilege"
+    ],
+    "memoryTipTh": "บังคับ access points ทั้งองค์กรต้อง VPC-only = SCP กับ s3:AccessPointNetworkOrigin",
+    "references": [
+      {
+        "label": "S3 access point network origin",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+      },
+      {
+        "label": "Organizations SCPs",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      }
+    ]
+  },
+  "287": {
+    "stemTh": "ทำ Elastic Beanstalk blue/green deployment โดยสร้าง environment ใหม่เหมือนเดิมและ deploy app เวอร์ชันใหม่แล้ว ขั้นตอนถัดไปเพื่อให้ update เสร็จคืออะไร?",
+    "optionsTh": {
+      "A": "เปลี่ยน Route 53 ให้ชี้ environment ใหม่",
+      "B": "เลือก Swap Environment URLs",
+      "C": "แทน Auto Scaling launch configuration",
+      "D": "แก้ DNS record ให้ชี้ green environment"
+    },
+    "answerTh": "คำตอบ B ใช้ Swap Environment URLs สลับ CNAME/URLs ระหว่าง environment เก่าและใหม่ ทำให้ environment ใหม่รับ production traffic และ environment เดิมคงไว้สำหรับ rollback",
+    "distractorsTh": {
+      "A": "Beanstalk มี built-in URL swap ที่ง่ายกว่าแก้ Route 53 เอง",
+      "C": "การเปลี่ยน launch configuration ไม่ได้สลับ traffic ระหว่าง environments",
+      "D": "manual DNS change เพิ่มงานและไม่ใช่ built-in blue/green step"
+    },
+    "shortNoteTh": "• Blue/green สร้าง environment ใหม่แยกจาก production\n• Swap URLs เปลี่ยน environment CNAME mapping หลัง validate green\n• ตรวจ database/schema compatibility และ session state ก่อน cutover\n• เก็บ old environment ชั่วคราวเพื่อ rollback แล้วค่อย terminate",
+    "overviewTh": "สร้าง green environment → deploy/test version ใหม่ → Swap Environment URLs → monitor → rollback ด้วย swap กลับหากมีปัญหา",
+    "overviewFlow": [
+      "Blue production environment",
+      "Green updated environment",
+      "Validate new version",
+      "Swap environment URLs"
+    ],
+    "memoryTipTh": "Elastic Beanstalk blue/green หลังสร้าง environment ใหม่ = Swap Environment URLs",
+    "references": [
+      {
+        "label": "Elastic Beanstalk blue/green deployments",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html"
+      }
+    ]
+  },
+  "288": {
+    "stemTh": "เว็บ image service รับรูปจากผู้ใช้ทั่วโลกจำนวนมาก, ต้อง overlay text และเผยแพร่ภาพบนเว็บไซต์ ควรเลือกสถาปัตยกรรมที่ scale ได้อย่างไร?",
+    "optionsTh": {
+      "A": "เก็บ EFS, ใช้ EC2 ดู CloudWatch logs แล้ว CloudFront origin เป็น EC2",
+      "B": "เก็บ upload S3, ส่ง SNS แล้วให้ EC2 fleet pull และประมวลผลลง EFS",
+      "C": "เก็บ upload S3, event ส่ง SQS, EC2 fleet pull/ประมวลผลลง S3 output, scale ตาม queue depth และ CloudFront serve processed S3",
+      "D": "ใช้ shared Multi-Attach EBS กับ Spot EC2 และ EventBridge scale"
+    },
+    "answerTh": "คำตอบ C ใช้ S3 เป็น durable upload/output storage, S3 event ส่งงานเข้า SQS เพื่อ buffer bursts, EC2 workers pull messages และ overlay text, Auto Scaling เพิ่ม workers ตาม queue depth และ CloudFront เสิร์ฟ processed images จาก S3",
+    "distractorsTh": {
+      "A": "EFS/EC2 shared processing เพิ่ม stateful storage bottleneck และ CloudFront origin เป็น EC2 fleet ไม่เหมาะ static media",
+      "B": "SNS เป็น fan-out notification ไม่ใช่ queue ที่ worker poll ได้โดยตรง; EFS เพิ่ม storage coupling",
+      "D": "EBS Multi-Attach ไม่เหมาะกับ shared file workload ข้าม AZ และ EventBridge ไม่ใช่ queue backlog metric"
+    },
+    "shortNoteTh": "• SQS decouples upload bursts from image workers; scale on ApproximateNumberOfMessagesVisible\n• S3 event notifications may duplicate; make workers idempotent\n• Keep original and processed images in separate buckets/prefixes\n• CloudFront caches output; manage invalidation/versioned filenames",
+    "overviewTh": "Upload S3 input → S3 event to SQS → EC2 ASG workers overlay text → write S3 output → delete message → CloudFront delivers processed images",
+    "overviewFlow": [
+      "Global user uploads to S3",
+      "S3 event → SQS work queue",
+      "Auto Scaling EC2 image workers",
+      "Processed S3 + CloudFront"
+    ],
+    "memoryTipTh": "image processing bursts = S3 + SQS buffer + worker ASG scale by backlog + S3/CloudFront output",
+    "references": [
+      {
+        "label": "S3 event notifications to SQS",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+      },
+      {
+        "label": "ASG scaling on SQS backlog",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+      }
+    ]
+  },
+  "289": {
+    "stemTh": "ลูกค้า US ใช้ RDS MySQL ใน us-east-1; ลูกค้ายุโรปต้องเข้าถึงข้อมูลชุดเดียวกันแบบ latency ต่ำและไม่ stale, ทั้งสองฝั่งเขียนได้และเห็น updates real time ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ย้ายไป Aurora MySQL และทำ Aurora Global Database พร้อม write forwarding",
+      "B": "ใช้ RDS cross-Region replica และตั้ง replication กลับ primary",
+      "C": "snapshot ไปอีก Region แล้ว logical replication พร้อม write forwarding",
+      "D": "แปลง RDS MySQL เป็น Aurora MySQL, เพิ่ม eu-west-1 secondary ใน Global Database และเปิด write forwarding"
+    },
+    "answerTh": "คำตอบ D แปลง RDS for MySQL ไป Aurora MySQL, เพิ่ม secondary Region ด้วย Aurora Global Database และเปิด write forwarding เพื่อให้แอปยุโรปอ่าน/เขียนผ่าน local secondary cluster โดยส่ง writes ไป primary พร้อม replication กลับ",
+    "distractorsTh": {
+      "A": "แนวคิดถูกแต่ต้อง migrate/convert source RDS instance ให้เป็น Aurora ก่อนตามตัวเลือกที่สมบูรณ์",
+      "B": "RDS read replica เป็น read-only ไม่รองรับ multi-Region writes แบบสองฝั่ง",
+      "C": "snapshot/async logical replication เพิ่ม lag และ RDS MySQL ไม่มี write forwarding feature แบบ Aurora Global Database"
+    },
+    "shortNoteTh": "• Aurora Global Database secondary cluster เป็น read-only by default; write forwarding ส่ง write statements ไป primary\n• Cross-region replication is asynchronous, so “real-time/no stale” requires application consistency/read-after-write design\n• Monitor lag and validate write forwarding support/engine version\n• Plan migration downtime, compatibility, endpoint switch and conflict semantics",
+    "overviewTh": "Migrate RDS MySQL to Aurora MySQL → add eu-west-1 secondary Global Database → enable write forwarding → deploy EU app to regional endpoint → monitor lag and consistency",
+    "overviewFlow": [
+      "US Aurora primary",
+      "Global Database replication",
+      "EU secondary cluster",
+      "Write forwarding to primary"
+    ],
+    "memoryTipTh": "อ่าน/เขียนข้าม Regions กับ MySQL แบบ managed = Aurora Global Database + write forwarding",
+    "sourceCaveatTh": "Global Database replication เป็น asynchronous; write forwarding ช่วยส่ง writes แต่ไม่ได้ทำให้ replication เป็น synchronous หรือรับประกัน zero staleness ในทุก read path",
+    "references": [
+      {
+        "label": "Aurora Global Database write forwarding",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-write-forwarding.html"
+      },
+      {
+        "label": "Convert RDS MySQL to Aurora",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Migrating.RDSMySQL.html"
+      }
+    ]
+  },
+  "290": {
+    "stemTh": "SFTP server บน EC2 เครื่องเดียวมี Elastic IP ที่ customers allow-list และใช้ SSH authentication; ต้องเพิ่ม availability ลด infrastructure management โดยลูกค้าไม่ต้องเปลี่ยนวิธีเชื่อมต่อ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ถอด EIP จาก EC2, ใช้ Transfer Family public endpoint และ associate EIP เดิมกับ S3-backed server",
+      "B": "ถอด EIP จาก EC2, ใช้ Transfer Family VPC-hosted internet-facing endpoint, ผูก EIP เดิม, allow customer IPs ด้วย SG, ใช้ S3 storage และ sync files",
+      "C": "รัน SFTP บน Fargate/EFS หลัง NLB และผูก EIP",
+      "D": "ใช้ Auto Scaling EC2 SFTP fleet แชร์ Multi-Attach EBS หลัง NLB"
+    },
+    "answerTh": "คำตอบ B ย้ายไป AWS Transfer Family แบบ VPC-hosted internet-facing endpoint และนำ Elastic IP เดิมไปผูกกับ endpoint เพื่อรักษา IP ที่ลูกค้าใช้, ผูก security group จำกัด customer IPs และใช้ S3 เป็น managed file storage",
+    "distractorsTh": {
+      "A": "Public endpoint รุ่น/รูปแบบอาจไม่รองรับ EIP เดิมที่ต้องคง IP; VPC-hosted endpoint รองรับการผูก EIP ตามโจทย์",
+      "C": "ต้องดูแล SFTP servers/containers และ NLB IP mapping มากกว่า Transfer Family",
+      "D": "EBS Multi-Attach/EC2 fleet ซับซ้อนและไม่เหมาะกับ managed SFTP endpoint"
+    },
+    "shortNoteTh": "• Transfer Family VPC-hosted internet-facing endpoint supports EIP association\n• Import/create users and SSH public keys or integrate identity provider; migrate existing user keys\n• Sync home directories/files to S3 and validate permissions/ownership\n• EIP reuse may require detach/reassociation timing; test customer cutover before decommission",
+    "overviewTh": "Create S3 backend → create Transfer Family VPC-hosted internet-facing SFTP endpoint → associate existing EIP/security group → migrate users/SSH keys/files → test unchanged client configuration",
+    "overviewFlow": [
+      "Customer connects to existing EIP",
+      "Transfer Family VPC endpoint",
+      "S3-backed user directories",
+      "Managed highly available SFTP"
+    ],
+    "memoryTipTh": "คง SFTP IP/SSH clients แต่เลิกดูแล server = Transfer Family VPC endpoint + reuse EIP + S3",
+    "references": [
+      {
+        "label": "Transfer Family VPC-hosted endpoints",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/create-server-in-vpc.html"
+      },
+      {
+        "label": "Transfer Family Elastic IPs",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/requirements-static-ip.html"
+      }
+    ]
+  }
+}

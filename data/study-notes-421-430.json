@@ -1,0 +1,202 @@
+{
+  "421": {
+    "stemTh": "เว็บใช้ API Gateway, Lambda และ DynamoDB; หลัง marketing traffic พุ่ง API errors 20%, Lambda throttles 1%, Lambda Errors 10% และ app logs ชี้ว่า errors เกิดตอนเรียก DynamoDB ต้องปรับอะไรเพื่อรองรับ traffic เพิ่มและลด response time?",
+    "optionsTh": {
+      "A": "เพิ่ม Lambda concurrency limit",
+      "B": "เปิด DynamoDB auto scaling บน table",
+      "C": "เพิ่ม API Gateway throttle limit",
+      "D": "สร้าง DynamoDB table ใหม่ที่มี partition key กระจายดีขึ้น"
+    },
+    "answerTh": "คำตอบ B เพิ่ม DynamoDB provisioned capacity ตามโหลดด้วย auto scaling เพราะ Lambda throttle มีเพียง 1% แต่ DynamoDB call errors สูง ชี้ว่า table throughput เป็นคอขวด",
+    "distractorsTh": {
+      "A": "Lambda throttles มีเพียง 1% จึงไม่ใช่สาเหตุหลักของ 20% API errors และเพิ่ม concurrency อาจทำให้ DynamoDB ยิ่งถูก overload",
+      "C": "เพิ่ม API Gateway throttle limit เพิ่ม incoming pressure โดยไม่ได้แก้ capacity ที่ downstream DynamoDB รับไม่ไหว",
+      "D": "partition key skew อาจทำให้ hot partition แต่ข้อมูลที่ให้บ่งชี้ DynamoDB capacity; เริ่มจาก auto scaling/CloudWatch throttling metrics ก่อน redesign key"
+    },
+    "shortNoteTh": "• DynamoDB provisioned auto scaling ปรับ RCU/WCU ตาม utilization target\n• ตรวจ Read/WriteThrottleEvents, ConsumedRead/WriteCapacityUnits และ partition distribution\n• Lambda concurrency limit ใช้ปกป้อง downstream ไม่ได้เพิ่ม DynamoDB throughput\n• หาก table ใช้ on-demand แล้ว throttling ให้ตรวจ account/table quotas และ hot keys",
+    "overviewTh": "ดู DynamoDB throttling ที่เกิดระหว่าง Lambda query แล้วเปิด auto scaling บน table/index capacity เพื่อ scale RCU/WCU ก่อน peak พร้อมตั้ง target utilization/alarms; จำกัด Lambda concurrency หากต้องป้องกัน DB overload ชั่วคราว",
+    "overviewFlow": ["API Gateway", "Lambda", "DynamoDB throttling identified", "Auto scaling increases table/index capacity", "Fewer errors and shorter API latency"],
+    "memoryTipTh": "Lambda throttle ต่ำแต่ database call error สูง ให้แก้ capacity ของ DynamoDB ก่อนเพิ่ม concurrency",
+    "references": [{"label":"DynamoDB auto scaling","url":"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/AutoScaling.html"},{"label":"DynamoDB CloudWatch metrics","url":"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/metrics-dimensions.html"}]
+  },
+  "422": {
+    "stemTh": "แอปมี HTTP request routing หลัง load balancer, รันบน Linux VMs สามเครื่องเพื่อ redundancy และใช้ shared SMB file storage สำหรับ critical data ต้องย้ายไป AWS เร็วและ highly available โดยแก้ architecture น้อยที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ย้ายเป็น ECS Fargate, ใช้ S3 shared storage และ NLB",
+      "B": "ย้ายแอปไป EC2 instances สาม AZ, ใช้ EFS mount ร่วมกัน และ ALB route HTTP requests",
+      "C": "ย้ายเป็น EKS Fargate, ใช้ FSx for Lustre และ NLB",
+      "D": "สร้าง EC2 instances สาม Region, ใช้ EBS และ ALB ข้าม Region"
+    },
+    "answerTh": "คำตอบ B เป็น lift-and-shift ที่ใกล้สถาปัตยกรรมเดิม: ย้าย Linux app เป็น EC2 ในสาม AZ, ใช้ EFS เป็น shared POSIX file system และ ALB แทน HTTP request load balancer",
+    "distractorsTh": {
+      "A": "S3 เป็น object storage ไม่ได้ mount เป็น shared SMB/POSIX filesystem ตามแอปเดิม และ NLB ไม่ได้ให้ HTTP path-based routing แบบ ALB",
+      "C": "เปลี่ยนเป็น Kubernetes และใช้ Lustre เพิ่มการ refactor/orchestration และ FSx Lustre เหมาะ HPC ไม่ใช่ general shared app files",
+      "D": "ALB เป็น regional ไม่สามารถคร่อม Regions และ EBS volumes ไม่ใช่ shared filesystem สำหรับ instances หลายเครื่อง"
+    },
+    "shortNoteTh": "• EFS เป็น shared NFS POSIX file system สำหรับ Linux EC2 ในหลาย AZ\n• ALB รองรับ HTTP/HTTPS host/path routing และ health checks\n• ถ้า SMB protocol/Windows ACLs ต้องคงไว้ ให้พิจารณา FSx for Windows; ตัวเลือก B เปลี่ยน SMB semantics เป็น EFS/NFS ซึ่งต้องตรวจ application compatibility\n• EC2/ASG deploy แยกหลาย AZ ให้ high availability",
+    "overviewTh": "สร้าง EC2 fleet ใน private subnets กระจายสาม AZ หลัง ALB, mount EFS บนทุก instance เพื่ออ่านเขียน shared files และใช้ health checks/ASG เพื่อทดแทนเครื่องเสีย; ตรวจแอปว่ารองรับ NFS/POSIX เพราะต้นฉบับกล่าว SMB",
+    "overviewFlow": ["Users", "Application Load Balancer", "EC2 application instances across 3 AZs", "Shared EFS filesystem"],
+    "memoryTipTh": "Linux app + shared filesystem + HTTP routing: EC2 across AZs + EFS + ALB; ถ้าต้อง SMB จริงให้ใช้ FSx Windows",
+    "references": [{"label":"Amazon EFS","url":"https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"},{"label":"Application Load Balancer","url":"https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"}]
+  },
+  "423": {
+    "stemTh": "บริษัทจะย้าย VMware Linux VMs ไป AWS และต้องทำ network dependency diagram ที่แสดง host IPs, hostnames และ network connections ควรใช้วิธีใด?",
+    "optionsTh": {
+      "A": "ใช้ Application Discovery Service, เลือก Migration Hub home Region, ติด Discovery Agent บน servers และให้ service ใช้ network diagrams",
+      "B": "ใช้ Discovery Agentless Collector แล้ว export diagram เป็น PNG",
+      "C": "ติดตั้ง Application Migration Service agent แล้วใช้ Workload Discovery สร้าง network diagram",
+      "D": "ใช้ MGN agent แล้ว export CSV เข้า CloudWatch dashboard"
+    },
+    "answerTh": "คำตอบ A ติด AWS Application Discovery Agent เพื่อเก็บ host details/process/network connections และใช้ Migration Hub network diagrams สร้าง visualization ของ dependencies",
+    "distractorsTh": {
+      "B": "Agentless Collector เก็บ VMware inventory/utilization แต่ network connection mapping ที่ละเอียดในโจทย์ได้จาก Discovery Agent",
+      "C": "Application Migration Service replicate/migrate servers ไม่ได้เก็บ dependency discovery data แบบ Application Discovery Service",
+      "D": "MGN เป็น migration replication service; CloudWatch dashboard ไม่สร้าง network dependency diagram จาก CSV โดยตรง"
+    },
+    "shortNoteTh": "• Application Discovery Agent เก็บ process, host metadata และ inbound/outbound network connections\n• Migration Hub network diagrams แสดง detected relationships และ host IP/hostname data\n• เลือก home Region เดียวให้ Discovery Service/Migration Hub\n• อนุญาต agent egress ไป AWS discovery endpoints และควบคุม access tokens/permissions",
+    "overviewTh": "เลือก Migration Hub home Region, provision Discovery Agent credentials/permissions แล้วติด agent บน VMware guest OS เก็บ telemetry ตามช่วงเวลาที่กำหนด จากนั้นใช้ Migration Hub network diagrams ตรวจ host links และ group applications สำหรับ migration waves",
+    "overviewFlow": ["VMware Linux servers", "Application Discovery Agent", "Application Discovery Service", "Migration Hub network dependency diagram"],
+    "memoryTipTh": "ต้องการ host/process/network dependency diagram ต่อ VM ให้ใช้ Application Discovery Agent + Migration Hub",
+    "references": [{"label":"Migration Hub network diagrams","url":"https://docs.aws.amazon.com/application-discovery/latest/userguide/discovery-data.html"},{"label":"Application Discovery Agent","url":"https://docs.aws.amazon.com/application-discovery/latest/userguide/agent.html"}]
+  },
+  "424": {
+    "stemTh": "SaaS ใช้ Lambda กับ RDS MySQL Multi-AZ; ช่วงตลาดคึกคัก Lambda connections จำนวนมากทำให้ response ช้า ต้องเพิ่ม database scalability/performance และ availability ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ CloudWatch alarm เรียก Lambda สร้าง RDS read replica เมื่อ utilization สูง",
+      "B": "ย้ายไป Aurora เพิ่ม read replica และสร้าง connection pool ภายนอก Lambda handler",
+      "C": "ย้ายไป Aurora, เพิ่ม read replica และใช้ Route 53 weighted records",
+      "D": "ย้ายไป Aurora เพิ่ม Aurora Replica และใช้ RDS Proxy จัดการ connection pools"
+    },
+    "answerTh": "คำตอบ D ใช้ Aurora reader replica เพื่อเพิ่ม read capacity และ RDS Proxy เพื่อ pool/reuse connections จาก Lambda ลด connection spikes พร้อม Aurora HA/failover capabilities",
+    "distractorsTh": {
+      "A": "การสร้าง read replica หลัง alarm ต้องใช้เวลานานและไม่แก้ connection storm โดยตรง",
+      "B": "connection pool ที่เขียน/ดูแลเองนอก Lambda เพิ่ม operational burden; RDS Proxy เป็น managed pooling service",
+      "C": "Route 53 weighted records เลือก DNS endpoints ไม่ได้ pool DB connections หรือกระจาย SQL reads ตาม DB connection load"
+    },
+    "shortNoteTh": "• RDS Proxy เหมาะกับ Lambda connection churn และรวม database connections\n• Aurora Replicas scale read workload; cluster endpoint/reader endpoint แยก write/read paths\n• Multi-AZ RDS เดิมให้ HA แต่ไม่จำเป็นต้องมี read scaling เท่ากับ Aurora replicas\n• พิจารณา RDS Proxy limits, transaction pinning, IAM/Secrets Manager และ Lambda concurrency",
+    "overviewTh": "ย้ายฐานข้อมูลไป Aurora MySQL cluster, เพิ่ม Aurora Replica สำหรับอ่าน และสร้าง RDS Proxy ผูกกับ Secrets Manager จากนั้นปรับ Lambda ให้ใช้ proxy endpoint เพื่อ reuse connections และกระจาย read operations",
+    "overviewFlow": ["Lambda functions", "RDS Proxy connection pool", "Aurora writer for writes", "Aurora Replica for reads"],
+    "memoryTipTh": "Lambda เปิด DB connections เยอะ: RDS Proxy; read-heavy database เพิ่ม Aurora Replica",
+    "references": [{"label":"RDS Proxy for Aurora","url":"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.html"},{"label":"Aurora read replicas","url":"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"}]
+  },
+  "425": {
+    "stemTh": "ย้าย shared file data จาก on-premises ไป AWS และต้องใช้ S3 เป็น storage แต่ก่อนเขียนโค้ดใหม่ native S3 API แอปเดิมต้องเข้าถึงไฟล์ผ่าน SMB ต่อไป และ on-prem app ยังต้องใช้ data ได้ระหว่าง migration ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง FSx for Windows File Server แล้ว DataSync คัดลอกจาก on-prem SMB ไป FSx",
+      "B": "สร้าง S3 bucket แล้ว copy data จาก on-prem เข้า bucket",
+      "C": "ใช้ Server Migration Service ย้าย file server VM ไป EC2",
+      "D": "สร้าง S3 bucket และ deploy Storage Gateway file gateway on-prem สร้าง SMB file share backed by S3 แล้ว copy data ผ่าน share ใหม่"
+    },
+    "answerTh": "คำตอบ D ใช้ S3 File Gateway ให้ S3 bucket แสดงเป็น SMB file share ที่ on-prem application ใช้งานได้ต่อ และข้อมูลใหม่/เดิมเก็บเป็น objects ใน S3 ระหว่างทยอย rewrite app ไปใช้ S3 APIs",
+    "distractorsTh": {
+      "A": "FSx for Windows ให้ SMB semantics แต่เป้าหมายโจทย์กำหนด S3 เป็น shared storage; ไม่ได้เก็บไฟล์เป็น S3 objects โดยตรง",
+      "B": "S3 bucket ไม่มี SMB file interface ให้ legacy app ใช้โดยตรง",
+      "C": "ย้าย file server ไป EC2 ไม่ได้ทำให้ข้อมูลเป็น S3 shared storage และเพิ่ม server management"
+    },
+    "shortNoteTh": "• S3 File Gateway ให้ SMB/NFS file interface backed by S3 objects\n• Gateway local cache ช่วย read/write performance และ uploads asynchronously ไป S3\n• ให้ clients ใช้ share ผ่าน gateway ระหว่าง cutover แล้วค่อย migrate code ไป S3 APIs\n• ตั้ง SMB authentication/AD, bucket policy, cache sizing และ consistency expectations",
+    "overviewTh": "สร้าง S3 bucket และ Storage Gateway file gateway VM ที่ on-prem, ตั้ง SMB file share backed by bucket แล้ว copy dataset จาก share เดิมไป share ใหม่ ให้แอปเดิมเข้าผ่าน SMB ต่อจน rewrite เสร็จ จากนั้นใช้ S3 APIs โดยตรง",
+    "overviewFlow": ["Legacy app via SMB", "S3 File Gateway SMB share", "Local cache", "S3 bucket object storage", "Future app uses native S3 API"],
+    "memoryTipTh": "legacy SMB app ต้องเก็บ data ใน S3 ระหว่าง rewrite ใช้ S3 File Gateway",
+    "references": [{"label":"S3 File Gateway","url":"https://docs.aws.amazon.com/filegateway/latest/files3/WhatIsStorageGateway.html"},{"label":"Create SMB file share","url":"https://docs.aws.amazon.com/filegateway/latest/files3/CreatingSMBFileShare.html"}]
+  },
+  "426": {
+    "stemTh": "mobile ticket app มี barcode ที่ event scanners ตรวจผ่าน backend API และ mark ว่าใช้แล้วใน single-table database; database ต้องอยู่สาม Regions ทั่วโลก และ DNS ต้องเป็น api.example.com โดยต้อง latency ต่ำที่สุด ควรเลือกอะไร?",
+    "optionsTh": {
+      "A": "ใช้ Aurora Global Database, ECS clusters สาม Region และ Global Accelerator",
+      "B": "ใช้ Aurora Global Database, EKS clusters สาม Region และ CloudFront multi-origin",
+      "C": "ใช้ DynamoDB global tables และ CloudFront Function ทำ barcode validation/write",
+      "D": "ใช้ DynamoDB global tables, CloudFront distribution และ Lambda@Edge ทำ backend validation/updates"
+    },
+    "answerTh": "คำตอบ D ใช้ DynamoDB global tables เพื่อกระจาย single-table data ไปสาม Regions และ Lambda@Edge ทำ API logic ที่ CloudFront edge เพื่อลด network latency ของ barcode validation; CloudFront ให้ DNS endpoint `api.example.com` ผ่าน alternate domain/CNAME",
+    "distractorsTh": {
+      "A": "Aurora Global Database replication เป็น asynchronous และการ route API ไป regional ECS ยังมี regional backend hops; Global Accelerator อาจช่วย แต่มี compute/DB latency เพิ่ม",
+      "B": "CloudFront custom origins ไม่ได้เลือก origin ตาม nearest Region แบบ application database consistency และ EKS เพิ่ม operational overhead",
+      "C": "CloudFront Functions จำกัด runtime/network access และไม่สามารถทำ arbitrary database calls ไป DynamoDB; Lambda@Edge ใช้ backend logic ที่ต้องเรียก service ได้มากกว่า"
+    },
+    "shortNoteTh": "• DynamoDB global tables ทำ multi-Region replication และ local regional reads/writes\n• Lambda@Edge ทำ logic ที่ CloudFront edge และสามารถเรียก external AWS APIs ผ่าน network ตาม runtime constraints\n• CloudFront Functions ไม่รองรับ network calls ไป DynamoDB\n• Single-use barcode ต้องจัดการ concurrent scans/conditional writes/idempotency และ global replication conflict/consistency ให้รัดกุม",
+    "overviewTh": "สร้าง DynamoDB global table ที่มี table schema เดียวในสาม Regions แล้วใช้ CloudFront distribution กับ Lambda@Edge validation logic ให้ scanner requests ไป edge ใกล้สุดและเข้าถึง regional data path; ใช้ conditional update เพื่อ mark barcode used และปฏิเสธ duplicate scans",
+    "overviewFlow": ["Event scanner", "CloudFront edge + Lambda@Edge", "Nearest regional DynamoDB global table replica", "Conditional mark-as-used write"],
+    "memoryTipTh": "ต้องการ global low-latency single-table reads/writes ใช้ DynamoDB global tables; edge code ที่เรียก AWS service ใช้ Lambda@Edge ไม่ใช่ CloudFront Functions",
+    "references": [{"label":"DynamoDB global tables","url":"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"},{"label":"Lambda@Edge","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-the-edge.html"},{"label":"CloudFront Functions restrictions","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cloudfront-functions.html"}]
+  },
+  "427": {
+    "stemTh": "medical REST API อยู่บน EC2 ASG หลัง public ALB และ CloudFront มี ALB เป็น origin; ต้องเพิ่ม origin security เพื่อให้เฉพาะ CloudFront เข้าถึง ALB ได้ ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เก็บ random secret ใน Secrets Manager/rotate, ให้ CloudFront เพิ่ม custom origin header และใช้ WAF string match rule บน ALB block requests ที่ header ไม่ตรง",
+      "B": "WAF allow CloudFront IP ranges แล้วเปลี่ยน ALB เป็น private subnet",
+      "C": "ใช้ Parameter Store auto-rotation แล้วตรวจ custom header ด้วย ALB",
+      "D": "ใช้ Shield Advanced และ security group policy allow CloudFront IP ranges"
+    },
+    "answerTh": "คำตอบ A เพิ่ม shared secret custom header ที่ CloudFront ส่งไป origin แล้วใช้ AWS WAF บน ALB ตรวจ header value เพื่อปฏิเสธ direct requests ที่ไม่ได้มาจาก distribution ที่มี secret",
+    "distractorsTh": {
+      "B": "CloudFront IP ranges เปลี่ยนแปลงและ allowlist อย่างเดียวอนุญาต distribution อื่นได้; ALB ไม่สามารถอยู่ private subnet แล้ว CloudFront custom origin เชื่อมตรงโดยไม่ออกแบบเพิ่มเติม",
+      "C": "Systems Manager Parameter Store ไม่มี automatic rotation feature สำหรับ arbitrary string แบบ Secrets Manager ในตัว และ ALB security group ตรวจ HTTP header ไม่ได้",
+      "D": "Shield Advanced ป้องกัน DDoS ไม่ได้สร้าง source security group policy จาก CloudFront IP ranges ให้ ALB ตามที่เสนอ"
+    },
+    "shortNoteTh": "• CloudFront origin custom headers เพิ่มค่า secret ใน origin request\n• AWS WAF string match rule ตรวจ header และ block/allow request ที่ ALB\n• Secrets Manager rotation Lambda เปลี่ยน secret ต้องอัปเดต CloudFront origin config ด้วย automation และระวังช่วง overlap\n• เสริมด้วย CloudFront managed prefix list/security group เพื่อจำกัด network source และ WAF header เพื่อยืนยัน distribution",
+    "overviewTh": "สร้าง random origin secret ใน Secrets Manager ตั้ง CloudFront origin custom header ให้แนบ secret และติด WAF web ACL ที่ ALB ตรวจ exact header value; ตั้ง rotation workflow ให้เปลี่ยน secret ทั้ง CloudFront/WAF อย่างปลอดภัยและปฏิเสธ direct origin calls",
+    "overviewFlow": ["Viewer → CloudFront", "CloudFront injects secret origin header", "WAF on ALB verifies header", "Only valid origin requests reach EC2 targets"],
+    "memoryTipTh": "ป้องกัน direct-origin access จาก CloudFront ใช้ secret custom header + WAF match; เสริม network allowlist",
+    "references": [{"label":"Restrict access to an ALB origin","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html"},{"label":"WAF string match rule","url":"https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-string-match.html"}]
+  },
+  "428": {
+    "stemTh": "บริษัทต้องเก็บ critical data ใน public AWS Regions หลายแห่ง รวม US และให้ global WAN เข้าถึงโดยห้าม traffic ผ่าน public internet ต้องมี HA และคุ้มค่า ควรออกแบบ network อย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง Direct Connect จาก HQ ไปทุก Region และส่ง WAN traffic ผ่าน HQ ไปยัง connection แต่ละแห่ง",
+      "B": "สร้าง DX connections สองเส้นไป Region เดียว แล้วใช้ inter-Region VPC peering ไป data ใน Region อื่น",
+      "C": "สร้าง DX สองเส้นไป Region เดียว แล้วใช้ transit VPC เพื่อเข้าถึง Regions อื่น",
+      "D": "สร้าง DX connections สองเส้นจาก HQ ไป Region เดียว แล้วใช้ Direct Connect Gateway เพื่อเข้าถึง VPCs ใน Regions อื่น"
+    },
+    "answerTh": "คำตอบ D ใช้ Direct Connect สองเส้นเพื่อ redundancy เข้าสู่ AWS ผ่าน private WAN แล้ว Direct Connect Gateway เชื่อม private virtual interfaces ไป VPCs หลาย Regions โดยไม่ต้องมี DX circuit แยกทุก Region",
+    "distractorsTh": {
+      "A": "ต่อ DX ทุก Region เพิ่มวงจรและค่าใช้จ่าย/operations สูง และไม่จำเป็นเมื่อ DX Gateway เชื่อมข้าม Region ได้",
+      "B": "Inter-Region VPC peering ไม่ได้ทำให้ on-prem WAN เข้าถึงทุก VPC ได้ transitive ผ่าน VPC peering",
+      "C": "Transit VPC เป็น architecture ที่ต้องดูแล EC2-based routers/VPNs มากกว่า Direct Connect Gateway managed service"
+    },
+    "shortNoteTh": "• Direct Connect Gateway เชื่อม DX private/public/transit VIF ไป virtual private gateways/TGW attachments ในหลาย Regions ตาม support limits\n• DX Gateway ไม่ใช่ data-plane router ระหว่าง VPCs และต้องตั้ง route advertisements/associations\n• สร้าง diverse DX connections/locations และ BGP failover เพื่อ high availability\n• Traffic ระหว่าง on-prem WAN กับ AWS วิ่ง private DX path ไม่ผ่าน public internet",
+    "overviewTh": "มีสอง DX connections ที่เป็นอิสระต่อกันเข้าบัญชี/network hub เดียว สร้าง Direct Connect Gateway แล้ว associate กับ VGWs/TGWs ของ data Regions; ประกาศ BGP routes ให้บริษัท WAN เข้าถึง private VPC networks ได้ทั่วโลก",
+    "overviewFlow": ["Global company WAN", "Two redundant Direct Connect connections", "Direct Connect Gateway", "Private VPCs in multiple AWS Regions", "Critical data"],
+    "memoryTipTh": "DX จากองค์กรหนึ่งไปหลาย AWS Regions แบบ private และคุมต้นทุน ใช้ Direct Connect Gateway",
+    "references": [{"label":"Direct Connect gateways","url":"https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html"},{"label":"Direct Connect resiliency recommendations","url":"https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html"}]
+  },
+  "429": {
+    "stemTh": "บริษัทมี Windows application บน VMware vSphere on-prem; data เป็น proprietary format ที่อ่านผ่านแอปเท่านั้น ต้อง DR ไป AWS ชั่วคราวเมื่อ on-prem down แล้ว failback กลับเมื่อพร้อม โดย RPO 5 นาทีและ operational overhead ต่ำที่สุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ DataSync ย้าย data ไป EBS แล้วใช้ CloudFormation เปิด EC2 ตอน disaster",
+      "B": "ใช้ AWS Elastic Disaster Recovery replicate server blocks ไป EBS แล้ว launch EC2 เมื่อ on-prem ใช้ไม่ได้",
+      "C": "ใช้ Storage Gateway file gateway replicate data ไป S3 แล้ว restore ด้วย AWS Backup",
+      "D": "ใช้ FSx for Windows และ CloudFormation เปิด EC2/mount file shares เมื่อเกิด disaster"
+    },
+    "answerTh": "คำตอบ B ใช้ Elastic Disaster Recovery ทำ continuous block-level replication ของทั้ง server/application/data ไป AWS จึงรักษา proprietary data format ที่ต้องให้แอปอ่าน และรองรับ test, failover และ failback",
+    "distractorsTh": {
+      "A": "DataSync เข้าใจไฟล์/แชร์ ไม่ได้ replicate proprietary data ที่ถูกอ่านผ่าน application หรือ OS/application state ทั้งหมด",
+      "C": "File Gateway เป็น file/object storage integration ไม่ใช่ server-level DR replication สำหรับ Windows VM application",
+      "D": "FSx ย้ายเฉพาะ shared files ไม่ได้ replicate application server/OS และ data format ที่อยู่บน local volumes"
+    },
+    "shortNoteTh": "• Elastic Disaster Recovery continuously replicates block changes to staging area subnets\n• RPO 5 นาทีต้อง monitor replication lag/network bandwidth และ source/target health\n• เปิด recovery instances จาก replicated disks เมื่อเกิดเหตุและใช้ failback workflow หลัง on-prem กลับมา\n• เนื่องจาก data format อ่านผ่าน app ต้อง replicate server disks ไม่ใช่ย้ายไฟล์ออกจาก app",
+    "overviewTh": "ติดตั้ง DRS replication agent บน VMware Windows servers, กำหนด staging area/private connectivity และ monitor lag ให้ต่ำกว่า 5 นาที; ซ้อม recovery launch/test, cutover DNS/network แล้วใช้ DRS failback กลับ on-prem หลัง disaster",
+    "overviewFlow": ["On-prem vSphere Windows VM", "DRS continuous block replication", "AWS staging EBS volumes", "Launch recovery EC2 during outage", "Failback to on-prem after recovery"],
+    "memoryTipTh": "ข้อมูล proprietary ที่ต้องอ่านผ่านแอปและต้อง DR server ทั้งเครื่อง ใช้ Elastic Disaster Recovery block replication",
+    "references": [{"label":"AWS Elastic Disaster Recovery","url":"https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"},{"label":"DRS failback","url":"https://docs.aws.amazon.com/drs/latest/userguide/failback.html"}]
+  },
+  "430": {
+    "stemTh": "data collection app รัน Kinesis/Lambda ใน eu-north-1 และเก็บ output ใน S3 bucket เดียวกันซึ่ง Athena ใช้; กำลังเปิด ingest ใน sa-east-1/ap-northeast-1 แต่เก็บ centralized analytics bucket ใน eu-north-1 แล้วพบข้อมูลจาก Regions ใหม่มาถึงช้า ต้องลด lag มากที่สุดอย่างไร?",
+    "optionsTh": {
+      "A": "รัน Lambda ใน VPC และเพิ่ม S3 gateway endpoint ในแต่ละ Region",
+      "B": "เปิด S3 Transfer Acceleration ที่ bucket ปลายทางและให้ Lambda ใช้ endpoint",
+      "C": "สร้าง S3 bucket ในแต่ละ source Region ให้ local Lambda เขียน แล้วเปิด S3 Cross-Region Replication ไป bucket กลางใน eu-north-1",
+      "D": "เพิ่ม Lambda memory/multi-core และใช้ multipart upload ไป bucket กลาง"
+    },
+    "answerTh": "คำตอบ C เขียนผลลัพธ์ใกล้กับ producer ลง S3 bucket ใน Region เดียวกันก่อน แล้วใช้ S3 Cross-Region Replication จัดส่งแบบ managed ไปยัง bucket กลาง ลด synchronous cross-Region upload latency ของ Lambda",
+    "distractorsTh": {
+      "A": "S3 gateway endpoint ช่วย private routing แต่ไม่ลดระยะทาง/latency ของการเขียนข้าม Region ไป bucket เดียว",
+      "B": "Transfer Acceleration เน้น client uploads ผ่าน edge network ไม่ใช่ Lambda-to-S3 cross-Region replication path และเพิ่ม cost",
+      "D": "เพิ่ม Lambda memory ไม่ลด network distance และ multipart upload ไม่เหมาะกับทุก output/record batch"
+    },
+    "shortNoteTh": "• S3 CRR replicate objects asynchronously ระหว่าง buckets/Regions\n• ตั้ง versioning ทั้ง source/destination, replication role, KMS permissions และ replication metrics\n• Central Athena bucket รับ replicas; query ต้องพิจารณา replication lag และ metadata/catalog updates\n• Local bucket ลด producer write latency แต่เพิ่ม storage/replication costs",
+    "overviewTh": "สร้าง S3 buckets ใน sa-east-1 และ ap-northeast-1 ให้ Lambda เขียน output locally แล้วกำหนด CRR rules ไป eu-north-1 central bucket; ตั้ง replication status metrics/alarms และให้ Athena query data หลัง replica arrival",
+    "overviewFlow": ["Local Lambda output", "Regional S3 bucket", "Asynchronous S3 Cross-Region Replication", "Central S3 bucket in eu-north-1", "Athena analysis"],
+    "memoryTipTh": "producer อยู่ไกลจาก central S3 แล้วเขียนช้า: write local bucket แล้ว replicate ข้าม Region",
+    "references": [{"label":"S3 Cross-Region Replication","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"},{"label":"S3 replication metrics","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-metrics.html"}]
+  }
+}

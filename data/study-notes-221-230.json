@@ -1,0 +1,346 @@
+{
+  "221": {
+    "stemTh": "องค์กรใช้ EC2 หลายบัญชี ต้องหา instances ที่ใช้ CPU/memory ต่ำและได้ rightsizing recommendations ด้วย effort ต่ำสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ติดเครื่องมือ third-party ทุกเครื่องแล้วเขียน script วิเคราะห์",
+      "B": "deploy CloudWatch agent ผ่าน Systems Manager และอ่าน Cost Explorer recommendations จาก management account",
+      "C": "deploy agent แล้วดู recommendations แยกทีละ member account",
+      "D": "เขียน Lambda เก็บ metrics เข้า S3 แล้ว query ด้วย Athena"
+    },
+    "answerTh": "คำตอบ B ใช้ Systems Manager deploy CloudWatch agent เพื่อเก็บ memory metrics และดู Cost Explorer/rightsizing recommendations จาก management account ที่เปิด organization view เพื่อรวมการใช้งานหลายบัญชี",
+    "distractorsTh": {
+      "A": "ต้องจัดการ tool/script เองและเพิ่มงานเก็บ/normalize metrics",
+      "C": "ดูทีละ account ซ้ำซ้อนทั้งที่รวม recommendations จาก management account ได้",
+      "D": "ต้องพัฒนา metrics pipeline และ recommendation logic เอง"
+    },
+    "shortNoteTh": "• CloudWatch agent ให้ guest memory metrics ที่ EC2 ไม่ส่งเป็น default\n• Cost Explorer rightsizing recommendations สามารถรวม account ของ Organizations ได้จาก management/payer view\n• ตรวจ utilization history, instance family/CPU architecture และ workload peak ก่อน apply\n• Systems Manager State Manager/Distributor ช่วย deploy agent fleet-wide",
+    "overviewTh": "เปิด Cost Explorer rightsizing recommendations ใน management account → ใช้ SSM deploy/configure CloudWatch agent → review recommendations across accounts → pilot resize และ monitor",
+    "overviewFlow": [
+      "Systems Manager deploy agent",
+      "EC2 CPU/memory metrics",
+      "Cost Explorer org recommendations",
+      "Right-size underutilized instances"
+    ],
+    "memoryTipTh": "rightsizing EC2 ทั้งองค์กร: agent เก็บ memory แล้วอ่าน recommendations จาก Cost Explorer management account",
+    "references": [
+      {
+        "label": "Cost Explorer rightsizing recommendations",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-rightsizing.html"
+      },
+      {
+        "label": "CloudWatch agent",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+      }
+    ]
+  },
+  "222": {
+    "stemTh": "custom network analysis software บน EC2 ASG หยุดทำงานแต่ instance ยังไม่ unhealthy จึงไม่มี route update ตอน ASG replace ต้องแก้ให้จับ software failure และ update route เมื่อเปลี่ยน instance เลือกสามขั้นตอนใด?",
+    "optionsTh": {
+      "A": "ตั้ง alarm จาก EC2 status checks เพื่อให้ ASG replace",
+      "B": "ติด CloudWatch agent และเก็บ process metrics ของ application",
+      "C": "ใช้ SSM Agent ส่ง process metrics",
+      "D": "สร้าง CloudWatch alarm สำหรับ custom failure metric และ publish SNS",
+      "E": "ให้ Lambda ตอบ SNS, take instance out of service และปรับ routes ไป replacement",
+      "F": "เขียน CloudFormation condition ให้ routes เปลี่ยนเมื่อ instance replacement"
+    },
+    "answerTh": "คำตอบ B, D, E ติดตั้ง CloudWatch agent เพื่อส่ง custom process/application health metric; CloudWatch alarm แจ้ง SNS เมื่อ process ล้ม; Lambda รับ notification แล้วจัดการถอน instance ออกจาก service และปรับ network routes ไปยัง healthy replacement",
+    "distractorsTh": {
+      "A": "EC2 status checks ตรวจ host/instance health ไม่รู้ว่า custom application process ทำงานหรือไม่",
+      "C": "SSM Agent ไม่ได้ส่ง process metrics ให้ CloudWatch โดยตรงแบบที่ตัวเลือกอ้าง",
+      "F": "CloudFormation condition ไม่ได้ trigger dynamic updates เมื่อ ASG เปลี่ยน instance runtime"
+    },
+    "shortNoteTh": "• CloudWatch agent collectd/process metrics ใช้ตรวจ application process state\n• SNS fan-out alarm events ไป automation\n• Lambda ต้องเลือก healthy replacement, update routes/targets และ handle retries/idempotency\n• พิจารณา ASG lifecycle hooks/target group health checks เพื่อลด manual route management",
+    "overviewTh": "CloudWatch agent ส่ง process metric → alarm เมื่อ application process down → SNS invoke Lambda → Lambda deregister failed instance และ update routing ไป healthy instance → verify recovery",
+    "overviewFlow": [
+      "Application process failure",
+      "CloudWatch custom metric/alarm",
+      "SNS → Lambda automation",
+      "Route to healthy replacement"
+    ],
+    "memoryTipTh": "EC2 healthy แต่ app process ตาย = CloudWatch agent custom metric + alarm + Lambda automation",
+    "references": [
+      {
+        "label": "CloudWatch agent collectd/process metrics",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Agent-custom-metrics.html"
+      },
+      {
+        "label": "ASG lifecycle hooks",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+      }
+    ]
+  },
+  "223": {
+    "stemTh": "video app มี microservices บน ECS Fargate ใช้ HTTPS, ต้อง blue/green deployments ผ่าน load balancer และ task count ต้องปรับตาม CloudWatch alarm เมื่อ users โตมาก ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ECS blue/green + NLB และขอเพิ่ม task quota",
+      "B": "ECS blue/green + NLB และ Cluster Autoscaler",
+      "C": "ECS blue/green + ALB และ EC2 Cluster Autoscaler",
+      "D": "ECS blue/green + ALB และ Service Auto Scaling ต่อ service"
+    },
+    "answerTh": "คำตอบ D ใช้ Application Load Balancer กับ ECS blue/green deployment (CodeDeploy) เพื่อสลับ traffic ระหว่าง task sets และ ECS Service Auto Scaling ปรับจำนวน Fargate tasks ตาม CloudWatch metrics/alarms",
+    "distractorsTh": {
+      "A": "NLB ไม่ใช่ตัวเลือกตรงสำหรับ HTTP/HTTPS path/rule traffic shifting และ quota increase ไม่ใช่ autoscaling",
+      "B": "Cluster Autoscaler จัดการ Kubernetes nodes ไม่ใช่ ECS Fargate tasks",
+      "C": "Fargate ไม่ต้องใช้ EC2 Auto Scaling group; service scaling ปรับ task counts โดยตรง"
+    },
+    "shortNoteTh": "• ECS blue/green ใช้ CodeDeploy และ ALB target groups สำหรับ traffic shifting\n• ECS Service Auto Scaling target tracking/step scaling ใช้ CloudWatch metrics\n• Fargate capacity managed; ตรวจ task/service quotas, deployment circuit breaker และ rollback alarms\n• ตั้ง min/max task count รองรับ baseline/expected growth",
+    "overviewTh": "กำหนด ECS service deployment controller CODE_DEPLOY กับ ALB target groups → ตั้ง blue/green deployment → เปิด Application Auto Scaling ตาม CPU/requests/alarms → กำหนด min/max tasks",
+    "overviewFlow": [
+      "ECS Fargate services",
+      "ALB target groups",
+      "CodeDeploy blue/green traffic shifting",
+      "Service Auto Scaling from CloudWatch"
+    ],
+    "memoryTipTh": "ECS Fargate blue-green ใช้ ALB; จำนวน tasks ใช้ ECS Service Auto Scaling ไม่ใช่ Cluster Autoscaler",
+    "references": [
+      {
+        "label": "ECS blue/green deployments",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-bluegreen.html"
+      },
+      {
+        "label": "ECS service auto scaling",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
+      }
+    ]
+  },
+  "224": {
+    "stemTh": "บริษัทใช้ ECR เก็บ image versions และต้อง scan ตอน push; หากพบ CVE ระดับ Critical/High ให้ลบ image tag อัตโนมัติและแจ้ง dev team ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เปิด scan on push; EventBridge จับ scan complete และ severity Critical/High แล้วเรียก Step Functions ลบ image tag และแจ้ง SNS",
+      "B": "ส่งผล scan ไป SQS แล้ว Lambda ลบ tag และส่ง SES",
+      "C": "schedule manual scan ทุกชั่วโมงและใช้ Lambda ลบ tag",
+      "D": "periodic scan แล้วส่งผลเข้า SQS เพื่อเรียก Step Functions"
+    },
+    "answerTh": "คำตอบ A เปิด ECR scan on push และใช้ EventBridge จับ image scan findings/scan completion ที่มี severity สูง จากนั้น Step Functions เรียก ECR API ลบ image tag และ SNS แจ้งทีม",
+    "distractorsTh": {
+      "B": "ECR scan results ใช้ EventBridge integration ได้ตรงกว่า; SQS/SES pipeline ต้องสร้างเพิ่ม",
+      "C": "manual scan รายชั่วโมงทำให้ detection ล่าช้าและเสียค่า/งานซ้ำ",
+      "D": "periodic scan ไม่ได้ตรวจทันทีหลัง push"
+    },
+    "shortNoteTh": "• ECR basic scanning/on-push หรือ enhanced scanning ขึ้นกับ vulnerability coverage requirement\n• EventBridge event pattern ต้อง parse repository, image digest/tag และ finding severity ให้ถูก\n• Untag image ไม่เท่ากับลบ image layers/digest หาก digest ยังถูกอ้างด้วย tags อื่น\n• เก็บ audit event และแจ้งก่อน/หลัง delete; ป้องกัน false positives ด้วย policy",
+    "overviewTh": "เปิด ECR scan on push → EventBridge rule filter Critical/High findings → Step Functions ตรวจ tags/digest และลบ tag ตาม policy → SNS แจ้ง developers พร้อม finding details",
+    "overviewFlow": [
+      "Image pushed to ECR",
+      "Scan on push",
+      "EventBridge severity filter",
+      "Delete tag + SNS notification"
+    ],
+    "memoryTipTh": "ECR scan ทันทีหลัง push แล้วทำ automation = scan on push + EventBridge + workflow",
+    "references": [
+      {
+        "label": "ECR image scanning",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html"
+      },
+      {
+        "label": "ECR EventBridge events",
+        "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/ecr-eventbridge.html"
+      }
+    ]
+  },
+  "225": {
+    "stemTh": "บริษัทมี workloads EC2, Fargate, Lambda ใช้งานขึ้นลงตามเดือน ต้องลด compute costs ตลอด 3 ปี และมีค่าเฉลี่ย usage 6 เดือน ควรซื้อ commitment แบบใด?",
+    "optionsTh": {
+      "A": "ซื้อ Reserved Instances ตาม EC2 ที่ใช้บ่อย",
+      "B": "ซื้อ Compute Savings Plan จาก management account ตาม org-level recommendation",
+      "C": "ซื้อ RIs แยก member account ที่มี usage สูง",
+      "D": "ซื้อ EC2 Instance Savings Plans แยก member accounts"
+    },
+    "answerTh": "คำตอบ B ใช้ Compute Savings Plans ที่ scope organization จาก management account เพื่อให้ส่วนลดครอบคลุม EC2, Fargate และ Lambda usage ที่มี baseline รวมกัน โดยเลือก commitment ตาม recommendation/usage average และคงความยืดหยุ่นกับ workload เปลี่ยนแปลง",
+    "distractorsTh": {
+      "A": "RIs ครอบเฉพาะ EC2/บาง services ไม่ครอบ Fargate/Lambda และผูกขนาด/region มากกว่า",
+      "C": "ซื้อต่อบัญชีทำให้ utilization/scope แคบและพลาด sharing benefits",
+      "D": "EC2 Instance Savings Plan ครอบเฉพาะ EC2 family/Region จึงไม่ครอบทุก compute services"
+    },
+    "shortNoteTh": "• Compute Savings Plans ครอบ EC2, Fargate และ Lambda ตามเงื่อนไข plan\n• Organizations consolidated billing อาจ share discounts ตาม settings\n• ใช้ baseline ที่มั่นคง ไม่ commit ตาม peak เดือนเดียว\n• 3-year term ให้ discount มากกว่าแต่มี commitment risk; ทบทวน utilization",
+    "overviewTh": "เปิด Savings Plans recommendations ใน management payer view → วิเคราะห์ baseline 6 เดือนและ seasonality → ซื้อ Compute Savings Plan ระดับองค์กรตาม commitment ที่ใช้งานได้ต่อเนื่อง → monitor utilization/coverage",
+    "overviewFlow": [
+      "Aggregate compute usage across accounts",
+      "Estimate stable baseline",
+      "Organization Compute Savings Plan",
+      "Monitor coverage and utilization"
+    ],
+    "memoryTipTh": "ต้องครอบ EC2 + Fargate + Lambda และ usage แปรผัน = Compute Savings Plan ระดับองค์กร",
+    "references": [
+      {
+        "label": "Compute Savings Plans",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+      },
+      {
+        "label": "Savings Plans recommendations",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html#sp-recommendations"
+      }
+    ]
+  },
+  "226": {
+    "stemTh": "finance มี daily budget สำหรับค่าใช้จ่ายรวมองค์กรหลายร้อยบัญชี ต้อง email alert เมื่อ cost เกิน 80% ของ budget ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง AWS Budgets daily budget ใน management account ตั้ง alert 80% และส่ง SNS ไป finance",
+      "B": "ใช้ Trusted Advisor organizational view ทำ cost report และตั้ง threshold",
+      "C": "ใช้ Control Tower cost guardrail ตั้ง threshold 80%",
+      "D": "สร้าง CUR/Athena query รายวันแล้วสร้าง CloudWatch alert"
+    },
+    "answerTh": "คำตอบ A สร้าง AWS Budget แบบ daily cost budget ใน management/payer account และตั้ง alert threshold 80% โดยส่ง notification ผ่าน SNS ไปยัง finance team",
+    "distractorsTh": {
+      "B": "Trusted Advisor organizational view ไม่ใช่การตั้ง budget threshold notifications แบบนี้",
+      "C": "Control Tower guardrail ไม่ได้ทำ daily cost budget threshold notification",
+      "D": "CUR/Athena pipeline มี latency/operations มากกว่า AWS Budgets สำหรับ alert ง่าย ๆ"
+    },
+    "shortNoteTh": "• AWS Budgets รองรับ daily/ monthly budget periods และ threshold alerts\n• รวมค่าใช้จ่ายองค์กรดูจาก payer/management billing view\n• Cost data มี delay; alert ไม่ใช่ real-time hard cap\n• SNS topic ต้องมี email subscriptions confirmed และ policy allow Budgets publish",
+    "overviewTh": "สร้าง daily cost budget ใน payer account → ตั้ง 80% actual-cost alert → เลือก SNS topic → confirm email subscription และทดสอบ notification",
+    "overviewFlow": [
+      "Organization consolidated costs",
+      "AWS Budgets daily threshold",
+      "SNS topic",
+      "Finance email notification"
+    ],
+    "memoryTipTh": "แจ้งเตือน % budget แบบเร็วและ managed = AWS Budgets + SNS",
+    "references": [
+      {
+        "label": "AWS Budgets notifications",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+      },
+      {
+        "label": "AWS Budgets SNS notifications",
+        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-sns-policy.html"
+      }
+    ]
+  },
+  "227": {
+    "stemTh": "ศิลปินในยุโรปอัปโหลดไฟล์ภาพความละเอียดสูงขนาดใหญ่ไป S3 bucket ที่อยู่ us-east-1 แต่ upload ช้า ควรปรับอะไร?",
+    "optionsTh": {
+      "A": "เปลี่ยนแอปเป็น multipart uploads",
+      "B": "วาง CloudFront หน้า application origin",
+      "C": "เปิด S3 Transfer Acceleration บน bucket และให้ clients upload ผ่าน accelerated endpoint",
+      "D": "เพิ่ม EC2 Auto Scaling capacity"
+    },
+    "answerTh": "คำตอบ C เปิด S3 Transfer Acceleration เพื่อ route uploads ผ่าน AWS edge locations และ backbone ไปยัง S3 bucket ใน us-east-1 ช่วยลด latency/เพิ่ม throughput สำหรับ clients ระยะไกล",
+    "distractorsTh": {
+      "A": "Multipart upload ช่วย parallelize/retry large files แต่ตัวเลือกไม่ได้เพิ่ม network path optimization สำหรับ Europe-to-US transfer เท่า Transfer Acceleration",
+      "B": "CloudFront distribution ช่วย download/cache content; ไม่ใช่ upload acceleration ไป S3 ตามโจทย์",
+      "D": "EC2 capacity ไม่ใช่ bottleneck เพราะ upload destination คือ S3"
+    },
+    "shortNoteTh": "• Transfer Acceleration ใช้ distinct s3-accelerate endpoint\n• เหมาะเมื่อ clients อยู่ไกล Region และ upload large objects\n• มีค่าใช้จ่ายเพิ่มและ performance gain ต่างกันตาม location; ใช้ speed comparison tool\n• Multipart uploads ยังเป็น complement สำหรับ large files/failure recovery",
+    "overviewTh": "เปิด Transfer Acceleration ที่ bucket → เปลี่ยน client endpoint เป็น accelerated endpoint → ทดสอบ upload จาก Europe → ใช้ multipart upload สำหรับไฟล์ใหญ่และ monitor costs",
+    "overviewFlow": [
+      "European mobile client",
+      "Nearest S3 edge location",
+      "AWS backbone transfer",
+      "S3 bucket in us-east-1"
+    ],
+    "memoryTipTh": "อัปโหลด S3 ข้ามทวีปให้เร็วขึ้น = S3 Transfer Acceleration",
+    "references": [
+      {
+        "label": "S3 Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+      }
+    ]
+  },
+  "228": {
+    "stemTh": "บริษัท containerize multi-tier web app ต้องการ fault tolerance/scale, shared frequently accessed data ข้าม app servers และ frontend sessions ต้อง persist พร้อม scale ต้องการ operational overhead ต่ำสุด ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "ECS Fargate, EFS shared data, SQS session storage",
+      "B": "ECS EC2, Redis sessions, EBS Multi-Attach across AZs",
+      "C": "EKS managed nodes, EFS mount เพื่อเก็บ frontend session data",
+      "D": "EKS managed node groups/deployments, DynamoDB เก็บ session state และ EFS shared volume สำหรับแอป"
+    },
+    "answerTh": "คำตอบ D ใช้ EKS managed node groups/deployments สำหรับ container tiers, DynamoDB เป็น shared session store ที่ highly available และ EFS เป็น shared file volume สำหรับข้อมูลที่แอป tiers ใช้ร่วมกัน",
+    "distractorsTh": {
+      "A": "SQS เป็น message queue ไม่ใช่ session store; ECS/Fargate + EFS shared data alone ไม่ตอบ session persistence",
+      "B": "EBS Multi-Attach across AZs ไม่รองรับ volume เดียวแชร์ข้าม AZ ตามรูปแบบนี้",
+      "C": "EFS สำหรับ shared files แต่เก็บ session state ใน shared filesystem อาจมี concurrency/locking issues และไม่ใช่ datastore ที่เหมาะที่สุด"
+    },
+    "shortNoteTh": "• Externalize sessions จาก web nodes ไป DynamoDB/ElastiCache เพื่อ session persistence ระหว่าง replicas\n• EFS ใช้ shared POSIX files และ mount ผ่าน CSI driver\n• EKS managed node groups ลด node lifecycle effort แต่ยังต้องดูแล Kubernetes control plane/add-ons\n• ALB ingress, HPA/Cluster Autoscaler/Karpenter ใช้ scale ตามโหลด",
+    "overviewTh": "deploy EKS managed node groups และ Kubernetes Deployments → ใช้ DynamoDB session table → สร้าง EFS shared volume/PVC สำหรับ frequently accessed files → autoscale pods/nodes",
+    "overviewFlow": [
+      "Web/app deployments in EKS",
+      "DynamoDB shared sessions",
+      "EFS shared application files",
+      "Autoscale and multi-AZ nodes"
+    ],
+    "memoryTipTh": "session ข้าม web nodes ให้เก็บ DynamoDB; shared files ใช้ EFS",
+    "references": [
+      {
+        "label": "EKS managed node groups",
+        "url": "https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html"
+      },
+      {
+        "label": "EFS CSI driver for EKS",
+        "url": "https://docs.aws.amazon.com/eks/latest/userguide/efs-csi.html"
+      },
+      {
+        "label": "DynamoDB session store patterns",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-use-sessions.html"
+      }
+    ]
+  },
+  "229": {
+    "stemTh": "ต้อง migrate critical legacy SQL Server databases ไป modern data architecture ด้วย near-zero downtime ควรใช้วิธีใด?",
+    "optionsTh": {
+      "A": "ใช้ MGN/SCT และ export ไป Aurora Serverless หลัง cutover",
+      "B": "ใช้ DMS initial load + CDC ไป S3 แล้วเมื่อ synchronized จึงโหลด/นำข้อมูลไป RDS for SQL Server",
+      "C": "ใช้ native HA replication ไป RDS SQL Server",
+      "D": "ใช้ MGN rehost SQL Server ไป EC2 แล้ว detach ย้ายเข้า RDS"
+    },
+    "answerTh": "คำตอบ B ตามเฉลยใช้ AWS DMS ทำ initial load และ CDC จาก SQL Server ไป S3 เป็น staging/data lake target; เมื่อ source/destination synchronized จึงทำ final load/cutover ไป modern target architecture ที่รองรับ",
+    "distractorsTh": {
+      "A": "MGN ย้าย server ไม่ได้แปลง database และ Aurora Serverless ไม่ใช่ SQL Server-compatible target",
+      "C": "native SQL Server replication ไป RDS มีข้อจำกัดและตัวเลือกไม่บอก target data architecture ที่ต้องการ",
+      "D": "MGN rehosts server disk ไม่ได้ detach/reattach database ไป RDS managed service"
+    },
+    "shortNoteTh": "• DMS CDC ช่วย capture changes ระหว่าง initial load และ cutover\n• DMS target S3 เป็น data lake/staging pattern; ต้องออกแบบ transformation/load/apply changes ให้ target relational DB ถูกต้อง\n• Near-zero downtime ยังต้องวาง cutover/validation window และ replication lag monitoring\n• SQL Server to SQL Server managed migration อาจใช้ DMS direct target ตาม compatibility; modern architecture อาจต้อง transform schema/data",
+    "overviewTh": "ใช้ DMS full load + CDC เพื่อ keep changes flowing → stage/transform data to target architecture → monitor lag and validate → stop writes briefly, apply final changes and cut over",
+    "overviewFlow": [
+      "SQL Server source",
+      "DMS full load + CDC",
+      "S3 staging/modern data target",
+      "Validate and near-zero-downtime cutover"
+    ],
+    "memoryTipTh": "ต้องย้าย DB ต่อเนื่องขณะระบบทำงาน = DMS initial load + CDC; target transformation ต้องวางให้รองรับ changes",
+    "sourceCaveatTh": "ตัวเลือก B อธิบายการใช้ S3 เป็น DMS target แต่ไม่ได้ระบุวิธี apply CDC records จาก S3 ไป RDS for SQL Server; ในงานจริงต้องมี consumer/transformer หรือใช้ DMS direct target เมื่อ engine/architecture รองรับ",
+    "references": [
+      {
+        "label": "AWS DMS ongoing replication",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html"
+      },
+      {
+        "label": "DMS S3 target",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.S3.html"
+      }
+    ]
+  },
+  "230": {
+    "stemTh": "organization 1 hosts PrivateLink endpoint services in multiple AZs; another org hosts consumers. Inter-AZ data transfer charges unexpectedly high. Which two deployment guidelines reduce costs?",
+    "optionsTh": {
+      "A": "Share provider subnets with other accounts through RAM",
+      "B": "Put provider/consumer apps in the same Organization",
+      "C": "Turn off cross-zone load balancing on provider NLBs",
+      "D": "Make consumer compute use the endpoint service AZ-specific local DNS name",
+      "E": "Buy Savings Plans for inter-AZ transfer"
+    },
+    "answerTh": "คำตอบ C และ D ปิด cross-zone load balancing บน provider NLBs เพื่อลด cross-AZ forwarding charges และให้ consumers ใช้ AZ-specific endpoint DNS เพื่อให้ traffic ไป endpoint ENI ใน AZ เดียวกัน",
+    "distractorsTh": {
+      "A": "Subnet sharing ไม่ได้ลด cross-AZ data transfer โดยตรง",
+      "B": "องค์กรเดียวกันไม่ได้ยกเว้น inter-AZ transfer charges",
+      "E": "Savings Plans ใช้ลด compute spend ไม่ใช่ network data transfer charges"
+    },
+    "shortNoteTh": "• PrivateLink interface endpoints มี ENI ต่อ AZ; ใช้ zonal DNS name เพื่อเลือก AZ-local endpoint\n• NLB cross-zone load balancing อาจส่ง traffic ข้าม AZ เพิ่มค่า data transfer\n• ต้องมี endpoint ใน AZ ของ consumer workloads เพื่อใช้ local path\n• ปิด cross-zone มี trade-off เมื่อ targets กระจายไม่สมดุล; ตรวจ capacity/health ต่อ AZ",
+    "overviewTh": "ปิด cross-zone load balancing ที่ provider NLB ตาม design → ให้ consumers resolve AZ-specific endpoint DNS ใน AZ เดียวกัน → วัด cross-AZ bytes/charges และตรวจ endpoint/target availability",
+    "overviewFlow": [
+      "Consumer workload in AZ-a",
+      "AZ-specific PrivateLink endpoint ENI",
+      "Provider NLB with cross-zone disabled",
+      "AZ-local service target"
+    ],
+    "memoryTipTh": "ลด PrivateLink inter-AZ cost = ปิด cross-zone NLB + ใช้ zonal endpoint DNS",
+    "references": [
+      {
+        "label": "PrivateLink endpoint DNS names",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html"
+      },
+      {
+        "label": "NLB cross-zone load balancing",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/edit-load-balancer-attributes.html"
+      }
+    ]
+  }
+}

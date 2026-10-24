@@ -1,0 +1,204 @@
+{
+  "361": {
+    "stemTh": "SaaS ใช้ PrivateLink: proprietary software บน EC2 private subnets หลัง NLB ใน eu-west-2 ให้บริการลูกค้าใน Region เดียวกัน บริษัทได้ลูกค้าใหม่ใน us-east-1 และสร้าง VPC/peering แล้ว แต่ยังไม่อยาก deploy EC2 ใน Region ใหม่ ต้องให้ลูกค้าเข้าบริการได้อย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง PrivateLink endpoint service ใน us-east-1 ให้ใช้ NLB เดิมใน eu-west-2 และอนุญาต AWS accounts ของลูกค้า",
+      "B": "สร้าง NLB ใน us-east-1 ใช้ IP target เป็น private IP ของ instances ใน eu-west-2 แล้วเปิด endpoint service",
+      "C": "เพิ่ม ALB หน้า EC2 ใน eu-west-2, สร้าง NLB ใน us-east-1 แล้ว target ไป ALB เดิม",
+      "D": "แชร์ EC2 instances ข้าม Region ด้วย RAM แล้วใส่ instances เหล่านั้นเป็น NLB targets"
+    },
+    "answerTh": "เฉลย A ตั้งใจให้ใช้ cross-Region PrivateLink โดย provider คง endpoint service/NLB ใน eu-west-2 และเปิดให้ consumer ใน us-east-1 สร้าง interface endpoint โดยเลือก service Region เป็น eu-west-2 แล้วอนุญาต account ของลูกค้า ตัวเลือกเรียก service ว่าอยู่ us-east-1 ไม่แม่น แต่แนวคิดคือให้ consumer ต่อ service ข้าม Region โดยไม่ต้อง launch EC2 ใหม่",
+    "distractorsTh": {
+      "B": "NLB targets ในอีก Region ใช้ private IP ข้าม VPC peering ไม่ได้เป็น target แบบเดียวกับ resource ภายใน NLB's VPC และเพิ่ม load balancer โดยไม่จำเป็น",
+      "C": "ALB target group สำหรับ NLB รองรับ ALB target ในเงื่อนไขที่กำหนด แต่ ALB ยังอยู่คนละ Region และเป็นสถาปัตยกรรมที่ซับซ้อนกว่า native cross-Region PrivateLink",
+      "D": "AWS RAM ไม่ได้แชร์ EC2 instances ข้าม Region ให้ใช้เป็น target ได้; EC2 instance targets ต้องอยู่เครือข่าย/ขอบเขตที่ NLB รองรับ"
+    },
+    "shortNoteTh": "• PrivateLink endpoint service เปิดบริการผ่าน NLB โดยไม่เปิด private service ให้ public internet\n• Consumer ใช้ interface endpoint และ provider อนุญาต principals/accounts\n• Cross-Region access ต้องเลือก Region support ที่ถูกต้องและตั้ง endpoint/service configuration ตามเอกสารล่าสุด\n• VPC peering ไม่ได้ทำให้ NLB target group ข้าม Region ใช้ private IP ได้โดยอัตโนมัติ",
+    "overviewTh": "คง endpoint service และ NLB กับ EC2 service ใน eu-west-2 เป็น provider side เปิด cross-Region access และอนุญาต account ลูกค้า จากนั้นให้ลูกค้าใน us-east-1 สร้าง interface endpoint โดยเลือก service Region เป็น eu-west-2",
+    "overviewFlow": ["Customer VPC in us-east-1", "PrivateLink interface endpoint selects service Region eu-west-2", "Endpoint service with existing NLB in eu-west-2", "Private EC2 service targets"],
+    "memoryTipTh": "ต้องให้ PrivateLink consumer อีก Region ใช้ service เดิมได้โดยไม่ deploy worker ใหม่ ให้ตรวจ cross-Region PrivateLink + NLB endpoint service",
+    "references": [{"label":"Cross-Region access with AWS PrivateLink","url":"https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-cross-region.html"},{"label":"Create an endpoint service","url":"https://docs.aws.amazon.com/vpc/latest/privatelink/create-endpoint-service.html"}]
+  },
+  "362": {
+    "stemTh": "บริษัทต้องติดตาม S3 buckets จำนวนมากในสอง Regions และดูเปอร์เซ็นต์ objects ที่เข้ารหัส พร้อม dashboard ให้ทีม compliance โดยดูแลงานน้อยที่สุดควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง Storage Lens dashboard แยก Region แล้วรวมข้อมูลด้วย QuickSight",
+      "B": "เขียน Lambda ต่อ Region list buckets/objects แล้วเก็บผลลง S3, query ด้วย Athena และทำ QuickSight dashboard",
+      "C": "ใช้ S3 Storage Lens default dashboard ติดตาม bucket/encryption metrics และให้ทีม compliance ดูใน S3 console",
+      "D": "ใช้ EventBridge จับ S3 object creation แล้ว Lambda บันทึก encryption metrics ใน DynamoDB และ QuickSight แสดงผล"
+    },
+    "answerTh": "คำตอบ C ใช้ S3 Storage Lens default dashboard ซึ่งรวม metrics ข้าม buckets/Regions ในบัญชี และมี % encrypted objects metric ใน dashboard โดยไม่ต้องเขียน inventory/reporting pipeline เอง",
+    "distractorsTh": {
+      "A": "ต้องสร้าง dashboards แยกและรวมผลผ่าน QuickSight เพิ่มการตั้งค่าและต้นทุน; default dashboard รวม scope ใน account ได้",
+      "B": "การ list objects จำนวนมากด้วย Lambda/Athena ต้องดูแล inventory, pagination, schedules และ data pipeline เอง",
+      "D": "Event-driven counter อาจพลาดสถานะ objects เดิม/การเปลี่ยน encryption และต้องดูแล state/duplicate events"
+    },
+    "shortNoteTh": "• S3 Storage Lens default dashboard แสดง account/bucket/Region metrics และอัปเดตรายวัน\n• % encrypted objects เป็น free data protection metric ตาม metric glossary\n• Dashboard ให้ drill down ระดับ account, bucket และ Region; เปิด organization-level view ได้เมื่อใช้ Organizations\n• Storage Lens metrics เป็น daily aggregate ไม่ใช่ real-time per-object alert",
+    "overviewTh": "เปิด/ใช้ default-account-dashboard ใน S3 console แล้วกรองหรือ drill down ตาม Region/bucket เพื่อดู bucket count และ percentage encrypted objects ให้ทีม compliance มีสิทธิ์อ่าน dashboard; หากต้องการข้อมูล organization-wide ให้กำหนด Storage Lens organization dashboard",
+    "overviewFlow": ["S3 buckets across two Regions", "S3 Storage Lens daily metrics", "Default dashboard", "Compliance team reviews bucket/encryption percentages"],
+    "memoryTipTh": "ต้องการ S3 fleet metrics และ % encryption แบบ dashboard โดยไม่สร้าง pipeline ใช้ Storage Lens default dashboard",
+    "references": [{"label":"S3 Storage Lens dashboard","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens_view_metrics_dashboard.html"},{"label":"Storage Lens metrics glossary","url":"https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens_metrics_glossary.html"}]
+  },
+  "363": {
+    "stemTh": "CISO ต้องการให้ patch deployments ทำได้เร็ว มี downtime ต่ำ และ rollback ได้เร็วเมื่อพบปัญหา แอปอยู่บน EC2 fleet หลัง ALB, source code อยู่ GitHub และมี CodeBuild project แล้ว จะตั้ง CI/CD อย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ CodeDeploy in-place แล้ว monitor; หากมีปัญหาให้ push code ใหม่แก้",
+      "B": "ใช้ CodePipeline trigger จาก GitHub/CodeBuild แล้ว deploy ผ่าน CodeDeploy blue/green, monitor และสั่ง rollback ได้",
+      "C": "ใช้ CloudFormation สร้าง test/production stacks และ push code update ใหม่เมื่อมีปัญหา",
+      "D": "ใช้ OpsWorks in-place deployment แล้วให้ทีม push code ใหม่เมื่อเกิดปัญหา"
+    },
+    "answerTh": "คำตอบ B ใช้ CodeDeploy blue/green สร้าง fleet ใหม่และทดสอบก่อน shift traffic; หาก alarm/validation พบ error สามารถ rollback traffic ไป fleet เดิมได้รวดเร็ว โดย CodePipeline orchestrate source, build และ deploy",
+    "distractorsTh": {
+      "A": "In-place deployment อัปเดต instance เดิม ทำให้ downtime/rollback ช้ากว่าและอาจกระทบ fleet ระหว่าง patch",
+      "C": "CloudFormation จัดการ infrastructure stack แต่ตัวเลือกไม่ได้มี deployment strategy หรือ rollback อัตโนมัติสำหรับ application version",
+      "D": "OpsWorks in-place และการ push fix ใหม่ไม่ใช่ rollback ที่รวดเร็วและลด downtime"
+    },
+    "shortNoteTh": "• Blue/green รักษา fleet เดิมไว้ขณะทดสอบ replacement fleet\n• CodeDeploy deployment group ผูก ALB target groups และกำหนด traffic shifting/rollback\n• CodePipeline ใช้ GitHub source และ CodeBuild project เดิมเป็นขั้น build\n• ตั้ง CloudWatch alarms, bake time, health checks และ automatic/manual rollback policy",
+    "overviewTh": "GitHub commit เริ่ม CodePipeline → CodeBuild สร้าง artifact → CodeDeploy blue/green ติดตั้งบน replacement ASG → ตรวจ health/alarms → shift traffic เมื่อผ่าน หรือ rollback ไป blue fleet หาก fail",
+    "overviewFlow": ["GitHub commit", "CodePipeline", "Existing CodeBuild project", "CodeDeploy green fleet", "ALB traffic shift or rollback to blue"],
+    "memoryTipTh": "patch เร็ว downtime ต่ำและ rollback ง่ายบน EC2 ใช้ CodeDeploy blue/green หลัง CodePipeline",
+    "references": [{"label":"CodeDeploy blue/green deployments","url":"https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments.html"},{"label":"Automatic deployment rollback","url":"https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html"}]
+  },
+  "364": {
+    "stemTh": "บริษัทมีหลาย AWS accounts ใน Organizations และทุก EC2 instance ต้องมี BusinessUnit tag เพื่อคิดต้นทุน แต่ audit พบ instance ไม่มี tag บริษัทแก้ด้วยมือแล้ว ต้องบังคับไม่ให้เกิดซ้ำอย่างไร?",
+    "optionsTh": {
+      "A": "เปิด tag policies และกำหนด BusinessUnit tag key/value ที่องค์กร root โดยปิด key capitalization compliance",
+      "B": "เปิด tag policies และแนบนโยบายกับ management account โดยเปิด key capitalization compliance",
+      "C": "สร้าง SCP แล้วแนบที่ organization root โดย Deny ec2:RunInstances เมื่อ aws:RequestTag/BusinessUnit ไม่มีค่า",
+      "D": "สร้าง SCP แล้วแนบเฉพาะ management account โดย Deny ec2:RunInstances เมื่อ tag ไม่มี"
+    },
+    "answerTh": "คำตอบ C ใช้ SCP ที่ root เพื่อบังคับทุก member account ปฏิเสธการ launch EC2 หาก request ไม่มี BusinessUnit tag; tag policies ช่วยมาตรฐานค่า/tag compliance แต่ไม่ได้บังคับให้ติด tag ตอนสร้าง",
+    "distractorsTh": {
+      "A": "Tag policies ตรวจ/กำหนดมาตรฐาน tag key/value และ capitalization แต่ไม่บล็อกการสร้าง resource ที่ไม่มี tag",
+      "B": "แนบ policy กับ management account ไม่ได้ครอบคลุม member accounts และ tag policies ก็ไม่ใช่ preventive enforcement",
+      "D": "SCP ที่แนบเฉพาะ management account มีผลกับ management account ไม่ได้ enforce workload accounts; ต้องแนบที่ root/OU/account เป้าหมาย"
+    },
+    "shortNoteTh": "• SCP ที่ Organizations root สืบทอดไปยัง OUs/member accounts\n• Deny condition ใช้ aws:RequestTag/BusinessUnit กับ RunInstances; ต้องออกแบบให้ครอบคลุม RunInstances launch path และ tagging-on-create APIs\n• ข้อความ policy JSON ในต้นฉบับหายไป แต่แนวคิดคือ deny เมื่อ required request tag missing/null\n• Tag policies ช่วย standardize tag values/report compliance ไม่ได้บังคับ resource tagging เอง",
+    "overviewTh": "สร้าง SCP ที่ปฏิเสธ ec2:RunInstances เมื่อ request tag BusinessUnit ไม่มีหรือว่าง แล้วแนบที่ organization root/OU ที่ต้องการ governance; ทดสอบกับ launch templates, Auto Scaling, service roles และ create-tags permissions ก่อน rollout เพื่อไม่ให้ระบบ deployment ที่ถูกต้องถูกบล็อก",
+    "overviewFlow": ["EC2 launch request", "Organizations SCP at root checks BusinessUnit tag", "Missing tag → Deny", "Tag present → IAM permissions decide"],
+    "memoryTipTh": "ต้องบังคับให้มี tag ตอนสร้างใช้ SCP deny-on-missing-tag; tag policy แค่กำหนดรูปแบบและตรวจ compliance",
+    "references": [{"label":"Require tags on resource creation with SCPs","url":"https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"},{"label":"Tag policies","url":"https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"}]
+  },
+  "365": {
+    "stemTh": "บริษัทต้องย้าย EC2 fleet ทั้งหมดใน VPC ไป IPv6 โดย instance ใน private subnets ต้องไม่ถูกเข้าถึงจาก public internet ควรทำอย่างไร?",
+    "optionsTh": {
+      "A": "เพิ่ม custom IPv6 CIDR ให้ VPC/subnets แล้วเพิ่ม ::/0 ไป internet gateway ในทุก route table",
+      "B": "เพิ่ม Amazon-provided IPv6 CIDR แล้ว route private subnets ::/0 ไป NAT Gateway",
+      "C": "เพิ่ม Amazon-provided IPv6 CIDR ให้ VPC/subnets, สร้าง egress-only internet gateway แล้ว route private subnets ::/0 ไป gateway นี้",
+      "D": "ใช้ custom IPv6 CIDR แล้วสร้าง NAT Gateway ที่รองรับ IPv6 เพื่อให้ private subnets ออกได้"
+    },
+    "answerTh": "คำตอบ C ใช้ Amazon-provided IPv6 CIDR และ egress-only internet gateway สำหรับ outbound IPv6 จาก private subnets โดยไม่เปิดให้ internet เริ่ม connection เข้ามา",
+    "distractorsTh": {
+      "A": "route ::/0 ไป internet gateway ทำให้ IPv6 instances ใน private subnet มีเส้นทาง public inbound ได้เมื่อ security controls อนุญาต",
+      "B": "NAT Gateway ไม่ใช่ egress-only gateway สำหรับ native IPv6 default route; IPv6 outbound-only ใช้ egress-only IGW",
+      "D": "NAT Gateway IPv4 ไม่ได้ทำงานเป็น IPv6 NAT gateway ตามที่ตัวเลือกเสนอ; NAT64 มี use case สำหรับ IPv6 clients ไป IPv4 destinations แต่ไม่ใช่แนวทางนี้"
+    },
+    "shortNoteTh": "• VPC รองรับ Amazon-provided IPv6 CIDR และต้อง assign IPv6 addresses ให้ subnets/ENIs ตาม design\n• Egress-only internet gateway ให้ IPv6 outbound และป้องกัน internet-initiated inbound sessions\n• Internet gateway รองรับ public IPv6 routing; security groups/NACLs ยังควบคุม traffic\n• IPv4 NAT routes ยังคงแยกจาก IPv6 routes; วาง dual-stack routing แยก protocol",
+    "overviewTh": "associate IPv6 CIDR กับ VPC และ public/private subnets, assign IPv6 addresses ให้ instances; public subnets ใช้ IGW ตาม requirement ส่วน private subnets route ::/0 ไป egress-only IGW เพื่อให้ outbound-only IPv6 connectivity",
+    "overviewFlow": ["Private EC2 with IPv6", "Private route table ::/0", "Egress-only internet gateway", "Outbound IPv6 internet; no initiated inbound path"],
+    "memoryTipTh": "IPv6 private instance ต้องออก internet ได้แต่ห้ามรับ inbound ใช้ egress-only internet gateway",
+    "references": [{"label":"Egress-only internet gateways","url":"https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"},{"label":"VPC IPv6 addressing","url":"https://docs.aws.amazon.com/vpc/latest/userguide/vpc-migrate-ipv6.html"}]
+  },
+  "366": {
+    "stemTh": "บริษัทสร้าง API Gateway private REST API สำหรับข้อมูลอ่อนไหวและต้องเรียกได้เฉพาะ app ใน VPC แต่ EC2 ใน VPC เรียก API ไม่ได้ ควรตั้งค่าอะไรเพื่อให้เชื่อมต่อได้?",
+    "optionsTh": {
+      "A": "สร้าง API Gateway interface endpoint อนุญาต apigateway:* ปิด private DNS แล้วใช้ endpoint DNS; resource policy อนุญาต VPC",
+      "B": "สร้าง execute-api interface endpoint อนุญาต execute-api:Invoke เปิด private DNS กำหนด API resource policy ให้ VPC endpoint และเรียก API ผ่าน private DNS names",
+      "C": "สร้าง NLB กับ VPC Link แล้วตั้ง API private integration",
+      "D": "สร้าง ALB กับ VPC Link แล้วใช้ ALB DNS name เรียก API"
+    },
+    "answerTh": "คำตอบ B สร้าง interface VPC endpoint สำหรับ execute-api เปิด private DNS ให้ API hostname resolve เป็น private IP และกำหนดทั้ง endpoint policy กับ API resource policy ให้อนุญาต invoke จาก endpoint/VPC ที่ถูกต้อง",
+    "distractorsTh": {
+      "A": "private REST API ใช้ execute-api interface endpoint และ endpoint policy ควรอนุญาต execute-api:Invoke; ปิด private DNS ทำให้ใช้ default API hostname ไม่ resolve ผ่าน endpoint ตามที่ต้องการ",
+      "C": "VPC Link ใช้ให้ API Gateway เชื่อม private backend integration ไม่ใช่ให้ VPC client เรียก private API",
+      "D": "ALB DNS ใช้เรียก load balancer backend ไม่ใช่ API Gateway private endpoint"
+    },
+    "shortNoteTh": "• API Gateway private API เข้าได้ผ่าน interface VPC endpoint service com.amazonaws.<region>.execute-api\n• Private DNS ทำให้ execute-api API hostname resolve ภายใน VPC ไป endpoint ENIs\n• Authorization ต้องผ่าน endpoint policy, API resource policy, method auth และ IAM/API key ตาม configuration\n• EC2 security groups ต้องอนุญาต outbound และ endpoint security group ต้องรับ HTTPS จาก client subnets",
+    "overviewTh": "เพิ่ม execute-api interface endpoint ใน subnets ของ VPC เปิด private DNS ตั้ง endpoint policy ให้ invoke API ที่ต้องการ และแก้ API resource policy ให้รับจาก vpce ID ที่กำหนด จากนั้นเรียก private API ด้วย execute-api hostname ปกติจาก EC2",
+    "overviewFlow": ["EC2 in VPC", "Private DNS resolves execute-api hostname", "execute-api interface endpoint ENI", "API Gateway private REST API", "Resource policy checks VPC endpoint"],
+    "memoryTipTh": "เรียก API Gateway private API จาก VPC: execute-api interface endpoint + private DNS + endpoint/API resource policies",
+    "references": [{"label":"Private API setup","url":"https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-private-apis.html"},{"label":"Private API resource policies","url":"https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies-examples.html"}]
+  },
+  "367": {
+    "stemTh": "บริษัทควบรวมกิจการและมี AWS accounts แยกตาม business units ต้องจัดการ billing/access policies แบบรวมศูนย์ ตั้ง Organizations management account และส่ง invitations ไปยัง member accounts แล้ว ต้องทำอะไรต่อ?",
+    "optionsTh": {
+      "A": "สร้าง OrganizationAccountAccess IAM group ในแต่ละ member account",
+      "B": "สร้าง OrganizationAccountAccessPolicy ในแต่ละ member account แล้วเชื่อม cross-account access",
+      "C": "สร้าง OrganizationAccountAccessRole ในแต่ละ member account และอนุญาต management account assume role",
+      "D": "สร้าง OrganizationAccountAccessRole ใน management account แล้วให้ admin ของ member accounts assume"
+    },
+    "answerTh": "คำตอบ C หลังบัญชียอมรับ invitation ให้สร้าง OrganizationAccountAccessRole ในแต่ละ member account โดย trust management account เพื่อให้ผู้ดูแลส่วนกลาง assume role และจัดการ resources/policies ข้ามบัญชีได้",
+    "distractorsTh": {
+      "A": "IAM group รวม users ภายใน account ไม่ใช่ cross-account trust mechanism",
+      "B": "IAM policy ให้ permission แต่ไม่ได้สร้าง trust relationship/role ที่ management account assume ได้",
+      "D": "role สำหรับเข้าถึง member account ต้องอยู่ใน member account และ trust management account ไม่ใช่สร้าง role ไว้ที่ management account"
+    },
+    "shortNoteTh": "• OrganizationAccountAccessRole เป็น role ที่ account สร้างเมื่อ join organization ผ่าน invitation ตาม flow แบบเดิม\n• Trust policy ใน member account ระบุ management account/admin principals ที่ assume ได้\n• IAM permission policy กำหนด actions หลัง assume role\n• ปัจจุบัน IAM Identity Center และ delegated administration เป็นแนวทาง workforce/multi-account access ที่เหมาะในหลายองค์กร",
+    "overviewTh": "ยอมรับ invitation ให้ account เข้า organization แล้วตรวจ/สร้าง OrganizationAccountAccessRole ใน member account พร้อม trust management account และ AdministratorAccess หรือ permission set ตาม least privilege; ผู้ดูแลใช้ AssumeRole เพื่อจัดการ account",
+    "overviewFlow": ["Management account administrators", "AssumeRole", "OrganizationAccountAccessRole in member account", "Centralized account administration and billing policies"],
+    "memoryTipTh": "องค์กรต้องเข้า account เดิมหลังรับ invitation: role อยู่ใน member account และ trust management account",
+    "references": [{"label":"OrganizationAccountAccessRole","url":"https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_access.html"},{"label":"IAM cross-account roles","url":"https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"}]
+  },
+  "368": {
+    "stemTh": "บริษัทมี containerized order platform บน EC2 พร้อม Kafka บน EC2 และ PostgreSQL บน RDS คาดว่า traffic สูงช่วงเปิดตัวสินค้า ต้องลด operational overhead และรองรับ peak ด้วยการเปลี่ยนอะไร?",
+    "optionsTh": {
+      "A": "ทำ EC2 Auto Scaling หลัง ALB เพิ่ม DB read replicas ใช้ Kinesis Streams และเสิร์ฟ static จาก S3",
+      "B": "ทำ EC2 Auto Scaling หลัง ALB, เปิด RDS Multi-AZ/storage autoscaling, ใช้ Kinesis และเสิร์ฟ static จาก S3",
+      "C": "คง Kubernetes บน EC2, ใช้ RDS Multi-AZ, ย้าย Kafka ไป MSK และ static S3/CloudFront",
+      "D": "ย้าย containers ไป EKS บน Fargate พร้อม autoscaling หลัง ALB, เพิ่ม RDS read replicas, ใช้ Amazon MSK และเสิร์ฟ static ผ่าน S3/CloudFront"
+    },
+    "answerTh": "คำตอบ D ย้าย container orchestration ไป managed EKS/Fargate เพื่อลด host management, ใช้ MSK แทน Kafka cluster ที่ดูแลเอง, เพิ่ม read replicas และกระจาย static content ด้วย CloudFront/S3 เพื่อรองรับ release spike",
+    "distractorsTh": {
+      "A": "คง Kafka บน EC2 ทำให้ยังดูแล cluster เอง และ Kinesis เปลี่ยน broker integration/streaming model จาก Kafka",
+      "B": "ยังคง Kafka self-managed บน EC2 ซึ่งเป็น operational burden สำคัญ และไม่ระบุ CDN สำหรับ global static traffic",
+      "C": "MSK/S3/CloudFront ช่วยลดภาระ แต่ยังดูแล Kubernetes worker EC2 fleet เองเมื่อเทียบกับ EKS Fargate"
+    },
+    "shortNoteTh": "• EKS Fargate ให้ Kubernetes control plane managed และไม่ต้องจัดการ worker EC2 สำหรับ Fargate profiles ที่รองรับ\n• MSK เป็น managed Kafka service ลดงาน broker provisioning/patching\n• RDS read replicas scale read traffic; ต้องใช้ Multi-AZ/failover แยกถ้าต้องการ HA writes\n• CloudFront cache static content จาก S3 และลด load ที่ origin\n• ต้นฉบับบอก EKS on Fargate; ตรวจความเข้ากันได้ของ networking/daemonsets/sidecars ก่อนย้ายจริง",
+    "overviewTh": "ย้าย containers ไป EKS Fargate และตั้ง HPA/cluster autoscaling ที่เกี่ยวข้อง, ใช้ MSK เป็น managed Kafka, เพิ่ม RDS PostgreSQL read replicas สำหรับ read-heavy queries และวาง S3/CloudFront สำหรับ static assets; ทดสอบ Kafka compatibility และ peak capacity ก่อน launch",
+    "overviewFlow": ["Customers", "CloudFront → S3 static content", "ALB → EKS on Fargate services", "Amazon MSK", "RDS PostgreSQL primary + read replicas"],
+    "memoryTipTh": "ลดงานดูแล containers/Kafka ในช่วง traffic spike: EKS Fargate + MSK; อ่าน DB มากเพิ่ม read replicas; static ใช้ CloudFront",
+    "references": [{"label":"EKS Fargate","url":"https://docs.aws.amazon.com/eks/latest/userguide/fargate.html"},{"label":"Amazon MSK","url":"https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"},{"label":"RDS read replicas","url":"https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"},{"label":"CloudFront with S3 origins","url":"https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/GettingStarted.SimpleDistribution.html"}]
+  },
+  "369": {
+    "stemTh": "พนักงาน remote ใช้ VPN เข้า data center เพื่อเข้าถึง Windows home directories; การเติบโตทำให้ bandwidth ไป data center เต็ม บริษัทต้องรองรับ remote workers เพิ่ม ลด traffic เข้า data center และลดงานดูแล (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ Storage Gateway Volume Gateway แล้ว mount volume เข้า on-prem file server",
+      "B": "ย้าย home directories ไป Amazon FSx for Windows File Server",
+      "C": "ย้าย home directories ไป FSx for Lustre",
+      "D": "ย้าย remote users ไป AWS Client VPN",
+      "E": "สร้าง Direct Connect ระหว่าง data center กับ AWS"
+    },
+    "answerTh": "คำตอบ B และ D ย้าย Windows home directories ไป FSx for Windows File Server ซึ่งรองรับ SMB/Windows ACL และเข้าร่วม AD ได้ แล้วให้ remote workforce เชื่อมผ่าน AWS Client VPN ไป VPC ที่มี FSx ลดการพึ่ง bandwidth เข้า data center",
+    "distractorsTh": {
+      "A": "Volume Gateway ให้ block storage/iSCSI ไม่ใช่ Windows SMB home directory service",
+      "C": "FSx for Lustre ใช้ high-performance Linux/HPC file workloads ไม่ใช่ Windows home directories/SMB",
+      "E": "Direct Connect เพิ่ม private link capacity แต่ยังส่ง traffic ผ่าน data center และเพิ่ม operational/circuit costs; ย้ายบริการไป AWS ลดเส้นทางดังกล่าวกว่า"
+    },
+    "shortNoteTh": "• FSx for Windows File Server ให้ managed SMB shares, Windows ACLs และ AD integration\n• AWS Client VPN เป็น managed remote access VPN เข้า VPC resources\n• ต้องออกแบบ directory connectivity, DNS, authorization, client routes และ FSx availability\n• ย้าย data/permissions/home drive mappings และทดสอบ user profile/Windows roaming behavior",
+    "overviewTh": "ย้าย SMB home shares ไป FSx for Windows File Server ใน VPC และเชื่อมกับ AD เพื่อคง identity/permissions ให้ remote users เชื่อม AWS Client VPN แล้วเข้าถึง FSx ผ่าน private IP/SMB โดยไม่ต้องดึงไฟล์กลับผ่าน data center",
+    "overviewFlow": ["Remote employees", "AWS Client VPN", "VPC private network", "FSx for Windows File Server", "Active Directory authentication"],
+    "memoryTipTh": "Windows home folders ใช้ SMB/AD: FSx for Windows; remote users เข้าถึง VPC ใช้ Client VPN",
+    "references": [{"label":"FSx for Windows File Server","url":"https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"},{"label":"AWS Client VPN","url":"https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"}]
+  },
+  "370": {
+    "stemTh": "หลาย AWS accounts มี unencrypted EBS volumes ติดกับ EC2 ต้องเข้ารหัส volumes เดิมทั้งหมด ตรวจจับ unencrypted volumes ใหม่ในอนาคต และบริหารหลายบัญชีแบบเน้น compliance/security ควรทำอะไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง Organizations/Control Tower, เปิด strongly recommended controls, เชิญทุกบัญชีเข้า และจัดกลุ่มเป็น OUs",
+      "B": "ใช้ AWS CLI list ทุก unencrypted volume แล้ว script เข้ารหัส in place",
+      "C": "สร้าง snapshot ของแต่ละ unencrypted volume, สร้าง encrypted volume จาก snapshot แล้ว detach/replace volume เดิม",
+      "D": "สร้าง Organizations/Control Tower และเปิด mandatory controls เท่านั้น",
+      "E": "เปิด CloudTrail/EventBridge ให้ตรวจพบ unencrypted volume แล้ว encrypt อัตโนมัติ"
+    },
+    "answerTh": "คำตอบ A และ C ใช้ Control Tower strongly recommended controls เพื่อ governance/ตรวจจับ EBS encryption across accounts และแก้ volume เดิมโดย snapshot แล้ว copy/สร้าง encrypted replacement จากนั้นสลับ volume",
+    "distractorsTh": {
+      "B": "EBS volume ที่มีอยู่แล้วไม่สามารถเปิด encryption in place ได้โดยตรง; ต้องสร้าง encrypted copy จาก snapshot และแทนที่ volume",
+      "D": "mandatory controls เป็น baseline ขั้นต่ำ แต่คำถามเฉพาะ encryption detection ใช้ strongly recommended control ที่เกี่ยวข้อง",
+      "E": "CloudTrail/EventBridge event ไม่ได้ encrypt volume ที่สร้างแล้วโดยตรง; ต้องมี snapshot-copy-replace workflow และอาจมี downtime/data handling"
+    },
+    "shortNoteTh": "• EBS volumes ที่สร้างแล้วไม่สามารถแก้ attribute encryption in place; สร้าง snapshot แล้ว copy โดยเปิด encryption จากนั้นสร้าง volume ใหม่\n• เปลี่ยน volume ต้องวาง maintenance/detach/reattach และตรวจ device mapping/filesystem/application consistency\n• Control Tower detective controls ใช้ AWS Config ตรวจสถานะ compliance; strongly recommended controls เป็น optional control class\n• เปิด EBS encryption by default แยกทุก Region/account เพื่อป้องกัน volume ใหม่ในอนาคต",
+    "overviewTh": "ตั้ง Control Tower/Organizations และเปิด strongly recommended encryption control เพื่อตรวจ volumes ใน member accounts จากนั้นสร้าง encrypted snapshots/volumes จากข้อมูลเดิมและแทน volume unencrypted ภายใต้ maintenance plan; เปิด EBS encryption by default ให้ครบทุก Region เป็นการป้องกันต่อเนื่อง",
+    "overviewFlow": ["Organizations + Control Tower governance", "Detective control finds unencrypted EBS", "Snapshot old volume", "Create encrypted replacement volume", "Enable encryption by default for future volumes"],
+    "memoryTipTh": "EBS volume เดิม encrypt in place ไม่ได้: snapshot → encrypted copy/volume → replace; volume ใหม่ให้เปิด encryption by default",
+    "references": [{"label":"Encrypt an unencrypted EBS volume","url":"https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html#encrypt-unencrypted-volume"},{"label":"Control Tower controls","url":"https://docs.aws.amazon.com/controltower/latest/userguide/how-controls-work.html"},{"label":"EBS encryption by default","url":"https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"}]
+  }
+}
