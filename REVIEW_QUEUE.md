@@ -207,6 +207,16 @@
 | 119 | ตัวเลือก C `evening, Configure` / `terminates, instances based on the lag` | `evening. Configure` / `terminates instances based on the tag` |
 | 120 | ตัวเลือก B `function its Region limit` | `function reached its Region limit` |
 
+### B12. typo รอบ 121–130 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 121 | โจทย์ `instances m a new` | `instances in a new` |
+| 122 | โจทย์ `Amazon. S3 Use` | `Amazon S3. Use` |
+| 122 | โจทย์ `Redshlft` | `Redshift` |
+
+หมายเหตุ: ข้อ 121 เฉลยคือ D, E (GWLB ต่อ AZ + transit gateway) ทบทวนแล้วว่าเป็นดีไซน์ inspection VPC ที่สมเหตุสมผล จึงไม่ได้ข้าม
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

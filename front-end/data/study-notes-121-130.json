@@ -1,556 +1,756 @@
 {
   "121": {
-    "stemTh": "บริษัททางการเงินกำลังวางแผนที่จะย้ายเว็บแอปพลิเคชันของตนจากภายในองค์กรไปยัง AWS ที่\nบริษัทใช้เครื่องมือรักษาความปลอดภัยของบุคคลที่สามเพื่อตรวจสอบการรับส่งข้อมูลขาเข้าไปยังแอปพลิเคชัน ที่\nบริษัทใช้เครื่องมือรักษาความปลอดภัยมาเป็นเวลา 15 ปีแล้ว และเครื่องมือดังกล่าวไม่มีโซลูชันระบบคลาวด์\nมีจำหน่ายจากผู้ขาย ทีมงานรักษาความปลอดภัยของบริษัทมีความกังวลเกี่ยวกับวิธีการบูรณาการ\nเครื่องมือรักษาความปลอดภัยพร้อมเทคโนโลยี AWS\nบริษัทวางแผนที่จะปรับใช้การย้ายแอปพลิเคชันไปยัง AWS บนอินสแตนซ์ Amazon EC2 ที่\nอินสแตนซ์ EC2 จะทำงานใน Auto Scaling group ใน VPC เฉพาะ บริษัทจำเป็นต้องใช้\nเครื่องมือรักษาความปลอดภัยเพื่อตรวจสอบแพ็กเก็ตทั้งหมดที่เข้าและออกจาก VPC การตรวจสอบนี้จะต้อง\nเกิดขึ้นแบบเรียลไทม์และต้องไม่ส่งผลกระทบต่อประสิทธิภาพของแอปพลิเคชัน สถาปนิกโซลูชันต้อง\nออกแบบสถาปัตยกรรมเป้าหมายบน AWS ที่พร้อมใช้งานสูงภายใน AWS Region\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสอง)",
+    "stemTh": "บริษัทการเงินจะย้ายเว็บแอปจาก on-premises ขึ้น AWS บริษัทใช้ **third-party security tool** ตรวจ traffic ขาเข้าของแอป เครื่องมือนี้ไม่มีเวอร์ชันบน cloud\nแอปรันบน **EC2** ใน **Auto Scaling group** ภายใน **VPC เฉพาะ** ต้องให้เครื่องมือตรวจ**ทุก packet** ที่เข้าและออกจาก VPC แบบ**เรียลไทม์** โดยไม่กระทบประสิทธิภาพ และต้องมีความพร้อมใช้งานสูงภายใน Region\nชุดขั้นตอนใดสองข้อที่สถาปนิกควรทำ? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ปรับใช้เครื่องมือรักษาความปลอดภัยบนอินสแตนซ์ EC2 เป็น Auto Scaling group ใหม่ในที่มีอยู่\nVPC",
-      "B": "ปรับใช้เว็บแอปพลิเคชันเบื้องหลัง Network Load Balancer",
-      "C": "ปรับใช้ Application Load Balancer ด้านหน้าอินสแตนซ์เครื่องมือรักษาความปลอดภัย",
-      "D": "จัดเตรียม Gateway Load Balancer สำหรับ Availability Zone แต่ละตัวเพื่อ\nเปลี่ยนเส้นทางการรับส่งข้อมูลไปยังเครื่องมือรักษาความปลอดภัย",
-      "E": "จัดเตรียม transit gateway เพื่ออำนวยความสะดวกในการสื่อสารระหว่าง VPCs"
+      "A": "ติดตั้งเครื่องมือบน **EC2** ใน **Auto Scaling group** ใหม่ภายใน **VPC** ที่มีอยู่",
+      "B": "วางเว็บแอปไว้หลัง **Network Load Balancer**",
+      "C": "วาง **Application Load Balancer** ไว้หน้า **instance** ของเครื่องมือ",
+      "D": "จัดเตรียม **Gateway Load Balancer** ต่อหนึ่ง **Availability Zone** เพื่อส่งทราฟฟิกไปยังเครื่องมือ",
+      "E": "จัดเตรียม **transit gateway** เพื่อให้ **VPC** สื่อสารกันได้"
     },
-    "answerTh": "คำตอบ D และ E ใช้ Gateway Load Balancer (GWLB) กระจาย traffic ไปยัง security appliances แบบ transparent ผ่าน GENEVE และใช้ Transit Gateway เชื่อม application VPC กับ inspection VPC ตาม architecture เพื่อให้ traffic ผ่านจุดตรวจโดยแยก appliance ออกจาก workload",
+    "answerTh": "คำตอบ **D**, **E** — **Gateway Load Balancer** ต่อ **AZ** ส่ง **traffic inline** ไปยัง **appliance** ของเครื่องมือแบบโปร่งใสและขยายได้ ส่วน **transit gateway** ทำให้ **traffic** ของ **VPC** แอปถูกส่งผ่าน **VPC** ที่ติดตั้ง **appliance** (**inspection VPC**) ได้",
     "distractorsTh": {
-      "A": "ติดตั้งเครื่องมือร่วมกับ app ASG ทำให้ scaling/availability ผูกกันและอาจกระทบ performance",
-      "B": "NLB ส่ง traffic ให้ service แต่ไม่ทำหน้าที่ redirect packet inspection ไปยัง fleet ของ appliances",
-      "C": "ALB ทำ layer 7 HTTP routing; ไม่ใช่กลไก transparent packet inspection สำหรับ protocol ทั่วไป",
-      "E": "TGW ช่วยต่อเครือข่าย แต่ต้องมี GWLB/appliance สำหรับ inspection"
+      "A": "การวางเครื่องมือใน **VPC** เดียวกับแอปไม่ได้ดักทราฟฟิก **inline** ทั้งหมด จึงไม่ได้ตรวจทุก **packet** เข้าออก",
+      "B": "**NLB** หน้าเว็บแอปกระจายโหลดให้แอป แต่ไม่ได้ส่งทราฟฟิกผ่านเครื่องมือตรวจ",
+      "C": "**ALB** ทำงานที่ระดับ **HTTP** และไม่เหมาะกับการส่งทุก **packet** ผ่าน **appliance** แบบ **inline**"
     },
-    "shortNoteTh": "• GWLB ทำ transparent load balancing ให้ third-party virtual appliances\n• GENEVE encapsulation ใช้ส่ง traffic ระหว่าง GWLB และ appliance targets\n• วาง appliances ข้าม AZ เพื่อ HA และกำหนด GWLB endpoints/routes ให้ traffic ผ่าน inspection\n• Transit Gateway เชื่อม VPCs แบบ hub-and-spoke; inspection routing ต้องออกแบบเส้นทางไป-กลับ",
-    "overviewTh": "วาง appliance fleet ใน inspection VPC → สร้าง GWLB ข้าม AZ → ใช้ GWLBe และ route tables พา ingress/egress ผ่าน inspection → ใช้ TGW เชื่อม application VPC กับ inspection VPC",
+    "sourceCaveatTh": "ตัวเลือก E (transit gateway) ไม่ได้ตรวจ traffic โดยตัวมันเอง แต่เป็นส่วนของการ routing ไปยัง inspection VPC ที่มี GWLB ซึ่งเป็นรูปแบบที่เฉลยในต้นฉบับเลือก",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Gateway Load Balancer** (**GWLB**) ส่ง **traffic inline** ไปยัง **appliance** ของบุคคลที่สาม แบบโปร่งใส\n• **Inspection VPC VPC** ที่รัน **appliance** สำหรับตรวจ **traffic**\n• **Transit gateway routing traffic** ระหว่าง **VPC** ไปยัง **inspection VPC**\n• **Inline inspection** ตรวจ **packet** ระหว่างทางโดยไม่ย้ายแอป\n• ตัวหลอก: เครื่องมือในวง **VPC** เดียวกัน, **NLB** และ **ALB**",
+    "overviewTh": "ดีไซน์ที่ชนะส่ง traffic ผ่าน appliance แบบ inline:\n1) transit gateway routing traffic เข้า/ออกไปยัง inspection VPC\n2) GWLB ต่อ AZ ส่ง packet ไปยัง appliance ของเครื่องมือ\n3) appliance ตรวจแล้วส่งกลับ traffic ไปยังแอป\nภาพด้านล่างแบ่งเป็นสามชั้น: อินเทอร์เน็ต/TGW → GWLB → appliance → แอปใน Auto Scaling group",
     "overviewFlow": [
-      "Application VPC traffic",
-      "TGW / route tables",
-      "GWLB endpoint",
-      "GWLB → security appliance fleet"
+      "traffic เข้าสู่ VPC ผ่าน transit gateway",
+      "GWLB ของแต่ละ AZ ส่ง packet ไปยัง appliance",
+      "appliance ตรวจ packet แบบเรียลไทม์",
+      "traffic ที่ผ่านการตรวจถูกส่งต่อไปยังแอป"
     ],
-    "memoryTipTh": "ต้องใช้ virtual appliance ตรวจ packet แบบ inline และ scale ได้ = GWLB; ต่อหลาย VPC = TGW",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทราฟฟิก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้และ transit gateway",
+              "tag": "ตั้ง routing ตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Traffic เข้า/ออก VPC",
+                  "detail": "ส่งไป inspection VPC"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การตรวจ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Gateway Load Balancer ต่อ AZ",
+              "tag": "ตั้งตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ส่ง packet inline",
+                  "detail": "โปร่งใส"
+                },
+                {
+                  "title": "Appliance ของเครื่องมือ",
+                  "detail": "ตรวจแบบเรียลไทม์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · แอป",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 Auto Scaling group ของแอป",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รับ traffic ที่ผ่านการตรวจ",
+                  "detail": "มีความพร้อมใช้งานสูง"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "TGW ส่ง traffic ไปยัง GWLB",
+        "GWLB ส่ง packet ไปยัง appliance แล้วส่งต่อให้แอป"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ตรวจ packet inline ทุกทิศทางด้วย appliance บุคคลที่สามที่ขยายได้ → Gateway Load Balancer ต่อ AZ + transit gateway (ไม่ใช่ NLB/ALB หรือติดตั้งในวง VPC เดียวกัน)",
     "references": [
       {
         "label": "Gateway Load Balancer",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
       },
       {
-        "label": "GWLB architecture",
-        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/gateway-load-balancer.html"
+        "label": "Transit gateway routing to inspection VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-appliance-scenario.html"
       }
     ],
     "sourceTermsEn": [
+      "financial company",
+      "third-party security tool",
+      "inbound traffic",
+      "EC2 instances",
+      "Auto Scaling group",
+      "dedicated VPC",
+      "inspect all packets",
+      "in real time",
+      "highly available within a Region",
+      "Network Load Balancer",
       "Application Load Balancer",
       "Gateway Load Balancer",
-      "Network Load Balancer",
-      "Auto Scaling group",
-      "Availability Zone",
-      "Transit Gateway",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EC2",
-      "Amazon",
-      "Region",
-      "VPCs",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "VPC"
+      "transit gateway"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
         "term": "Gateway Load Balancer",
-        "meaning": "Load balancer สำหรับกระจาย traffic ไปยัง virtual network appliances เช่น firewall"
+        "meaning": "load balancer ที่ส่ง traffic inline ไปยัง appliance ของบุคคลที่สามแบบโปร่งใส"
       },
       {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+        "term": "Inline inspection",
+        "meaning": "การตรวจ packet ระหว่างทางก่อนถึงปลายทาง"
       },
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Availability Zone",
-        "meaning": "ตำแหน่งศูนย์ข้อมูลที่แยกจาก AZ อื่นภายใน Region เดียวกัน เพื่อช่วยออกแบบความทนทาน"
-      },
-      {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "Inspection VPC",
+        "meaning": "VPC ที่รัน appliance สำหรับตรวจ traffic"
       }
-    ]
+    ],
+    "format": 2
   },
   "122": {
-    "stemTh": "บริษัทแห่งหนึ่งซื้อเครื่องใช้ไฟฟ้าจากผู้ขายหลายราย เครื่องใช้ไฟฟ้าล้วนมี IoT\nเซ็นเซอร์ เซ็นเซอร์จะส่งข้อมูลสถานะในรูปแบบที่เป็นกรรมสิทธิ์ของผู้ขายไปยังระบบเดิม\nแอปพลิเคชันที่แยกวิเคราะห์ข้อมูลลงใน JSON การแยกวิเคราะห์นั้นง่าย แต่ผู้ขายแต่ละรายมี\nรูปแบบที่ไม่ซ้ำใคร วันละครั้ง แอปพลิเคชันจะแยกวิเคราะห์บันทึก JSON ทั้งหมดและจัดเก็บบันทึกไว้\nฐานข้อมูลเชิงสัมพันธ์เพื่อการวิเคราะห์\nบริษัทจำเป็นต้องออกแบบโซลูชันการวิเคราะห์ข้อมูลใหม่ที่สามารถส่งมอบได้เร็วขึ้นและปรับให้เหมาะสมที่สุด\nค่าใช้จ่าย\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทซื้ออุปกรณ์จากหลายผู้ขาย ทุกอุปกรณ์มี **IoT sensor** ที่ส่งข้อมูลสถานะในรูปแบบ proprietary ของแต่ละผู้ขายไปยังแอปเดิมที่แปลงเป็น **JSON** การแปลงค่อนข้างง่ายแต่รูปแบบของแต่ละผู้ขายต่างกัน แอปจะประมวลผลวันละครั้งแล้วเก็บลง **ฐานข้อมูลเชิงสัมพันธ์**\nบริษัทต้องการโซลูชันวิเคราะห์ข้อมูลใหม่ที่**เร็วขึ้นและประหยัดค่าใช้จ่าย**\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "เชื่อมต่อเซ็นเซอร์ IoT กับ AWS IoT Core ตั้งกฎเพื่อเรียกใช้ AWS\nฟังก์ชัน Lambda เพื่อแยกวิเคราะห์ข้อมูลและบันทึกไฟล์ .csv\nAmazon. S3 ใช้ AWS Glue เพื่อแค็ตตาล็อกไฟล์ ใช้ Amazon Athena\nและ Amazon QuickSight สำหรับการวิเคราะห์",
-      "B": "Migrate แอปพลิเคชันเซิร์ฟเวอร์ไปที่ AWS Fargate ซึ่งจะได้รับข้อมูลจาก\nเซ็นเซอร์ IoT และแยกวิเคราะห์ข้อมูลเป็นรูปแบบเชิงสัมพันธ์ บันทึกการแยกวิเคราะห์\nข้อมูลไปยัง Amazon Redshlft สำหรับการวิเคราะห์",
-      "C": "สร้างการถ่ายโอน AWS สำหรับเซิร์ฟเวอร์ SFTP อัปเดตโค้ดเซ็นเซอร์ IoT เพื่อส่ง\nข้อมูลเป็นไฟล์ .csv ผ่าน SFTP ไปยังเซิร์ฟเวอร์ ใช้ AWS Glue เพื่อแค็ตตาล็อก\nไฟล์. ใช้ Amazon Athena สำหรับการวิเคราะห์",
-      "D": "ใช้ AWS Snowball Edge เพื่อรวบรวมข้อมูลจากเซ็นเซอร์ IoT โดยตรงเพื่อดำเนินการในพื้นที่\nการวิเคราะห์ รวบรวมข้อมูลเป็นระยะไปยัง Amazon Redshift เพื่อทำการวิเคราะห์ทั่วโลก"
+      "A": "เชื่อม **IoT sensor** กับ **AWS IoT Core** ตั้ง **rule** เรียก **Lambda function** เพื่อแปลงข้อมูลและบันทึกเป็นไฟล์ .**csv** ไปยัง **S3** ใช้ **AWS Glue catalog** ไฟล์ และใช้ **Athena** กับ **QuickSight** วิเคราะห์",
+      "B": "ย้ายแอปเซิร์ฟเวอร์ไป **AWS Fargate** ให้รับข้อมูลจาก **IoT sensor** และแปลงเป็นรูปแบบเชิงสัมพันธ์ แล้วบันทึกไป **Amazon Redshift** เพื่อวิเคราะห์",
+      "C": "สร้าง **AWS Transfer Family SFTP server** อัปเดตโค้ด **IoT sensor** ให้ส่งข้อมูลเป็น .**csv** ผ่าน **SFTP** ใช้ **Glue catalog** และ **Athena** วิเคราะห์",
+      "D": "ใช้ **AWS Snowball Edge** เก็บข้อมูลจาก **IoT sensor** โดยตรงเพื่อวิเคราะห์ในเครื่อง และรวบรวมไป **Redshift** เป็นระยะเพื่อวิเคราะห์ภาพรวม"
     },
-    "answerTh": "คำตอบ A ใช้ IoT Core รับและ route telemetry, Lambda แปลง format เฉพาะ vendor เป็น schema กลาง, เก็บ data lake บน S3 และใช้ Glue Data Catalog + Athena query โดยไม่ต้อง provision relational database ตลอดเวลา; QuickSight ทำ dashboards ได้",
+    "answerTh": "คำตอบ **A** — **IoT Core** รับข้อมูลแบบเรียลไทม์ และ **Lambda** แปลงรูปแบบของแต่ละผู้ขายเป็นไฟล์ที่เป็นมาตรฐานบน **S3** ซึ่งถูกกว่าฐานข้อมูล จากนั้น **Glue** + **Athena** + **QuickSight** วิเคราะห์ได้ทันทีแบบ **serverless** ตรงกับทั้งความเร็วและการประหยัด",
     "distractorsTh": {
-      "B": "Redshift เป็น warehouse ที่เหมาะกับ analytics หนัก แต่การ provision/ดูแลและ ingest layer เพิ่มต้นทุนเมื่อเทียบกับ S3/Athena สำหรับโจทย์นี้",
-      "C": "SFTP ไม่เหมาะกับ IoT telemetry streaming และต้องเปลี่ยน sensor workflow เป็น file upload",
-      "D": "Snowball Edge เหมาะกับ offline/bulk transfer ไม่ใช่ ingestion รายวัน near real-time"
+      "B": "**Fargate** และ **Redshift** ยังคงรูปแบบรายวันและเพิ่มค่าใช้จ่ายคลัสเตอร์คงที่ ไม่ได้ทำให้ข้อมูลเร็วขึ้นมาก",
+      "C": "**SFTP** ต้องให้ผู้ขายหรือ **sensor** เปลี่ยนโค้ดส่งไฟล์ ซึ่งเป็นภาระใหญ่กว่า และไม่ได้เร่งการประมวลผลแบบเรียลไทม์",
+      "D": "**Snowball Edge** เป็นอุปกรณ์ขนย้ายข้อมูลจำนวนมาก ไม่เหมาะกับการรับข้อมูล **IoT** อย่างต่อเนื่องและวิเคราะห์แบบเร็ว"
     },
-    "shortNoteTh": "• IoT Core rules route messages ไป Lambda/S3/บริการอื่น\n• Lambda แปลง proprietary payload ให้เป็น schema กลาง\n• S3 + Glue Catalog + Athena เป็น serverless data lake query pattern\n• Partition data ตามเวลา/vendor ช่วยลด bytes scanned และค่า query",
-    "overviewTh": "IoT sensors → IoT Core → rule invoke Lambda parser → S3 partitioned data lake → Glue Catalog → Athena queries → QuickSight dashboard",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS IoT Core** รับข้อมูลจาก **IoT device** และส่งต่อผ่าน **rule**\n• **AWS Glue Data Catalog** คลังสคีมาสำหรับไฟล์บน **S3**\n• **Amazon Athena query** ไฟล์บน **S3** ด้วย **SQL** แบบ **serverless**\n• **Amazon QuickSight** ทำ **dashboard**\n• ตัวหลอก: **Fargate** + **Redshift**, **SFTP** และ **Snowball Edge**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ข้อมูลเข้า data lake แบบ serverless:\n1) IoT Core รับข้อมูลและ rule เรียก Lambda\n2) Lambda แปลงแต่ละรูปแบบของผู้ขายเป็น .csv บน S3\n3) Glue catalog + Athena + QuickSight วิเคราะห์\nภาพด้านล่างแบ่งเป็นสามชั้น: IoT sensor → IoT Core + Lambda → S3 + Glue + Athena/QuickSight",
     "overviewFlow": [
-      "IoT sensors → IoT Core",
-      "Rule → Lambda normalize vendor payload",
-      "S3 + Glue catalog",
-      "Athena analysis / QuickSight"
+      "IoT sensor ส่งข้อมูลไป IoT Core",
+      "rule เรียก Lambda แปลงรูปแบบ",
+      "Lambda เขียนไฟล์ .csv ไป S3",
+      "Glue, Athena และ QuickSight วิเคราะห์"
     ],
-    "memoryTipTh": "telemetry หลาย format + analytics คุ้มค่า: IoT Core รับ, Lambda แปลง, S3 เก็บ, Athena query",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · อุปกรณ์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "IoT sensor หลายผู้ขาย",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รูปแบบ proprietary ต่างกัน",
+                  "detail": "ส่งข้อมูลสถานะ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การรับและแปลง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS IoT Core + Lambda",
+              "tag": "ตั้งตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Rule เรียก Lambda",
+                  "detail": "แปลงเป็น .csv"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บและวิเคราะห์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 + Glue + Athena + QuickSight",
+              "tag": "ตั้งตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไฟล์มาตรฐานบน S3",
+                  "detail": "query ได้ทันที"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "IoT Core ส่งข้อมูลให้ Lambda แปลงรูปแบบ",
+        "Lambda เขียนไฟล์ลง S3 แล้ว Athena และ QuickSight วิเคราะห์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "IoT หลายผู้ขายรูปแบบต่างกันต้องวิเคราะห์เร็วและประหยัด → IoT Core + Lambda แปลงเป็นไฟล์บน S3 + Glue/Athena/QuickSight (serverless)",
     "references": [
       {
-        "label": "IoT Core rules",
+        "label": "AWS IoT Core rules",
         "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
       },
       {
-        "label": "Athena with Glue Data Catalog",
-        "url": "https://docs.aws.amazon.com/athena/latest/ug/data-sources-glue.html"
+        "label": "Amazon Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon QuickSight",
-      "AWS Snowball Edge",
-      "Amazon Redshift",
-      "Amazon Athena",
-      "AWS IoT Core",
-      "AWS Fargate",
-      "QuickSight",
-      "AWS Glue",
-      "Redshift",
-      "Fargate",
-      "Amazon",
-      "Athena",
-      "Lambda",
-      "Glue",
+      "appliances",
+      "vendors",
+      "IoT sensors",
+      "proprietary formats",
+      "legacy application",
       "JSON",
-      "SFTP",
-      "AWS",
-      "aws",
-      "CSV",
-      "S3"
+      "relational database",
+      "data analysis",
+      "faster",
+      "optimize costs",
+      "AWS IoT Core",
+      "AWS Lambda",
+      "AWS Glue",
+      "Amazon Athena",
+      "Amazon QuickSight",
+      "AWS Transfer for SFTP",
+      "AWS Snowball Edge",
+      "Amazon Redshift"
     ],
+    "sourceCaveatTh": "ต้นฉบับสะกด 'Amazon Redshlft' และ 'Amazon. S3' ซึ่งแก้เป็น Redshift และ S3 แล้ว",
     "sourceGlossaryTh": [
       {
-        "term": "Amazon QuickSight",
-        "meaning": "บริการ business intelligence สำหรับสร้าง visualization, dashboards และรายงาน"
+        "term": "AWS IoT Core",
+        "meaning": "บริการ IoT แบบ managed ที่รับและส่งต่อข้อมูลจากอุปกรณ์"
       },
       {
-        "term": "AWS Snowball Edge",
-        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
-      },
-      {
-        "term": "Amazon Redshift",
-        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+        "term": "AWS Glue Data Catalog",
+        "meaning": "คลังเมทาดาทาที่บอกสคีมาของข้อมูลบน S3"
       },
       {
         "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
+        "meaning": "บริการ query ไฟล์บน S3 ด้วย SQL แบบ serverless"
       },
       {
-        "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
-      },
-      {
-        "term": "AWS Fargate",
-        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
-      },
-      {
-        "term": "AWS Glue",
-        "meaning": "บริการ integration แบบ serverless สำหรับค้นหา เตรียม และแปลงข้อมูล"
-      },
-      {
-        "term": "Lambda",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
-      },
-      {
-        "term": "JSON",
-        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
-      },
-      {
-        "term": "SFTP",
-        "meaning": "โปรโตคอลโอนไฟล์ผ่านช่องทาง SSH ที่เข้ารหัส"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CSV",
-        "meaning": "Comma-Separated Values คือรูปแบบตารางข้อความที่คั่นแต่ละค่าด้วย comma"
-      },
-      {
-        "term": "S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object ของ AWS; bucket เป็นภาชนะสำหรับจัดกลุ่ม object"
+        "term": "Proprietary format",
+        "meaning": "รูปแบบข้อมูลที่เป็นของผู้ผลิตและไม่เป็นมาตรฐานเปิด"
       }
-    ]
+    ],
+    "format": 2
   },
   "123": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายแอปพลิเคชันบางส่วนไปยัง AWS ทางบริษัทต้องการย้ายและ\nปรับปรุงแอปพลิเคชันให้ทันสมัยอย่างรวดเร็วหลังจากสรุปกลยุทธ์ด้านเครือข่ายและความปลอดภัยแล้ว ที่\nบริษัทได้ตั้งค่าการเชื่อมต่อ AWS Direct Connect ในบัญชีเครือข่ายกลาง\nบริษัทคาดว่าจะมีบัญชี AWS และ VPCs หลายร้อยบัญชีในอนาคตอันใกล้นี้ ที่\nเครือข่ายองค์กรจะต้องสามารถเข้าถึงทรัพยากรบน AWS ได้อย่างราบรื่นและต้องเป็นเช่นนั้นด้วย\nสามารถสื่อสารกับ VPCs ได้ทั้งหมด บริษัทยังต้องการกำหนดเส้นทางทรัพยากรระบบคลาวด์ของตนไป\nอินเทอร์เน็ตผ่านศูนย์ข้อมูล on-premises\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามข้อ)",
+    "stemTh": "บริษัทย้ายแอปบางส่วนขึ้น AWS โดยต้องการย้ายและปรับปรุงให้ทันสมัยอย่างรวดเร็วหลังสรุปกลยุทธ์เครือข่ายและความปลอดภัย บริษัทตั้ง **AWS Direct Connect** ไว้แล้วใน central network account\nบริษัทคาดว่าจะมี**หลายร้อย AWS account และ VPC** ในอนาคต เครือข่ายองค์กรต้องเข้าถึงทรัพยากรบน AWS ได้อย่างราบรื่นและต้องสื่อสารกับทุก VPC ได้ และบริษัทต้องการให้ทรัพยากรบน cloud ออกอินเทอร์เน็ตผ่าน data center ของตน\nชุดขั้นตอนใดสามข้อที่ตรงตามข้อกำหนด? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "สร้าง Direct Connect gateway ในบัญชีกลาง ในแต่ละบัญชี\nสร้างข้อเสนอการเชื่อมโยงโดยใช้ Direct Connect gateway และบัญชี\nID สำหรับทุกเกตเวย์ส่วนตัวเสมือน",
-      "B": "สร้าง Direct Connect gateway และ transit gateway ในบัญชีเครือข่ายส่วนกลาง แล้วเชื่อม transit gateway กับ Direct Connect gateway โดยใช้ transit VIF",
-      "C": "จัดเตรียม internet gateway แนบ internet gateway กับซับเน็ต อนุญาตอินเทอร์เน็ต\nรับส่งข้อมูลผ่านเกตเวย์",
-      "D": "แชร์ transit gateway กับบัญชีอื่น ติด VPCs เข้ากับ\ntransit gateway.",
-      "E": "จัดเตรียม VPC peering ตามความจำเป็น",
-      "F": "จัดเตรียมเฉพาะเครือข่ายย่อยส่วนตัวเท่านั้น เปิดเส้นทางที่จำเป็นบน\ntransit gateway และเกตเวย์ลูกค้าเพื่ออนุญาตอินเทอร์เน็ตขาออก\nการรับส่งข้อมูลจาก AWS เพื่อไหลผ่านบริการ NAT ที่ทำงานอยู่ในข้อมูล\nศูนย์"
+      "A": "สร้าง **Direct Connect gateway** ใน **central account** และในแต่ละ **account** สร้าง **association proposal** โดยใช้ **Direct Connect gateway** และ **account ID** ของทุก **virtual private gateway**",
+      "B": "สร้าง **Direct Connect gateway** และ **transit gateway** ใน **central network account** แล้วแนบ **transit gateway** เข้ากับ **Direct Connect gateway** ผ่าน **transit VIF**",
+      "C": "จัดเตรียม **internet gateway** แนบกับ **subnet** และอนุญาตทราฟฟิกอินเทอร์เน็ตผ่าน **gateway**",
+      "D": "แชร์ **transit gateway** กับ **account** อื่น และแนบ **VPC** เข้ากับ **transit gateway**",
+      "E": "จัดเตรียม **VPC peering** ตามความจำเป็น",
+      "F": "จัดเตรียมเฉพาะ **private subnet** และเปิด **route** บน **transit gateway** และ **customer gateway** ให้ทราฟฟิกขาออกจาก **AWS** ไหลผ่าน **NAT** ที่รันใน **data center**"
     },
-    "answerTh": "คำตอบ B, D, F สร้าง hub networking กลางด้วย Direct Connect gateway + Transit Gateway และ transit VIF; แชร์ TGW ผ่าน AWS RAM ให้ accounts แนบ VPC; route egress จาก private subnets ผ่าน TGW ไปยัง NAT/proxy services ใน data center เพื่อ centralized internet egress",
+    "answerTh": "คำตอบ **B**, **D**, **F** — **B** ใช้ **Direct Connect gateway** + **transit gateway** ผ่าน **transit VIF** ให้เครือข่ายองค์กรเข้าถึง **VPC** ได้จากจุดกลาง **D** แชร์ **TGW** แล้วแนบ **VPC** ของหลาย **account** รองรับการขยายตัว **F** ให้ใช้ **private subnet** แล้วส่งทราฟฟิกออกอินเทอร์เน็ตผ่าน **NAT** ใน **data center** ตามที่บริษัทต้องการ",
     "distractorsTh": {
-      "A": "VGW associations เป็น point-to-point VPC connectivity และไม่ scale/centralize traffic flow สำหรับหลายร้อย VPC เท่า TGW",
-      "C": "Internet Gateway ทำให้ VPC ออก Internet โดยตรงและขัดกับข้อกำหนด centralized egress",
-      "E": "Full mesh peering จัดการยากมากเมื่อมีหลายร้อย VPC และไม่รองรับ transitive routing"
+      "A": "การใช้ **virtual private gateway** ต่อ **account** ไม่เหมาะกับจำนวนหลายร้อย **account** ที่ต้องรวมศูนย์ผ่าน **transit gateway**",
+      "C": "การเพิ่ม **internet gateway** ให้ **subnet** ขัดกับข้อกำหนดที่ให้ทราฟฟิกออกผ่าน **data center**",
+      "E": "**VPC peering** ไม่รองรับ **transitive routing** และจัดการยากเมื่อมีหลายร้อย **VPC**"
     },
-    "shortNoteTh": "• DX gateway + transit VIF เชื่อม DX กับ Transit Gateway\n• AWS RAM แชร์ TGW ข้ามบัญชี/องค์กรตามสิทธิ์\n• Centralized egress ใช้ TGW route ไป egress VPC หรือ on-prem NAT/proxy\n• TGW ไม่ทำ NAT เอง; ต้องมี network appliance/NAT และเส้นทางกลับที่ถูกต้อง",
-    "overviewTh": "Central account: DX transit VIF → DXGW → TGW; แชร์ TGW ด้วย RAM → attach member VPCs → route spoke traffic ไป central/on-prem egress ตาม route tables",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Direct Connect gateway** ตัวรวม **VIF** ที่เชื่อมไปยัง **transit gateway** ข้าม **account** ได้\n• **Transit VIF virtual interface** สำหรับเชื่อม **DX** เข้ากับ **transit gateway**\n• **AWS RAM** / **transit gateway sharing** แชร์ **TGW** ให้ **account** อื่นใช้\n• **Egress** ผ่าน **on-premises** ส่งทราฟฟิกออกอินเทอร์เน็ตผ่านจุด **NAT** ใน **data center**\n• ตัวหลอก: **VGW** ต่อ **account**, **IGW** และ **VPC peering**",
+    "overviewTh": "ดีไซน์ที่ชนะรวมศูนย์ที่ central network account:\n1) Direct Connect gateway + TGW ที่ central account เชื่อมด้วย transit VIF\n2) TGW ถูกแชร์ และ VPC ของทุก account แนบเข้า TGW\n3) subnet เป็น private และทราฟฟิกออกผ่าน data center\nภาพด้านล่างแบ่งเป็นสามชั้น: data center → DX + DXGW + TGW → VPC ของทุก account",
     "overviewFlow": [
-      "Direct Connect → transit VIF",
-      "DX gateway → central Transit Gateway",
-      "RAM share → account VPC attachments",
-      "TGW routes → on-prem NAT for Internet egress"
+      "Direct Connect เชื่อมเข้า DXGW ผ่าน transit VIF",
+      "DXGW เชื่อมกับ TGW ที่ central account",
+      "TGW แชร์ให้ account อื่นและแนบ VPC",
+      "ทราฟฟิกออกอินเทอร์เน็ตผ่าน NAT ใน data center"
     ],
-    "memoryTipTh": "หลายร้อย VPC: TGW hub + RAM sharing; centralized Internet egress: route spoke traffic กลับ on-prem NAT",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center + NAT สำหรับ egress",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ทราฟฟิกออกอินเทอร์เน็ต",
+                  "detail": "ผ่าน data center"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Central network account",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect gateway + Transit gateway",
+              "tag": "ตั้งตามคำตอบ B และ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Transit VIF",
+                  "detail": "เชื่อม DX กับ TGW"
+                },
+                {
+                  "title": "TGW แชร์ให้ทุก account",
+                  "detail": "แนบ VPC"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · VPC ของหลาย account",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC ของแต่ละ account (private subnet)",
+              "tag": "แนบเข้า TGW ตามคำตอบ D และ F",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่มี IGW",
+                  "detail": "ทราฟฟิกออกผ่าน data center"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "on-premises เชื่อมกับ TGW ผ่าน DXGW และ transit VIF",
+        "VPC ทุก account แนบ TGW และ egress ผ่าน data center"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "DX กลางรองรับหลายร้อย account และ egress ผ่าน data center → DXGW + TGW (transit VIF) แชร์ TGW และแนบ VPC + private subnet (ไม่ใช่ IGW หรือ VPC peering)",
     "references": [
       {
-        "label": "Transit gateway sharing",
-        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html"
+        "label": "Direct Connect gateway and transit gateways",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-transit-gateways.html"
       },
       {
-        "label": "Direct Connect gateway and transit gateway",
-        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-transit-gateways.html"
+        "label": "Sharing transit gateways with AWS RAM",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-sharing.html"
       }
     ],
     "sourceTermsEn": [
-      "Direct Connect gateway",
+      "migrate and modernize",
+      "networking and security strategies",
       "AWS Direct Connect",
-      "Internet Gateway",
-      "Transit Gateway",
-      "Direct Connect",
-      "Private subnet",
-      "on-premises",
+      "central network account",
+      "hundreds of AWS accounts and VPCs",
+      "corporate network",
+      "route cloud resources to the internet",
+      "Direct Connect gateway",
+      "transit gateway",
+      "transit VIF",
+      "internet gateway",
       "VPC peering",
-      "VPCs",
-      "AWS",
-      "aws",
-      "NAT",
-      "VIF",
-      "VPC",
-      "ID"
+      "private subnets",
+      "NAT services",
+      "customer gateway"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Direct Connect gateway",
-        "meaning": "เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts"
+        "term": "Transit VIF",
+        "meaning": "virtual interface ของ Direct Connect ที่เชื่อมไปยัง Direct Connect gateway สำหรับ transit gateway"
       },
       {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+        "term": "Association proposal",
+        "meaning": "คำขอเชื่อม Direct Connect gateway กับ virtual private gateway ข้าม account"
       },
       {
-        "term": "Internet Gateway",
-        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
+        "term": "Egress",
+        "meaning": "ทราฟฟิกที่ออกจากเครือข่ายไปยังภายนอก"
       },
       {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-      },
-      {
-        "term": "Private subnet",
-        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "VPC peering",
-        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "NAT",
-        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
-      },
-      {
-        "term": "VIF",
-        "meaning": "Virtual Interface ของ Direct Connect ใช้เชื่อม private/public AWS services หรือ transit gateway ตามชนิด interface"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "Customer gateway",
+        "meaning": "อุปกรณ์หรือ endpoint ฝั่งองค์กรที่เชื่อมกับ AWS"
       }
-    ]
+    ],
+    "format": 2
   },
   "124": {
-    "stemTh": "บริษัทแห่งหนึ่งมีบัญชี AWS หลายร้อยบัญชี บริษัทเพิ่งดำเนินการแบบรวมศูนย์\nกระบวนการภายในสำหรับการซื้อ Reserved Instances ใหม่และการแก้ไข Reserved ที่มีอยู่\nอินสแตนซ์ กระบวนการนี้จำเป็นต้องมีหน่วยธุรกิจทั้งหมดที่ต้องการซื้อหรือแก้ไขแบบเหมาจ่าย\nอินสแตนซ์ในการส่งคำขอไปยังทีมงานเฉพาะเพื่อการจัดซื้อจัดจ้าง ก่อนหน้านี้หน่วยธุรกิจ\nซื้อหรือแก้ไข Reserved Instances โดยตรงในบัญชี AWS ของตนเอง\nโดยอัตโนมัติ\nสถาปนิกโซลูชันจำเป็นต้องบังคับใช้กระบวนการใหม่ด้วยวิธีที่ปลอดภัยที่สุดเท่าที่จะเป็นไปได้\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองข้อ)",
+    "stemTh": "บริษัทมี AWS account หลายร้อยบัญชี บริษัทเพิ่งนำกระบวนการจัดซื้อ **Reserved Instances (RIs)** และการแก้ไข RI แบบรวมศูนย์มาใช้ ทุกหน่วยธุรกิจต้องส่งคำขอไปยังทีมจัดซื้อ จากเดิมที่ซื้อหรือแก้ไข RI ในบัญชีของตนเองได้อิสระ\nสถาปนิกต้องบังคับใช้กระบวนการใหม่โดย**ปลอดภัยที่สุด**\nชุดขั้นตอนใดสองข้อที่สถาปนิกควรทำ? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ตรวจสอบให้แน่ใจว่าบัญชี AWS ทั้งหมดเป็นส่วนหนึ่งขององค์กรใน AWS\nOrganizations พร้อมเปิดใช้งานคุณลักษณะทั้งหมดแล้ว",
-      "B": "ใช้ AWS Config เพื่อรายงานสิ่งที่แนบมาของ IAM policy ที่ปฏิเสธการเข้าถึง\nec2:PurchaseReservedInstancesOffering action และ\nec2:ModifyReservedInstances action.",
-      "C": "ในบัญชี AWS แต่ละบัญชี ให้สร้าง IAM policy ที่ปฏิเสธ\nec2:PurchaseReservedInstancesOffering action และ ec2:ModifyReservedInstances\naction.",
-      "D": "สร้าง SCP ที่ปฏิเสธ\nec2:PurchaseReservedInstancesOffering action และ\nec2: การดำเนินการ ModifyReservedInstances แนบ SCP เข้ากับ OU แต่ละตัวของ\nองค์กร",
-      "E": "ตรวจสอบให้แน่ใจว่าบัญชี AWS ทั้งหมดเป็นส่วนหนึ่งขององค์กรใน AWS Organizations ที่\nใช้คุณลักษณะการเรียกเก็บเงินรวม"
+      "A": "ทำให้ทุก **AWS account** เป็นส่วนหนึ่งของ **organization** ใน **AWS Organizations** ที่เปิด **all features**",
+      "B": "ใช้ **AWS Config** รายงานการแนบ **IAM policy** ที่ปฏิเสธ `**ec2:PurchaseReservedInstancesOffering**` และ `**ec2:ModifyReservedInstances**`",
+      "C": "สร้าง **IAM policy** ที่ปฏิเสธสองการกระทำนี้ในแต่ละ **AWS account**",
+      "D": "สร้าง **SCP** ที่ปฏิเสธสองการกระทำนี้ แล้วแนบ **SCP** กับทุก **OU** ใน **organization**",
+      "E": "ทำให้ทุก **AWS account** เป็นส่วนหนึ่งของ **organization** ที่ใช้ **consolidated billing**"
     },
-    "answerTh": "คำตอบ A และ D ใช้ Organizations แบบ all features เพื่อเปิดใช้ SCP แล้วแนบ explicit deny สำหรับการซื้อ/แก้ไข RI กับ OUs ที่ต้องการควบคุม ทำให้แม้ IAM user มี Allow ก็ยังถูกปฏิเสธโดย SCP",
+    "answerTh": "คำตอบ **A**, **D** — **all features** จำเป็นต่อการใช้ **SCP** และ **SCP** ที่ปฏิเสธการซื้อและแก้ไข **RI** แนบกับทุก **OU** จะบังคับใช้กับทุก **account** แม้ผู้ดูแลในบัญชีนั้นจะแก้ **IAM policy** ได้เองก็ตาม จึงปลอดภัยกว่า **IAM policy** ราย **account**",
     "distractorsTh": {
-      "B": "Config เป็นการตรวจจับ ไม่ใช่ preventive enforcement",
-      "C": "ต้องดูแล policy ซ้ำทุกบัญชีและผู้ดูแล account อาจแก้เอง; SCP เป็น guardrail กลาง",
-      "E": "Consolidated billing ใช้รวมค่าใช้จ่าย/ส่วนลด ไม่ได้ห้าม API actions"
+      "B": "**AWS Config** เพียงรายงานการแนบ **policy** แต่ไม่ได้บังคับใช้ การฝ่าฝืนยังเกิดขึ้นได้",
+      "C": "**IAM policy** ราย **account** ต้องดูแลซ้ำในหลายร้อย **account** และผู้ดูแลในบัญชีสามารถแก้หรือลบได้",
+      "E": "**consolidated billing** อย่างเดียวไม่รองรับ **SCP** และไม่ได้บังคับการควบคุมการซื้อ **RI**"
     },
-    "shortNoteTh": "• SCP กำหนด maximum permissions ของสมาชิกใน Organization แต่ไม่ได้ grant permission\n• Explicit deny ใน SCP ชนะ Allow จาก IAM policy\n• SCP ใช้ได้เมื่อเปิด all features ใน Organizations\n• แนบ policy กับ OU/root/accounts ให้ครอบคลุมทุก account เป้าหมาย",
-    "overviewTh": "เปิด all features → สร้าง SCP explicit deny สำหรับ RI purchase/modify APIs → attach ให้ OUs/accounts ที่เกี่ยวข้อง → ทดสอบ role procurement และ exception design",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** (**Service control policy**) นโยบายที่จำกัดสิทธิ์สูงสุดของทุก **account** ใน **OU**\n• **All features** (**AWS Organizations**) โหมดที่รองรับ **SCP** และการควบคุมขั้นสูง\n• **Reserved Instances** (**RI**) การจองความจุ **EC2** ล่วงหน้า\n• **OU** กลุ่ม **account** ใน **organization**\n• ตัวหลอก: **Config** รายงาน, **IAM policy** ราย **account** และ **consolidated billing**",
+    "overviewTh": "ดีไซน์ที่ชนะบังคับจากระดับ organization:\n1) ทุก account อยู่ใน organization ที่เปิด all features\n2) SCP ปฏิเสธการซื้อและแก้ไข RI\n3) SCP แนบกับทุก OU จึงบังคับกับทุก account\nภาพด้านล่างแบ่งเป็นสามชั้น: Organization (all features) → SCP ที่ OU → account ของหน่วยธุรกิจ",
     "overviewFlow": [
-      "Organizations all features",
-      "SCP explicit deny RI actions",
-      "Attach at OU/account scope",
-      "Central procurement retains approved path"
+      "ทุก account อยู่ใน organization ที่เปิด all features",
+      "SCP ปฏิเสธการซื้อ/แก้ไข RI",
+      "SCP แนบกับทุก OU",
+      "หน่วยธุรกิจต้องส่งคำขอให้ทีมจัดซื้อ"
     ],
-    "memoryTipTh": "ห้าม action ในหลายบัญชีแบบรวมศูนย์ = SCP explicit deny; Config แค่ตรวจว่าทำผิดหรือไม่",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Organization",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Organization (all features)",
+              "tag": "ทุก account อยู่ภายใน",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Accounts ของหน่วยธุรกิจ",
+                  "detail": "หลายร้อยบัญชี"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การบังคับใช้",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SCP ที่ปฏิเสธ RI",
+              "tag": "สร้างและแนบตามคำตอบ A และ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Deny PurchaseReservedInstancesOffering",
+                  "detail": "และ ModifyReservedInstances"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · OU และ account",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "OU ทุกกลุ่ม",
+              "tag": "แนบ SCP",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ซื้อ RI ไม่ได้เอง",
+                  "detail": "ต้องส่งคำขอทีมจัดซื้อ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ทุก account อยู่ใน organization ที่เปิด all features",
+        "SCP ที่แนบกับทุก OU ปฏิเสธการซื้อและแก้ไข RI"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "บังคับกระบวนการ RI กลางให้ปลอดภัยที่สุดกับหลายร้อย account → organization (all features) + SCP deny แนบทุก OU (ไม่ใช่ IAM policy ราย account)",
     "references": [
       {
-        "label": "SCPs and Organizations",
+        "label": "AWS Organizations: SCP",
         "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
       },
       {
-        "label": "SCP policy syntax",
-        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_syntax.html"
+        "label": "AWS Organizations: enable all features",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_org_support-all-features.html"
       }
     ],
     "sourceTermsEn": [
-      "PurchaseReservedInstancesOffering",
-      "ModifyReservedInstances",
+      "hundreds of AWS accounts",
+      "centralized internal process",
       "Reserved Instances",
+      "procurement team",
+      "most secure way possible",
       "AWS Organizations",
-      "Organizations",
+      "all features enabled",
       "AWS Config",
       "IAM policy",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "IAM",
-      "iam",
       "SCP",
-      "OU"
+      "OU",
+      "consolidated billing"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "PurchaseReservedInstancesOffering",
-        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
-      },
-      {
-        "term": "ModifyReservedInstances",
-        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
-      },
-      {
-        "term": "Reserved Instances",
-        "meaning": "ทางเลือกกำหนด commitment ระยะยาวเพื่อรับส่วนลดค่าใช้จ่าย compute ที่เข้าเงื่อนไข"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "IAM policy",
-        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "ec2",
-        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "All features",
+        "meaning": "โหมดของ AWS Organizations ที่เปิดการควบคุมขั้นสูงรวมทั้ง SCP"
       },
       {
         "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+        "meaning": "นโยบายจำกัดสิทธิ์สูงสุดที่แนบกับ root, OU หรือ account"
       },
       {
-        "term": "OU",
-        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+        "term": "Consolidated billing",
+        "meaning": "การรวมบิลของทุก account ใน organization"
+      },
+      {
+        "term": "Reserved Instances",
+        "meaning": "การจองความจุ EC2 ล่วงหน้าเพื่อส่วนลด"
       }
-    ]
+    ],
+    "format": 2
   },
   "125": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชันที่สำคัญซึ่งใช้ Amazon RDS สำหรับฐานข้อมูล MySQL เพื่อ\nจัดเก็บข้อมูล อินสแตนซ์ RDS DB ได้รับการปรับใช้ในโหมด Multi-AZ\nการทดสอบความล้มเหลวของฐานข้อมูล RDS ล่าสุดทำให้แอปพลิเคชันหยุดทำงานเป็นเวลา 40 วินาที โซลูชั่น\nสถาปนิกจำเป็นต้องออกแบบวิธีแก้ปัญหาเพื่อลดเวลาไฟดับให้เหลือน้อยกว่า 20 วินาที\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสามข้อ)",
+    "stemTh": "บริษัทรันแอปพลิเคชันสำคัญที่ใช้ฐานข้อมูล **Amazon RDS for MySQL** DB instance เปิด **Multi-AZ** การทดสอบ failover ล่าสุดทำให้แอปหยุดให้บริการ **40 วินาที**\nสถาปนิกต้องลดเวลาการหยุดให้เหลือ**น้อยกว่า 20 วินาที**\nชุดขั้นตอนใดสามข้อที่สถาปนิกควรทำ? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "ใช้ Amazon ElastiCache สำหรับ Memcached ด้านหน้าฐานข้อมูล",
-      "B": "ใช้ Amazon ElastiCache สำหรับ Redis ด้านหน้าฐานข้อมูล",
-      "C": "ใช้ RDS Proxy ด้านหน้า ของฐานข้อมูล",
-      "D": "ย้ายฐานข้อมูลไปที่ Amazon Aurora MySQL.",
-      "E": "สร้าง Amazon Aurora Replica",
-      "F": "สร้าง RDS for MySQL read replica"
+      "A": "ใช้ **Amazon ElastiCache for Memcached** ไว้หน้าฐานข้อมูล",
+      "B": "ใช้ **Amazon ElastiCache for Redis** ไว้หน้าฐานข้อมูล",
+      "C": "ใช้ **RDS Proxy** ไว้หน้าฐานข้อมูล",
+      "D": "ย้ายฐานข้อมูลไป **Amazon Aurora MySQL**",
+      "E": "สร้าง **Amazon Aurora Replica**",
+      "F": "สร้าง **RDS for MySQL read replica**"
     },
-    "answerTh": "คำตอบ C, D, E ย้ายไป Aurora MySQL และมี Aurora Replica ในอีก AZ เพื่อ failover ที่รวดเร็วขึ้น พร้อม RDS Proxy ช่วยรักษา/จัดการ connection pooling และลดผลกระทบต่อแอปเมื่อ writer endpoint เปลี่ยน",
+    "answerTh": "คำตอบ **C**, **D**, **E** — **RDS Proxy** เก็บการเชื่อมต่อของแอปและเชื่อมใหม่ไปยังอินสแตนซ์สำรองได้เร็ว **Aurora** มีการ **failover** เร็วกว่าและ **Aurora Replica** เป็นเป้าหมาย **failover** ที่พร้อมทำงาน ทำให้ลดเวลาหยุดให้น้อยกว่า 20 วินาทีได้",
     "distractorsTh": {
-      "A": "Memcached เป็น cache ไม่ได้แก้ database failover และ cache invalidation อาจซับซ้อน",
-      "B": "Redis ก็เป็น cache; ช่วยลด reads แต่ไม่ทำให้ RDS Multi-AZ failover เร็วขึ้นโดยตรง",
-      "F": "RDS read replica แยก read scaling และการ promote/replication semantics ไม่ตรงเป้าหมาย high availability แบบ Aurora cluster"
+      "A": "**Memcached** เป็นแคชที่ไม่ช่วยลดเวลา **failover** ของฐานข้อมูลเอง",
+      "B": "**Redis** เป็นแคชหน้าฐานข้อมูลที่ไม่ได้ลดเวลา **failover** ของฐานข้อมูลโดยตรง",
+      "F": "**RDS for MySQL read replica** ไม่ได้เป็น **standby** สำหรับ **failover** แบบ **Multi-AZ** และไม่ได้ลดเวลาหยุดตามที่ต้องการ"
     },
-    "shortNoteTh": "• Aurora cluster มี writer และ Aurora Replicas พร้อม cluster endpoint/reader endpoint\n• Aurora failover มักเร็วกว่าการ promote RDS Multi-AZ standby แต่เวลาจริงขึ้นกับ workload/configuration\n• RDS Proxy pool/reuses connections และช่วยให้แอป reconnect ผ่าน proxy endpoint\n• ทดสอบ driver retry, DNS/connection behavior และ RTO จริง",
-    "overviewTh": "ย้าย MySQL workload ไป Aurora MySQL → สร้าง Aurora Replica ข้าม AZ → วาง RDS Proxy ระหว่าง app กับ cluster → ทดสอบ failover และวัด outage end-to-end",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Multi-AZ failover** การสลับไปยัง **standby** เมื่อ **primary** ล้มเหลว\n• **RDS Proxy connection pool** ที่รักษาการเชื่อมต่อระหว่าง **failover**\n• **Aurora MySQL** ฐานข้อมูลที่มีการ **failover** เร็ว\n• **Aurora Replica** ตัวสำรองพร้อมทำงานที่ถูกเลื่อนเป็น **primary** ได้\n• ตัวหลอก: **ElastiCache** และ **RDS read replica**",
+    "overviewTh": "ดีไซน์ที่ชนะลดเวลาทั้งขาการเชื่อมต่อและขาการ failover:\n1) RDS Proxy ถือการเชื่อมต่อของแอปและเชื่อมใหม่ให้เร็ว\n2) ย้ายไป Aurora MySQL ที่มี failover ที่เร็วกว่า\n3) Aurora Replica พร้อมเป็น primary ทันที\nภาพด้านล่างแบ่งเป็นสามชั้น: แอป → RDS Proxy → Aurora primary และ Aurora Replica",
     "overviewFlow": [
-      "Application",
-      "RDS Proxy connection pooling",
-      "Aurora MySQL writer",
-      "Aurora Replica in another AZ"
+      "แอปเชื่อมต่อผ่าน RDS Proxy",
+      "Aurora primary ล้มเหลว",
+      "Aurora Replica ถูกเลื่อนเป็น primary",
+      "RDS Proxy เชื่อมต่อใหม่ให้แอปอย่างรวดเร็ว"
     ],
-    "memoryTipTh": "ลด failover outage ของ MySQL: Aurora cluster + replica และให้แอปต่อผ่าน RDS Proxy",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปพลิเคชันสำคัญ",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "หยุด 40 วินาทีตอน failover",
+                  "detail": "ต้องลดให้ต่ำกว่า 20 วินาที"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Proxy",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS Proxy",
+              "tag": "ตั้งตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ถือการเชื่อมต่อ",
+                  "detail": "เชื่อมใหม่เร็ว"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora MySQL primary + Aurora Replica",
+              "tag": "ตั้งตามคำตอบ D และ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Replica พร้อม failover",
+                  "detail": "เลื่อนเป็น primary"
+                },
+                {
+                  "title": "Failover เร็วกว่า",
+                  "detail": "ตาม Aurora"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปผ่าน RDS Proxy",
+        "Aurora Replica พร้อมรับบทบาท primary เมื่อล้มเหลว"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "failover ของ RDS Multi-AZ หยุดนานเกินไป → RDS Proxy + ย้าย Aurora MySQL + Aurora Replica (ไม่ใช่แคชหรือ read replica ของ RDS)",
     "references": [
       {
-        "label": "Aurora failover",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+        "label": "Amazon RDS Proxy",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
       },
       {
-        "label": "RDS Proxy",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+        "label": "Aurora Replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon ElastiCache",
-      "Aurora Replica",
-      "Amazon Aurora",
-      "Aurora MySQL",
-      "Read replica",
-      "ElastiCache",
-      "Amazon RDS",
-      "RDS Proxy",
+      "critical application",
+      "Amazon RDS for MySQL",
       "Multi-AZ",
-      "Amazon",
-      "Aurora",
-      "RDS DB",
-      "MySQL",
-      "Redis",
-      "RDS",
-      "AZ",
-      "DB"
+      "failover test",
+      "40-second outage",
+      "less than 20 seconds",
+      "ElastiCache for Memcached",
+      "ElastiCache for Redis",
+      "RDS Proxy",
+      "Amazon Aurora MySQL",
+      "Amazon Aurora Replica",
+      "RDS for MySQL read replica"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon ElastiCache",
-        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
-      },
-      {
-        "term": "Aurora Replica",
-        "meaning": "สำเนาสำหรับอ่าน; Aurora Auto Scaling ปรับจำนวน replica ตามภาระอ่าน"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "managed MySQL-compatible relational database"
-      },
-      {
-        "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+        "term": "Multi-AZ failover",
+        "meaning": "การสลับไปยัง standby ใน AZ อื่นเมื่อ primary ล้มเหลว"
       },
       {
         "term": "RDS Proxy",
-        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+        "meaning": "connection pool ที่จัดการการเชื่อมต่อระหว่าง failover"
       },
       {
-        "term": "Multi-AZ",
-        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
+        "term": "Aurora Replica",
+        "meaning": "instance สำรองในคลัสเตอร์ Aurora ที่เลื่อนเป็น primary ได้"
       },
       {
-        "term": "RDS DB",
-        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "Redis",
-        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
-      },
-      {
-        "term": "AZ",
-        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "ElastiCache",
+        "meaning": "บริการแคชในหน่วยความจำแบบ managed"
       }
-    ]
+    ],
+    "format": 2
   },
   "126": {
-    "stemTh": "บริษัทคู่ค้า AWS กำลังสร้างบริการใน AWS Organizations โดยใช้องค์กรของตน\nชื่อ org1 บริการนี้ต้องการให้บริษัทคู่ค้ามีสิทธิ์เข้าถึงทรัพยากร AWS ใน\nบัญชีลูกค้าซึ่งอยู่ในองค์กรแยกต่างหากชื่อ org2 บริษัทจะต้อง\nสร้างการเข้าถึงความปลอดภัย least privilege โดยใช้ API หรือเครื่องมือบรรทัดคำสั่งให้กับลูกค้า\nบัญชี\nวิธีที่ปลอดภัยที่สุดในการอนุญาตให้ org1 เข้าถึงทรัพยากรใน org2 คืออะไร?",
+    "stemTh": "บริษัทคู่ค้า AWS กำลังสร้างบริการใน organization ชื่อ **org1** บริการนี้ต้องเข้าถึงทรัพยากร AWS ใน account ของลูกค้าที่อยู่ใน organization อีกตัวชื่อ **org2** ต้องให้สิทธิ์แบบ **least privilege** ผ่าน API หรือ command line tool\nวิธีใดปลอดภัยที่สุดที่จะให้ org1 เข้าถึงทรัพยากรใน org2?",
     "optionsTh": {
-      "A": "ลูกค้าควรให้บริษัทคู่ค้าสามารถเข้าถึงบัญชี AWS ของตนได้\nคีย์เพื่อเข้าสู่ระบบและดำเนินงานที่จำเป็น",
-      "B": "ลูกค้าควรสร้างผู้ใช้ IAM และกำหนดสิทธิ์ที่จำเป็นให้กับ\nผู้ใช้ IAM จากนั้นลูกค้าควรให้ข้อมูลประจำตัวแก่บริษัทคู่ค้า\nเข้าสู่ระบบและดำเนินการตามที่จำเป็น",
-      "C": "ลูกค้าควรสร้าง IAM role และกำหนดสิทธิ์ที่จำเป็นให้กับ\nIAM role. บริษัทคู่ค้าควรใช้ทรัพยากร IAM roleของ Amazon\nชื่อ (ARN) เมื่อร้องขอการเข้าถึงเพื่อดำเนินงานที่จำเป็น",
-      "D": "ลูกค้าควรสร้าง IAM role และกำหนดที่จำเป็น\nการอนุญาตสำหรับ IAM role บริษัทคู่ค้านั้นจึงควรใช้\nIAM roleของ Amazon Resource Name (ARN) รวมถึง ID ภายนอกใน\nนโยบายความน่าเชื่อถือของ IAM role เมื่อร้องขอการเข้าถึงเพื่อดำเนินการ\nงานที่จำเป็น"
+      "A": "ลูกค้าให้ **access key** ของ **account** แก่บริษัทคู่ค้าเพื่อล็อกอินและทำงาน",
+      "B": "ลูกค้าสร้าง **IAM user** ให้สิทธิ์ที่จำเป็น แล้วส่ง **credential** ให้บริษัทคู่ค้า",
+      "C": "ลูกค้าสร้าง **IAM role** ให้สิทธิ์ที่จำเป็น และบริษัทคู่ค้าใช้ **ARN** ของ **role** เมื่อขอเข้าถึง",
+      "D": "ลูกค้าสร้าง **IAM role** ให้สิทธิ์ที่จำเป็น และบริษัทคู่ค้าใช้ **ARN** ของ **role** พร้อม **external ID** ที่กำหนดไว้ใน **trust policy** เมื่อขอเข้าถึง"
     },
-    "answerTh": "คำตอบ D ให้ customer สร้าง IAM role ที่มีเฉพาะ permissions ที่จำเป็นและ trust partner principal พร้อมกำหนด ExternalId; partner เรียก sts:AssumeRole โดยระบุ role ARN และ external ID เพื่อป้องกัน confused deputy",
+    "answerTh": "คำตอบ **D** — **IAM role** ที่ให้ผู้ใช้ข้ามบัญชี **assume** ด้วย **credential** ชั่วคราว และ **external ID** ใน **trust policy** ป้องกัน **confused deputy problem** ทำให้บริการอื่นที่รู้ **ARN** ของ **role** ไม่สามารถ **assume role** แทนบริษัทคู่ค้าได้",
     "distractorsTh": {
-      "A": "การแชร์ long-lived access keys เสี่ยงสูงและไม่ควรทำ",
-      "B": "IAM user credentials เป็น long-lived secrets และเพิ่มภาระจัดการ/rotate",
-      "C": "ขาด external ID ที่ช่วยผูกการ assume role กับ customer/partner context และลด confused deputy risk"
+      "A": "การให้ **access key** ของ **account** เป็นการแชร์ **credential** ระยะยาวที่รั่วได้ง่ายและให้สิทธิ์กว้างเกินจำเป็น",
+      "B": "**IAM user** ที่ส่ง **credential** ให้คนนอกเป็นการแชร์ **credential** ระยะยาว ไม่ใช่วิธีที่ปลอดภัยที่สุด",
+      "C": "**role** ที่ใช้ **ARN** อย่างเดียวไม่มีการป้องกัน **confused deputy** ทำให้ไม่ปลอดภัยเท่าการใช้ **external ID**"
     },
-    "shortNoteTh": "• Cross-account access ใช้ IAM role + STS temporary credentials\n• ExternalId เป็นเงื่อนไขใน trust policy ไม่ใช่ secret password แต่ควรไม่เปิดเผยทั่วไป\n• จำกัด trusted principal, actions, resources และ session duration\n• อย่าแชร์ access keys ของ customer",
-    "overviewTh": "ลูกค้าสร้าง role least privilege → trust เฉพาะ partner role พร้อม sts:ExternalId condition → partner เรียก AssumeRole ด้วย ARN+external ID → ใช้ temporary credentials กับ API",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account IAM role role** ที่ **account** อื่น **assume** ด้วย **credential** ชั่วคราว\n• **External ID** ค่าที่กำหนดใน **trust policy** เพื่อยืนยันว่าผู้ขอคือคู่ค้าที่ถูกต้อง\n• **Confused deputy** บริการที่ถูกหลอกให้ใช้สิทธิ์แทนผู้โจมตี\n• **Least privilege** ให้สิทธิ์เท่าที่จำเป็น\n• ตัวหลอก: **access key** ของ **account**, **IAM user** + **credential** และ **role** ที่ไม่มี **external ID**",
+    "overviewTh": "ดีไซน์ที่ชนะให้คู่ค้า assume role ด้วย external ID:\n1) ลูกค้าสร้าง role ที่มีสิทธิ์เฉพาะที่จำเป็น\n2) trust policy กำหนด external ID ที่ตกลงร่วมกัน\n3) org1 assume role ด้วย credential ชั่วคราว\nภาพด้านล่างแบ่งเป็นสามชั้น: org1 (คู่ค้า) → STS assume role + external ID → role ใน org2",
     "overviewFlow": [
-      "Customer role with least privilege",
-      "Trust partner principal + ExternalId",
-      "Partner calls AssumeRole",
-      "Temporary credentials access customer resources"
+      "บริการของ org1 ขอ assume role ใน account ลูกค้า",
+      "trust policy ตรวจ external ID",
+      "STS ออก credential ชั่วคราว",
+      "org1 ทำงานด้วยสิทธิ์ที่จำกัด"
     ],
-    "memoryTipTh": "ให้ vendor เข้าบัญชีลูกค้าแบบปลอดภัย = cross-account role + ExternalId",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · คู่ค้า (org1)",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "บริการของคู่ค้า",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ใช้ ARN ของ role + external ID",
+                  "detail": "ขอ assume role"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การยืนยัน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "STS + trust policy",
+              "tag": "ตั้งตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตรวจ external ID",
+                  "detail": "ป้องกัน confused deputy"
+                },
+                {
+                  "title": "Credential ชั่วคราว",
+                  "detail": "ไม่มีรหัสถาวร"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · account ลูกค้า (org2)",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "IAM role ที่มีสิทธิ์เฉพาะที่จำเป็น",
+              "tag": "สร้างตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทรัพยากรที่อนุญาต",
+                  "detail": "least privilege"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "org1 ขอ assume role ด้วย external ID",
+        "STS ออก credential ชั่วคราวให้ทำงานตามสิทธิ์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "คู่ค้าภายนอกเข้า account ลูกค้าอย่างปลอดภัย → cross-account IAM role + external ID ใน trust policy (ไม่แชร์ access key หรือ IAM user)",
     "references": [
       {
-        "label": "External ID for third-party access",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html"
+        "label": "IAM: cross-account access and external ID",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html"
       },
       {
         "label": "AssumeRole API",
@@ -558,287 +758,113 @@
       }
     ],
     "sourceTermsEn": [
+      "AWS partner company",
       "AWS Organizations",
-      "Least privilege",
-      "Organizations",
-      "trust policy",
+      "org1",
+      "org2",
+      "customer account",
+      "least privilege",
+      "API or command line tool",
+      "access keys",
+      "IAM user",
       "IAM role",
-      "Amazon",
-      "MOST",
-      "API",
-      "ARN",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "ID"
+      "external ID",
+      "trust policy"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+        "term": "External ID",
+        "meaning": "ค่าลับที่ตกลงกันใน trust policy เพื่อป้องกันการ assume role โดยผิดผู้"
+      },
+      {
+        "term": "Confused deputy",
+        "meaning": "ปัญหาที่บริการถูกหลอกให้ใช้สิทธิ์ของลูกค้าแทนผู้โจมตี"
+      },
+      {
+        "term": "Trust policy",
+        "meaning": "นโยบายใน IAM role ที่ระบุว่าใครสามารถ assume role ได้"
       },
       {
         "term": "Least privilege",
-        "meaning": "จำกัด Actions, Resources, conditions และ resource types ที่ service role provision ได้"
-      },
-      {
-        "term": "trust policy",
-        "meaning": "ส่วนของ IAM role policy ที่กำหนดว่า principal ใดรับ role ได้"
-      },
-      {
-        "term": "IAM role",
-        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "ARN",
-        "meaning": "Amazon Resource Name คือรหัสระบุ AWS resource แบบเฉพาะ รวม account/Region/resource ตามชนิดบริการ"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "meaning": "การให้สิทธิ์เฉพาะที่จำเป็นต่อการทำงาน"
       }
-    ]
+    ],
+    "format": 2
   },
   "127": {
-    "stemTh": "บริษัทจัดส่งจำเป็นต้องย้ายแอปพลิเคชันการวางแผนเส้นทางของบริษัทอื่นไปยัง AWS ที่สาม\nฝ่ายจัดหา Docker image ที่ได้รับการสนับสนุนจากการลงทะเบียนสาธารณะ โดยสามารถรันรูปภาพได้หลายแบบ\ncontainers ตามต้องการเพื่อสร้างแผนผังเส้นทาง\nบริษัทได้แบ่งพื้นที่จัดส่งออกเป็นส่วนๆ โดยมีศูนย์กลางการจัดหา ดังนั้น การจัดส่ง\nผู้ขับขี่เดินทางในระยะทางที่สั้นที่สุดเท่าที่จะเป็นไปได้จากศูนย์กลางไปยังลูกค้า เพื่อลดเวลา\nจำเป็นในการสร้างแผนที่เส้นทาง แต่ละส่วนจะใช้ชุด Docker containers ของตัวเองพร้อมกับ\nการกำหนดค่าแบบกำหนดเองที่ประมวลผลคำสั่งซื้อเฉพาะในพื้นที่ของส่วนเท่านั้น\nบริษัทต้องการความสามารถในการจัดสรรทรัพยากรอย่างคุ้มค่าตามจำนวน\nกำลังรัน containers\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "stemTh": "บริษัทขนส่งจะย้ายแอปวางแผนเส้นทาง (route planning) ของบุคคลที่สามขึ้น AWS ผู้ให้บริการมี **Docker image** ที่รองรับ จาก public registry และรันได้หลาย container ตามต้องการ\nบริษัทแบ่งพื้นที่จัดส่งเป็นส่วนย่อยที่มี supply hub และแต่ละส่วนใช้ชุด container ของตนเองที่กำหนดค่าเฉพาะ ทำให้ประมวลผลเฉพาะออเดอร์ในพื้นที่นั้น\nบริษัทต้องการจัดสรรทรัพยากรอย่างคุ้มค่าตามจำนวน container ที่รันอยู่ โดย**ภาระการดำเนินงานน้อยที่สุด**\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "สร้างคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) บน Amazon EC2\nใช้ Amazon EKS CLI เพื่อเปิดแอปพลิเคชันการวางแผนในพ็อดโดยใช้ --\nตัวเลือกแท็กเพื่อกำหนดแท็กที่กำหนดเองให้กับพ็อด",
-      "B": "สร้างคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) บน AWS Fargate\nใช้ Amazon EKS CLI เพื่อเรียกใช้แอปพลิเคชันการวางแผน ใช้แท็ก AWS CLI-\nการเรียกทรัพยากร API เพื่อกำหนดแท็กที่กำหนดเองให้กับพ็อด",
-      "C": "สร้างคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) บน Amazon EC2\nใช้ AWS CLI โดยตั้งค่างานรันเป็น true เพื่อเรียกทำงานแอปพลิเคชันการวางแผนโดยใช้\nตัวเลือก --tags เพื่อกำหนดแท็กที่กำหนดเองให้กับงาน",
-      "D": "สร้างคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) บน\nAWS Fargate. ใช้คำสั่งรันงาน AWS CLI และตั้งค่า\nEnableECSManagedTags เป็น true เพื่อเปิดใช้แอปพลิเคชันการวางแผน\nใช้ตัวเลือก --tags เพื่อกำหนดแท็กที่กำหนดเองให้กับงาน"
+      "A": "สร้าง **Amazon EKS cluster** บน **EC2** ใช้ **EKS CLI** เปิดแอปเป็น **pod** โดยใช้ **option** --**tags** กำหนด **tag** ให้ **pod**",
+      "B": "สร้าง **EKS cluster** บน **AWS Fargate** ใช้ **EKS CLI** เปิดแอป และใช้ **AWS CLI tag-resource API** กำหนด **tag** ให้ **pod**",
+      "C": "สร้าง **Amazon ECS cluster** บน **EC2** ใช้ **AWS CLI** กับ **run-tasks** เปิดแอป โดยใช้ --**tags** กำหนด **tag** ให้ **task**",
+      "D": "สร้าง **Amazon ECS cluster** บน **AWS Fargate** ใช้ **AWS CLI run-task** และตั้ง **enableECSManagedTags** เป็น **true** เปิดแอปพร้อม --**tags** กำหนด **tag** ให้ **task**"
     },
-    "answerTh": "คำตอบ D ใช้ ECS Fargate ลดการจัดการ EC2 capacity, สร้าง task ต่อพื้นที่พร้อม configuration ของส่วนนั้น และกำหนด task tags เพื่อ cost allocation; เปิด ECS managed tags ให้ tag inheritance/management ที่รองรับ",
+    "answerTh": "คำตอบ **D** — **ECS** บน **Fargate** ไม่ต้องดูแลเซิร์ฟเวอร์ และคิดค่าใช้จ่ายตามจำนวน **task** ที่รัน ส่วน `**run-task**` พร้อม `--**tags**` และ `**enableECSManagedTags**` ทำให้ **tag** ติดกับ **task** เพื่อการจัดสรรค่าใช้จ่ายได้",
     "distractorsTh": {
-      "A": "EKS เพิ่มภาระ Kubernetes cluster/node management และการ tagging pod ไม่ใช่วิธีตรงสำหรับ billing resource allocation",
-      "B": "Fargate EKS ใช้ได้แต่ tag-resource ไม่ได้ tag pod เป็น ECS billing task ตามที่ต้องการ",
-      "C": "ECS บน EC2 ยังต้องดูแล/ปรับขนาด worker instances เพิ่ม"
+      "A": "**EKS** บน **EC2** ต้องดูแล **node** และ **Kubernetes** เองซึ่งเพิ่มภาระการดำเนินงาน",
+      "B": "**tag-resource API** ไม่ใช่วิธีที่ใช้ได้กับ **pod** แบบนี้ และ **EKS** มีภาระการดูแลมากกว่า **ECS**",
+      "C": "**ECS** บน **EC2** ต้องดูแลเซิร์ฟเวอร์และ **capacity** เอง ทำให้ภาระการดำเนินงานสูงกว่า **Fargate**"
     },
-    "shortNoteTh": "• ECS Fargate รัน tasks โดยไม่ต้องจัดการ EC2 hosts\n• ECS task tags ช่วย cost allocation; ต้องเปิด cost allocation tags ใน Billing และรอให้ข้อมูลปรากฏ\n• แยก task configuration ตาม delivery region/section\n• ตรวจ Fargate CPU/memory sizing และ task concurrency",
-    "overviewTh": "ใช้ ECS cluster → task definition จาก public image พร้อม environment/config ต่อพื้นที่ → Fargate run-task พร้อม tags → เปิด cost allocation tags และวิเคราะห์ตาม tag",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon ECS** บริการ **container orchestration** ของ **AWS**\n• **AWS Fargate** รัน **container** โดยไม่ต้องจัดการเซิร์ฟเวอร์\n• **enableECSManagedTags** ให้ **ECS** ติด **tag** ที่จัดการโดย **ECS** ให้ **task**\n• **run-task** คำสั่งเปิด **task** ครั้งเดียว\n• ตัวหลอก: **EKS** บน **EC2**, **EKS** บน **Fargate** กับ **tag-resource** และ **ECS** บน **EC2**",
+    "overviewTh": "ดีไซน์ที่ชนะรันตามจำนวน container บน Fargate:\n1) ECS cluster บน Fargate\n2) run-task เปิด task ของแต่ละส่วน พร้อม tag\n3) จ่ายตามจำนวน task ที่รันจริง\nภาพด้านล่างแบ่งเป็นสามชั้น: Docker image จาก registry → ECS cluster บน Fargate → task ต่อส่วนพื้นที่",
     "overviewFlow": [
-      "Container image",
-      "ECS task definition per area",
-      "Fargate tasks with tags",
-      "Cost allocation by task tags"
-    ],
-    "memoryTipTh": "ต้องการ container พร้อมแยกค่าใช้จ่ายและไม่ดูแล hosts = ECS Fargate + task tags",
-    "references": [
-      {
-        "label": "ECS task tagging",
-        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-tagging.html"
-      },
-      {
-        "label": "Fargate launch type",
-        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "Least operational overhead",
-      "Operational overhead",
-      "Docker image",
-      "AWS Fargate",
-      "Amazon EC2",
-      "Amazon ECS",
-      "Amazon EKS",
-      "Containers",
-      "container",
-      "Fargate",
-      "Amazon",
-      "LEAST",
-      "API",
-      "AWS",
-      "aws",
-      "CLI",
-      "ec2",
-      "EC2",
-      "ECS",
-      "EKS"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
-      },
-      {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "Docker image",
-        "meaning": "แพ็กเกจ immutable ที่บรรจุ filesystem และ metadata สำหรับสร้าง container"
-      },
-      {
-        "term": "AWS Fargate",
-        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-      },
-      {
-        "term": "Containers",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CLI",
-        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
-      }
-    ]
-  },
-  "128": {
-    "stemTh": "บริษัทซอฟต์แวร์แห่งหนึ่งโฮสต์แอปพลิเคชันบน AWS โดยมีทรัพยากรอยู่หลาย AWS account และหลาย Region\nแอปทำงานบนกลุ่ม Amazon EC2 instance ใน application VPC ที่อยู่ Region us-east-1 และมี IPv4 CIDR block เป็น 10.10.0.0/16\nส่วนใน AWS account อีกบัญชีหนึ่ง มี shared services VPC อยู่ Region us-east-2 และมี IPv4 CIDR block เป็น 10.10.10.0/24\nเมื่อวิศวกรคลาวด์ใช้ AWS CloudFormation เพื่อพยายาม peer application VPC กับ shared services VPC เกิด error message แจ้งว่า peering ล้มเหลว\n\nปัจจัยใดบ้างที่อาจทำให้เกิด error นี้? (เลือกสองข้อ)",
-    "optionsTh": {
-      "A": "**IPv4 CIDR range** ของทั้งสอง **VPC** ซ้อนทับกัน",
-      "B": "**VPC** ทั้งสองไม่ได้อยู่ใน **Region** เดียวกัน",
-      "C": "บัญชีใดบัญชีหนึ่งหรือทั้งสองบัญชีไม่มีสิทธิ์เข้าถึง **Internet gateway**",
-      "D": "**VPC** อย่างน้อยหนึ่งตัวไม่ได้ถูกแชร์ผ่าน **AWS Resource Access Manager**",
-      "E": "**IAM role** ในบัญชีที่ยอมรับ **peering** (**peer accepter**) ไม่มีสิทธิ์ที่ถูกต้อง"
-    },
-    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A** และ **E**\n\n**A** — **IPv4 CIDR** ของสอง **VPC** ซ้อนทับกันโดยตรง: 10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 (ช่วงที่อยู่ 10.10.0.0 ถึง 10.10.255.255) **VPC peering** ไม่อนุญาตให้สร้าง **connection** ระหว่าง **VPC** ที่มี **CIDR** ซ้อนทับกัน แม้จะตั้งใจใช้เฉพาะช่วงที่ไม่ซ้อนกันก็ตาม (**docs** ระบุชัด)\n\n**E** — การ **peer** ข้ามบัญชีต้องให้เจ้าของ **accepter VPC** ยอมรับ (**accept**) คำขอ ถ้า **IAM role** ในบัญชีนั้นไม่มีสิทธิ์ที่จำเป็นต่อการยอมรับ การ **peering** ก็ไม่สำเร็จ ตรงกับโจทย์ที่ **peering** ผ่าน **CloudFormation** ข้ามสองบัญชี",
-    "distractorsTh": {
-      "B": "**VPC peering** รองรับการข้าม **Region** ตาม **docs** (ระบุว่า **inter-Region peering** มี **MTU** 8500 **bytes** และต้องเปิด **DNS resolution support**) จึงไม่ใช่สาเหตุของ **error** ในโจทย์",
-      "C": "การ **peering** ไม่ได้ต้องพึ่ง **Internet gateway** เลย และ **docs** ระบุว่าทรัพยากรใน **VPC** หนึ่งไม่สามารถใช้ **Internet gateway** ของอีก **VPC** ได้ จึงไม่ใช่เงื่อนไขของ **peering**",
-      "D": "**AWS Resource Access Manager** (**RAM**) เป็นบริการแชร์ทรัพยากรบางชนิด ไม่ใช่ขั้นตอนบังคับสำหรับการ **peering** ข้ามบัญชี ผู้เป็นเจ้าของ **accepter VPC** เพียงแค่ยอมรับคำขอ (**docs** ไม่ได้กล่าวถึง **RAM** ในหน้า **peering** จึงเป็นความรู้ทั่วไป)"
-    },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC peering:** การเชื่อม **VPC** สองตัวด้วยเครือข่ายส่วนตัว โดย **VPC** ที่ขอเรียกว่า **requester** และที่ยอมรับเรียกว่า **accepter**\n• **CIDR overlap:** ช่วง **IP** ซ้อนกัน เช่น /24 อยู่ใน /16 ทำให้ **peering** สร้างไม่ได้\n• **Cross-account** / **cross-Region: peering** ข้ามบัญชีต้องให้ **accepter** ยอมรับ และรองรับข้าม **Region** ได้\n• **IAM role** และ **permission:** สิทธิ์ที่ **role** ใช้ในการยอมรับคำขอ\n• **Internet gateway** และ **AWS RAM:** ตัวเลือกที่เป็นตัวหลอก เพราะไม่ใช่เงื่อนไขของ **peering**",
-    "overviewTh": "การ peer VPC สองตัวต้องผ่านสามขั้นตอน:\n1) requester (application VPC) ส่งคำขอ peering ไปยัง accepter (shared services VPC) ในอีกบัญชี ผ่าน CloudFormation\n2) CIDR ของสอง VPC ต้องไม่ซ้อนทับกันตั้งแต่ต้น เพราะ peering ไม่สร้างให้ถ้า CIDR overlap\n3) เจ้าของ accepter ยอมรับคำขอด้วย role ที่มีสิทธิ์ที่จำเป็น แล้ว peering จึงทำงาน (คำขอที่ไม่มีการตอบรับจะหมดอายุภายใน 7 วันตาม docs)\nตัวเลือกที่ถูกต้องจึงเป็นสาเหตุระดับการตั้งค่า (CIDR) และระดับสิทธิ์ (IAM) ที่ทำให้ CloudFormation สร้าง peering ไม่สำเร็จ\nภาพด้านล่างแบ่งเป็นสามชั้น: ทรัพยากรสองฝั่ง → คำขอและการยอมรับ → จุดที่ต้องตรวจก่อนสร้าง",
-    "overviewFlow": [
-      "Application VPC 10.10.0.0/16 (us-east-1)",
-      "CloudFormation ส่งคำขอ peering",
-      "Shared services VPC 10.10.10.0/24 (us-east-2) ยอมรับ",
-      "ตรวจ CIDR และสิทธิ์ IAM"
+      "Docker image จาก public registry",
+      "ECS cluster บน Fargate",
+      "run-task เปิด task พร้อม tag สำหรับแต่ละส่วน",
+      "ค่าใช้จ่ายตามจำนวน task ที่รัน"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · ทรัพยากรสองฝั่งของ peering",
+          "label": "ชั้นที่ 1 · Image",
           "tone": "source",
           "groups": [
             {
-              "label": "AWS account แอปพลิเคชัน · us-east-1",
+              "label": "Docker image จาก public registry",
               "tag": "มีอยู่แล้ว",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "Application VPC",
-                  "detail": "IPv4 CIDR 10.10.0.0/16 (requester)",
-                  "via": "VPC ที่ต้องการ peer"
-                },
-                {
-                  "title": "EC2 instance ของแอป",
-                  "detail": "ทำงานอยู่ใน application VPC",
-                  "via": "อยู่ใน VPC"
-                }
-              ]
-            },
-            {
-              "label": "AWS account อีกบัญชี · us-east-2",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Shared services VPC",
-                  "detail": "IPv4 CIDR 10.10.10.0/24 (accepter)",
-                  "via": "VPC ปลายทางที่ต้องยอมรับคำขอ"
-                }
-              ]
-            },
-            {
-              "label": "จุดที่ทำให้ peering ล้มเหลว",
-              "tag": "ต้องตรวจตามเฉลย A และ E",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "CIDR ซ้อนทับ (ตัวเลือก A)",
-                  "detail": "10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 จึงสร้าง peering ไม่ได้"
-                },
-                {
-                  "title": "IAM role ของ accepter (ตัวเลือก E)",
-                  "detail": "ต้องมีสิทธิ์ยอมรับคำขอในบัญชีของ accepter",
-                  "via": "ตรวจสิทธิ์ IAM"
+                  "title": "แอปวางแผนเส้นทาง",
+                  "detail": "รันได้หลาย container"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 2 · คำขอและการยอมรับ peering",
+          "label": "ชั้นที่ 2 · การรัน",
           "tone": "compute",
           "groups": [
             {
-              "label": "AWS CloudFormation",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "วิศวกรคลาวด์ส่ง template",
-                  "detail": "สร้าง peering connection ผ่าน CloudFormation",
-                  "via": "ส่งคำขอ peering"
-                }
-              ]
-            },
-            {
-              "label": "VPC peering connection",
-              "tag": "ตรวจก่อนทำงาน",
+              "label": "ECS cluster บน Fargate",
+              "tag": "ตั้งตามคำตอบ D",
               "status": "new",
               "nodes": [
                 {
-                  "title": "คำขอ pending",
-                  "detail": "รอ accepter ยอมรับ หากไม่มีการตอบรับจะหมดอายุใน 7 วัน (docs)",
-                  "via": "รอการตอบรับ"
+                  "title": "run-task + --tags",
+                  "detail": "enableECSManagedTags = true"
                 },
                 {
-                  "title": "Accepter ยอมรับคำขอ",
-                  "detail": "เจ้าของ accepter VPC ต้อง accept ด้วย IAM role ที่ถูกต้อง",
-                  "via": "accept"
+                  "title": "Task ต่อส่วนพื้นที่",
+                  "detail": "ประมวลผลออเดอร์ในส่วนนั้น"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · สิ่งที่ต้องแก้ให้ peering สำเร็จ",
+          "label": "ชั้นที่ 3 · ค่าใช้จ่าย",
           "tone": "storage",
           "groups": [
             {
-              "label": "ทีมเครือข่ายและความปลอดภัย",
-              "tag": "ทำด้วยมือก่อนสร้าง",
+              "label": "Tag ของ task",
+              "tag": "ใช้จัดสรรค่าใช้จ่าย",
               "status": "new",
               "nodes": [
                 {
-                  "title": "เลือก CIDR ที่ไม่ซ้อนทับ",
-                  "detail": "แก้ CIDR ของ VPC ฝั่งใดฝั่งหนึ่งให้ไม่ overlap ก่อนสร้าง peering",
-                  "via": "ผลการตรวจ CIDR"
-                },
-                {
-                  "title": "ให้สิทธิ์ accepter อย่างเหมาะสม",
-                  "detail": "ให้ role ในบัญชี accepter มีสิทธิ์ยอมรับ peering",
-                  "via": "ตรวจสิทธิ์ IAM"
+                  "title": "คิดค่าใช้จ่ายตาม task",
+                  "detail": "ที่รันอยู่"
                 }
               ]
             }
@@ -846,249 +872,264 @@
         }
       ],
       "links": [
-        "control plane: CloudFormation ส่งคำขอ peering ไปยัง requester VPC",
-        "การยอมรับ: เมื่อ CIDR ไม่ซ้อนและ accepter ยอมรับ peering จึงทำงาน (data plane)"
+        "Docker image ถูกเปิดเป็น task บน Fargate",
+        "tag ของ task ใช้แยกค่าใช้จ่ายตามส่วนพื้นที่"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบัญชีผู้ใช้ · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = จุดที่ต้องตรวจตามเฉลย A และ E"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
     },
-    "sourceCaveatTh": "หมายเหตุ exam กับ docs ปัจจุบัน: docs ที่เปิดดูยืนยันว่า CIDR ซ้อนทับทำให้ peering ไม่ได้ และผู้เป็นเจ้าของ accepter ต้องยอมรับคำขอ แต่ docs ของหน้า peering ไม่ได้ระบุ IAM action ที่จำเป็นสำหรับการยอมรับ ดังนั้นตัวเลือก E เป็นคำตอบตามเฉลยของข้อสอบ และควรตรวจรายละเอียดสิทธิ์ที่ accepter role ต้องมีจากเอกสาร IAM ของ VPC ก่อนนำไปใช้จริง ส่วนเรื่อง RAM ในตัวเลือก D ไม่ได้ถูกกล่าวถึงในหน้า peering ที่เปิดดู จึงอ้างเป็นความรู้ทั่วไป",
-    "memoryTipTh": "peering ล้มเหลวข้ามบัญชี → เช็ก CIDR ต้องไม่ซ้อนทับกันก่อน แล้วตรวจว่า accepter ยอมรับคำขอด้วยสิทธิ์ที่ถูกต้อง (ไม่เกี่ยวกับ Internet gateway หรือ RAM)",
+    "memoryTipTh": "container แบบ on-demand จัดสรรตามจำนวนและดูแลน้อย → ECS บน Fargate + run-task (enableECSManagedTags) (ไม่ใช่ EKS หรือ ECS บน EC2)",
     "references": [
       {
-        "label": "Amazon VPC peering: พื้นฐานและข้อจำกัด CIDR",
-        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+        "label": "Amazon ECS on AWS Fargate",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
       },
       {
-        "label": "Amazon VPC: สร้าง VPC peering connection และขั้นตอนการยอมรับ",
+        "label": "Tagging Amazon ECS resources",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-using-tags.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "delivery company",
+      "third-party route planning application",
+      "Docker image",
+      "public registry",
+      "containers",
+      "supply hubs",
+      "custom configuration",
+      "allocate resources cost-effectively",
+      "LEAST operational overhead",
+      "Amazon EKS",
+      "Amazon ECS",
+      "AWS Fargate",
+      "enableECSManagedTags"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Fargate",
+        "meaning": "engine ที่รัน container โดยไม่ต้องจัดการเซิร์ฟเวอร์"
+      },
+      {
+        "term": "enableECSManagedTags",
+        "meaning": "การให้ ECS ติด tag ที่จัดการโดยระบบให้ task"
+      },
+      {
+        "term": "Task (ECS)",
+        "meaning": "กลุ่ม container ที่รันตามการกำหนดค่าใน task definition"
+      },
+      {
+        "term": "Supply hub",
+        "meaning": "จุดศูนย์กลางการจัดส่งที่แยกตามพื้นที่"
+      }
+    ],
+    "format": 2
+  },
+  "128": {
+    "stemTh": "บริษัทซอฟต์แวร์โฮสต์แอปบน AWS ที่มีทรัพยากรหลาย account และหลาย Region แอปรันบน EC2 ใน **application VPC** ที่ us-east-1 มี CIDR **10.10.0.0/16**\nใน account อื่น **shared services VPC** อยู่ที่ us-east-2 มี CIDR **10.10.10.0/24** เมื่อวิศวกรใช้ **CloudFormation** พยายาม peer สอง VPC ได้เกิด error ว่า peering ล้มเหลว\nปัจจัยใดที่อาจทำให้เกิด error นี้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "**CIDR** ของสอง **VPC** ทับซ้อนกัน",
+      "B": "สอง **VPC** ไม่ได้อยู่ใน **Region** เดียวกัน",
+      "C": "หนึ่งหรือทั้งสอง **account** ไม่มีสิทธิ์เข้าถึง **internet gateway**",
+      "D": "หนึ่งใน **VPC** ไม่ได้ถูกแชร์ผ่าน **AWS Resource Access Manager**",
+      "E": "**IAM role** ใน **account** ผู้รับ **peering** ไม่มีสิทธิ์ที่ถูกต้อง"
+    },
+    "answerTh": "คำตอบ **A**, **E** — **A:** 10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 จึงทับซ้อนกัน การ **peering** จึงล้มเหลว **E:** การ **peer** ข้าม **account** ต้องให้ **IAM role** ของผู้รับ **peering** มีสิทธิ์ที่ถูกต้องในการยอมรับคำขอ",
+    "distractorsTh": {
+      "B": "**VPC peering** ข้าม **Region** ทำได้ (**inter-Region peering**) จึงไม่ใช่สาเหตุของ **error** นี้",
+      "C": "การ **peering** ไม่ต้องการ **internet gateway** จึงไม่เกี่ยวกับ **error**",
+      "D": "การ **peering** ข้าม **account** ไม่ต้องการแชร์ **VPC** ผ่าน **RAM** ตามข้อกำหนด จึงไม่ใช่สาเหตุของ **error** นี้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC peering** การเชื่อม **VPC** สองแห่ง\n• **CIDR overlap** ช่วง **IP** ที่ทับซ้อนกันทำให้ **peering** ไม่ได้\n• **Inter-Region peering** การ **peer VPC** ต่าง **Region** ซึ่งทำได้\n• **Peer accepter role** สิทธิ์ของฝั่งที่รับคำขอ **peering**\n• ตัวหลอก: **Region** ต่างกัน, **internet gateway** และ **RAM**",
+    "overviewTh": "ดีไซน์ที่ตรวจสาเหตุจากเงื่อนไขของ peering:\n1) 10.10.10.0/24 อยู่ใน 10.10.0.0/16 จึงทับซ้อน\n2) การ peer ข้าม account ต้องให้ accepter มีสิทธิ์\n3) แก้ CIDR และ IAM ให้ถูกต้องแล้ว peering จะสำเร็จ\nภาพด้านล่างแบ่งเป็นสามชั้น: application VPC → peering request → shared services VPC",
+    "overviewFlow": [
+      "CloudFormation ส่ง peering request",
+      "ตรวจว่า CIDR ทับซ้อนหรือไม่",
+      "ตรวจสิทธิ์ของ IAM role ฝั่ง accepter",
+      "peering สำเร็จเมื่อผ่านทั้งสองเงื่อนไข"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Application VPC",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC ใน us-east-1 (10.10.0.0/16)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 ของแอป",
+                  "detail": "ต้นทาง peering"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เงื่อนไข peering",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ตรวจ CIDR และสิทธิ์ accepter",
+              "tag": "ตามคำตอบ A และ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CIDR ทับซ้อน",
+                  "detail": "10.10.10.0/24 อยู่ใน 10.10.0.0/16"
+                },
+                {
+                  "title": "IAM role ฝั่ง accepter",
+                  "detail": "สิทธิ์ที่ถูกต้อง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Shared services VPC",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC ใน us-east-2 (10.10.10.0/24)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บริการ shared",
+                  "detail": "ปลายทาง peering"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "peering request จาก application VPC",
+        "peering ล้มเหลวจาก CIDR ทับซ้อนและสิทธิ์ accepter"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "peering ล้มเหลว → ดู CIDR ทับซ้อนก่อน (10.10.10.0/24 อยู่ใน 10.10.0.0/16) และสิทธิ์ IAM ของฝั่งรับ (ไม่ใช่ Region หรือ IGW)",
+    "references": [
+      {
+        "label": "VPC peering: invalid configurations",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/invalid-peering-configurations.html"
+      },
+      {
+        "label": "VPC peering: cross-account and cross-Region",
         "url": "https://docs.aws.amazon.com/vpc/latest/peering/create-vpc-peering-connection.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS account",
-      "Region",
-      "Amazon EC2",
-      "instance",
-      "VPC",
+      "software company",
       "application VPC",
+      "us-east-1",
+      "10.10.0.0/16",
       "shared services VPC",
-      "IPv4 CIDR block",
-      "AWS CloudFormation",
-      "peering",
-      "error message",
-      "IAM role",
-      "permissions",
-      "Internet gateway",
+      "us-east-2",
+      "10.10.10.0/24",
+      "CloudFormation",
+      "peering failure",
+      "IPv4 CIDR ranges",
       "AWS Resource Access Manager",
-      "peer accepter",
-      "cross-account",
-      "cross-Region",
-      "overlap",
-      "choose two"
+      "IAM role",
+      "peer accepter account"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS account",
-        "meaning": "หน่วยแยกของทรัพยากรและสิทธิ์ใน AWS บัญชีหนึ่งเป็นขอบเขตการจัดการและการเรียกเก็บเงิน"
+        "term": "CIDR overlap",
+        "meaning": "ช่วง IP ของสอง VPC ซ้อนกันทั้งหมดหรือบางส่วน ทำให้ peering ไม่ได้"
       },
       {
-        "term": "Region / us-east-1 / us-east-2",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ที่แยกทรัพยากรและข้อมูลออกจากกัน"
+        "term": "Peer accepter",
+        "meaning": "account ฝั่งที่ต้องยอมรับคำขอ peering"
       },
       {
-        "term": "Amazon EC2 / instance",
-        "meaning": "บริการเครื่องเสมือน (instance) ที่รันแอปพลิเคชัน"
+        "term": "Inter-Region peering",
+        "meaning": "การ peer VPC ข้ามภูมิภาค ซึ่ง AWS รองรับ"
       },
       {
-        "term": "VPC (Virtual Private Cloud)",
-        "meaning": "เครือข่ายเสมือนที่แยกและควบคุมได้ใน AWS ประกอบด้วย subnet, route และ IP range"
-      },
-      {
-        "term": "Application VPC",
-        "meaning": "VPC ที่ใช้รันแอปพลิเคชันในโจทย์นี้ เป็นฝั่ง requester ของ peering"
-      },
-      {
-        "term": "Shared services VPC",
-        "meaning": "VPC ที่ให้บริการร่วมกันกับหลายแอปพลิเคชันหรือหลายบัญชี ในโจทย์เป็นฝั่ง accepter"
-      },
-      {
-        "term": "IPv4 CIDR block",
-        "meaning": "ช่วง IPv4 ที่กำหนดให้ VPC โดยเขียนเป็น network/prefix เช่น 10.10.0.0/16"
-      },
-      {
-        "term": "CIDR overlap (การซ้อนทับ CIDR)",
-        "meaning": "ช่วง IP สองช่วงมีที่อยู่ร่วมกัน เช่น 10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 ทำให้ peering ไม่ได้"
-      },
-      {
-        "term": "Prefix length /16, /24",
-        "meaning": "ตัวเลขหลัง / คือจำนวนบิตของ network; /16 มีที่อยู่มากกว่า /24"
-      },
-      {
-        "term": "VPC peering / peering connection",
-        "meaning": "การเชื่อม VPC สองตัวเพื่อให้ส่งทราฟฟิกกันด้วย IP ส่วนตัว โดยต้องมีการยอมรับคำขอ"
-      },
-      {
-        "term": "Requester VPC",
-        "meaning": "VPC ฝั่งที่เริ่มส่งคำขอ peering"
-      },
-      {
-        "term": "Accepter VPC / peer accepter",
-        "meaning": "VPC ฝั่งที่ต้องยอมรับคำขอ peering ก่อนจึงจะทำงาน"
-      },
-      {
-        "term": "Cross-account peering (peering ข้ามบัญชี)",
-        "meaning": "peering ระหว่าง VPC ที่อยู่ต่าง AWS account โดยเจ้าของ accepter ต้องยอมรับ"
-      },
-      {
-        "term": "Cross-Region peering (peering ข้าม Region)",
-        "meaning": "peering ระหว่าง VPC ที่อยู่ต่าง Region ซึ่ง docs รองรับ"
-      },
-      {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการสร้างทรัพยากรจาก template เป็น infrastructure as code"
-      },
-      {
-        "term": "Error message (ข้อความแสดงข้อผิดพลาด)",
-        "meaning": "ข้อความจากระบบที่บอกว่าการทำงานล้มเหลวและอาจเป็นสาเหตุ"
-      },
-      {
-        "term": "IAM role",
-        "meaning": "ตัวตนที่มีชุดสิทธิ์ ใช้โดยบริการหรือผู้ใช้เพื่อทำ action ที่ได้รับอนุญาต"
-      },
-      {
-        "term": "Permissions (สิทธิ์)",
-        "meaning": "action ที่ policy อนุญาตให้ทำกับ resource"
-      },
-      {
-        "term": "Internet gateway",
-        "meaning": "ทรัพยากรที่ให้ VPC เข้าถึงอินเทอร์เน็ตได้ ไม่ใช่เงื่อนไขของ VPC peering"
-      },
-      {
-        "term": "AWS Resource Access Manager (RAM)",
-        "meaning": "บริการแชร์ทรัพยากรบางประเภทข้ามบัญชี ไม่ใช่ขั้นตอนบังคับของ VPC peering"
-      },
-      {
-        "term": "Overlapping / matching CIDR",
-        "meaning": "CIDR ที่ซ้อนกันหรือเหมือนกัน ทำให้สร้าง VPC peering ไม่ได้"
-      },
-      {
-        "term": "Choose two (เลือกสองข้อ)",
-        "meaning": "โจทย์ต้องการคำตอบที่ถูกสองข้อพร้อมกัน"
+        "term": "AWS RAM",
+        "meaning": "บริการแชร์ทรัพยากรข้าม account ซึ่งไม่จำเป็นสำหรับ VPC peering"
       }
     ],
     "format": 2
   },
   "129": {
-    "stemTh": "การตรวจสอบภายนอกของแอปพลิเคชัน serverless ของบริษัทพบว่า IAM policy ให้สิทธิ์มากเกินไป policy เหล่านี้แนบอยู่กับ execution role ของ AWS Lambda\nLambda function หลายร้อยตัวของบริษัทมีสิทธิ์กว้าง เช่น full access ไปยัง Amazon S3 bucket และ Amazon DynamoDB table\nบริษัทต้องการให้แต่ละ function มีเพียงสิทธิ์ขั้นต่ำที่จำเป็นต่อการทำงาน (least privilege)\nsolutions architect ต้องระบุว่าแต่ละ Lambda function ต้องการสิทธิ์อะไรบ้าง\n\nควรทำอย่างไรเพื่อให้บรรลุข้อกำหนดนี้ด้วยความพยายามน้อยที่สุด (LEAST amount of effort)?",
+    "stemTh": "การตรวจสอบภายนอกของแอป serverless บริษัทพบ **IAM policy** ที่ให้สิทธิ์มากเกินไป ติดอยู่กับ **Lambda execution role** หลายร้อยตัว บาง function มีสิทธิ์กว้างเช่น full access ของ **S3** และ **DynamoDB**\nบริษัทต้องการให้แต่ละ function มีสิทธิ์น้อยที่สุดที่จำเป็น สถาปนิกต้องระบุสิทธิ์ที่แต่ละ function ต้องใช้\nสถาปนิกควรทำอย่างไรเพื่อทำให้สำเร็จโดย**ความพยายามน้อยที่สุด**?",
     "optionsTh": {
-      "A": "ตั้งค่า **Amazon CodeGuru** เพื่อ **profile Lambda function** และค้นหา **AWS API call** สร้างรายการ **API call** และ **resource** ที่ต้องใช้ของแต่ละ **function** สร้าง **IAM access policy** ใหม่ให้แต่ละ **function** แล้วทบทวน **policy** ใหม่ให้ตรงกับความต้องการทางธุรกิจ",
-      "B": "เปิด **AWS CloudTrail logging** สำหรับบัญชี **AWS** ใช้ **AWS Identity and Access Management Access Analyzer** สร้าง **IAM access policy** จากกิจกรรมที่บันทึกไว้ใน **CloudTrail log** แล้วทบทวน **policy** ที่สร้างขึ้นให้ตรงกับความต้องการทางธุรกิจ",
-      "C": "เปิด **AWS CloudTrail logging** สำหรับบัญชี **AWS** เขียน **script** เพื่ออ่าน **CloudTrail log** ค้นหา **AWS API call** ตาม **Lambda execution role** และสร้างรายงานสรุป ทบทวนรายงาน แล้วสร้าง **IAM access policy** ที่จำกัดสิทธิ์มากขึ้นสำหรับแต่ละ **Lambda function**",
-      "D": "เปิด **AWS CloudTrail logging** สำหรับบัญชี **AWS** ส่ง **CloudTrail log** ไปยัง **Amazon S3** ใช้ **Amazon EMR** ประมวลผล **log** ใน **Amazon S3** เพื่อสร้างรายงาน **API call** และ **resource** ที่แต่ละ **execution role** ใช้ สร้าง **IAM access policy** ใหม่ให้แต่ละ **role** ส่ง **generated role** ออกไปยัง **S3 bucket** แล้วทบทวน **policy** ที่สร้างขึ้นให้ตรงกับความต้องการทางธุรกิจ"
+      "A": "ตั้ง **Amazon CodeGuru profile function** และค้นหาการเรียก **AWS API** สร้างรายการ **API** ที่จำเป็น สร้าง **IAM policy** ใหม่ให้แต่ละ **function** และตรวจ **policy** ใหม่",
+      "B": "เปิด **AWS CloudTrail logging** ทั้ง **account** และใช้ **IAM Access Analyzer** สร้าง **IAM policy** จากกิจกรรมที่บันทึกใน **CloudTrail** แล้วตรวจ **policy** ที่สร้างขึ้น",
+      "C": "เปิด **CloudTrail logging** และเขียนสคริปต์แยก **log** ค้นหาการเรียก **API** ตาม **Lambda execution role** แล้วสร้างรายงานสรุป จากนั้นสร้าง **IAM policy** ที่จำกัดมากขึ้น",
+      "D": "เปิด **CloudTrail logging** ส่ง **log** ไป **S3** ใช้ **Amazon EMR** ประมวลผล **log** สร้างรายงาน สร้าง **IAM policy** ใหม่ต่อ **role** และส่ง **role** ที่สร้างไป **S3**"
     },
-    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — โจทย์ต้องการสร้างสิทธิ์ขั้นต่ำจากการใช้งานจริงด้วยความพยายามน้อยที่สุด ตัวเลือกนี้เปิด **CloudTrail** เพื่อบันทึก **API call** ที่ **execution role** เรียกจริง แล้วให้ **IAM Access Analyzer** สร้าง **policy** จากบันทึกนั้นให้เลย ทีมจึงเหลือแค่ทบทวนและปรับ **policy** ที่ได้ ไม่ต้องเขียน **policy** ทีละ **function** เอง\n\nตามเอกสาร **policy generation** ต้องมี **CloudTrail trail** และวิเคราะห์เหตุการณ์ย้อนหลังได้สูงสุด 90 วัน และสร้าง **policy** ให้ **IAM user** หรือ **role** ได้ ซึ่งตรงกับ **execution role** ของ **Lambda** ทุกตัว",
+    "answerTh": "คำตอบ **B** — **IAM Access Analyzer** สร้าง **policy** ที่จำกัดเฉพาะสิทธิ์ที่ถูกใช้จริงจากประวัติ **CloudTrail** ทำได้อัตโนมัติแทนการเขียนสคริปต์หรือ **EMR** จึงใช้ความพยายามน้อยที่สุด",
     "distractorsTh": {
-      "A": "**Amazon CodeGuru Profiler** ถูกออกแบบมาเก็บข้อมูลประสิทธิภาพระหว่าง **runtime** (**performance profiling**) เพื่อแนะนำการปรับ **performance** ไม่ใช่เครื่องมือที่ไล่ดู **IAM permission** หรือสร้าง **policy** ได้ วิธีนี้จึงต้องให้คนนั่งทำ **inventory** และเขียน **policy** ใหม่ทีละ **function** เอง ซึ่งใช้ความพยายามมากกว่า **B** มาก",
-      "C": "**CloudTrail** เป็นตัวบันทึกที่ถูกต้อง แต่การเขียน **script** แยกเองเพื่ออ่าน **log** สรุป และสร้าง **policy** ทีละ **role** ต้องพัฒนาและดูแลเพิ่มเอง ยิ่งไปกว่านั้นโจทย์ต้องการให้ **policy** \"ตรงกับสิทธิ์ที่จำเป็น\" แต่ตัวเลือกนี้เขียนว่า \"จำกัดสิทธิ์มากขึ้น\" ซึ่งไม่ได้ระบุการสร้างจากการใช้งานจริง จึงไม่ตรงกับเป้าหมายและความพยายามน้อยที่สุด",
-      "D": "ใช้ **Amazon EMR** ประมวลผล **log** เป็นวิธีที่ซับซ้อนและมีค่าใช้จ่ายสูงกว่าที่จำเป็นมากสำหรับงานนี้ นอกจากนี้การส่ง **generated role** ออกไปยัง **S3 bucket** ไม่ใช่ขั้นตอนที่ทำให้ **role** ได้สิทธิ์น้อยลง ทีมยังต้องเขียน **policy** เองจากรายงาน ทำให้ความพยายามสูงที่สุดในสี่ตัวเลือก"
+      "A": "**CodeGuru** ไม่ได้สร้าง **IAM policy** จากประวัติการเรียก **API** โดยตรง ต้องทำรายการด้วยมือจำนวนมากหลายร้อย **function**",
+      "C": "การเขียนสคริปต์วิเคราะห์ **log** เองต้องพัฒนาและดูแลและทำด้วยมือซ้ำมาก",
+      "D": "**EMR** เป็นการประมวลผลขนาดใหญ่ที่ซับซ้อนและมีภาระการดูแลสูงกว่า **Access Analyzer** มาก"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Least privilege:** ให้สิทธิ์เฉพาะที่ต้องใช้จริงเท่านั้น\n• **Execution role: IAM role** ที่ **Lambda function** ใช้ขณะทำงาน และ **policy** ที่แนบกับ **role** นี้เป็นตัวกำหนดว่า **function** ทำอะไรกับ **AWS resource** ได้บ้าง\n• **IAM Access Analyzer** สามารถสร้าง **policy** จาก **CloudTrail** ที่บันทึกการใช้งานจริงได้ ทำให้ไม่ต้องเดาสิทธิ์เอง\n• **CloudTrail** บันทึก **API call** ที่เรียกผ่านบัญชี ใช้เป็นหลักฐานของการใช้งานจริง\n• ตัวเลือกที่หลอกให้เข้าใจผิดคือ **CodeGuru** (ใช้ดู **performance**) และ **EMR** (ใช้ประมวลผลข้อมูลขนาดใหญ่)",
-    "overviewTh": "ดีไซน์ที่ชนะคือให้เครื่องมือสร้าง policy จากพฤติกรรมจริง แทนการเดาสิทธิ์ของแต่ละ function:\n1) เปิด CloudTrail เพื่อบันทึกทุก API call ที่ execution role เรียก (เก็บเป็นหลักฐานการใช้งาน)\n2) IAM Access Analyzer อ่าน CloudTrail ย้อนหลังในช่วงที่กำหนด (สูงสุด 90 วัน) และสร้าง policy ให้แต่ละ role ตามสิ่งที่ถูกเรียกจริง\n3) ทีมทบทวนและปรับ policy ที่สร้างขึ้น (เพิ่ม/ลดสิทธิ์ ระบุ resource ARN ให้ถูกต้อง) แล้วแทนที่ policy กว้างเดิม\nตรงกับข้อกำหนดเพราะ Lambda หลายร้อยตัวไม่สามารถไล่ทำมือทีละ function ได้ และ policy ที่อิงกิจกรรมจริงช่วยลดสิทธิ์ส่วนเกินโดยใช้ความพยายามน้อยที่สุด\nภาพด้านล่างแบ่งเป็นสามชั้น: ร่องรอยการใช้งาน (Lambda/role/CloudTrail) → วิเคราะห์และสร้างร่าง policy (Access Analyzer) → ทบทวนและนำไปใช้ (คน)",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Lambda execution role IAM role** ที่ **function** ใช้ทำงาน\n• **Least privilege** ให้สิทธิ์เท่าที่จำเป็น\n• **IAM Access Analyzer** (**policy generation**) สร้าง **policy** จากประวัติ **CloudTrail**\n• **AWS CloudTrail** บันทึกการเรียก **API**\n• ตัวหลอก: **CodeGuru**, สคริปต์เอง และ **EMR**",
+    "overviewTh": "ดีไซน์ที่ชนะสร้างสิทธิ์จากกิจกรรมจริง:\n1) เปิด CloudTrail เพื่อบันทึกการเรียก API\n2) Access Analyzer สร้าง policy ต่อ execution role จากกิจกรรมจริง\n3) ตรวจ policy และนำไปใช้\nภาพด้านล่างแบ่งเป็นสามชั้น: Lambda role → CloudTrail → Access Analyzer สร้าง policy",
     "overviewFlow": [
-      "เปิด CloudTrail บันทึก API call",
-      "Access Analyzer อ่าน log ย้อนหลัง",
-      "สร้าง policy ต่อ role",
-      "ทบทวนและแทนที่ policy เดิม"
+      "เปิด CloudTrail บันทึกการเรียก API",
+      "Access Analyzer อ่านกิจกรรมของแต่ละ execution role",
+      "สร้าง policy ที่มีเฉพาะสิทธิ์ที่ใช้จริง",
+      "ตรวจและนำไปใช้"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · ร่องรอยการใช้งานของ Lambda (ต้นทางข้อมูล)",
+          "label": "ชั้นที่ 1 · Lambda",
           "tone": "source",
           "groups": [
             {
-              "label": "Account ของบริษัท · ฟังก์ชัน serverless",
+              "label": "Lambda execution roles",
               "tag": "มีอยู่แล้ว",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "Lambda functions (หลายร้อยตัว)",
-                  "detail": "ทำงานด้วย execution role ของตัวเอง",
-                  "via": "เรียก AWS API"
-                },
-                {
-                  "title": "Execution role + policy กว้าง",
-                  "detail": "มี full access ไป S3 bucket และ DynamoDB table (ต้องลดลง)",
-                  "via": "policy กำหนดสิทธิ์"
-                }
-              ]
-            },
-            {
-              "label": "เปิดบันทึกเพิ่มตามเฉลย B",
-              "tag": "เปิดใช้เพิ่มตามเฉลย B",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "AWS CloudTrail trail",
-                  "detail": "บันทึก API call ที่ role เรียกจริงเป็นหลักฐานการใช้งาน",
-                  "via": "ส่ง event ของการเรียก API"
+                  "title": "สิทธิ์กว้างเกินไป",
+                  "detail": "S3 และ DynamoDB"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 2 · วิเคราะห์และสร้างร่าง policy (อัตโนมัติ)",
+          "label": "ชั้นที่ 2 · การวิเคราะห์",
           "tone": "compute",
           "groups": [
             {
-              "label": "IAM Access Analyzer · policy generation",
-              "tag": "ใช้เพิ่มตามเฉลย B",
+              "label": "CloudTrail + IAM Access Analyzer",
+              "tag": "ตั้งตามคำตอบ B",
               "status": "new",
               "nodes": [
                 {
-                  "title": "อ่าน CloudTrail ย้อนหลัง (สูงสุด 90 วัน)",
-                  "detail": "ระบุว่า action ใดของ service ใดถูกใช้จริง",
-                  "via": "อ่านประวัติ event"
+                  "title": "ประวัติการเรียก API",
+                  "detail": "ต่อ role"
                 },
                 {
-                  "title": "ร่าง IAM policy ต่อ role",
-                  "detail": "สร้างจากกิจกรรมที่พบ ไม่ใช่การเดาสิทธิ์",
-                  "via": "ผลการวิเคราะห์"
-                }
-              ]
-            },
-            {
-              "label": "IAM (ข้อมูลประกอบ)",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Service last accessed information",
-                  "detail": "บอกว่า service ใดถูกเข้าถึงล่าสุดเมื่อไร ใช้ประกอบการวิเคราะห์",
-                  "via": "ข้อมูลประกอบ"
+                  "title": "สร้าง policy",
+                  "detail": "จากกิจกรรมจริง"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · ทบทวนและนำไปใช้ (คนตรวจ)",
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
           "tone": "storage",
           "groups": [
             {
-              "label": "ทีมความปลอดภัย / ปฏิบัติการ",
-              "tag": "ทำด้วยมือหลังได้ร่าง",
+              "label": "Execution role ที่มีสิทธิ์น้อยที่สุด",
+              "tag": "ตาม policy ที่สร้าง",
               "status": "new",
               "nodes": [
                 {
-                  "title": "ทบทวนและปรับ policy",
-                  "detail": "เพิ่ม/ลดสิทธิ์ ระบุ resource ARN และเงื่อนไขให้ถูกต้อง",
-                  "via": "ร่าง policy"
-                },
-                {
-                  "title": "แทนที่ policy กว้างเดิม",
-                  "detail": "แนบ policy ใหม่และถอด policy ที่กว้างเกินไป",
-                  "via": "policy ที่ผ่านการทบทวน"
+                  "title": "ใช้ได้เฉพาะที่จำเป็น",
+                  "detail": "least privilege"
                 }
               ]
             }
@@ -1096,289 +1137,130 @@
         }
       ],
       "links": [
-        "data plane: Lambda เรียก API แล้ว CloudTrail บันทึก event ที่ Access Analyzer อ่านได้",
-        "control: ร่าง policy ต้องคนทบทวนก่อนนำไปใช้จริง (ไม่ใช่ audit tool)"
+        "CloudTrail บันทึกการเรียก API ของแต่ละ role",
+        "Access Analyzer สร้าง policy ที่มีสิทธิ์เฉพาะที่ใช้จริง"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ทรัพยากรจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = เพิ่มหรือทำตามเฉลย B"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
     },
-    "sourceCaveatTh": "หมายเหตุ exam กับ docs ปัจจุบัน: policy generation ของ Access Analyzer อิงกิจกรรมย้อนหลังสูงสุด 90 วัน ฟังก์ชันที่ทำงานนาน ๆ ครั้ง (เช่น job รายเดือน) อาจไม่มีกิจกรรมในช่วงนั้น จึงมีโอกาสสร้าง policy ที่ขาดสิทธิ์ที่จำเป็นในอนาคต docs ระบุด้วยว่า Access Analyzer ไม่ระบุ action ระดับ data event ของ S3 (object-level) ในร่าง policy และไม่ได้ยืนยันเรื่อง DynamoDB จึงต้องทบทวนส่วนนี้ด้วยตนเอง และ docs ยังบอกว่าการ generate policy ไม่ใช่เครื่องมือ audit ให้ใช้ CloudTrail สำหรับ audit ซึ่งเป็นเหตุผลที่ต้องมีขั้นทบทวนในตัวเลือก B",
-    "memoryTipTh": "ต้องลดสิทธิ์ของ Lambda หลายตัวจากพฤติกรรมจริงโดยใช้ความพยายามน้อยที่สุด → เปิด CloudTrail แล้วให้ IAM Access Analyzer สร้าง policy จากกิจกรรม (CodeGuru ดู performance ไม่ใช่สิทธิ์ EMR ไม่จำเป็น)",
+    "memoryTipTh": "ลดสิทธิ์ Lambda ที่กว้างเกินไปหลายร้อย function ด้วยความพยายามน้อย → CloudTrail + IAM Access Analyzer สร้าง policy จากกิจกรรมจริง (ไม่ใช่สคริปต์หรือ EMR เอง)",
     "references": [
       {
-        "label": "IAM Access Analyzer: การสร้าง policy จากกิจกรรม (CloudTrail, 90 วัน)",
+        "label": "IAM Access Analyzer: generate policies",
         "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
       },
       {
-        "label": "Amazon CodeGuru Profiler: วัตถุประสงค์การใช้งาน",
-        "url": "https://docs.aws.amazon.com/codeguru/latest/profiler-ug/what-is-codeguru-profiler.html"
+        "label": "Lambda execution role",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
       }
     ],
     "sourceTermsEn": [
-      "serverless",
+      "external audit",
+      "serverless application",
       "IAM policies",
-      "AWS Lambda",
-      "execution role",
-      "Lambda functions",
+      "Lambda execution roles",
       "full access",
-      "Amazon S3 buckets",
-      "Amazon DynamoDB tables",
-      "least privilege",
-      "solutions architect",
-      "Amazon CodeGuru",
-      "profile",
-      "AWS API calls",
-      "inventory",
-      "IAM access policies",
+      "Amazon S3",
+      "Amazon DynamoDB",
+      "minimum permissions",
       "AWS CloudTrail",
       "IAM Access Analyzer",
-      "CloudTrail log",
-      "script",
-      "summary report",
-      "restrictive permissions",
-      "Amazon EMR",
-      "generated roles",
-      "resources",
-      "business requirements"
+      "Amazon CodeGuru",
+      "Amazon EMR"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Serverless",
-        "meaning": "รูปแบบที่ AWS จัดการเซิร์ฟเวอร์ให้ ผู้ใช้ไม่ต้อง provision หรือดูแลเอง เช่น Lambda, S3, DynamoDB"
+        "term": "IAM Access Analyzer policy generation",
+        "meaning": "ฟีเจอร์สร้าง IAM policy จากประวัติกิจกรรมใน CloudTrail"
       },
       {
-        "term": "IAM (AWS Identity and Access Management)",
-        "meaning": "บริการควบคุมว่าใครหรืออะไรทำ action ใดกับ resource ใดได้ด้วย policy"
+        "term": "Least privilege",
+        "meaning": "การให้สิทธิ์เฉพาะที่จำเป็นต่อการทำงาน"
       },
       {
-        "term": "IAM policy",
-        "meaning": "เอกสาร JSON ที่ระบุ action, resource และเงื่อนไขที่อนุญาตหรือปฏิเสธ"
-      },
-      {
-        "term": "Permission / สิทธิ์",
-        "meaning": "สิทธิ์ที่ policy อนุญาตให้ทำ action นั้นกับ resource ที่กำหนด"
-      },
-      {
-        "term": "AWS Lambda / Lambda function",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องจัดการเซิร์ฟเวอร์"
-      },
-      {
-        "term": "Execution role",
-        "meaning": "IAM role ที่ Lambda function ใช้ขณะทำงาน policy ที่แนบกับ role กำหนดว่า function ทำอะไรได้บ้าง"
-      },
-      {
-        "term": "Full access",
-        "meaning": "policy ที่อนุญาตทุก action ของ service หนึ่ง มักกว้างเกินความจำเป็น"
-      },
-      {
-        "term": "Amazon S3 / S3 bucket",
-        "meaning": "บริการเก็บข้อมูลแบบ object และ bucket คือภาชนะระดับบนสุดที่กำหนดสิทธิ์ได้"
-      },
-      {
-        "term": "Amazon DynamoDB / DynamoDB table",
-        "meaning": "บริการฐานข้อมูล NoSQL แบบ key-value และ document; table คือโครงสร้างที่เก็บข้อมูล"
-      },
-      {
-        "term": "Least privilege (สิทธิ์ขั้นต่ำ)",
-        "meaning": "หลักการให้สิทธิ์เท่าที่จำเป็นต่อการทำงานเท่านั้น"
-      },
-      {
-        "term": "External audit (การตรวจสอบภายนอก)",
-        "meaning": "การตรวจสอบจากผู้ตรวจอิสระที่พบจุดเสี่ยง เช่น สิทธิ์มากเกินไป"
-      },
-      {
-        "term": "LEAST amount of effort (ความพยายามน้อยที่สุด)",
-        "meaning": "เลือกทางที่ใช้แรงงานและการพัฒนาน้อยที่สุดเมื่อผลลัพธ์เท่ากัน"
-      },
-      {
-        "term": "Amazon CodeGuru / CodeGuru Profiler",
-        "meaning": "บริการวิเคราะห์ performance ระหว่าง runtime ของแอปพลิเคชัน ไม่ใช่เครื่องมือสร้าง IAM policy"
-      },
-      {
-        "term": "Profile (การ profile)",
-        "meaning": "การเก็บข้อมูลการทำงานของโค้ดระหว่างรันเพื่อดูคอขวดของ performance"
-      },
-      {
-        "term": "AWS API call",
-        "meaning": "การเรียก AWS service ผ่าน API เช่น s3:GetObject ซึ่งเป็นหน่วยของ action ที่ IAM ควบคุม"
-      },
-      {
-        "term": "Inventory (รายการ)",
-        "meaning": "การรวบรวมและนับรายการ เช่น API call และ resource ที่แต่ละ function ใช้"
-      },
-      {
-        "term": "AWS CloudTrail / CloudTrail log",
-        "meaning": "บริการบันทึกการเรียก API ในบัญชี log นี้ใช้เป็นหลักฐานการใช้งานจริงและการตรวจสอบ"
-      },
-      {
-        "term": "IAM Access Analyzer",
-        "meaning": "บริการที่วิเคราะห์ resource ที่แชร์กับภายนอกและสร้าง policy จากกิจกรรมที่บันทึกไว้ได้"
-      },
-      {
-        "term": "Policy generation",
-        "meaning": "ความสามารถของ Access Analyzer ที่สร้างร่าง IAM policy จาก CloudTrail ย้อนหลังสูงสุด 90 วัน"
-      },
-      {
-        "term": "Script",
-        "meaning": "โค้ดสั้นที่เขียนเองเพื่อทำงานอัตโนมัติ มีต้นทุนการพัฒนาและการดูแลรักษา"
-      },
-      {
-        "term": "Summary report (รายงานสรุป)",
-        "meaning": "เอกสารที่สรุปข้อมูลดิบให้อ่านได้ง่าย แต่ยังต้องให้คนตีความต่อ"
-      },
-      {
-        "term": "Restrictive permissions (สิทธิ์ที่จำกัด)",
-        "meaning": "สิทธิ์ที่แคบลง อนุญาตเฉพาะ action และ resource ที่จำเป็น"
+        "term": "Amazon CodeGuru",
+        "meaning": "บริการตรวจคุณภาพโค้ดและประสิทธิภาพของแอป"
       },
       {
         "term": "Amazon EMR",
-        "meaning": "บริการ big data (เช่น Spark, Hadoop) สำหรับประมวลผลข้อมูลขนาดใหญ่ ซึ่งเกินความจำเป็นสำหรับงานนี้"
-      },
-      {
-        "term": "Generated role / generated policy",
-        "meaning": "role หรือ policy ที่ถูกสร้างจากการวิเคราะห์ต้องทบทวนก่อนใช้งานเสมอ"
-      },
-      {
-        "term": "Resource / resource ARN",
-        "meaning": "ทรัพยากรของ AWS เช่น bucket หรือ table; ARN คือชื่อเฉพาะที่ใช้ระบุ resource ใน policy"
-      },
-      {
-        "term": "Business requirements (ความต้องการทางธุรกิจ)",
-        "meaning": "เงื่อนไขทางธุรกิจที่ policy ต้องรองรับ เช่น งานที่ function ต้องทำจริง"
+        "meaning": "บริการประมวลผลข้อมูลขนาดใหญ่ด้วย Hadoop และ Spark"
       }
     ],
     "format": 2
   },
   "130": {
-    "stemTh": "ผู้เชี่ยวชาญด้านสถาปัตยกรรมโซลูชัน (solutions architect) ต้องวิเคราะห์ Amazon EC2 instance และ Amazon EBS volume ของบริษัทว่าใช้ทรัพยากรอย่างมีประสิทธิภาพหรือไม่\nบริษัทรัน EC2 instance ที่มี memory สูงหลายตัวเพื่อโฮสต์ database cluster ที่ตั้งค่าแบบ active/passive การใช้งานของ instance เหล่านี้แปรผันตามแอปที่ใช้ database และบริษัทยังไม่พบรูปแบบ (pattern) ที่แน่นอน\nผู้เชี่ยวชาญต้องวิเคราะห์สภาพแวดล้อมและดำเนินการตามผลที่พบ\n\nโซลูชันใดตอบข้อกำหนดเหล่านี้ได้ด้วย ต้นทุนต่ำที่สุด (MOST cost-effectively)?",
+    "stemTh": "สถาปนิกต้องวิเคราะห์ **EC2 instance** และ **EBS volume** ของบริษัท เพื่อดูว่าใช้ทรัพยากรอย่างมีประสิทธิภาพหรือไม่ บริษัทรัน EC2 **หน่วยความจำสูง** หลายตัวเพื่อโฮสต์คลัสเตอร์ฐานข้อมูลแบบ active/passive การใช้งานผันแปรตามแอปพลิเคชันที่ใช้ฐานข้อมูล และไม่พบรูปแบบที่ชัดเจน\nสถาปนิกต้องวิเคราะห์และดำเนินการตามผล\nโซลูชันใดตรงตามข้อกำหนดนี้โดย**คุ้มค่าที่สุด**?",
     "optionsTh": {
-      "A": "สร้าง **dashboard** ด้วย **AWS Systems Manager OpsCenter** กำหนดค่า **visualization** สำหรับ **Amazon CloudWatch metrics** ที่เกี่ยวข้องกับ **EC2 instance** และ **EBS volume** ตรวจ **dashboard** เป็นระยะเพื่อหารูปแบบการใช้งาน แล้ว **rightsize EC2 instance** ตามค่าพีคของ **metrics**",
-      "B": "เปิด **Amazon CloudWatch detailed monitoring** สำหรับ **EC2 instance** และ **EBS volume** สร้างและตรวจ **dashboard** จาก **metrics** ระบุรูปแบบการใช้งาน แล้ว **rightsize EC2 instance** ตามค่าพีคของ **metrics**",
-      "C": "ติดตั้ง **Amazon CloudWatch agent** บนทุก **EC2 instance** เปิด **AWS Compute Optimizer** แล้วปล่อยให้ทำงานอย่างน้อย 12 ชั่วโมง ตรวจคำแนะนำจาก **Compute Optimizer** แล้ว **rightsize EC2 instance** ตามที่แนะนำ",
-      "D": "สมัครแพ็กเกจ **AWS Enterprise Support** เปิดใช้ **AWS Trusted Advisor** รอ 12 ชั่วโมง ตรวจคำแนะนำจาก **Trusted Advisor** แล้ว **rightsize EC2 instance** ตามที่แนะนำ"
+      "A": "สร้าง **dashboard** ด้วย **AWS Systems Manager OpsCenter** ตั้งการแสดงผลของ **CloudWatch metric** ของ **EC2** และ **EBS** ตรวจ **dashboard** เป็นระยะ และ **rightsize EC2** ตาม **peak**",
+      "B": "เปิด **CloudWatch detailed monitoring** สำหรับ **EC2** และ **EBS** สร้างและตรวจ **dashboard** จาก **metric** ระบุรูปแบบการใช้งาน และ **rightsize EC2** ตาม **peak**",
+      "C": "ติดตั้ง **CloudWatch agent** บนทุก **EC2 instance** เปิด **AWS Compute Optimizer** ให้ทำงานอย่างน้อย 12 ชั่วโมง แล้วตรวจคำแนะนำและ **rightsize** ตามที่แนะนำ",
+      "D": "สมัคร **AWS Enterprise Support** เปิด **AWS Trusted Advisor** รอ 12 ชั่วโมง และ **rightsize EC2** ตามคำแนะนำของ **Trusted Advisor**"
     },
-    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — ต้องการให้ระบบวิเคราะห์การใช้ทรัพยากรและให้คำแนะนำ **rightsizing** ได้เองโดยไม่ต้องดูกราฟด้วยตนเอง **AWS Compute Optimizer** ทำหน้าที่นี้โดยใช้ข้อมูล **utilization** ของ **instance** (**CPU**, **memory**, **network**, **EBS**) ที่เก็บจาก **CloudWatch** แล้วสร้างคำแนะนำเรื่องขนาด **instance** ให้ ส่วนการติดตั้ง **CloudWatch agent** จำเป็นเพื่อให้มีข้อมูล **memory utilization** ซึ่งเป็นตัวบอกว่า **instance** ที่ **memory** สูงใช้งานจริงเท่าไร (**EC2** ไม่ส่ง **memory metric** เข้า **CloudWatch** เองโดยค่าเริ่มต้น) จึงตรงกับโจทย์ที่ **instance** เป็น **high-memory** และ **workload** ไม่มี **pattern** ที่ชัด ถือเป็นวิธีที่ต้นทุนการดำเนินงานต่ำที่สุดเพราะไม่ต้องให้คนมานั่งวิเคราะห์กราฟเอง\n\nหมายเหตุเรื่องตัวเลขในตัวเลือก: ตัวเลือก **C** ระบุ \"อย่างน้อย 12 ชั่วโมง\" ซึ่งตาม **docs** ปัจจุบันของ **Compute Optimizer** ต้องมี **metric data** อย่างน้อย 30 ชั่วโมงภายใน 14 วันที่ผ่านมา (หรือ 30 ชั่วโมงภายใน 93 วันหากเปิด **enhanced infrastructure metrics**) ดูหมายเหตุใน **sourceCaveat**",
+    "answerTh": "คำตอบ **C** — **Compute Optimizer** วิเคราะห์การใช้งานจริงรวมถึงหน่วยความจำ (ผ่าน **CloudWatch agent**) แล้วให้คำแนะนำ **rightsize** ที่คุ้มค่า โดยไม่ต้องเขียน **dashboard** หรือจ่ายค่า **Enterprise Support**",
     "distractorsTh": {
-      "A": "**OpsCenter** ไม่ใช่เครื่องมือ **dashboard** สำหรับ **metrics** และไม่ใช่เครื่องมือ **rightsizing: docs** ระบุว่า **OpsCenter** ใช้จัดการ **OpsItems** (งานปฏิบัติการที่ต้องตรวจสอบและแก้ไข) ที่รวมจาก **alarm**, **EventBridge** และ **Security Hub** การนำมาใช้ดู **metric** แล้วให้คนตีความเองจึงเป็นงานแมนนวลที่มีต้นทุนด้านคนสูงและไม่มีคำแนะนำอัตโนมัติ",
-      "B": "**detailed monitoring** ทำให้ **metric** ละเอียดขึ้น (ทุก 1 นาทีแทนทุก 5 นาที) แต่เป็นการเพิ่มค่าใช้จ่าย และยังไม่ได้เก็บ **memory utilization** เอง ต้องให้คนสร้างและตรวจ **dashboard** แล้วเดาขนาดจากค่าพีค ซึ่งไม่ได้แก้ปัญหาที่ **workload** แปรผันและไม่มีรูปแบบ ทั้งยังไม่ใช่วิธีที่ต้นทุนต่ำที่สุดเพราะต้องใช้แรงคนมาก",
-      "D": "**Enterprise Support** เป็นแพ็กเกจที่มีค่าใช้จ่ายสูงมาก และไม่จำเป็นต่อโจทย์นี้ โดย **Trusted Advisor** ต้องใช้แพ็กเกจระดับ **Business** ขึ้นไปจึงเข้าถึงทุก **check** ได้ (**docs** ยืนยันแล้ว) ส่วนคำแนะนำ **rightsizing** ระดับ **instance** ของ **Compute Optimizer** ละเอียดกว่าและตรงกับโจทย์ที่ต้องดูเรื่อง **memory** มากกว่า การเปิด **Enterprise Support** จึงไม่คุ้มต้นทุน (หมายเหตุ: ยังไม่ได้ยืนยันจาก **docs** ว่า **Trusted Advisor** มี **check rightsizing** หรือไม่)"
+      "A": "**OpsCenter** ใช้จัดการเหตุการณ์และงานการดำเนินงาน ไม่ได้วิเคราะห์การ **rightsize** โดยอัตโนมัติ และการดูด้วยมือไม่ครบ",
+      "B": "**detailed monitoring** เพิ่ม **metric** ความถี่สูงแต่ไม่มีหน่วยความจำโดยไม่มี **agent** และยังต้องวิเคราะห์ด้วยมือ",
+      "D": "**Enterprise Support** มีค่าใช้จ่ายสูงและ **Trusted Advisor** ให้คำแนะนำทั่วไปที่ละเอียดน้อยกว่า **Compute Optimizer** สำหรับ **rightsize**"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Rightsizing:** ปรับขนาด **instance** (**type/size**) ให้พอดีกับการใช้งานจริง ไม่เล็กเกินไปและไม่ใหญ่เกินไป\n• **Cost-effectively** (ต้นทุนต่ำที่สุด): ต้องคิดทั้งค่าบริการและค่าแรงดำเนินการ วิธีที่ต้องมีคนนั่งดูกราฟตลอดจึงไม่ใช่คำตอบที่ดีที่สุด\n• **CloudWatch metric** กับ **CloudWatch agent: EC2** ส่ง **CPU/network/disk** ให้อัตโนมัติ แต่ **memory** ต้องใช้ **agent** ติดตั้งบน **instance**\n• **Compute Optimizer** ใช้ข้อมูลย้อนหลังแล้วให้คำแนะนำขนาด **instance** และ **EBS volume** อัตโนมัติ",
-    "overviewTh": "ดีไซน์ที่ชนะคือให้เครื่องมือวิเคราะห์ทำงานแทนคน โดยเป็นขั้นตอนดังนี้:\n1) ติดตั้ง CloudWatch agent บนทุก EC2 instance เพื่อให้มี memory metric ซึ่งจำเป็นต่อการตัดสินใจเรื่องขนาดของ instance ที่ใช้ memory สูง\n2) เปิด AWS Compute Optimizer ซึ่งดึง metric จาก CloudWatch ของ EC2 และ EBS มาวิเคราะห์ย้อนหลัง แล้วออกคำแนะนำ rightsizing ต่อ instance\n3) ทีมปฏิบัติการอ่านคำแนะนำ เทียบกับพีคและรูปแบบการใช้งาน แล้วปรับขนาดตามผล\nตรงกับข้อกำหนดเพราะโจทย์ต้องการวิเคราะห์และลงมือทำตามผลอย่างประหยัด และ utilization ของ database แปรผันตามแอปโดยไม่มี pattern ชัด จึงให้เครื่องมือ machine learning ประเมินแทนการเดาจากค่าพีค\nภาพด้านล่างแบ่งเป็นสามชั้น: ทรัพยากรที่ถูกวัด (active/passive และ agent) → เก็บและวิเคราะห์ (CloudWatch → Compute Optimizer) → ลงมือทำ (คนปรับขนาด)",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Compute Optimizer** คำแนะนำ **rightsize** จากการใช้งานจริงของ **EC2** และ **EBS**\n• **CloudWatch agent** เก็บ **metric** ระดับระบบ เช่น หน่วยความจำ\n• **Rightsizing** การปรับขนาด **instance** ให้พอดีกับการใช้งาน\n• **Active/passive** การมีระบบสำรองพร้อมทำงาน\n• ตัวหลอก: **OpsCenter dashboard**, **detailed monitoring** และ **Enterprise Support** + **Trusted Advisor**",
+    "overviewTh": "ดีไซน์ที่ชนะให้คำแนะนำจากการวิเคราะห์จริง:\n1) ติด CloudWatch agent เพื่อเก็บ metric เช่นหน่วยความจำ\n2) Compute Optimizer วิเคราะห์การใช้งานตามรูปแบบจริง\n3) rightsize ตามคำแนะนำ\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2 + agent → Compute Optimizer → rightsize",
     "overviewFlow": [
-      "EC2 และ EBS ส่ง metric ไป CloudWatch",
-      "CloudWatch agent เพิ่ม memory metric",
-      "Compute Optimizer วิเคราะห์ข้อมูล",
-      "ปรับขนาด instance ตามคำแนะนำ"
+      "ติด CloudWatch agent บน EC2",
+      "Compute Optimizer วิเคราะห์การใช้งาน",
+      "ได้คำแนะนำ rightsize",
+      "ปรับขนาด EC2 ตามคำแนะนำ"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · ทรัพยากรที่ถูกวิเคราะห์ (database cluster แบบ active/passive)",
+          "label": "ชั้นที่ 1 · EC2 และ EBS",
           "tone": "source",
           "groups": [
             {
-              "label": "Account ของบริษัท · Active node",
+              "label": "EC2 หน่วยความจำสูง + EBS",
               "tag": "มีอยู่แล้ว",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "EC2 instance (high-memory, รับงานหลัก)",
-                  "detail": "utilization แปรผันตามแอปที่ใช้ database"
-                },
-                {
-                  "title": "EBS volume ที่ผูกอยู่",
-                  "detail": "วัด utilization ของดิสก์",
-                  "via": "ผูกกับ instance"
-                }
-              ]
-            },
-            {
-              "label": "Account ของบริษัท · Passive node",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "EC2 instance (high-memory, standby)",
-                  "detail": "รอรับงานเมื่อ active ล้ม จึงมักมี utilization ต่ำกว่า"
-                },
-                {
-                  "title": "EBS volume ที่ผูกอยู่",
-                  "detail": "วัด utilization ของดิสก์",
-                  "via": "ผูกกับ instance"
-                }
-              ]
-            },
-            {
-              "label": "ติดตั้งเพิ่มบนทุก EC2",
-              "tag": "สร้างเพิ่มตามเฉลย C",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "CloudWatch agent",
-                  "detail": "ติดตั้งบนแต่ละ instance เพื่อส่ง memory metric ที่ EC2 ไม่ส่งเองโดยค่าเริ่มต้น"
+                  "title": "การใช้งานผันแปร",
+                  "detail": "ไม่มีรูปแบบชัด"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 2 · เก็บ metric และวิเคราะห์ (ไม่ต้องดูกราฟด้วยคน)",
+          "label": "ชั้นที่ 2 · การวิเคราะห์",
           "tone": "compute",
           "groups": [
             {
-              "label": "Amazon CloudWatch",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "CPU, network และ EBS metrics",
-                  "detail": "EC2 และ EBS ส่งให้อัตโนมัติ",
-                  "via": "ส่ง metric ทุกตัว"
-                },
-                {
-                  "title": "Memory metric",
-                  "detail": "เกิดจาก CloudWatch agent",
-                  "via": "agent ส่ง memory ขึ้นมา"
-                }
-              ]
-            },
-            {
-              "label": "AWS Compute Optimizer",
-              "tag": "เปิดใช้เพิ่มตามเฉลย C",
+              "label": "CloudWatch agent + Compute Optimizer",
+              "tag": "ตั้งตามคำตอบ C",
               "status": "new",
               "nodes": [
                 {
-                  "title": "วิเคราะห์ข้อมูลย้อนหลังด้วย machine learning",
-                  "detail": "docs ต้องมี metric อย่างน้อย 30 ชั่วโมง (โจทย์/ตัวเลือกเขียน 12 ชั่วโมง ดูหมายเหตุ)",
-                  "via": "อ่านข้อมูลจาก CloudWatch"
+                  "title": "เก็บ metric หน่วยความจำ",
+                  "detail": "จาก agent"
                 },
                 {
-                  "title": "คำแนะนำ rightsizing ต่อ instance และ EBS volume",
-                  "detail": "ระบุขนาดที่เหมาะกับ workload จริง",
-                  "via": "ผลการวิเคราะห์"
+                  "title": "วิเคราะห์การใช้งานจริง",
+                  "detail": "ให้คำแนะนำ"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · ลงมือทำตามผล",
+          "label": "ชั้นที่ 3 · การดำเนินการ",
           "tone": "storage",
           "groups": [
             {
-              "label": "ทีมปฏิบัติการ",
-              "tag": "ทำด้วยมือหลังได้คำแนะนำ",
+              "label": "EC2 ที่ rightsize แล้ว",
+              "tag": "ปรับตามคำแนะนำ",
               "status": "new",
               "nodes": [
                 {
-                  "title": "ตรวจคำแนะนำจาก Compute Optimizer",
-                  "detail": "เทียบกับ peak และรูปแบบการใช้งานที่เห็นจริง",
-                  "via": "คำแนะนำ"
-                },
-                {
-                  "title": "Rightsize EC2 instance ตามคำแนะนำ",
-                  "detail": "เปลี่ยน instance type ให้พอดีกับการใช้งาน",
-                  "via": "ตัดสินใจปรับขนาด"
+                  "title": "ขนาดที่พอดีกับการใช้งาน",
+                  "detail": "คุ้มค่า"
                 }
               ]
             }
@@ -1386,172 +1268,56 @@
         }
       ],
       "links": [
-        "data plane: EC2, EBS และ CloudWatch agent ส่ง metric เข้า CloudWatch",
-        "analysis: Compute Optimizer อ่านข้อมูลจาก CloudWatch แล้วออกคำแนะนำ"
+        "CloudWatch agent ส่ง metric ไปให้ Compute Optimizer",
+        "Compute Optimizer ให้คำแนะนำ rightsize"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ทรัพยากรจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = เพิ่มตามเฉลย C"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
     },
-    "memoryTipTh": "ต้องการคำแนะนำ rightsizing จากข้อมูลจริงอย่างประหยัดคน → ติดตั้ง CloudWatch agent (เพื่อ memory) แล้วใช้ AWS Compute Optimizer ไม่ใช่ดู dashboard เอง หรือซื้อ Enterprise Support",
+    "memoryTipTh": "ดูการใช้งาน EC2 หน่วยความจำสูงที่ไม่มีรูปแบบชัดให้คุ้มค่า → CloudWatch agent + Compute Optimizer (ไม่ใช่ dashboard เอง หรือ Enterprise Support)",
     "references": [
       {
-        "label": "AWS Compute Optimizer: ข้อกำหนดข้อมูลสำหรับ EC2 และ EBS (30 ชั่วโมง)",
-        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/requirements.html"
+        "label": "AWS Compute Optimizer",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
       },
       {
-        "label": "AWS Compute Optimizer: ภาพรวมการวิเคราะห์ข้อมูล",
-        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/metrics.html"
-      },
-      {
-        "label": "AWS Systems Manager OpsCenter",
-        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/OpsCenter.html"
-      },
-      {
-        "label": "AWS Trusted Advisor: ระดับ Support plan ที่เข้าถึงทุก check",
-        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
-      },
-      {
-        "label": "AWS Compute Optimizer: การเปิดใช้ Cost Explorer สำหรับคำนวณการประหยัด",
-        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/requirements.html"
+        "label": "CloudWatch agent memory metrics",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/metrics-collected-by-CloudWatch-agent.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon EC2",
-      "Amazon EBS",
-      "EBS volume",
+      "Amazon EC2 instances",
+      "Amazon EBS volumes",
+      "resources efficiently",
       "high-memory",
-      "active/passive",
       "database clusters",
-      "solutions architect",
-      "resources",
-      "efficiently",
-      "utilization",
-      "pattern",
-      "analyze",
-      "cost-effectively",
+      "active/passive",
+      "utilization varies",
+      "AWS Systems Manager OpsCenter",
       "Amazon CloudWatch",
-      "CloudWatch agent",
-      "CloudWatch metrics",
-      "visualizations",
-      "dashboard",
-      "AWS Systems Manager",
-      "OpsCenter",
-      "AWS Compute Optimizer",
-      "AWS Trusted Advisor",
-      "AWS Enterprise Support",
       "detailed monitoring",
-      "rightsize",
-      "usage patterns",
-      "peaks",
-      "recommendations",
-      "machine learning"
+      "CloudWatch agent",
+      "AWS Compute Optimizer",
+      "AWS Enterprise Support",
+      "AWS Trusted Advisor"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Solutions architect (ผู้เชี่ยวชาญด้านสถาปัตยกรรมโซลูชัน)",
-        "meaning": "ผู้ออกแบบและวิเคราะห์ระบบบน AWS ให้ตรงกับความต้องการทางธุรกิจและต้นทุน"
+        "term": "AWS Compute Optimizer",
+        "meaning": "บริการให้คำแนะนำขนาด instance และ volume ที่เหมาะสมจากการใช้งานจริง"
       },
       {
-        "term": "Amazon EC2 / EC2 instance",
-        "meaning": "บริการเครื่องเสมือน (instance) ที่เลือกประเภทและขนาดได้ตามงาน"
-      },
-      {
-        "term": "Amazon EBS / EBS volume",
-        "meaning": "ดิสก์บล็อกถาวรที่ผูกกับ EC2 instance เพื่อเก็บข้อมูล"
-      },
-      {
-        "term": "High-memory instance",
-        "meaning": "EC2 instance ประเภทที่มี RAM มาก เหมาะกับ database ที่ใช้ memory เยอะ"
-      },
-      {
-        "term": "Database cluster",
-        "meaning": "กลุ่มของ database node ที่ทำงานร่วมกันเป็นระบบเดียว"
-      },
-      {
-        "term": "Active/passive",
-        "meaning": "รูปแบบที่มี node หลักรับงานอยู่หนึ่งตัว และ node สำรองพร้อมเข้าทำงานเมื่อตัวหลักล้ม"
-      },
-      {
-        "term": "Resources (ทรัพยากร)",
-        "meaning": "องค์ประกอบของระบบที่ใช้ CPU, memory, storage และ network เช่น EC2 และ EBS"
-      },
-      {
-        "term": "Efficiently (ใช้อย่างมีประสิทธิภาพ)",
-        "meaning": "การใช้ทรัพยากรให้คุ้มค่า ไม่เกินความจำเป็นและไม่ขาดแคลน"
-      },
-      {
-        "term": "Utilization",
-        "meaning": "สัดส่วนการใช้ทรัพยากรจริงเทียบกับที่มี เช่น CPU หรือ memory utilization"
-      },
-      {
-        "term": "Usage pattern (รูปแบบการใช้งาน)",
-        "meaning": "แนวโน้มซ้ำ ๆ ของการใช้ทรัพยากรตามเวลา เช่น ช่วงกลางวันสูง กลางคืนต่ำ"
-      },
-      {
-        "term": "Peak (ค่าพีค)",
-        "meaning": "ค่าการใช้งานสูงสุดในช่วงเวลาหนึ่ง ซึ่งการปรับขนาดแบบเดาจากพีคอาจเกินความจำเป็น"
-      },
-      {
-        "term": "Rightsize / rightsizing",
-        "meaning": "การปรับขนาด instance หรือ volume ให้พอดีกับการใช้งานจริง ลดทั้งค่าใช้จ่ายและการขาดแคลน"
-      },
-      {
-        "term": "Cost-effectively (ต้นทุนต่ำที่สุด)",
-        "meaning": "เลือกทางที่ค่าใช้จ่ายรวมต่ำที่สุด ทั้งค่าบริการและแรงงานที่ใช้"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บและแสดง metric, log และ alarm ของทรัพยากร AWS"
-      },
-      {
-        "term": "CloudWatch metric",
-        "meaning": "ค่าตัวเลขที่วัดตามเวลา เช่น CPUUtilization"
+        "term": "Rightsizing",
+        "meaning": "การปรับขนาดทรัพยากรให้พอดีกับความต้องการจริง"
       },
       {
         "term": "CloudWatch agent",
-        "meaning": "โปรแกรมที่ติดตั้งบน instance เพื่อส่ง metric ที่ EC2 ไม่ส่งเอง เช่น memory และ disk usage"
+        "meaning": "โปรแกรมบน instance ที่ส่ง metric ระดับระบบ เช่น หน่วยความจำ ไปยัง CloudWatch"
       },
       {
-        "term": "Detailed monitoring",
-        "meaning": "การเก็บ metric ของ EC2 ทุก 1 นาที (ปกติทุก 5 นาที) มีค่าใช้จ่ายเพิ่ม"
-      },
-      {
-        "term": "Visualizations / dashboard",
-        "meaning": "การแสดงผล metric เป็นกราฟ เช่น CloudWatch dashboard ที่ผู้ใช้จัดเอง ต้องให้คนดูและตีความเอง"
-      },
-      {
-        "term": "AWS Systems Manager",
-        "meaning": "บริการจัดการงานปฏิบัติการของ AWS รวมถึง OpsCenter"
-      },
-      {
-        "term": "AWS Systems Manager OpsCenter",
-        "meaning": "ศูนย์รวม OpsItems (งานปฏิบัติการที่ต้องตรวจและแก้) ไม่ใช่เครื่องมือแสดงกราฟ metric หรือ rightsize"
-      },
-      {
-        "term": "OpsItem",
-        "meaning": "รายการงานปฏิบัติการหนึ่งรายการใน OpsCenter เช่นที่มาจาก alarm"
-      },
-      {
-        "term": "AWS Compute Optimizer",
-        "meaning": "บริการที่วิเคราะห์ utilization ของ EC2, EBS, Auto Scaling แล้วแนะนำขนาดที่เหมาะสม"
-      },
-      {
-        "term": "Machine learning (ML)",
-        "meaning": "วิธีให้ซอฟต์แวร์เรียนรู้ pattern จากข้อมูลย้อนหลังเพื่อทำนาย/แนะนำ"
-      },
-      {
-        "term": "Recommendations (คำแนะนำ)",
-        "meaning": "ข้อเสนอที่ระบบสร้างจากการวิเคราะห์ข้อมูล เช่น ขนาด instance ที่ควรใช้"
-      },
-      {
-        "term": "AWS Trusted Advisor",
-        "meaning": "บริการตรวจสอบบัญชีกับแนวปฏิบัติที่ดี ครอบคลุมค่าใช้จ่าย ความปลอดภัย ฯลฯ (บาง check ต้องใช้ Support ระดับ Business ขึ้นไป)"
-      },
-      {
-        "term": "Support plan / AWS Enterprise Support",
-        "meaning": "แพ็กเกจ Support ระดับสูงสุดที่มีค่าใช้จ่ายสูง มีทีมช่วยเหลือและ account manager"
+        "term": "Active/passive",
+        "meaning": "การมีระบบสำรองที่รอทำงานเมื่อระบบหลักมีปัญหา"
       }
     ],
-    "format": 2,
-    "sourceCaveatTh": "หมายเหตุ exam กับ docs ปัจจุบัน: ตัวเลือก C และโจทย์เขียนว่า \"12 ชั่วโมง\" แต่ docs ปัจจุบันของ Compute Optimizer ระบุว่าต้องมี metric data อย่างน้อย 30 ชั่วโมงภายใน 14 วันที่ผ่านมา (หรือ 30 ชั่วโมงภายใน 93 วันหากเปิด enhanced infrastructure metrics) ซึ่งยังถือว่าเป็นคำตอบที่ข้อสอบต้องการเพราะเรื่องที่ทดสอบคือเลือกบริการให้ตรง ไม่ใช่จำตัวเลขชั่วโมง แต่เวลาใช้งานจริงควรรอให้ครบตามที่ docs กำหนด (ตาม docs ปัจจุบันยังต้องเปิด Cost Explorer เพื่อให้เห็นค่าประหยัดด้วย)"
+    "format": 2
   }
 }

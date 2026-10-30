@@ -4979,7 +4979,7 @@ occur in real time and must not affect the application's performance. A solution
 design a target architecture on AWS that is highly available within an AWS Region.
 Which combination of steps should the solutions architect take to meet these requirements?
 (Choose two.)
-A Deploy the security tool on EC2 instances m a new Auto Scaling group in the existing
+A Deploy the security tool on EC2 instances in a new Auto Scaling group in the existing
 VPC
 B Deploy the web application behind a Network Load Balancer
 C Deploy an Application Load Balancer in front of the security tool instances
@@ -5013,11 +5013,11 @@ costs.
 Which solution will meet these requirements?
 A Connect the IoT sensors to AWS IoT Core. Set a rule to invoke an AWS
 Lambda function to parse the information and save a .csv file to
-Amazon. S3 Use AWS Glue to catalog the files. Use Amazon Athena
+Amazon S3. Use AWS Glue to catalog the files. Use Amazon Athena
 and Amazon QuickSight for analysis.
 B Migrate the application server to AWS Fargate, which will receive the information from
 IoT sensors and parse the information into a relational format. Save the parsed
-information to Amazon Redshlft for analysis.
+information to Amazon Redshift for analysis.
 C Create an AWS Transfer for SFTP server. Update the IoT sensor code to send the
 information as a .csv file through SFTP to the server. Use AWS Glue to catalog the
 files. Use Amazon Athena for analysis.
