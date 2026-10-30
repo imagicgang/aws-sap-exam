@@ -666,7 +666,7 @@ network across multiple accounts.
 The companyʼs infrastructure team has a dedicated infrastructure account that has a VPC. The
 infrastructure team must use this account to manage the network. Individual accounts cannot
 have the ability to manage their own networks. However, individual accounts must be able to
-create AWS resources within subnets.Which combination of actions should the solutions
+create AWS resources within subnets. Which combination of actions should the solutions
 architect perform to meet these requirements? (Choose two.)
 A Create a transit gateway in the infrastructure account.
 B Enable resource sharing from the AWS Organizations management
@@ -894,7 +894,7 @@ that connects to a single VPC.
 A solutions architect must implement a solution that adds a redundant Direct Connect
 connection in the same Region. The solution also must provide connectivity to other Regions
 through the same pair of Direct Connect connections as the company expands into other
-Regions.Which solution meets these requirements?
+Regions. Which solution meets these requirements?
 A Provision a Direct Connect gateway. Delete the existing private virtual
 interface from the existing connection. Create the second Direct
 Connect connection. Create a new private virtual interface on each
@@ -1207,7 +1207,7 @@ addresses of the EC2 instances to the other companies to add to their allow list
 B Create an Amazon ECS cluster and a service definition for the application. Create and
 assign public IP addresses for the ECS cluster. Create a Network Load Balancer (NLB)
 and expose the TCP port. Create a target group and assign the ECS cluster name to
-the NLCreate a new A record set named my.service.com, and assign the public IP
+the NLB. Create a new A record set named my.service.com, and assign the public IP
 addresses of the ECS cluster to the record set. Provide the public IP addresses of the
 ECS cluster to the other companies to add to their allow lists.
 C Create Amazon EC2 instances for the service. Create one Elastic IP
@@ -1288,8 +1288,8 @@ RDS for MySQL database from an encrypted file in Amazon S3. For the next version
 application, the security engineer wants to implement the following application design changes
 to improve security:
 The database must use strong, randomly generated passwords stored in a secure AWS
-managed service.The application resources must be deployed through AWS
-CloudFormation.The application must rotate credentials for the database every 90 days.A
+managed service. The application resources must be deployed through AWS
+CloudFormation. The application must rotate credentials for the database every 90 days.A
 solutions architect will generate a CloudFormation template to deploy the application.Which
 resources specified in the CloudFormation template will meet the security engineerʼs
 requirements with the LEAST amount of operational overhead?
@@ -1567,7 +1567,7 @@ routing policy with the IP addresses of all the EC2 instances. Recently, the app
 overwhelmed by large and sudden increases to traffic. The app has not been able to keep up
 with the traffic.
 A solutions architect needs to implement a solution so that the app can handle the new and
-varying load.Which solution will meet these requirements with the LEAST operational overhead?
+varying load. Which solution will meet these requirements with the LEAST operational overhead?
 A Separate the API into individual AWS Lambda functions. Configure an Amazon API
 Gateway REST API with Lambda integration for the backend. Update the Route 53
 record to point to the API Gateway API.
@@ -2214,7 +2214,7 @@ B Set up an Amazon Aurora MySQL database. Use AWS Database Migration Service
 Aurora. Move the aggregation jobs to run against the Aurora MySQL database. Set up
 collection endpoints behind an Application Load Balancer (ALB) as Amazon EC2
 instances in an Auto Scaling group. When the databases are synced, point the
-collector DNS record to the ALDisable the AWS DMS sync task after the cutover from
+collector DNS record to the ALB. Disable the AWS DMS sync task after the cutover from
 on premises to AWS.
 C Set up an Amazon Aurora MySQL database. Use AWS Database
 Migration Service (AWS DMS) to perform continuous data replication
@@ -2306,7 +2306,7 @@ the Route 53 A record to be a failover record. Add both of the CloudFront distri
 as values. Create Route 53 health checks.
 B Provision an ALB, an Auto Scaling group, and EC2 instances in a
 different AWS Region. Update the CloudFront distribution, and create
-a second origin for the new ALCreate an origin group for the two
+a second origin for the new ALB. Create an origin group for the two
 origins. Configure one origin as primary and one origin as secondary.
 C Provision an Auto Scaling group and EC2 instances in a different AWS Region. Create a
 second target for the new Auto Scaling group in the ALB. Set up the failover routing
@@ -2718,7 +2718,7 @@ The application ran without incident for a while. However, the size of the image
 significantly. The Lambda function is now failing frequently with timeout errors. The function
 timeout is set to its maximum value. A solutions architect needs to refactor the applicationʼs
 architecture to prevent invocation failures. The company does not want to manage the
-underlying infrastructure.Which combination of steps should the solutions architect take to
+underlying infrastructure. Which combination of steps should the solutions architect take to
 meet these requirements? (Choose two.)
 A Modify the application deployment by building a Docker image that
 contains the application code. Publish the image to Amazon Elastic
@@ -2970,15 +2970,15 @@ group behind the ALB.
 B Create a VPC in us-east-1 and a VPC in us-west-1. In the us-east-1 VPC, create an
 Application Load Balancer (ALB) that extends across multiple Availability Zones in that
 VPC. Create an Auto Scaling group that deploys the EC2 instances across the multiple
-Availability Zones in the us-east-1 VPC. Place the Auto Scaling group behind the ALSet
+Availability Zones in the us-east-1 VPC. Place the Auto Scaling group behind the ALB. Set
 up the same configuration in the us-west-1 VPC. Create an Amazon Route 53 hosted
-zone. Create separate records for each ALEnable health checks to ensure high
+zone. Create separate records for each ALB. Enable health checks to ensure high
 availability between Regions.
 C Create a VPC in us-east-1 and a VPC in us-west-1. In the us-east-1
 VPC, create an Application Load Balancer (ALB) that extends across
 multiple Availability Zones in that VPC. Create an Auto Scaling group that
 deploys the EC2 instances across the multiple Availability Zones in the
-us-east-1 VPPlace the Auto Scaling group behind the ALB. Set up the
+us-east-1 VPC. Place the Auto Scaling group behind the ALB. Set up the
 same configuration in the us-west-1 VPC. Create an Amazon Route 53
 hosted zone. Create separate records for each ALB. Enable health
 checks and configure a failover routing policy for each record.
@@ -3143,7 +3143,7 @@ A Set up AWS IoT Core. For each device, create a corresponding Amazon MQ queue a
 provision a certificate. Connect each device to Amazon MQ.
 B Create a Network Load Balancer (NLB) and configure it with an AWS Lambda
 authorizer. Run an MQTT broker on Amazon EC2 instances in an Auto Scaling group.
-Set the Auto Scaling group as the target for the NLConnect each device to the NLB.
+Set the Auto Scaling group as the target for the NLB. Connect each device to the NLB.
 C Set up AWS IoT Core. For each device, create a corresponding AWS
 IoT thing and provision a certificate. Connect each device to AWS IoT
 Core.
@@ -5825,7 +5825,7 @@ A company has developed APIs that use Amazon API Gateway with Regional endpoints
 APIs call AWS Lambda functions that use API Gateway authentication mechanisms. After a
 design review, a solutions architect identifies a set of APIs that do not require public access.
 The solutions architect must design a solution to make the set of APIs accessible only from a
-VPC. All APIs need to be called with an authenticated userWhich solution will meet these
+VPC. All APIs need to be called with an authenticated user. Which solution will meet these
 requirements with the LEAST amount of effort?
 A Create an internal Application Load Balancer (ALB). Create a target group. Select the
 Lambda function to call. Use the ALB DNS name to call the API from the VPC.
@@ -6338,7 +6338,7 @@ Which solution will meet these requirements with the LEAST effort?
 A Migrate public DNS to Amazon Route 53. Create CNAME records for the apex domain
 to point to the ALB. Use a geolocation routing policy to route traffic based on user
 location.
-B Place a Network Load Balancer (NLB) in front of the ALMigrate public DNS to Amazon
+B Place a Network Load Balancer (NLB) in front of the ALB. Migrate public DNS to Amazon
 Route 53. Create a CNAME record for the apex domain to point to the NLBʼs static IP
 address. Use a geolocation routing policy to route traffic based on user location.
 C Create an AWS Global Accelerator accelerator with multiple endpoint
@@ -6564,7 +6564,7 @@ A Configure the existing ALB to use static IP addresses. Assign IP addresses in 
 Availability Zones to the ALB. Add the ALB IP addresses to the firewall appliance.
 B Create a Network Load Balancer (NLB). Associate the NLB with one
 static IP addresses in multiple Availability Zones. Create an ALB-type
-target group for the NLB and add the existing ALAdd the NLB IP
+target group for the NLB and add the existing ALB. Add the NLB IP
 addresses to the firewall appliance. Update the clients to connect to
 the NLB.
 C Create a Network Load Balancer (NLB). Associate the LNB with one static IP
@@ -6793,7 +6793,7 @@ addresses to all external customers.
 Which solution will meet these requirements with the LEAST operational overhead?
 A Replace the ALB with a Network Load Balancer (NLB). Assign an Elastic IP address to
 the NLB.
-B Allocate an Elastic IP address. Assign the Elastic IP address to the ALProvide the
+B Allocate an Elastic IP address. Assign the Elastic IP address to the ALB. Provide the
 Elastic IP address to the customer.
 C Create an AWS Global Accelerator standard accelerator. Specify the
 ALB as the accelerator's endpoint. Provide the accelerator's IP
@@ -7197,7 +7197,7 @@ Management of the data customers has become difficult.
 The company will use AWS Data Exchange to create a data product that the company can use
 to share data with customers. The company wants to confirm the identities of the customers
 before the company shares data. The customers also need access to the MOST recent data
-when the company publishes the data.Which solution will meet these requirements with the
+when the company publishes the data. Which solution will meet these requirements with the
 LEAST operational overhead?
 A Use AWS Data Exchange for APIs to share data with customers. Configure
 subscription verification. In the AWS account of the company that produces the data,
@@ -7358,7 +7358,7 @@ as possible during the migration. The company needs to store large important doc
 the application with the following requirements:
 1. The data must be highly durable and available2. The data must always be encrypted at rest
 and in transit3. The encryption key must be managed by the company and rotated
-periodicallyWhich of the following solutions should the solutions architect recommend?
+periodically. Which of the following solutions should the solutions architect recommend?
 A Deploy the storage gateway to AWS in file gateway mode. Use Amazon EBS volume
 encryption using an AWS KMS key to encrypt the storage gateway volumes.
 B Use Amazon S3 with a bucket policy to enforce HTTPS for
@@ -7432,7 +7432,7 @@ An environmental company is deploying sensors in major cities throughout a count
 air quality. The sensors connect to AWS IoT Core to ingest timeseries data readings. The
 company stores the data in Amazon DynamoDB.
 For business continuity, the company must have the ability to ingest and store data in two AWS
-Regions.Which solution will meet these requirements?
+Regions. Which solution will meet these requirements?
 A Create an Amazon Route 53 alias failover routing policy with values for AWS IoT Core
 data endpoints in both Regions Migrate data to Amazon Aurora global tables.
 B Create a domain configuration for AWS IoT Core in each Region. Create an Amazon
@@ -7757,7 +7757,7 @@ containerized solution.
 ### Question 192
 
 A company is running an application in the AWS Cloud. The core business logic is running on a
-set of AWSAmazon EC2 instances in an Auto Scaling group. An Application Load Balancer
+set of Amazon EC2 instances in an Auto Scaling group. An Application Load Balancer
 (ALB) distributes traffic to the EC2 instances. Amazon Route 53 record api.example.com is
 pointing to the ALB.
 The company's development team makes major updates to the business logic. The company
@@ -7768,7 +7768,7 @@ How should the company deploy the updates to meet these requirements?
 A Create a second ALB, and deploy the new logic to a set of EC2 instances in a new Auto
 Scaling group. Configure the ALB to distribute traffic to the EC2 instances. Update the
 Route 53 record to use weighted routing, and point the record to both of the ALBs.
-B Create a second target group that is referenced by the ALDeploy the
+B Create a second target group that is referenced by the ALB. Deploy the
 new logic to EC2 instances in this new target group. Update the ALB
 listener rule to use weighted target groups. Configure ALB target
 group stickiness.
@@ -8786,7 +8786,7 @@ resource policy to API Gateway to only allow access from the VPC
 endpoint. Change the API Gateway endpoint type to private.
 C Modify the API Gateway to use IAM authentication. Update the IAM policy for the IAM
 role that is assigned to the EC2 instances to allow access to the API Gateway. Move
-the API Gateway into a new VPDeploy a transit gateway and connect the VPCs.
+the API Gateway into a new VPC. Deploy a transit gateway and connect the VPCs.
 D Create an accelerator in AWS Global Accelerator, and connect the accelerator to the
 API Gateway. Update the route table for all VPC subnets with a route to the created
 Global Accelerator endpoint IP address. Add an API key for each service to use for
@@ -9131,7 +9131,7 @@ A company provides auction services for artwork and has users across North Ameri
 Europe. The company hosts its application in Amazon EC2 instances in the us-east-1 Region.
 Artists upload photos of their work as large-size. high-resolution image files from their mobile
 phones to a centralized Amazon S3 bucket created in the us-east-1 Region. The users in Europe
-are reporting slow performance for their image uploads.How can a solutions architect improve
+are reporting slow performance for their image uploads. How can a solutions architect improve
 the performance of the image upload process?
 A Redeploy the application to use S3 multipart uploads.
 B Create an Amazon CloudFront distribution and point to the application as a custom
@@ -9329,7 +9329,7 @@ data center and AWS. Provision a transit VIF, and connect it to a Direct
 Connect gateway. Connect the Direct Connect gateway to all the other
 VPCs by using a transit gateway in each Region.
 C Create an AWS Site-to-Site VPN connection between the on-premises data center and
-a new central VPUse a transit gateway with dynamic routing. Connect the transit
+a new central VPC. Use a transit gateway with dynamic routing. Connect the transit
 gateway to all other VPCs.
 D Create an AWS Direct Connect connection between the on-premises data center and
 AWS. Establish an AWS Site-to-Site VPN connection between all VPCs in each Region.
@@ -9740,7 +9740,7 @@ B Create an interface endpoint for Amazon S3 in each application's VPC. Configur
 endpoint policy to allow access to an S3 access point. Create a VPC gateway
 attachment for the S3 endpoint.
 C Create a gateway endpoint for Amazon S3 in each application's
-VPConfigure the endpoint policy to allow access to an S3 access
+VPC. Configure the endpoint policy to allow access to an S3 access
 point. Specify the route table that is used to access the access point.
 D Create an S3 access point for each application in each AWS account and attach the
 access points to the S3 bucket. Configure each access point to be accessible only
@@ -9992,7 +9992,7 @@ to store the files in Amazon S3.
 B Add a subnet containing the customer-owned block of IP addresses to a VPC. Create
 Elastic IP addresses from the address pool and assign them to an Application Load
 Balancer (ALB). Launch EC2 instances hosting FTP services in an Auto Scaling group
-behind the ALStore the files in attached Amazon Elastic Block Store (Amazon EBS)
+behind the ALB. Store the files in attached Amazon Elastic Block Store (Amazon EBS)
 volumes.
 C Register the customer-owned block of IP addresses with Amazon Route 53. Create
 alias records in Route 53 that point to a Network Load Balancer (NLB). Launch EC2
@@ -10572,7 +10572,7 @@ to the NAT gateways. Turn on health checks for the NAT gateways. If a NAT gatewa
 fails a health check, recreate the NAT gateway and assign the Elastic IP address to the
 new NAT gateway.
 B Replace the ALB with a Network Load Balancer (NLB). Assign the Elastic IP address to
-the NLTurn on health checks for the NLIn the case of a failed health check, redeploy
+the NLB. Turn on health checks for the NLB. In the case of a failed health check, redeploy
 the NLB in different subnets.
 C Deploy a single NAT gateway in a public subnet. Assign the Elastic IP
 address to the NAT gateway. Use Amazon CloudWatch with a custom
@@ -10722,7 +10722,7 @@ available, an Amazon CloudWatch alarm enters the ALARM state. A member of the co
 operations team then manually adds a new EC2 instance behind the ALB.
 A solutions architect needs to design a highly available solution that automatically handles the
 replacement of EC2 instances. The company needs to minimize downtime during the switch to
-the new solution.Which set of steps should the solutions architect take to meet these
+the new solution. Which set of steps should the solutions architect take to meet these
 requirements?
 A Delete the existing ALB. Create an Auto Scaling group that is configured to handle the
 web application traffic. Attach a new launch template to the Auto Scaling group.
@@ -10730,7 +10730,7 @@ Create a new ALB. Attach the Auto Scaling group to the new ALB. Attach the exist
 EC2 instances to the Auto Scaling group.
 B Create an Auto Scaling group that is configured to handle the web
 application traffic. Attach a new launch template to the Auto Scaling
-group. Attach the Auto Scaling group to the existing ALAttach the
+group. Attach the Auto Scaling group to the existing ALB. Attach the
 existing EC2 instances to the Auto Scaling group.
 C Delete the existing ALB and the EC2 instances. Create an Auto Scaling group that is
 configured to handle the web application traffic. Attach a new launch template to the
@@ -11105,7 +11105,7 @@ B Turn on DNS hostnames for the VPC. Configure a new outbound
 endpoint with Amazon Route 53 Resolver. Create a Resolver rule to
 forward requests for company.example to the on-premises name
 servers.
-C Turn on DNS hostnames for the VPConfigure a new inbound resolver endpoint with
+C Turn on DNS hostnames for the VPC. Configure a new inbound resolver endpoint with
 Amazon Route 53 Resolver. Configur&the on-premises DNS server to forward
 requests for company.example to the new resolver.
 D Use AWS Systems Manager to configure a run document that will install a hosts file
@@ -11786,7 +11786,7 @@ An application is deployed on Amazon EC2 instances that run in an Auto Scaling g
 Auto Scaling group configuration uses only one type of instance.
 CPU and memory utilization metrics show that the instances are underutilized. A solutions
 architect needs to implement a solution to permanently reduce the EC2 cost and increase the
-utilization.Which solution will meet these requirements with the LEAST number of configuration
+utilization. Which solution will meet these requirements with the LEAST number of configuration
 changes in the future?
 A List instance types that have properties that are similar to the properties that the
 current instances have. Modify the Auto Scaling group's launch template configuration
@@ -12172,7 +12172,7 @@ enableDnsHostnames attribute for the VPC. Create a new VPC DHCP
 options set, and configure domain-name-
 servers=AmazonProvidedDNS. Associate the new DHCP options set
 with the VPC.
-C Deactivate the enableDnsSupport attribute for the VPActivate the
+C Deactivate the enableDnsSupport attribute for the VPC. Activate the
 enableDnsHostnames attribute for the VPC. Create a new VPC DHCP options set, and
 configure doman-name-servers=10.24.34.2. Associate the new DHCP options set with
 the VPC.
@@ -12782,7 +12782,7 @@ Service for Microsoft Active Directory AD Connector. Configure
 permission sets against user groups for access to AWS Systems
 Manager. Use Systems Manager Fleet Manager to access the target
 instances through RDP.
-C Implement a VPN between the on-premises environment and the target VPEnsure that
+C Implement a VPN between the on-premises environment and the target VPC. Ensure that
 the target instances are joined to the on-premises Active Directory domain over the
 VPN connection. Configure RDP access through the VPN. Connect from the
 companyʼs network to the target instances.
@@ -13656,7 +13656,7 @@ as targets for the ALB. Create a new single EBS volume for the static content.
 Configure the Lambda functions to read from the new EBS volume. Migrate the
 database to an Amazon RDS for MySQL Multi-AZ DB cluster.
 B Migrate the application to a set of AWS Step Functions state machines. Set the state
-machines as targets for the ALCreate an Amazon Elastic File System (Amazon EFS) file
+machines as targets for the ALB. Create an Amazon Elastic File System (Amazon EFS) file
 system for the static content. Configure the state machines to read from the EFS file
 system. Migrate the database to Amazon Aurora MySQL Serverless v2 with a reader
 DB instance.
@@ -13792,7 +13792,7 @@ ALB.
 B Deploy an Application Load Balancer (ALB) spanning multiple
 Availability Zones (AZs) to the VPC in the us-east-1 Region. Deploy
 EC2 instances across multiple AZs as part of an Auto Scaling group
-served by the ALDeploy the same solution to the us-west-1 Region.
+served by the ALB. Deploy the same solution to the us-west-1 Region.
 Create an Amazon Route 53 record set with a failover routing policy
 and health checks enabled to provide high availability across both
 Regions.
@@ -13944,7 +13944,7 @@ to access. Configure code synchronization between the PyPI repository and the
 CodeCommit repository. Create a VPC endpoint for CodeCommit.
 B Create a NAT gateway in the VPC. Configure VPC routes to allow access to the
 internet with a network ACL that allows access to only the PyPI repository endpoint.
-C Create a NAT instance in the VPConfigure VPC routes to allow access to the internet.
+C Create a NAT instance in the VPC. Configure VPC routes to allow access to the internet.
 Configure SageMaker notebook instance firewall rules that allow access to only the
 PyPI repository endpoint.
 D Create an AWS CodeArtifact domain and repository. Add an external
@@ -14118,7 +14118,7 @@ provisioned by an Auto Scaling group that has a minimum capacity of 1 and a maxi
 of 1. The application stores data on an Amazon RDS for MySQL DB instance. The VPC has
 subnets configured in three Availability Zones and is configured with a single NAT gateway.
 The solutions architect needs to recommend a solution to ensure that the application will
-operate across multiple Availability Zones.Which solution will meet this requirement?
+operate across multiple Availability Zones. Which solution will meet this requirement?
 A Deploy an additional NAT gateway in the other Availability Zones.
 Update the route tables with appropriate routes. Modify the RDS for
 MySQL DB instance to a Multi-AZ configuration. Configure the Auto
@@ -14318,7 +14318,7 @@ on a VM. The data initially is 10 TB in size and grows at a rate of 1 TB each we
 needs to automate backups of the data to the AWS Cloud.
 Backups of the data must occur daily. The company needs a solution that applies custom filters
 to back up only a subset of the data that is located in designated source directories. The
-company has set up an AWS Direct Connect connection.Which solution will meet the backup
+company has set up an AWS Direct Connect connection. Which solution will meet the backup
 requirements with the LEAST operational overhead?
 A Use the Amazon S3 CopyObject API operation with multipart upload to copy the
 existing data to Amazon S3. Use the CopyObject API operation to replicate new data
@@ -14797,7 +14797,7 @@ service. Configure the new app client with the callback URL that the ALB provide
 B Configure an Amazon Cognito user pool. Configure the user pool with
 a federated identity provider (ldP) that has metadata from the
 directory. Create an app client. Associate the app client with the user
-pool. Create a listener rule for the ALSpecify the authenticate-cognito
+pool. Create a listener rule for the ALB. Specify the authenticate-cognito
 action for the listener rule. Configure the listener rule to use the user
 pool and app client.
 C Add the directory as a new IAM identity provider (ldP). Create a new IAM role that has
@@ -15859,7 +15859,7 @@ A company is building an application on AWS. The application sends logs to an Am
 OpenSearch Service cluster for analysis. All data must be stored within a VPC.
 Some of the companyʼs developers work from home. Other developers work from three different
 company office locations. The developers need to access OpenSearch Service to analyze and
-visualize logs directly from their local development machines.Which solution will meet these
+visualize logs directly from their local development machines. Which solution will meet these
 requirements?
 A Configure and set up an AWS Client VPN endpoint. Associate the
 Client VPN endpoint with a subnet in the VPC. Configure a Client VPN
@@ -15868,7 +15868,7 @@ client for Client VPN.
 B Create a transit gateway, and connect it to the VPC. Create an AWS Site-to-Site VPN.
 Create an attachment to the transit gateway. Instruct the developers to connect by
 using an OpenVPN client.
-C Create a transit gateway, and connect it to the VPOrder an AWS Direct Connect
+C Create a transit gateway, and connect it to the VPC. Order an AWS Direct Connect
 connection. Set up a public VIF on the Direct Connect connection. Associate the
 public VIF with the transit gateway. Instruct the developers to connect to the Direct
 Connect connection.
@@ -16359,7 +16359,7 @@ with an identity provider. All users must be authenticated through multi-factor 
 Which solution will meet these requirements?
 A Create a user pool in Amazon Cognito. Configure the pool for the
 application. Populate the pool with the required users. Configure the
-pool to require MFConfigure a listener rule on the ALB to require
+pool to require MFA. Configure a listener rule on the ALB to require
 authentication through the Amazon Cognito hosted UI.
 B Configure the users in AWS Identity and Access Management (IAM). Attach a resource
 policy to the Fargate service to require users to use MFA. Configure a listener rule on
@@ -16973,7 +16973,7 @@ to inject the random string as a custom HTTP header for the origin
 request. Create an AWS WAF web ACL rule with a string match rule for
 the custom header. Associate the web ACL with the ALB.
 B Create an AWS WAF web ACL rule with an IP match condition of the CloudFront
-service IP address ranges. Associate the web ACL with the ALMove the ALB into the
+service IP address ranges. Associate the web ACL with the ALB. Move the ALB into the
 three private subnets.
 C Store a random string in AWS Systems Manager Parameter Store. Configure Parameter
 Store automatic rotation for the string. Configure CloudFront to inject the random
@@ -17097,7 +17097,7 @@ deploys the application, the Kinesis data stream, and the Lambda functions in th
 Regions. The solutions architect keeps the S3 bucket in eu-north-1 to meet a requirement to
 centralize the data analysis.
 During testing of the new setup, the solutions architect notices a significant lag on the arrival of
-data from the new Regions to the S3 bucket.Which solution will improve this lag time the MOST?
+data from the new Regions to the S3 bucket. Which solution will improve this lag time the MOST?
 A In each of the two new Regions, set up the Lambda functions to run in a VPC. Set up
 an S3 gateway endpoint in that VPC.
 B Turn on S3 Transfer Acceleration on the S3 bucket in eu-north-1. Change the
@@ -17135,7 +17135,7 @@ business units. The centralized application front end is configured with a Netwo
 Up to 10 business unit VPCs will need to be connected to the shared VPC. Some of the business
 unit VPC CIDR blocks overlap with the shared VPC, and some overlap with each other Network
 connectivity to the centralized application in the shared VPC should be allowed from authorized
-business unit VPCs only.Which network configuration should a solutions architect use to provide
+business unit VPCs only. Which network configuration should a solutions architect use to provide
 connectivity from the client applications in the business unit VPCs to the centralized application
 in the shared VPC?
 A Create an AWS Transit Gateway. Attach the shared VPC and the authorized business
@@ -17149,7 +17149,7 @@ endpoint in each of the business unit VPCs using the service name of
 the endpoint service. Accept authorized endpoint requests from the
 endpoint service console.
 C Create a VPC peering connection from each business unit VPC to the shared
-VPAccept the VPC peering connections from the shared VPC console. Configure VPC
+VPC. Accept the VPC peering connections from the shared VPC console. Configure VPC
 routing tables to send traffic to the VPC peering connection.
 D Configure a virtual private gateway for the shared VPC and create customer gateways
 for each of the authorized business unit VPCs. Establish a Site-to-Site VPN connection
@@ -17505,7 +17505,7 @@ subnets to the transit gateway.
 B Create VPC peering connections between all the company's VPCs.
 C Create a Network Load Balancer (NLB) that points to the compute
 resource for license validation. Create an AWS PrivateLink endpoint
-service that is available to each customer's VPAssociate the endpoint
+service that is available to each customer's VPC. Associate the endpoint
 service with the NLB.
 D Create a VPN appliance in each customer's VPC. Connect the company's management
 VPC to each customer's VPC by using AWS Site-to-Site VPN.
@@ -18380,7 +18380,7 @@ Lambda function to periodically synchronize the contents of the original S3 buck
 a new S3 bucket in the separate Region. Launch EC2 instances and create an ALB in
 the separate Region. Configure the application to point to the new S3 bucket.
 B Launch additional EC2 instances that host the application in a separate Region. Add
-the additional instances to the existing ALIn the separate Region, create a read replica
+the additional instances to the existing ALB. In the separate Region, create a read replica
 of the RDS DB instance. Instruct the finance team to run queries against the read
 replica. Use S3 Cross-Region Replication (CRR) from the original S3 bucket to a new
 S3 bucket in the separate Region. During a disaster, promote the read replica to a
@@ -18572,7 +18572,7 @@ fetched from the other Region.
 What should a solutions architect do to meet these requirements?
 A Create an Amazon CloudFront distribution. Create an origin group with one origin for
 each ALB. Set one of the origins as primary.
-B Create an Amazon Route 53 health check for each ALCreate a Route 53 failover
+B Create an Amazon Route 53 health check for each ALB. Create a Route 53 failover
 routing record pointing to the two ALBs. Set the Evaluate Target Health value to Yes.
 C Create two Amazon CloudFront distributions, each with one ALB as the origin. Create
 an Amazon Route 53 failover routing record pointing to the two CloudFront
@@ -18603,7 +18603,7 @@ compressed with gzip compression. The company must retain the log files indefini
 A security engineer occasionally analyzes the logs by using Amazon Athena to query the VPC
 flow logs. The query performance is degrading over time as the number of ingested logs is
 growing. A solutions architect must improve the performance of the log analysis and reduce the
-storage space that the VPC flow logs use.Which solution will meet these requirements with the
+storage space that the VPC flow logs use. Which solution will meet these requirements with the
 LARGEST performance improvement?
 A Create an AWS Lambda function to decompress the gzip files and to compress the
 files with bzip2 compression. Subscribe the Lambda function to an
@@ -19106,7 +19106,7 @@ A company's web application has reliability issues. The application serves custo
 The application runs on a single Amazon EC2 instance and performs read-intensive operations
 on an Amazon RDS for MySQL database.
 During high load, the application becomes unresponsive and requires a manual restart of the
-EC2 instance. A solutions architect must improve the application's reliability.Which solution will
+EC2 instance. A solutions architect must improve the application's reliability. Which solution will
 meet this requirement with the LEAST development effort?
 A Create an Amazon CloudFront distribution. Specify the EC2 instance as the
 distributionʼs origin. Configure a Multi-AZ deployment for the RDS for MySQL
@@ -19184,10 +19184,10 @@ primary node failure occurs.
 The company needs a solution in which data can persist for further analytical processing
 through a data pipeline.
 Which solution will meet these requirements with the LEAST operational overhead?
-B Create an Amazon ROS database with a read replica. Configure the application to
+B Create an Amazon RDS database with a read replica. Configure the application to
 point writes to the writer endpoint. Configure the application to point reads to the
 reader endpoint.
-C Create an Amazon MemoryDB for Redis cluster in Muit-AZ mode
+C Create an Amazon MemoryDB for Redis cluster in Multi-AZ mode
 Configure the application to interact with the primary node.
 D Create multiple Redis nodes on Amazon EC2 instances that are spread across multiple
 Availability Zones. Configure backups to Amazon S3.
@@ -19256,7 +19256,7 @@ these steps in the management account for comprehensive cost allocation and visu
 
 A utility company wants to collect usage data every 5 minutes from its smart meters to facilitate
 time-of-use metering. When a meter sends data to AWS, the data is sent to Amazon API
-Gateway, processed by an AWS Lambda function. and stored in an Amazon DynamoDB table.
+Gateway, processed by an AWS Lambda function, and stored in an Amazon DynamoDB table.
 During the pilot phase, the Lambda functions took from 3 to 5 seconds to complete.
 As more smart meters are deployed, the engineers notice the Lambda functions are taking from
 1 to 2 minutes to complete. The functions are also increasing in duration as new types of
@@ -19302,7 +19302,7 @@ the connection aliases with a directory in the primary Region. Create a Route 53
 multivalue answer routing policy.
 C Create a connection alias in the primary Region. Associate the connection alias with a
 directory in the primary Region. Create a Route 53 weighted routing policy.
-D Create a connection alias in the primary Region Associate the connection alias with a
+D Create a connection alias in the primary Region. Associate the connection alias with a
 directory in the failover Region. Create a Route 53 failover routing policy. Set Evaluate
 Target Health to Yes.
 
@@ -19338,7 +19338,7 @@ assessment report from Migration Hub.
 B Install the Migration Evaluator Collector on each on-premises VM. After the data
 collection period ends, use Migration Evaluator to view the application dependencies.
 Download and export the discovered server list from Migration Evaluator. Upload the
-list to Amazon QuickSight When the QuickSight report is generated, download the
+list to Amazon QuickSight. When the QuickSight report is generated, download the
 Quick Insights assessment report.
 C Setup the AWS Application Discovery Service Agentless Collector in the on-premises
 environment. After the data collection period ends, use AWS Migration Hub to view the
@@ -19384,7 +19384,7 @@ APIs.
 C Use AWS WAF to protect the API Gateway API. Configure Amazon
 Inspector to analyze the legacy API. Configure Amazon GuardDuty to
 monitor for malicious attempts to access the APIs.
-D Use AWS WAF to protect the API Gateway AP! Configure Amazon Inspector to protect
+D Use AWS WAF to protect the API Gateway API. Configure Amazon Inspector to protect
 the legacy API. Configure Amazon GuardDuty to block malicious attempts to access
 the APIs.
 
@@ -19474,7 +19474,7 @@ written in Java and contain initialization code outside the handlers to load lib
 classes, and generate unique IDs.
 Which solution will meet the startup performance requirement MOST cost-effectively?
 A Move all the initialization code to the handlers for each Lambda function. Activate
-Lambda SnapStart for each Lambda function. Configure SnapStart to reference the
+Lambda SnapStartt for each Lambda function. Configure SnapStartt to reference the
 $LATEST version of each Lambda function.
 B Publish a version of each Lambda function. Create an alias for each Lambda function.
 Configure each alias to point to its corresponding version. Set up a provisioned
@@ -19482,10 +19482,10 @@ concurrency configuration for each Lambda function to point to the corresponding
 alias.
 C Publish a version of each Lambda function. Set up a provisioned concurrency
 configuration for each Lambda function to point to the corresponding version. Activate
-Lambda SnapStar for the published versions of the Lambda functions.
+Lambda SnapStart for the published versions of the Lambda functions.
 D Update the Lambda functions to add a pre-snapshot hook. Move the
 code that generates unique IDs into the handlers. Publish a version of
-each Lambda function. Activate Lambda SnapStart for the published
+each Lambda function. Activate Lambda SnapStartt for the published
 versions of the Lambda functions.
 
 **Suggested answer: D**
@@ -19495,8 +19495,8 @@ versions of the Lambda functions.
 To meet the startup performance requirement most cost-effectively, the best option is to
 update the Lambda functions by adding a pre-snapshot hook, move the code that generates
 unique IDs into the handlers, publish a version of each Lambda function, and activate
-Lambda SnapStart for the published versions of the Lambda functions. This approach
-leverages Lambda SnapStart to reduce startup time significantly by pre-initializing the
+Lambda SnapStartt for the published versions of the Lambda functions. This approach
+leverages Lambda SnapStartt to reduce startup time significantly by pre-initializing the
 functionʼs execution environment. It avoids the ongoing cost of provisioned concurrency
 while still providing a mechanism to minimize latency.
 
@@ -19517,7 +19517,7 @@ running.
 B Verify that the instance is assigned an appropriate IAM role for
 Systems Manager.
 C Verify the existence of a VPC endpoint on the VPC.
-D Verity that the AWS Application Discovery Agent is configured.
+D Verify that the AWS Application Discovery Agent is configured.
 E Verify the correct configuration of service-linked roles for Systems Manager.
 
 **Suggested answer: A, B**
@@ -19555,16 +19555,16 @@ A Use AWS CodeBuild to run unit tests and security scans. Use an
 Amazon EventBridge rule to send Amazon SNS alerts to the
 developers when unit tests fail. Write AWS Cloud Development Kit
 (AWS CDK) constructs for different solution features, and use a
-manifest file to tum features on and off in the AWS CDK application.
+manifest file to turn features on and off in the AWS CDK application.
 Use a manual approval stage in the pipeline to allow the lead
 developer to approve applications.
 B Use AWS Lambda to run unit tests and security scans. Use Lambda in a subsequent
 stage in the pipeline to send Amazon SNS alerts to the developers when unit tests fail.
 Write AWS Amplify plugins for different solution features and utilize user prompts to
-tum features on and off. Use Amazon SES in the pipeline to allow the lead developer to
+turn features on and off. Use Amazon SES in the pipeline to allow the lead developer to
 approve applications.
 C Use Jenkins to run unit tests and security scans. Use an Amazon EventBridge rule in
-the pipeline to send Amazon SES alerts to the developers when unit tests fail Use AWS
+the pipeline to send Amazon SES alerts to the developers when unit tests fail. Use AWS
 CloudFormation nested stacks for different solution features and parameters to turn
 features on and off. Use AWS Lambda in the pipeline to allow the lead developer to
 approve applications.
@@ -19750,7 +19750,7 @@ querying of foreign tables.
 
 ### Question 498
 
-Accompany runs an application on Amazon EC2 and AWS Lambda. The application stores
+Company runs an application on Amazon EC2 and AWS Lambda. The application stores
 temporary data in Amazon S3. The S3 objects are deleted after 24 hours.
 The company deploys new versions of the application by launching AWS CloudFormation
 stacks. The stacks create the required resources. After validating a new version, the company
@@ -19795,12 +19795,12 @@ A solutions architect needs to optimize the S3 costs of the application.
 Which combination of actions will meet these requirements? (Choose two.)
 A Configure the S3 bucket to be a Requester Pays bucket.
 B Use S3 Transfer Acceleration to upload the videos to the S3 bucket.
-C Create an S3 Lifecycle configuration o expire incomplete multipart
+C Create an S3 Lifecycle configuration to expire incomplete multipart
 uploads 7 days after initiation.
 D Create an S3 Lifecycle configuration to transition objects to S3 Glacier Instant
 Retrieval after 1 day.
 E Create an S3 Lifecycle configuration to transition objects to S3
-Standard-infrequent Access (S3 Standard- IA) after 180 days.
+Standard-infrequent Access (S3 Standard-IA) after 180 days.
 
 **Suggested answer: C, E**
 
@@ -19821,7 +19821,7 @@ infrequently accessed.
 A company runs an ecommerce web application on AWS. The web application is hosted as a
 static website on Amazon S3 with Amazon CloudFront for content delivery. An Amazon API
 Gateway API invokes AWS Lambda functions to handle user requests and order processing for
-the web application The Lambda functions store data in an Amazon ROS for MySQL DB cluster
+the web application. The Lambda functions store data in an Amazon RDS for MySQL DB cluster
 that uses On-Demand instances. The DB cluster usage has been consistent in the past 12
 months.
 Recently, the website has experienced SQL injection and web exploit attempts. Customers also
@@ -19937,7 +19937,7 @@ The company needs to migrate the blog platform without delaying the content upda
 company has deployed Amazon EC2 instances across multiple Availability Zones to run the blog
 platform behind an Application Load Balancer. The company also needs to move 200 TB of
 archival data from its on-premises servers to Amazon S3 as soon as possible.
-Which combination of stops will meet these requirements? (Choose two.)
+Which combination of steps will meet these requirements? (Choose two.)
 A Create a weekly cron job in Amazon EventBridge. Use the cron job to invoke an AWS
 Lambda function to update the EC2 instances from the NAS server.
 B Configure an Amazon Elastic Block Store (Amazon EBS) Multi-Attach volume for the
@@ -19945,11 +19945,11 @@ EC2 instances to share for content access. Write code to synchronize the EBS vol
 with the NAS server weekly.
 C Mount an Amazon Elastic File System (Amazon EFS) file system to the
 on-premises servers to act as the NAS server. Copy the blog data to
-the EFS file system. Mount the EFS file system to the C2 instances to
+the EFS file system. Mount the EFS file system to the EC2 instances to
 serve the content.
 D Order an AWS Snowball Edge Storage Optimized device. Copy the
 static data artifacts to the device. Ship the device to AWS.
-E Order an AWS Snowcons SSD device. Copy the static data artifacts to the device. Ship
+E Order an AWS Snowcone SSD device. Copy the static data artifacts to the device. Ship
 the device to AWS.
 
 **Suggested answer: C, D**
@@ -20018,12 +20018,12 @@ The company needs to migrate the platform to AWS to reduce operational overhead 
 maintaining performance.
 Which combination of steps will meet these requirements with the LEAST operational overhead?
 (Choose three.)
-A Create AWS Step Functions state machines with AUS Lambda tasks to
+A Create AWS Step Functions state machines with AWS Lambda tasks to
 prepare the reports and to write the reports to Amazon S3. Configure
 an Amazon CloudFront distribution that has an S3 origin to serve the
 reports
 B Create an AWS Lambda function. Program the Lambda function to connect to the IoT
-devices. process the data, and write the data to the data store. Configure a Lambda
+devices. Process the data, and write the data to the data store. Configure a Lambda
 layer to temporarily store messages for processing.
 C Configure an Amazon Elastic Kubernetes Service (Amazon EKS) cluster with Amazon
 EC2 instances to prepare the reports. Create an ingress controller on the EKS cluster
@@ -20104,14 +20104,14 @@ charges for customers.
 Which solution will resolve this problem MOST cost-effectively?
 A Create an AWS Lambda function to update an Amazon DynamoDB table with new
 prices each time the pricing file is updated. Update the ticketing service to use
-DynramoDB to look up pricing
+DynamoDB to look up pricing
 B Create an AWS Lambda function to update an Amazon Elastic File System (Amazon
 EFS) file share with the pricing file each time the file is updated. Update the ticketing
 service to use Amazon EFS to access the pricing file.
 C Load Mountpoint for Amazon S3 onto the AMI of the EC2 instances.
 Configure Mountpoint for Amazon S3 to mount the S3 bucket that
 contains the pricing file. Update the ticketing service to point to the
-mount point and path to access the $3 object,
+mount point and path to access the S3 object,
 D Create an Amazon Elastic Block Store (Amazon EBS) volume. Use EBS Multi-Attach to
 attach the volume to every EC2 instance. When a new EC2 instance launches,
 configure the new instance to update the pricing file on the EBS volume. Update the
@@ -20222,7 +20222,7 @@ to ensure the data is replicated across both Regions smoothly and efficiently.
 ### Question 510
 
 A company wants to create a single Amazon S3 bucket for its data scientists to store work-
-related documents. The company uses AWS IAM Identity Center to authenticate all users. Group
+related documents. The company uses AWS IAM Identity Center to authenticate all users. A group
 for the data scientists was created.
 The company wants to give the data scientists access to only their own work. The company also
 wants to create monthly reports that show which documents each user accessed.
@@ -20310,7 +20310,7 @@ and ensures that the storage system supports event notifications.
 
 ### Question 512
 
-A media company has a 30-T8 repository of digital news videos. These videos are stored on
+A media company has a 30-TB repository of digital news videos. These videos are stored on
 tape in an on-premises tape library and referenced by a Media Asset Management (MAM)
 system. The company wants to enrich the metadata for these videos in an automated fashion
 and put them into a searchable catalog by using a MAM feature. The company must be able to
@@ -20435,12 +20435,12 @@ A company is migrating its data center to the AWS Cloud and needs to complete th
 as quickly as possible. The company has many applications that are running on hundreds of
 VMware VMs in the data center. Each VM is configured with a shared Windows folder that
 contains common shared files. The file share is larger than 100 GB in size.
-The companyʼs compliance team requires a change request to be fled and approved for every
+The companyʼs compliance team requires a change request to be filed and approved for every
 software installation and modification to each VM. The company has an AWS Direct Connect
 connection with 10 GB of bandwidth between AWS and the data center.
 Which set of steps should the company take to complete the migration in the LEAST amount of
 time?
-A Use VM ImporvExport to create images of each VM. Use AWS Application Migration
+A Use VM Import/Export to create images of each VM. Use AWS Application Migration
 Service to manage and view the images. Copy the Windows file share data to an
 Amazon Elastic File System (Amazon EFS) file system. After migration, remap the file
 share to the EFS file system.
@@ -20450,7 +20450,7 @@ C Deploy the AWS Application Migration Service agentless appliance to
 VMware vCenter. Copy the Windows file share data to a new Amazon
 FSx for Windows File Server file system. After migration, remap the file
 share on each VM to the FSx for Windows File Server file system.
-C. Create and review a portfolio in AWS Migration Hub. Order an AWS
+E. Create and review a portfolio in AWS Migration Hub. Order an AWS
 Snowcone device. Deploy AWS Application Migration Service to
 VMware vCenter and export all the VMs to the Snowcone device. Copy
 all Windows file share data to the Snowcone device. Ship the
@@ -20483,7 +20483,7 @@ A company has multiple AWS accounts that are in an organization in AWS Organizat
 company needs to store AWS account activity and query the data from a central location by
 using SQL.
 Which solution will meet these requirements?
-A Create an AWS CloudTraii trail in each account. Specify CloudTrail management
+A Create an AWS CloudTrail trail in each account. Specify CloudTrail management
 events for the trail. Configure CloudTrail to send the events to Amazon CloudWatch
 Logs. Configure CloudWatch cross-account observability. Query the data in
 CloudWatch Logs Insights.
@@ -20491,7 +20491,7 @@ B Use a delegated administrator account to create an AWS CloudTrail
 Lake data store. Specify CloudTrail management events for the data
 store. Enable the data store for all accounts in the organization. Query
 the data in CloudTrail Lake.
-C Use a delegated administrator account to create an AWS CloudTral trail. Specify
+C Use a delegated administrator account to create an AWS CloudTrail trail. Specify
 CloudTrail management events for the trail. Enable the trail for all accounts in the
 organization. Keep all other settings as default. Query the CloudTrail data from the
 CloudTrail event history page.
@@ -20663,7 +20663,7 @@ D Enable scanning in the Monitor settings of the Lambda functions that
 need code scans.
 E Tag Lambda functions that do not need code scans. In the tag, include a key of
 InspectorCodeExclusion and a value of LambdaCodeScanning.
-F Use Amazon Inspector to scan the 3 bucket that contains the Lambda .zip packages
+F Use Amazon Inspector to scan the S3 bucket that contains the Lambda .zip packages
 and the Lambda layer .zip file for code scans.
 
 **Suggested answer: A, B, D**
@@ -20886,7 +20886,7 @@ that the application is scalable and cost-efficient.
 
 ### Question 526
 
-Accompany is building an application to collect and transmit sensor data from a factory. The
+Company is building an application to collect and transmit sensor data from a factory. The
 application will use AWS IoT Core to send data from hundreds of devices to an Amazon S3 data
 lake. The company must enrich the data before loading the data into Amazon S3.
 The application will transmit the sensor data every 5 seconds. New sensor data must be
@@ -20903,10 +20903,10 @@ Firehose buffering interval to 900 seconds. Use Kinesis Data Firehose to invoke 
 AWS Lambda function to enrich the data, Configure Kinesis Data Firehose to deliver
 the data to Amazon S3.
 C Create a topic in AWS IoT Core to ingest the sensor data. Configure an AWS IoT rule
-action to send the data to an Amazon Timestream table. Create an AWS Lambda,
+action to send the data to an Amazon Timestream table. Create an AWS Lambda
 function to read the data from Timestream. Configure the Lambda function to enrich
 the data and to write the data to Amazon S3.
-D Use AWS loT Core Basic Ingest to ingest the sensor data. Configure an AWS IoT rule
+D Use AWS IoT Core Basic Ingest to ingest the sensor data. Configure an AWS IoT rule
 action to write the data to Amazon Kinesis Data Streams. Create a consumer AWS
 Lambda function to process the data from Kinesis Data Streams and to enrich the
 data. Call the S3 PutObject API operation from the Lambda function to write the data

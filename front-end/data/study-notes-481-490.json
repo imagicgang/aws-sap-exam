@@ -1,646 +1,1079 @@
 {
   "481": {
-    "stemTh": "เว็บแอปพลิเคชันของบริษัทมีปัญหา reliability แอปพลิเคชันให้บริการลูกค้าทั่วโลก\nแอปพลิเคชันทำงานบนอินสแตนซ์ Amazon EC2 เดียวและดำเนินการที่เน้นการอ่าน\nบน Amazon RDS สำหรับฐานข้อมูล MySQL\nในระหว่างที่มีการโหลดสูง แอปพลิเคชันจะไม่ตอบสนอง และจำเป็นต้องรีสตาร์ทด้วยตนเอง\nอินสแตนซ์ EC2 สถาปนิกโซลูชันจะต้องปรับปรุง reliability ของแอปพลิเคชัน โซลูชันใดจะเหมาะสม\nตอบสนองความต้องการนี้ด้วยความพยายามในการพัฒนาน้อยที่สุดหรือไม่",
+    "stemTh": "เว็บแอปพลิเคชันของบริษัทมีปัญหาความเชื่อถือได้ แอปให้บริการลูกค้าทั่วโลก ทำงานบน EC2 instance เดียว และทำงานอ่านข้อมูลหนักกับฐานข้อมูล Amazon RDS for MySQL\nเมื่อโหลดสูงแอปจะไม่ตอบสนองและต้อง restart EC2 instance ด้วยมือ\nsolutions architect ต้องปรับปรุงความเชื่อถือได้ของแอป\nโซลูชันใดตรงตามข้อกำหนดนี้ด้วยความพยายามพัฒนาน้อยที่สุด (LEAST development effort)?",
     "optionsTh": {
-      "A": "สร้าง Amazon CloudFront distribution ระบุอินสแตนซ์ EC2 เป็น\nการกระจายของ origin กำหนดค่าการปรับใช้ Multi-AZ สำหรับ RDS สำหรับ MySQL\nฐานข้อมูล ใช้อินสแตนซ์ DB สแตนด์บายสำหรับการดำเนินการที่เน้นการอ่าน",
-      "B": "เรียกใช้แอปพลิเคชันบนอินสแตนซ์ EC2 ที่อยู่ใน Auto Scaling\nกลุ่ม วางอินสแตนซ์ EC2 ไว้ด้านหลัง Elastic Load Balancing (ELB)\nโหลดบาลานเซอร์ แทนที่เซอร์วิสฐานข้อมูลด้วย Amazon Aurora ใช้\nAurora Replicas สำหรับการดำเนินการที่เน้นการอ่าน",
-      "C": "ปรับใช้ AWS Global Accelerator กำหนดค่าการปรับใช้ Multi-AZ สำหรับ RDS สำหรับ\nฐานข้อมูล MySQL ใช้อินสแตนซ์ DB สแตนด์บายสำหรับการดำเนินการที่เน้นการอ่าน",
-      "D": "ย้ายแอปพลิเคชันไปยังฟังก์ชัน AWS Lambda สร้าง read replicas สำหรับ RDS สำหรับ\nฐานข้อมูล MySQL ใช้ read replicas สำหรับการดำเนินการที่เน้นการอ่าน"
+      "A": "สร้าง **Amazon CloudFront distribution** โดยกำหนด **EC2 instance** เป็น **origin** กำหนดค่า **Multi-AZ deployment** ให้ฐานข้อมูล **RDS for MySQL** แล้วใช้ **standby DB instance** สำหรับงานอ่านข้อมูลหนัก",
+      "B": "รันแอปบน **EC2 instance** ที่อยู่ใน **Auto Scaling group** วาง **EC2** ไว้หลัง **Elastic Load Balancing** (**ELB**) เปลี่ยนฐานข้อมูลเป็น **Amazon Aurora** และใช้ **Aurora Replica** สำหรับงานอ่านข้อมูลหนัก",
+      "C": "ใช้ **AWS Global Accelerator** กำหนดค่า **Multi-AZ deployment** ให้ฐานข้อมูล **RDS for MySQL** แล้วใช้ **standby DB instance** สำหรับงานอ่านข้อมูลหนัก",
+      "D": "ย้ายแอปไปเป็น **AWS Lambda function** สร้าง **read replica** ให้ฐานข้อมูล **RDS for MySQL** แล้วใช้ **read replica** สำหรับงานอ่านข้อมูลหนัก"
     },
-    "answerTh": "คำตอบ B: Auto Scaling group ทดแทน/เพิ่ม EC2 เมื่อ instance เสียหรือโหลดสูง; load balancer กระจาย traffic; Aurora Replicas แยก read workload และเป็น managed database HA โดยมีการเปลี่ยนแปลงโค้ดน้อยกว่า rewrite เป็น Lambda",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — **Auto Scaling group** กับ **Elastic Load Balancing** ทำให้มี **instance** หลายตัวและกระจายโหลด แม้ **instance** ตัวหนึ่งล้มแอปยังทำงานได้ การเปลี่ยนเป็น **Amazon Aurora** และใช้ **Aurora Replica** สำหรับการอ่านข้อมูลแยกภาระจาก **writer** ทำให้ฐานข้อมูลรับโหลดอ่านได้ดีขึ้น โดยการเปลี่ยนแปลงในแอปน้อยกว่าการเขียนใหม่ทั้งหมด",
     "distractorsTh": {
-      "A": "RDS Multi-AZ standby ไม่ใช่ read replica สำหรับรับ read traffic; CloudFront ไม่แก้ compute instance เดียวล่ม",
-      "C": "Global Accelerator ช่วย network routing/availability แต่ Multi-AZ standby รับ read traffic ไม่ได้",
-      "D": "การย้าย execution model เป็น Lambda เป็นการเปลี่ยนแอปมาก และ read replicas ไม่ได้แก้ single EC2 bottleneck โดยตรง"
+      "A": "**standby DB instance** ของ **Multi-AZ** ใช้เพื่อความพร้อมใช้งานเมื่อ **failover** ไม่ได้ออกแบบให้รับการอ่านข้อมูล และ **CloudFront** กับ **EC2 origin** ตัวเดียวไม่แก้ปัญหา **single point of failure** ของ **instance**",
+      "C": "**Global Accelerator** ช่วยปรับเส้นทางเครือข่ายไปยัง **endpoint** แต่ไม่ได้เพิ่มความจุหรือแก้ **instance** เดียวที่ล้ม และ **standby DB instance** ก็ไม่ได้ใช้รับการอ่านข้อมูล",
+      "D": "การย้ายแอปไปเป็น **Lambda** เป็นการเขียนแอปใหม่จำนวนมาก จึงขัดกับข้อกำหนดเรื่องความพยายามพัฒนาน้อยที่สุด"
     },
-    "shortNoteTh": "• Multi-AZ standby เน้น failover ไม่ใช่ read scaling • Aurora reader endpoints กระจาย read connections ไป replicas • ASG health checks ควรตรวจ application health อย่างเหมาะสมไม่ให้ restart จาก dependency hiccups • ใช้ ALB กับเว็บ HTTP/HTTPS",
-    "overviewTh": "วาง ALB หน้า EC2 Auto Scaling group ที่ขยายและแทน instance ได้อัตโนมัติ; ย้าย DB ไป Aurora และให้ read-heavy endpoints ใช้ reader endpoint; ตั้ง health checks/capacity policies ให้ตรง traffic",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Auto Scaling group** รักษาจำนวน **instance** และเพิ่มลดตามโหลด\n• **Elastic Load Balancing** (**ELB**) กระจายคำขอไปยัง **instance** หลายตัว\n• **Read replica** และ **Aurora Replica** รับเฉพาะการอ่านข้อมูลเพื่อลดภาระจาก **writer**\n• **Multi-AZ standby** มีไว้เพื่อ **failover** ของฐานข้อมูล ไม่ได้รับการอ่าน\n• ตัวหลอก: **Global Accelerator**, **CloudFront** ที่ **origin** ตัวเดียว และการย้ายไป **Lambda**",
+    "overviewTh": "ดีไซน์ที่ชนะกระจายแอปและแยกการอ่านออกจากการเขียน:\n1) แอปรันบนหลาย EC2 instance ใน Auto Scaling group เพื่อไม่ให้ instance เดียวเป็นจุดล้ม\n2) ELB กระจาย request ไปยัง instance ที่สุขภาพดี\n3) ฐานข้อมูลย้ายไป Aurora และใช้ Aurora Replica รับงานอ่านหนัก ขณะที่ writer ดูแลการเขียน\nตรงกับข้อกำหนดเพราะปัญหาหลักคือ instance เดียวและฐานข้อมูลรับการอ่านหนัก และเปลี่ยนแอปน้อยที่สุด\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ load balancer → application ใน Auto Scaling → ฐานข้อมูล Aurora",
     "overviewFlow": [
-      "Global users",
-      "ELB",
-      "EC2 Auto Scaling app tier",
-      "Aurora writer + reader replicas"
+      "ผู้ใช้ทั่วโลกส่งคำขอเข้า ELB",
+      "ELB กระจายไปยัง EC2 ใน Auto Scaling group",
+      "แอปอ่านจาก Aurora Replica",
+      "แอปเขียนไปยัง Aurora writer"
     ],
-    "memoryTipTh": "EC2 เดี่ยวเป็นจุดล้มเหลว + DB read หนัก ให้ scale web fleet และแยก Aurora reads; Multi-AZ standby ไม่ใช่ read replica",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้าของผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ทั่วโลก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอของลูกค้า",
+                  "detail": "มาจากหลายภูมิภาค"
+                }
+              ]
+            },
+            {
+              "label": "Elastic Load Balancing",
+              "tag": "เพิ่มตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Load balancer",
+                  "detail": "กระจายคำขอไปยัง instance ที่สุขภาพดี",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Application",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Auto Scaling group",
+              "tag": "สร้างตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EC2 instance หลายตัว",
+                  "detail": "ทดแทนกันได้เมื่อ instance ล้ม",
+                  "via": "อ่าน/เขียนข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Aurora",
+              "tag": "เปลี่ยนจาก RDS for MySQL ตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Writer",
+                  "detail": "รับการเขียนข้อมูล",
+                  "via": "เขียนข้อมูล"
+                },
+                {
+                  "title": "Aurora Replica",
+                  "detail": "รับงานอ่านข้อมูลหนัก",
+                  "via": "อ่านข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ELB ส่งคำขอไปยัง EC2 หลายตัว (request path)",
+        "แอปแยกการอ่านไป replica และการเขียนไป writer (data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เปลี่ยนหรือเพิ่มตามเฉลย B"
+    },
+    "sourceCaveatTh": "หมายเหตุ: การย้ายจาก RDS for MySQL ไป Aurora ไม่ใช่งานเล็กในทางปฏิบัติ แม้ตามเฉลยจะถือว่าน้อยที่สุดในบรรดาตัวเลือก ควรประเมินการย้ายข้อมูลจริงก่อนนำไปใช้",
+    "memoryTipTh": "ปัญหาอยู่ที่ instance เดียวและการอ่านหนัก → Auto Scaling + ELB กับ Aurora Replica (อย่าใช้ standby ของ Multi-AZ มารับการอ่าน)",
     "references": [
       {
-        "label": "EC2 Auto Scaling",
-        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+        "label": "Amazon Aurora: Aurora Replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
       },
       {
-        "label": "Aurora reader endpoints",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Endpoints.Reader.html"
+        "label": "Elastic Load Balancing: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
       }
     ],
     "sourceTermsEn": [
-      "CloudFront distribution",
-      "Elastic Load Balancing",
-      "Global Accelerator",
-      "Amazon CloudFront",
-      "Aurora Replicas",
-      "Aurora Replica",
-      "Amazon Aurora",
-      "Read replicas",
-      "Auto scaling",
-      "Auto Scaling",
-      "Read replica",
-      "Reliability",
-      "Amazon EC2",
-      "Amazon RDS",
-      "AWS Lambda",
-      "CloudFront",
-      "deployment",
+      "serverless",
+      "EC2 instance",
+      "Amazon RDS for MySQL",
+      "read-intensive",
       "Multi-AZ",
-      "Amazon",
-      "Aurora",
-      "Lambda",
-      "Origin",
-      "LEAST",
-      "MySQL",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "ELB",
-      "RDS",
-      "AZ",
-      "DB"
+      "standby DB instance",
+      "Amazon CloudFront",
+      "Auto Scaling group",
+      "Elastic Load Balancing",
+      "Amazon Aurora",
+      "Aurora Replicas",
+      "AWS Global Accelerator",
+      "AWS Lambda",
+      "read replica"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+        "term": "Amazon EC2 / EC2 instance",
+        "meaning": "บริการเครื่องเสมือนที่รันแอปในโจทย์"
       },
       {
-        "term": "Elastic Load Balancing",
-        "meaning": "Elastic Load Balancing เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
+        "term": "Amazon RDS for MySQL",
+        "meaning": "ฐานข้อมูล MySQL แบบ managed บน AWS"
       },
       {
-        "term": "Global Accelerator",
-        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
+        "term": "Read-intensive",
+        "meaning": "งานที่อ่านข้อมูลบ่อยกว่าเขียน ควรกระจายภาระการอ่าน"
+      },
+      {
+        "term": "Multi-AZ deployment",
+        "meaning": "การมี instance สำรองอยู่อีก Availability Zone เพื่อ failover"
+      },
+      {
+        "term": "Standby DB instance",
+        "meaning": "instance สำรองของ Multi-AZ ที่ไม่ได้รับการอ่านจากแอป"
       },
       {
         "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "meaning": "CDN ที่แคชเนื้อหาใกล้ผู้ใช้ เหมาะกับ static content มากกว่า dynamic จาก origin เดียว"
       },
       {
-        "term": "Aurora Replicas",
-        "meaning": "เพิ่ม read capacity และ availability; ไม่ได้เพิ่ม writer capacity โดยตรง"
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่เพิ่มลดจำนวน instance ตามเงื่อนไข"
+      },
+      {
+        "term": "Elastic Load Balancing (ELB)",
+        "meaning": "บริการกระจายคำขอไปยังเป้าหมายหลายตัว"
       },
       {
         "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ที่เข้ากับ MySQL/PostgreSQL มี storage แบบกระจาย"
       },
       {
-        "term": "Read replicas",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+        "term": "Aurora Replica",
+        "meaning": "instance อ่านอย่างเดียวในคลัสเตอร์ Aurora"
       },
       {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Reliability",
-        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการให้ IP คงที่และนำทราฟฟิกผ่านเครือข่าย AWS ไปยัง endpoint"
       },
       {
         "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "meaning": "บริการรัน code แบบ serverless"
       },
       {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+        "term": "Read replica",
+        "meaning": "สำเนาที่รับเฉพาะการอ่านข้อมูล"
       },
       {
-        "term": "Multi-AZ",
-        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
-      },
-      {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "ELB",
-        "meaning": "Elastic Load Balancing กระจายคำขอไปยัง targets หลายตัวและตรวจสุขภาพปลายทาง"
-      },
-      {
-        "term": "AZ",
-        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Serverless",
+        "meaning": "รูปแบบที่ AWS จัดการเซิร์ฟเวอร์ให้ทั้งหมด"
       }
-    ]
+    ],
+    "format": 2
   },
   "482": {
-    "stemTh": "บริษัทจำเป็นต้องใช้เซิร์ฟเวอร์ที่เปิดใช้งาน AWS Transfer Family SFTP กับ Amazon S3\nที่เก็บข้อมูลเพื่อรับการอัปเดตจากผู้จัดหาข้อมูลบุคคลที่สาม ข้อมูลถูกเข้ารหัสด้วย Pretty\nการเข้ารหัสความเป็นส่วนตัวที่ดี (PGP) บริษัทต้องการโซลูชันที่จะถอดรหัสโดยอัตโนมัติ\nข้อมูลหลังจากที่บริษัทได้รับข้อมูลแล้ว\nสถาปนิกโซลูชันจะใช้เวิร์กโฟลว์ที่จัดการโดย Transfer Family บริษัทได้สร้าง\nบทบาทบริการ IAM โดยใช้ IAM policy ที่อนุญาตการเข้าถึง AWS Secrets Manager และ S3\nถัง ความสัมพันธ์ที่เชื่อถือได้ของบทบาทช่วยให้บริการถ่ายโอน amazonaws.com สามารถรับได้\nบทบาท\nสถาปนิกโซลูชันควรทำอย่างไรต่อไปเพื่อให้โซลูชันสำหรับการถอดรหัสอัตโนมัติเสร็จสมบูรณ์",
+    "stemTh": "บริษัทต้องใช้ AWS Transfer Family SFTP-enabled server กับ Amazon S3 bucket เพื่อรับข้อมูลอัปเดตจาก third-party data supplier ข้อมูลถูกเข้ารหัสด้วย Pretty Good Privacy (PGP)\nบริษัทต้องการโซลูชันที่ถอดรหัสข้อมูลอัตโนมัติหลังได้รับข้อมูล solutions architect จะใช้ Transfer Family managed workflow\nบริษัทสร้าง IAM service role ด้วย IAM policy ที่อนุญาตเข้าถึง AWS Secrets Manager และ S3 bucket และ trust relationship ของ role อนุญาตให้ transfer.amazonaws.com assume role\nsolutions architect ควรทำอะไรต่อเพื่อให้โซลูชันการถอดรหัสอัตโนมัติสมบูรณ์?",
     "optionsTh": {
-      "A": "จัดเก็บคีย์สาธารณะ PGP ใน Secrets Manager เพิ่มขั้นตอนเล็กน้อยในการถ่ายโอน\nเวิร์กโฟลว์ที่จัดการโดยครอบครัวเพื่อถอดรหัสไฟล์ กำหนดค่าพารามิเตอร์การเข้ารหัส PGP ใน\nขั้นตอนที่ระบุ เชื่อมโยงเวิร์กโฟลว์กับเซิร์ฟเวอร์ Transfer Family",
-      "B": "จัดเก็บคีย์ส่วนตัว PGP ใน Secrets Manager เพิ่มขั้นตอนการจัดการข้อยกเว้นใน\nถ่ายโอนเวิร์กโฟลว์ที่ครอบครัวจัดการเพื่อถอดรหัสไฟล์ กำหนดค่าการเข้ารหัส PGP\nพารามิเตอร์ในตัวจัดการข้อยกเว้น เชื่อมโยงเวิร์กโฟลว์กับผู้ใช้ SFTP",
-      "C": "จัดเก็บคีย์ส่วนตัว PGP ใน Secrets Manager เพิ่มขั้นตอนเล็กน้อยเข้า\nเวิร์กโฟลว์ที่จัดการโดย Transfer Family เพื่อถอดรหัสไฟล์ กำหนดค่า PGP\nพารามิเตอร์การถอดรหัสในขั้นตอนที่กำหนด เชื่อมโยงเวิร์กโฟลว์\nด้วยเซิร์ฟเวอร์ Transfer Family",
-      "D": "จัดเก็บคีย์สาธารณะ PGP ใน Secrets Manager เพิ่มขั้นตอนการจัดการข้อยกเว้นใน\nถ่ายโอนเวิร์กโฟลว์ที่ครอบครัวจัดการเพื่อถอดรหัสไฟล์ กำหนดค่าการถอดรหัส PGP\nพารามิเตอร์ในตัวจัดการข้อยกเว้น เชื่อมโยงเวิร์กโฟลว์กับผู้ใช้ SFTP"
+      "A": "เก็บ **PGP public key** ไว้ใน **Secrets Manager** เพิ่มขั้นตอน **nominal** ใน **managed workflow** เพื่อถอดรหัสไฟล์ กำหนดค่า **PGP encryption parameters** ใน **nominal step** แล้วเชื่อม **workflow** กับ **Transfer Family server**",
+      "B": "เก็บ **PGP private key** ไว้ใน **Secrets Manager** เพิ่ม **exception-handling step** ใน **managed workflow** เพื่อถอดรหัสไฟล์ กำหนดค่า **PGP encryption parameters** ใน **exception handler** แล้วเชื่อม **workflow** กับ **SFTP user**",
+      "C": "เก็บ **PGP private key** ไว้ใน **Secrets Manager** เพิ่ม **nominal step** ใน **managed workflow** เพื่อถอดรหัสไฟล์ กำหนดค่า **PGP decryption parameters** ใน **nominal step** แล้วเชื่อม **workflow** กับ **Transfer Family server**",
+      "D": "เก็บ **PGP public key** ไว้ใน **Secrets Manager** เพิ่ม **exception-handling step** ใน **managed workflow** เพื่อถอดรหัสไฟล์ กำหนดค่า **PGP decryption parameters** ใน **exception handler** แล้วเชื่อม **workflow** กับ **SFTP user**"
     },
-    "answerTh": "คำตอบ C: PGP decryption ต้องใช้ private key; workflow nominal step ทำงานหลังการอัปโหลดปกติ และผูก workflow กับ Transfer Family server เพื่อเรียกใช้เมื่อรับไฟล์",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — การถอดรหัสต้องใช้ **PGP private key** จึงเก็บ **private key** ไว้ใน **Secrets Manager** อย่างปลอดภัย จากนั้นเพิ่ม **nominal step** ใน **managed workflow** ซึ่งเป็นขั้นตอนประมวลผลไฟล์ขาเข้าตามปกติ และกำหนดค่า **PGP decryption parameters** ใน **step** นั้น สุดท้ายเชื่อม **workflow** กับ **Transfer Family server** เพื่อให้ทุกไฟล์ที่เข้ามาผ่านขั้นตอนนี้",
     "distractorsTh": {
-      "A": "public key ใช้เข้ารหัส/ตรวจ signature ไม่ใช้ถอดไฟล์ที่เข้ารหัสด้วยคู่กุญแจนี้",
-      "B": "exception handler ทำงานเมื่อขั้นตอนปกติผิดพลาด ไม่ใช่เส้นทางถอดรหัสปกติ และโจทย์ระบุให้ผูก server",
-      "D": "ทั้ง key type และการใช้ exception handler ไม่ตรงกับ decryption flow"
+      "A": "**public key** ใช้เข้ารหัส ไม่ใช่ถอดรหัส การถอดรหัสต้องใช้ **private key** จึงผิดในทั้งการเก็บคีย์และการกำหนดค่า",
+      "B": "**exception-handling step** ทำงานเมื่อ **nominal step** ล้มเหลวเท่านั้น ไม่ใช่ขั้นตอนหลักสำหรับถอดรหัสทุกไฟล์ และการเชื่อม **workflow** กับ **SFTP user** ไม่ตรงกับการใช้งาน **server** ตามปกติ",
+      "D": "ใช้ **public key** ซึ่งถอดรหัสไม่ได้ และใช้ **exception handler** เป็นขั้นตอนหลักซึ่งไม่ตรงกับการทำงาน **managed workflow** ตามปกติ"
     },
-    "shortNoteTh": "• PGP asymmetric encryption: ผู้ส่งเข้ารหัสด้วย public key; ผู้รับถอดรหัสด้วย private key • Secrets Manager เก็บ private key พร้อมจำกัด role access • Transfer Family workflow มี nominal และ exception steps • ตรวจรูปแบบ secret/PGP key configuration และ permissions ของ service role",
-    "overviewTh": "ผู้ส่งเข้ารหัสด้วย public key ของผู้รับแล้วอัปโหลดผ่าน SFTP; workflow nominal step อ่าน private key จาก Secrets Manager และถอดรหัส object ใน S3; จำกัดสิทธิ์ key และตรวจ log/errors",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **PGP** (**Pretty Good Privacy**) ใช้เข้ารหัสและลงลายมือชื่อข้อมูล โดย **public key** ใช้เข้ารหัส และ **private key** ใช้ถอดรหัส\n• **Transfer Family** รับไฟล์ผ่าน **SFTP** และส่งเข้า **S3**\n• **Managed workflow** คือชุดขั้นตอนประมวลผลไฟล์ที่ทำอัตโนมัติ มี **nominal step** (ขั้นปกติ) และ **exception handler** (เมื่อมีข้อผิดพลาด)\n• **Secrets Manager** เก็บคีย์ที่ละเอียดอ่อน\n• ตัวหลอก: **public key** และ **exception handler**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ไฟล์ทุกไฟล์ถูกถอดรหัสโดยอัตโนมัติในขั้นตอนปกติ:\n1) เก็บ PGP private key ใน Secrets Manager\n2) สร้าง managed workflow ที่มี nominal step สำหรับถอดรหัสด้วย PGP decryption parameters ที่ชี้ไปยังคีย์นั้น\n3) เชื่อม workflow กับ Transfer Family server ให้ไฟล์ที่เข้ามาผ่านขั้นตอนนี้\nตรงกับข้อกำหนดเพราะถอดรหัสอัตโนมัติทันทีที่ได้รับไฟล์ และ role ที่ให้สิทธิ์เข้า Secrets Manager และ S3 ทำงานได้\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ส่งและ server → workflow และคีย์ → S3 ปลายทาง",
     "overviewFlow": [
-      "Supplier encrypts with public key",
-      "SFTP upload to S3",
-      "Transfer Family nominal workflow",
-      "Private key from Secrets Manager",
-      "Decrypted object"
+      "Third-party ส่งไฟล์ PGP ผ่าน SFTP",
+      "Transfer Family server รับไฟล์",
+      "Nominal step ถอดรหัสด้วย private key จาก Secrets Manager",
+      "ไฟล์ที่ถอดรหัสแล้วเก็บใน S3"
     ],
-    "memoryTipTh": "ไฟล์ PGP เข้ารหัสมาแล้ว ขั้นถอดรหัสต้องเก็บ private key และทำใน nominal step",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การรับไฟล์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Third-party data supplier",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ที่เข้ารหัสด้วย PGP",
+                  "detail": "ส่งผ่าน SFTP",
+                  "via": "อัปโหลดผ่าน SFTP"
+                }
+              ]
+            },
+            {
+              "label": "AWS Transfer Family",
+              "tag": "เชื่อมตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SFTP server",
+                  "detail": "รับไฟล์เข้าสู่ workflow",
+                  "via": "ส่งต่อไปยัง workflow"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Workflow และการถอดรหัส",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Managed workflow",
+              "tag": "เพิ่มตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Nominal step: ถอดรหัส",
+                  "detail": "ใช้ PGP decryption parameters",
+                  "via": "ดึง private key"
+                }
+              ]
+            },
+            {
+              "label": "AWS Secrets Manager",
+              "tag": "เก็บ private key",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "PGP private key",
+                  "detail": "ใช้ถอดรหัสเท่านั้น",
+                  "via": "ส่งคีย์ให้ step"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ที่ถอดรหัสแล้ว",
+                  "detail": "พร้อมให้บริษัทใช้งาน",
+                  "via": "เก็บไฟล์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ไฟล์เข้ารหัสถูกส่งจาก SFTP server ไปยัง workflow (data path)",
+        "Workflow ดึง private key จาก Secrets Manager แล้วเขียนไฟล์ถอดรหัสลง S3 (control และ data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มตามเฉลย C"
+    },
+    "sourceCaveatTh": "หมายเหตุ: docs ที่เปิดดูในรอบนี้ไม่ได้ยืนยันรายละเอียดของ decrypt step และการเก็บ PGP private key ใน Secrets Manager โดยตรง ผมอ้างตามเฉลยและความรู้ทั่วไป ควรตรวจหน้า nominal steps ของ Transfer Family ก่อนนำไปใช้จริง",
+    "memoryTipTh": "ไฟล์ที่เข้ารหัสด้วย PGP ต้องถอดด้วย private key เท่านั้น → เก็บ private key ใน Secrets Manager และใส่ nominal step ถอดรหัสใน workflow ของ Transfer Family",
     "references": [
       {
-        "label": "Transfer Family managed workflows",
-        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/managed-workflows.html"
+        "label": "AWS Transfer Family: nominal steps ใน managed workflow",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/nominal-steps-workflow.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Secrets Manager",
       "AWS Transfer Family",
-      "Transfer Family",
-      "IAM policy",
-      "Amazon S3",
-      "Amazon",
-      "Secret",
-      "SFTP-",
       "SFTP",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "PGP",
-      "S3"
+      "Amazon S3 bucket",
+      "Pretty Good Privacy (PGP)",
+      "managed workflow",
+      "nominal step",
+      "exception-handling step",
+      "Secrets Manager",
+      "IAM service role",
+      "public key",
+      "private key",
+      "decryption parameters",
+      "transfer.amazonaws.com",
+      "SFTP user"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Secrets Manager",
-        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
-      },
-      {
         "term": "AWS Transfer Family",
-        "meaning": "managed file transfer service รองรับ SFTP/FTPS/FTP และ backend เช่น S3/EFS"
-      },
-      {
-        "term": "IAM policy",
-        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+        "meaning": "บริการรับส่งไฟล์ผ่าน SFTP, FTPS และ FTP เข้าสู่ AWS storage"
       },
       {
         "term": "SFTP",
-        "meaning": "โปรโตคอลโอนไฟล์ผ่านช่องทาง SSH ที่เข้ารหัส"
+        "meaning": "การถ่ายโอนไฟล์อย่างปลอดภัยผ่าน SSH"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Amazon S3 bucket",
+        "meaning": "ภาชนะเก็บ object ของ S3 เป็นปลายทางของไฟล์"
       },
       {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "Pretty Good Privacy (PGP)",
+        "meaning": "มาตรฐานการเข้ารหัสข้อมูลด้วยคีย์คู่ public และ private"
       },
       {
-        "term": "PGP",
-        "meaning": "ระบบเข้ารหัสและลงลายมือชื่อแบบ public-key ที่มักใช้กับการเข้ารหัสไฟล์"
+        "term": "Managed workflow",
+        "meaning": "ชุดขั้นตอนประมวลผลไฟล์ที่ Transfer Family รันให้อัตโนมัติ"
+      },
+      {
+        "term": "Nominal step",
+        "meaning": "ขั้นตอนประมวลผลไฟล์ขาเข้าตามลำดับปกติ"
+      },
+      {
+        "term": "Exception-handling step",
+        "meaning": "ขั้นตอนที่ทำงานเมื่อ nominal step ล้มเหลวหรือ validation ผิดพลาด"
+      },
+      {
+        "term": "AWS Secrets Manager",
+        "meaning": "บริการเก็บและหมุนเวียน secret เช่น คีย์และ password"
+      },
+      {
+        "term": "IAM service role",
+        "meaning": "role ที่ให้บริการ AWS ทำงานแทนผู้ใช้ได้"
+      },
+      {
+        "term": "Public key",
+        "meaning": "คีย์ที่แชร์ได้ ใช้เข้ารหัสข้อมูล"
+      },
+      {
+        "term": "Private key",
+        "meaning": "คีย์ที่เก็บเป็นความลับ ใช้ถอดรหัส"
+      },
+      {
+        "term": "Decryption parameters",
+        "meaning": "การตั้งค่าที่บอกวิธีและคีย์ที่ใช้ถอดรหัสไฟล์"
+      },
+      {
+        "term": "transfer.amazonaws.com",
+        "meaning": "service principal ที่ Transfer Family ใช้ assume role"
+      },
+      {
+        "term": "SFTP user",
+        "meaning": "ผู้ใช้ที่เชื่อมต่อผ่าน SFTP ซึ่งถูกกำหนดสิทธิ์ใน Transfer Family"
       }
-    ]
+    ],
+    "format": 2
   },
   "483": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายโครงสร้างพื้นฐานสำหรับเกมที่มีผู้เล่นหลายคนจำนวนมากไปยัง AWS เกม\nแอปพลิเคชั่นมีกระดานผู้นำที่ผู้เล่นสามารถดูอันดับแบบเรียลไทม์ ลีดเดอร์บอร์ด\nต้องการการอ่านระดับไมโครวินาทีและเวลาแฝงในการเขียนหลักมิลลิวินาที ชุดข้อมูลคือ\nขนาดเทราไบต์หลักเดียวและต้องพร้อมรับการเขียนภายในเวลาไม่ถึงนาทีหาก\nความล้มเหลวของโหนดหลักเกิดขึ้น\nบริษัทต้องการโซลูชันที่ข้อมูลสามารถคงอยู่เพื่อการประมวลผลเชิงวิเคราะห์เพิ่มเติม\nผ่านท่อข้อมูล\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "stemTh": "บริษัทกำลังย้ายโครงสร้างพื้นฐานของเกมมัลติเพลเยอร์ขนาดใหญ่ขึ้น AWS แอปของเกมมี leaderboard ที่ผู้เล่นดูอันดับได้แบบเรียลไทม์ leaderboard ต้องการการอ่านระดับ microsecond และการเขียนระดับ single-digit millisecond\nชุดข้อมูลมีขนาด single-digit terabyte และต้องพร้อมรับการเขียนภายในไม่ถึงหนึ่งนาทีเมื่อ primary node ล้มเหลว\nบริษัทต้องการโซลูชันที่ข้อมูลคงอยู่เพื่อประมวลผลวิเคราะห์ต่อผ่าน data pipeline\nโซลูชันใดตรงตามข้อกำหนดด้วยภาระการดำเนินงานน้อยที่สุด (LEAST operational overhead)?",
     "optionsTh": {
-      "B": "สร้างฐานข้อมูล Amazon ROS ด้วย read replica กำหนดค่าแอปพลิเคชันเป็น\npoint เขียนไปยังจุดสิ้นสุด writer กำหนดค่าแอปพลิเคชันให้ชี้การอ่านไปที่\nจุดสิ้นสุด reader",
-      "C": "สร้าง Amazon MemoryDB สำหรับคลัสเตอร์ Redis ในโหมด Muit-AZ\nกำหนดค่าแอปพลิเคชันเพื่อโต้ตอบกับโหนดหลัก",
-      "D": "สร้างโหนด Redis หลายโหนดบนอินสแตนซ์ Amazon EC2 ที่กระจายไปทั่วหลายโหนด\nAvailability Zones. กำหนดค่าการสำรองข้อมูลเป็น Amazon S3"
+      "A": "(ตัวเลือก **A** ไม่ปรากฏในต้นฉบับที่ถอดจาก **PDF** — ต้องตรวจกับ **PDF** ต้นฉบับ)",
+      "B": "สร้าง **Amazon RDS database** ที่มี **read replica** กำหนดค่าให้แอปเขียนไปยัง **writer endpoint** และอ่านจาก **reader endpoint**",
+      "C": "สร้าง **Amazon MemoryDB for Redis cluster** แบบ **Multi-AZ** และกำหนดค่าให้แอปทำงานกับ **primary node**",
+      "D": "สร้าง **Redis node** หลายตัวบน **EC2 instance** ที่กระจายอยู่หลาย **Availability Zone** และกำหนดค่า **backup** ไปยัง **Amazon S3**"
     },
-    "answerTh": "คำตอบ C ตามเฉลย: MemoryDB เป็น Redis-compatible in-memory database ที่มี durability และ Multi-AZ failover; latency เหมาะกับ leaderboard และ managed service ลดงานดูแล ข้อความต้นฉบับไม่มี option A และมีคำว่า ROS ที่น่าจะ OCR ผิด",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — **Amazon MemoryDB** เก็บข้อมูลทั้งหมดในหน่วยความจำจึงให้การอ่านระดับ **microsecond** และการเขียนระดับ **single-digit millisecond** ตามที่ต้องการ และรองรับ **Multi-AZ** ที่มี **transactional log** ข้าม **AZ** ทำให้ **failover** และกู้คืนได้เร็ว ข้อมูลถูกเก็บอย่างคงทนจึงนำไปประมวลผลต่อได้ และเป็นบริการ **managed** ที่ลดภาระการดูแลได้มาก",
     "distractorsTh": {
-      "B": "น่าจะหมายถึง Redis database/บริการอื่น แต่ตัวเลือกเขียนชื่อบริการผิดและ read/write endpoints ไม่ระบุ managed durable service ที่ตรงข้อกำหนด",
-      "D": "self-managed EC2 เพิ่มงาน patching, replication, failover และ data durability operations"
+      "B": "**Amazon RDS** เป็นฐานข้อมูลเชิงสัมพันธ์ที่มี **latency** ระดับมิลลิวินาทีไม่ใช่ **microsecond** และการ **read replica** ไม่ได้ให้การเขียนที่เร็วระดับ **single-digit millisecond** ตามโจทย์",
+      "D": "การดูแล **Redis node** บน **EC2** เองทำให้ภาระการดำเนินงานสูงมาก และการ **backup** ไป **S3** ไม่ได้รับประกัน **failover** ภายในหนึ่งนาทีตามโจทย์"
     },
-    "shortNoteTh": "• MemoryDB ใช้ Redis OSS API และเก็บข้อมูลแบบ durable ใน transaction log • Multi-AZ replication/failover ช่วย availability แต่เวลาจริงขึ้นกับการตรวจ failure • ส่งข้อมูลต่อ analytics ผ่าน stream/pipeline ตาม integration ที่เลือก • ตัวเลือก A หายจาก source จึงระบุความผิดปกติไว้",
-    "overviewTh": "ใช้ MemoryDB เป็น low-latency durable operational store สำหรับ leaderboard; ให้แอปอ่าน/เขียนผ่าน cluster endpoints และส่ง event/change data ไป analytics pipeline โดยไม่ทำให้ analytics query รบกวน game traffic",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Leaderboard** คือตารางอันดับที่อ่านบ่อยมาก\n• **Microsecond read** และ **single-digit millisecond write** คือ **latency** ที่ต่ำมากของการอ่านและการเขียน\n• **Multi-AZ** ให้ข้อมูลคงทนและ **failover** ได้เร็วข้าม **Availability Zone**\n• **Data pipeline** คือการส่งข้อมูลต่อไปยังระบบวิเคราะห์\n• ตัวหลอก: **RDS** ที่มี **read replica** และ **Redis** บน **EC2** ที่ต้องดูแลเอง\n• หมายเหตุ: ตัวเลือก **A** หายจากการถอดความ **PDF** จึงไม่ได้แปลและอธิบาย",
+    "overviewTh": "ดีไซน์ที่ชนะให้ข้อมูลอยู่ในหน่วยความจำที่มี Multi-AZ คงทน:\n1) สร้าง MemoryDB for Redis cluster แบบ Multi-AZ เพื่อให้เขียนและอ่านได้ด้วย latency ต่ำ\n2) ข้อมูลถูกบันทึกลง transactional log ข้าม AZ ทำให้ failover และ node restart เร็ว\n3) ข้อมูลที่คงทนดึงไปใช้ใน data pipeline เพื่อวิเคราะห์ต่อได้\nตรงกับข้อกำหนดเพราะ latency และการ failover ตรงโจทย์ และเป็นบริการ managed\nภาพด้านล่างแบ่งเป็นสามชั้น: แอปเกม → MemoryDB ที่มี Multi-AZ → การส่งต่อเพื่อวิเคราะห์",
     "overviewFlow": [
-      "Game services",
-      "MemoryDB for Redis Multi-AZ",
-      "Leaderboard reads/writes",
-      "Data pipeline → analytics"
+      "แอปเกมอ่านและเขียน leaderboard",
+      "MemoryDB ทำงานในหน่วยความจำ",
+      "Transactional log คงทนข้าม AZ",
+      "ข้อมูลส่งต่อไปยัง data pipeline"
     ],
-    "memoryTipTh": "Redis-compatible, durable in-memory store, failover เร็ว และลด ops ให้นึกถึง MemoryDB",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอปพลิเคชันเกม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปเกม",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Leaderboard",
+                  "detail": "ผู้เล่นดูอันดับแบบเรียลไทม์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ฐานข้อมูลในหน่วยความจำ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon MemoryDB (Multi-AZ)",
+              "tag": "สร้างตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Primary node",
+                  "detail": "อ่านและเขียนด้วย latency ต่ำ",
+                  "via": "อ่าน/เขียน"
+                },
+                {
+                  "title": "Replica ข้าม AZ",
+                  "detail": "พร้อมรับ failover",
+                  "via": "ซิงก์ข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · คงทนและส่งต่อ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Multi-AZ transactional log",
+              "tag": "คงทนข้อมูล",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "บันทึกการเปลี่ยนแปลง",
+                  "detail": "ทำให้ failover และกู้คืนได้เร็ว",
+                  "via": "ส่งต่อข้อมูล"
+                },
+                {
+                  "title": "Data pipeline",
+                  "detail": "นำข้อมูลไปวิเคราะห์ต่อ",
+                  "via": "ส่งออกข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเกมอ่านและเขียนไปยัง primary node (data path)",
+        "ข้อมูลคงทนถูกส่งต่อไป data pipeline (analytics path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = บริการที่สร้างตามเฉลย C"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ตัวเลือก A ไม่ปรากฏในต้นฉบับที่ถอดจาก PDF ทำให้ไม่สามารถตรวจว่ามีเนื้อหาอะไร ผู้ใช้ต้องตรวจกับ PDF ต้นฉบับ หากตัวเลือก A สำคัญต่อการตัดสินใจ ควรแจ้งให้ตรวจ\nและมีการเปลี่ยน 'Muit-AZ' เป็น 'Multi-AZ' และ 'ROS' เป็น 'RDS' ในต้นฉบับแล้วตามการแก้ typo",
+    "memoryTipTh": "ต้องการ latency ระดับ microsecond ที่คงทนข้ามบัญชีและ AZ → ใช้ MemoryDB (Redis-compatible) แบบ Multi-AZ",
     "references": [
       {
-        "label": "Amazon MemoryDB overview",
+        "label": "Amazon MemoryDB: ภาพรวมและความคงทน",
         "url": "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
       }
     ],
     "sourceTermsEn": [
-      "Least operational overhead",
-      "Operational overhead",
-      "Availability Zones",
-      "Availability Zone",
-      "Read replica",
-      "Amazon EC2",
-      "Amazon S3",
-      "MemoryDB",
-      "pipeline",
-      "Amazon",
-      "Reader",
-      "Writer",
-      "LEAST",
+      "massive multiplayer game",
+      "leaderboard",
+      "microsecond",
+      "single-digit-millisecond",
+      "single-digit terabytes",
+      "primary node",
+      "Amazon MemoryDB for Redis",
+      "Multi-AZ",
+      "data pipeline",
+      "Amazon RDS",
+      "read replica",
       "Redis",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "ROS",
-      "AZ",
-      "S3"
+      "Amazon EC2",
+      "Availability Zones",
+      "Amazon S3"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+        "term": "Leaderboard",
+        "meaning": "ตารางอันดับผู้เล่นที่อ่านบ่อยและต้องอัปเดตตลอด"
       },
       {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
+        "term": "Microsecond (ไมโครวินาที)",
+        "meaning": "หน่วยเวลาระดับหนึ่งในล้านวินาที ใช้วัด latency ที่ต่ำมาก"
       },
       {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+        "term": "Single-digit millisecond",
+        "meaning": "latency ระดับไม่กี่มิลลิวินาที"
+      },
+      {
+        "term": "Terabyte (TB)",
+        "meaning": "หน่วยขนาดข้อมูลประมาณ 1,000 GB"
+      },
+      {
+        "term": "Primary node",
+        "meaning": "node หลักที่รับการเขียนข้อมูลในคลัสเตอร์"
+      },
+      {
+        "term": "Amazon MemoryDB for Redis",
+        "meaning": "ฐานข้อมูลในหน่วยความจำที่ทนทานและเข้ากันได้กับ Redis"
+      },
+      {
+        "term": "Multi-AZ",
+        "meaning": "การกระจายข้อมูลและ node ข้าม Availability Zone เพื่อความพร้อมใช้งาน"
+      },
+      {
+        "term": "Data pipeline",
+        "meaning": "ชุดขั้นตอนส่งข้อมูลจากต้นทางไปยังระบบวิเคราะห์"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed"
       },
       {
         "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "MemoryDB",
-        "meaning": "Amazon MemoryDB for Redis เป็น in-memory database แบบ managed ที่รองรับ Redis-compatible API"
-      },
-      {
-        "term": "pipeline",
-        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
-      },
-      {
-        "term": "Reader",
-        "meaning": "กระจาย read-only connections ไป Aurora Replicas"
-      },
-      {
-        "term": "Writer",
-        "meaning": "instance หลักที่รับการเขียนข้อมูล"
+        "meaning": "สำเนาอ่านอย่างเดียวของฐานข้อมูล"
       },
       {
         "term": "Redis",
-        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
+        "meaning": "ฐานข้อมูลคู่ค่า (key-value) ที่เก็บในหน่วยความจำ"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "ROS",
-        "meaning": "Robot Operating System คือชุด middleware/libraries สำหรับพัฒนา application ด้าน robotics"
-      },
-      {
-        "term": "AZ",
-        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
-      }
-    ]
-  },
-  "484": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชันหลายตัวใน AWS Cloud แอปพลิเคชันมีความเฉพาะเจาะจงกับ\nแยกหน่วยธุรกิจในบริษัท บริษัทกำลังดำเนินการส่วนประกอบของ\nแอปพลิเคชันในบัญชี AWS หลายบัญชีที่อยู่ในองค์กรใน AWS Organizations\nทรัพยากรคลาวด์ทุกรายการในองค์กรของบริษัทมีแท็กชื่อ BusinessUnit ทุกๆ\ntag มีค่าที่เหมาะสมของชื่อหน่วยธุรกิจแล้ว\nบริษัทจำเป็นต้องจัดสรรต้นทุนคลาวด์ให้กับหน่วยธุรกิจต่างๆ บริษัทอีกด้วย\nจำเป็นต้องแสดงภาพต้นทุนระบบคลาวด์สำหรับแต่ละหน่วยธุรกิจ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
-    "optionsTh": {
-      "A": "ใน management account ขององค์กร ให้สร้างการจัดสรรต้นทุน\nแท็กที่ชื่อว่า BusinessUnit นอกจากนี้ใน management account\nสร้างบัคเก็ต Amazon S3 และ AWS Cost and Usage Report\n(AWS CUR) กำหนดค่า S3 bucket เป็นปลายทางสำหรับ AWS\nCUR. จาก management account ให้สืบค้นข้อมูล AWS CUR โดย\nโดยใช้ Amazon Athena ใช้ Amazon QuickSight สำหรับการแสดงภาพ",
-      "B": "ในบัญชีสมาชิกแต่ละบัญชี ให้สร้าง cost allocation tag ที่ชื่อว่า BusinessUnit ใน\nmanagement account ขององค์กร สร้างที่เก็บข้อมูล Amazon S3 และ AWS\nรายงานต้นทุนและการใช้งาน (AWS CUR) กำหนดค่า S3 bucket เป็นปลายทางสำหรับ\nAWS CUR. สร้างแดชบอร์ด Amazon CloudWatch สำหรับการแสดงภาพ",
-      "C": "ใน management account ขององค์กร สร้าง cost allocation tag ที่ชื่อ\nหน่วยธุรกิจ ในบัญชีสมาชิกแต่ละบัญชี ให้สร้างบัคเก็ต Amazon S3 และ AWS\nรายงานต้นทุนและการใช้งาน (AWS CUR) กำหนดค่า S3 bucket แต่ละรายการเป็นปลายทางสำหรับ\nAWS CUR ตามลำดับ ใน management account ให้สร้าง Amazon CloudWatch\nแดชบอร์ดสำหรับการแสดงภาพ",
-      "D": "ในบัญชีสมาชิกแต่ละบัญชี ให้สร้าง cost allocation tag ที่ชื่อว่า BusinessUnit นอกจากนี้\nในบัญชีสมาชิกแต่ละบัญชี ให้สร้างบัคเก็ต Amazon S3 และต้นทุนและการใช้งาน AWS\nรายงาน (AWS CUR) กำหนดค่า S3 bucket แต่ละรายการเป็นปลายทางตามลำดับ\nAWS CUR. จาก management account ให้สืบค้นข้อมูล AWS CUR โดยใช้ Amazon\nAthena. ใช้ Amazon QuickSight สำหรับการแสดงภาพ"
-    },
-    "answerTh": "คำตอบ A: เปิดใช้งาน user-defined cost allocation tag ใน payer/management account แล้วสร้าง organization CUR กลางลง S3; Athena query costs ตาม BusinessUnit และ QuickSight ทำ visualization",
-    "distractorsTh": {
-      "B": "CloudWatch dashboard ไม่ใช่เครื่องมือวิเคราะห์ CUR และ cost allocation tag ต้อง activate ใน billing management context",
-      "C": "หลาย CUR/buckets เพิ่มงานและ CloudWatch dashboard ไม่เหมาะกับ CUR analytics",
-      "D": "member account CUR แยกกันทำให้รวมข้อมูล/สิทธิ์และดูแลซับซ้อนโดยไม่จำเป็น"
-    },
-    "shortNoteTh": "• Resource tag จะถูกใช้จัดสรรค่าใช้จ่ายได้เมื่อเปิดเป็น cost allocation tag ใน billing console; ประวัติหลังเปิดไม่ย้อนกลับ • CUR มี line items รายละเอียด • Athena query S3 data; QuickSight visualization • ตรวจ tag coverage และ untagged resources",
-    "overviewTh": "เปิด BusinessUnit เป็น cost allocation tag, ตั้ง organization CUR ใน management account ให้ส่งลง S3 กลาง; ใช้ Glue/Athena query แยก cost ตาม tag แล้ว QuickSight ทำ dashboard ต่อ BU",
-    "overviewFlow": [
-      "Tagged resources across accounts",
-      "Organization CUR in central S3",
-      "Athena grouped by BusinessUnit",
-      "QuickSight dashboard"
-    ],
-    "memoryTipTh": "รวม cost หลาย account ตาม resource tags ใช้ organization CUR กลาง + Athena + QuickSight",
-    "references": [
-      {
-        "label": "Activating cost allocation tags",
-        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"
-      },
-      {
-        "label": "CUR query with Athena",
-        "url": "https://docs.aws.amazon.com/cur/latest/userguide/cur-query-athena.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "AWS Cost and Usage Report",
-      "Cost allocation tag",
-      "Management account",
-      "Amazon CloudWatch",
-      "Amazon QuickSight",
-      "AWS Organizations",
-      "Amazon Athena",
-      "Organizations",
-      "BusinessUnit",
-      "CloudWatch",
-      "QuickSight",
-      "Amazon S3",
-      "S3 bucket",
-      "Amazon",
-      "Athena",
-      "AWS",
-      "aws",
-      "CUR",
-      "S3"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "AWS Cost and Usage Report",
-        "meaning": "รายละเอียดการใช้งานและค่าใช้จ่ายระดับ line item ส่งออกไป S3"
-      },
-      {
-        "term": "Cost allocation tag",
-        "meaning": "user-defined tag ที่เปิดใช้งานเพื่อจัดกลุ่มค่าใช้จ่าย"
-      },
-      {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "Amazon QuickSight",
-        "meaning": "บริการ business intelligence สำหรับสร้าง visualization, dashboards และรายงาน"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
+        "term": "Availability Zone (AZ)",
+        "meaning": "ดาต้าเซ็นเตอร์แยกอิสระภายใน Region"
       },
       {
         "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CUR",
-        "meaning": "billing line items; เชื่อมค่าใช้จ่ายกับ account/service/tag แต่ไม่ใช่ object-level access history"
+        "meaning": "บริการเก็บ object สำหรับ backup และข้อมูลวิเคราะห์"
       }
-    ]
-  },
-  "485": {
-    "stemTh": "บริษัทสาธารณูปโภคแห่งหนึ่งต้องการรวบรวมข้อมูลการใช้งานทุกๆ 5 นาทีจากมิเตอร์อัจฉริยะเพื่ออำนวยความสะดวก\nการวัดเวลาการใช้งาน เมื่อมิเตอร์ส่งข้อมูลไปที่ AWS ข้อมูลจะถูกส่งไปยัง Amazon API\nเกตเวย์ ประมวลผลโดยฟังก์ชัน AWS Lambda และจัดเก็บไว้ในตาราง Amazon DynamoDB\nในระหว่างระยะนำร่อง ฟังก์ชัน Lambda ใช้เวลา 3 ถึง 5 วินาทีจึงจะเสร็จสมบูรณ์\nเมื่อมีการปรับใช้มิเตอร์อัจฉริยะมากขึ้น วิศวกรสังเกตเห็นว่าฟังก์ชัน Lambda ถูกนำมาใช้\n1 ถึง 2 นาทีจึงจะเสร็จสมบูรณ์ ฟังก์ชั่นยังเพิ่มขึ้นตามระยะเวลาเป็นประเภทใหม่\nตัวชี้วัดจะถูกรวบรวมจากอุปกรณ์ มีมากมาย\nข้อผิดพลาด ProvisionedThroughputExceededException ขณะดำเนินการ PUT\nDynamoDB และยังมีข้อผิดพลาด TooManyRequestsException มากมายจาก Lambda\nการเปลี่ยนแปลงใดที่ผสมผสานกันจะช่วยแก้ไขปัญหาเหล่านี้ได้ (เลือกสอง)",
-    "optionsTh": {
-      "A": "เพิ่มหน่วยความสามารถในการเขียนลงในตาราง DynamoDB",
-      "B": "เพิ่มหน่วยความจำที่ใช้ได้กับฟังก์ชัน Lambda",
-      "C": "เพิ่มขนาดเพย์โหลดจากมิเตอร์อัจฉริยะเพื่อส่งข้อมูลได้มากขึ้น",
-      "D": "สตรีมข้อมูลลงใน Amazon สตรีมข้อมูลจาก API Gateway\nและประมวลผลข้อมูลเป็นชุด",
-      "E": "รวบรวมข้อมูลใน Amazon SQS FIFO queue ซึ่งจะทริกเกอร์ฟังก์ชัน Lambda\nประมวลผลแต่ละข้อความ"
-    },
-    "answerTh": "คำตอบ A และ D: เพิ่ม write capacity ให้ DynamoDB รองรับ write rate; Kinesis buffer/partition stream แล้วให้ Lambda อ่านเป็น batches ลดจำนวน invocation และช่วย absorb bursts",
-    "distractorsTh": {
-      "B": "memory อาจเพิ่ม CPU แต่ไม่แก้ DynamoDB capacity และ invocation count โดยตรง",
-      "C": "payload ใหญ่ทำให้แต่ละ invocation หนักขึ้นและไม่แก้ throttling",
-      "E": "FIFO ต่อ message แบบรายข้อความยังคง invocation จำนวนมากและจำกัด throughput ตาม message group; batch consumer เหมาะกว่า"
-    },
-    "shortNoteTh": "• Provisioned WCU ต้องคำนวณตาม item size/write rate; พิจารณา on-demand หรือ autoscaling ได้ตาม pattern • Kinesis shards/partition keys กำหนด throughput/ordering • Lambda event source mapping ดึง batch records • API Gateway integration ไป Kinesis ต้องตั้ง mapping/permissions ที่ถูกต้อง",
-    "overviewTh": "เพิ่ม capacity ที่ DynamoDB และเปลี่ยน ingest ให้ Kinesis เป็น buffer; Lambda อ่านหลาย records ต่อ invocation และ batch writes ไป DynamoDB ด้วย retry/backoff สำหรับ throttling",
-    "overviewFlow": [
-      "Smart meters",
-      "API Gateway",
-      "Kinesis Data Streams buffer",
-      "Lambda batch consumer",
-      "DynamoDB with adequate write capacity"
     ],
-    "memoryTipTh": "Lambda ถูกเรียกถี่และ backend เขียนไม่ทัน ให้ใส่ stream buffer แล้ว batch; เพิ่ม capacity ที่ DB ตาม write rate",
+    "format": 2
+  },
+  "484": {
+    "stemTh": "บริษัทรันแอปพลิเคชันหลายตัวบน AWS แอปแต่ละตัวเป็นของแต่ละหน่วยธุรกิจ และกระจายอยู่ในหลาย AWS account ภายใต้ AWS Organizations\nทุก cloud resource ขององค์กรมี tag ชื่อ BusinessUnit และค่าถูกต้องแล้ว\nบริษัทต้องการจัดสรรค่าใช้จ่ายคลาวด์ให้แต่ละหน่วยธุรกิจ และแสดงภาพค่าใช้จ่ายของแต่ละหน่วยธุรกิจ\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้?",
+    "optionsTh": {
+      "A": "ใน **management account** ของ **organization** ให้สร้าง **cost allocation tag** ชื่อ **BusinessUnit** และสร้าง **Amazon S3 bucket** กับ **AWS Cost and Usage Report** (**AWS CUR**) กำหนดให้ **S3 bucket** เป็นปลายทางของ **AWS CUR** จาก **management account** ให้ **query** ข้อมูล **AWS CUR** ด้วย **Amazon Athena** และใช้ **Amazon QuickSight** แสดงผล",
+      "B": "ในแต่ละ **member account** ให้สร้าง **cost allocation tag** ชื่อ **BusinessUnit** ใน **management account** ให้สร้าง **S3 bucket** กับ **AWS CUR** กำหนดให้ **S3 bucket** เป็นปลายทางของ **AWS CUR** และสร้าง **Amazon CloudWatch dashboard** เพื่อแสดงผล",
+      "C": "ใน **management account** ของ **organization** ให้สร้าง **cost allocation tag** ชื่อ **BusinessUnit** ในแต่ละ **member account** ให้สร้าง **S3 bucket** กับ **AWS CUR** กำหนดให้แต่ละ **S3 bucket** เป็นปลายทางของ **AWS CUR** ของตัวเอง และใน **management account** ให้สร้าง **CloudWatch dashboard** เพื่อแสดงผล",
+      "D": "ในแต่ละ **member account** ให้สร้าง **cost allocation tag** ชื่อ **BusinessUnit** และสร้าง **S3 bucket** กับ **AWS CUR** กำหนดให้แต่ละ **S3 bucket** เป็นปลายทางของ **AWS CUR** ของตัวเอง จาก **management account** ให้ **query** ข้อมูล **AWS CUR** ด้วย **Athena** และใช้ **QuickSight** แสดงผล"
+    },
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — **cost allocation tag** ที่เปิดใช้งานจาก **management account** จะปรากฏในรายงานค่าใช้จ่ายของทั้งองค์กร และ **AWS Cost and Usage Report** (**AWS CUR**) ที่สร้างจาก **management account** รวมค่าใช้จ่ายของทุก **account** ไว้ในที่เดียว ใช้ **Amazon Athena query** ข้อมูลจาก **S3** และใช้ **Amazon QuickSight** ทำ **dashboard** ของแต่ละ **BusinessUnit** จึงตรงกับทั้งการจัดสรรค่าใช้จ่ายและการแสดงภาพ",
+    "distractorsTh": {
+      "B": "**CloudWatch dashboard** ไม่เหมาะกับการแสดงค่าใช้จ่ายรายหน่วยธุรกิจเท่าที่ **CUR** ทำได้ และการสร้าง **cost allocation tag** ใน **member account** ไม่สอดคล้องกับการจัดการจาก **management account**",
+      "C": "สร้าง **CUR** แยกในแต่ละ **account** ทำให้ข้อมูลกระจัดกระจาย และ **CloudWatch dashboard** ไม่ได้ใช้แสดงค่าใช้จ่ายรวมจาก **CUR** ได้โดยตรง",
+      "D": "การสร้าง **cost allocation tag** และ **CUR** แยกในแต่ละ **member account** ทำให้ต้อง **query** หลายที่และรวมข้อมูลเอง ขณะที่ **management account** รวมให้ได้อยู่แล้ว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cost allocation tag** คือ **tag** ที่ต้องเปิดใช้งานเพื่อให้แสดงในรายงานค่าใช้จ่าย\n• **AWS Cost and Usage Report** (**AWS CUR**) คือรายงานค่าใช้จ่ายและการใช้งานละเอียดที่ส่งไป **S3**\n• **Amazon Athena query** ข้อมูลใน **S3** ด้วย **SQL**\n• **Amazon QuickSight** ใช้สร้าง **dashboard** แสดงผล\n• ตัวหลอก: **CloudWatch dashboard** และการสร้าง **CUR** ในแต่ละ **member account**",
+    "overviewTh": "ดีไซน์ที่ชนะรวมค่าใช้จ่ายทั้งองค์กรไว้ที่ management account:\n1) เปิดใช้ cost allocation tag BusinessUnit จาก management account เพื่อให้ปรากฏในรายงาน\n2) สร้าง AWS CUR จาก management account ส่งไปยัง S3 bucket เดียว\n3) Athena query ข้อมูล CUR แยกตาม BusinessUnit และ QuickSight แสดงภาพค่าใช้จ่ายแต่ละหน่วย\nตรงกับข้อกำหนดเพราะ tag มีอยู่แล้ว ข้อมูลรวมที่เดียว และใช้เครื่องมือวิเคราะห์และแสดงผลของ AWS\nภาพด้านล่างแบ่งเป็นสามชั้น: account และ tag → รายงานค่าใช้จ่าย → การ query และแสดงผล",
+    "overviewFlow": [
+      "Tag BusinessUnit ถูกเปิดใช้จาก management account",
+      "AWS CUR ส่งข้อมูลค่าใช้จ่ายไป S3",
+      "Athena query ตาม BusinessUnit",
+      "QuickSight แสดง dashboard"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Account และ tag",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Management account",
+              "tag": "ตั้งค่า cost allocation tag",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Cost allocation tag: BusinessUnit",
+                  "detail": "เปิดใช้เพื่อให้แสดงในรายงาน",
+                  "via": "เปิดใช้ tag"
+                }
+              ]
+            },
+            {
+              "label": "Member accounts",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Resource ที่มี tag BusinessUnit",
+                  "detail": "ค่าใช้จ่ายของแต่ละหน่วยธุรกิจ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · รายงานค่าใช้จ่าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Cost and Usage Report",
+              "tag": "สร้างตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AWS CUR",
+                  "detail": "รวมค่าใช้จ่ายทั้งองค์กรจาก management account",
+                  "via": "ส่งรายงาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Query และแสดงผล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 + Athena + QuickSight",
+              "tag": "ใช้ตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บ CUR",
+                  "via": "อ่านข้อมูล"
+                },
+                {
+                  "title": "Athena และ QuickSight",
+                  "detail": "query ตาม BusinessUnit และแสดง dashboard",
+                  "via": "แสดงผลค่าใช้จ่าย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Tag ถูกนำไปใส่ในรายงาน CUR ที่ส่งไป S3 (data path)",
+        "Athena และ QuickSight อ่านข้อมูลจาก S3 เพื่อแสดงผล (analysis path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตั้งค่าตามเฉลย A"
+    },
+    "sourceCaveatTh": "หมายเหตุ: docs ที่เปิดดูไม่ได้ระบุว่าใครต้องเปิดใช้ cost allocation tag ใน AWS Organizations ผมอ้างตามเฉลยว่า management account เป็นผู้เปิดใช้ ซึ่งเป็นความรู้ทั่วไปที่ยังไม่ได้ยืนยันจาก docs ควรตรวจก่อนนำไปใช้จริง",
+    "memoryTipTh": "ค่าใช้จ่ายทั้งองค์กรต้องรวมและแยกตาม tag → เปิด cost allocation tag และสร้าง CUR จาก management account แล้ว query ด้วย Athena กับ QuickSight",
     "references": [
       {
-        "label": "DynamoDB provisioned capacity",
+        "label": "AWS Billing: การเปิดใช้ cost allocation tag",
+        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "AWS account",
+      "resource",
+      "tag",
+      "BusinessUnit",
+      "cost allocation tag",
+      "AWS Cost and Usage Report (AWS CUR)",
+      "management account",
+      "Amazon S3 bucket",
+      "Amazon Athena",
+      "Amazon QuickSight",
+      "Amazon CloudWatch dashboard",
+      "member account"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดการหลาย AWS account ภายในองค์กรเดียว"
+      },
+      {
+        "term": "AWS account",
+        "meaning": "หน่วยแยกของทรัพยากรและค่าใช้จ่ายใน AWS"
+      },
+      {
+        "term": "Resource (ทรัพยากร)",
+        "meaning": "สิ่งที่สร้างใน AWS เช่น EC2 instance หรือ S3 bucket"
+      },
+      {
+        "term": "Tag",
+        "meaning": "คู่ key/value ที่ติดกับทรัพยากรเพื่อจัดกลุ่มและติดตาม"
+      },
+      {
+        "term": "BusinessUnit",
+        "meaning": "tag ชื่อหน่วยธุรกิจที่ใช้แยกค่าใช้จ่าย"
+      },
+      {
+        "term": "Cost allocation tag",
+        "meaning": "tag ที่ต้องเปิดใช้งานเพื่อให้ปรากฏในรายงานค่าใช้จ่าย"
+      },
+      {
+        "term": "AWS Cost and Usage Report (AWS CUR)",
+        "meaning": "รายงานค่าใช้จ่ายและการใช้งานละเอียดที่ส่งไป S3"
+      },
+      {
+        "term": "Management account",
+        "meaning": "account หลักขององค์กรที่รวมค่าใช้จ่ายและจัดการ billing"
+      },
+      {
+        "term": "Amazon S3 bucket",
+        "meaning": "ปลายทางเก็บไฟล์ CUR"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL"
+      },
+      {
+        "term": "Amazon QuickSight",
+        "meaning": "บริการ BI สำหรับสร้าง dashboard"
+      },
+      {
+        "term": "Amazon CloudWatch dashboard",
+        "meaning": "หน้าแสดง metric ของ CloudWatch ไม่ใช่รายงานค่าใช้จ่ายโดยตรง"
+      },
+      {
+        "term": "Member account",
+        "meaning": "account ที่อยู่ภายใต้ management account ของ organization"
+      }
+    ],
+    "format": 2
+  },
+  "485": {
+    "stemTh": "บริษัทสาธารณูปโภคต้องการเก็บข้อมูลการใช้งานทุก 5 นาทีจาก smart meter เพื่อทำ time-of-use metering\nเมื่อ meter ส่งข้อมูลมายัง AWS ข้อมูลจะถูกส่งไป Amazon API Gateway แล้วประมวลผลด้วย AWS Lambda function และเก็บใน Amazon DynamoDB table\nช่วง pilot Lambda ใช้เวลา 3–5 วินาที แต่เมื่อติดตั้ง meter เพิ่ม เวลาเพิ่มเป็น 1–2 นาที และยิ่งนานขึ้นเมื่อมี metric ใหม่ มีข้อผิดพลาด ProvisionedThroughputExceededException ตอน PUT ไป DynamoDB และ TooManyRequestsException จาก Lambda\nการเปลี่ยนแปลงคู่ใดจะแก้ปัญหาได้ (เลือกสองข้อ)?",
+    "optionsTh": {
+      "A": "เพิ่ม **write capacity units** ให้ **DynamoDB table**",
+      "B": "เพิ่ม **memory** ให้ **Lambda function**",
+      "C": "เพิ่มขนาด **payload** จาก **smart meter** เพื่อส่งข้อมูลมากขึ้นในแต่ละครั้ง",
+      "D": "ส่งข้อมูลจาก **API Gateway** เข้า **Amazon Kinesis data stream** แล้วประมวลผลเป็น **batch**",
+      "E": "เก็บข้อมูลใน **Amazon SQS FIFO queue** ที่ **trigger Lambda function** ให้ประมวลผลทีละ **message**"
+    },
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**, **D**\n\n**A** — การเพิ่ม **write capacity units** ให้ **DynamoDB** รองรับการเขียนที่เพิ่มขึ้น ลดข้อผิดพลาด **ProvisionedThroughputExceededException**\n\n**D** — การส่งข้อมูลเข้า **Amazon Kinesis** แล้วประมวลผลเป็น **batch** ช่วยดูดซับ **burst** และลดจำนวนการเรียก **Lambda** พร้อมกัน จึงลด **TooManyRequestsException** และเวลาที่ **Lambda** ใช้ต่อ **invocation**",
+    "distractorsTh": {
+      "B": "**memory** ของ **Lambda** ไม่ได้แก้ปัญหา **throttling** ของ **DynamoDB** และ **TooManyRequestsException** เป็นปัญหาเรื่อง **concurrency** ไม่ใช่หน่วยความจำ",
+      "C": "การเพิ่ม **payload** ทำให้แต่ละคำขอหนักขึ้น เพิ่มภาระให้ **DynamoDB** และ **Lambda** แทนที่จะลดลง",
+      "E": "**SQS FIFO** ประมวลผลเรียงลำดับและมีข้อจำกัด **throughput** ของตัวเอง การให้ **Lambda** ทำทีละ **message** ไม่ลด **concurrency** และไม่ใช่การ **batch** ที่โจทย์ต้องการ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Smart meter** อุปกรณ์วัดการใช้ไฟ ส่งข้อมูลทุก 5 นาที\n• **Time-of-use metering** การคิดค่าไฟตามช่วงเวลาที่ใช้\n• **Amazon API Gateway** รับ **HTTP request** แล้วส่งต่อไปยัง **backend**\n• **AWS Lambda** รันโค้ดแบบ **serverless** ซึ่งมี **concurrency limit**\n• **Amazon DynamoDB** ฐานข้อมูล **NoSQL** ที่มี **write capacity** ตามที่กำหนด\n• **Amazon Kinesis data stream** รับ **stream** ข้อมูลและดูดซับ **burst**\n• **ProvisionedThroughputExceededException** เกิดเมื่อเขียนเกิน **capacity** ที่ **provision**\n• **TooManyRequestsException** เกิดเมื่อ **Lambda** ถูก **throttle** จาก **concurrency**\n• ตัวหลอก: เพิ่ม **memory** และเพิ่ม **payload**",
+    "overviewTh": "ปัญหามีสองจุดคือขีดจำกัดการเขียนของ DynamoDB และการ invoke Lambda พร้อมกันจำนวนมาก:\n1) เพิ่ม WCU ให้ DynamoDB เพื่อรับการเขียนที่เพิ่มขึ้น\n2) ใส่ Kinesis หน้า Lambda เพื่อดูดซับ burst และส่งข้อมูลเป็น batch\n3) Lambda ประมวลผล batch จึงมี invocation น้อยลงและเวลาต่อรอบคงที่\nดีไซน์นี้ตอบทั้งสองอาการที่โจทย์บอก\nภาพด้านล่างแบ่งเป็นสามชั้น: เครื่องวัด → การรับและดูดซับ → การประมวลผลและเก็บข้อมูล",
+    "overviewFlow": [
+      "Smart meter ส่งข้อมูลผ่าน API Gateway",
+      "API Gateway ส่งเข้า Kinesis data stream",
+      "Lambda ประมวลผลเป็น batch",
+      "ข้อมูลเขียนลง DynamoDB ที่เพิ่ม WCU แล้ว"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การรับข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Smart meters",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อุปกรณ์วัดการใช้ไฟ",
+                  "detail": "ส่งข้อมูลทุก 5 นาที"
+                }
+              ]
+            },
+            {
+              "label": "Amazon API Gateway",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API endpoint",
+                  "detail": "รับคำขอจาก meter",
+                  "via": "ส่งต่อข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การดูดซับและประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon Kinesis data stream",
+              "tag": "เพิ่มตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stream buffer",
+                  "detail": "ดูดซับ burst ของข้อมูล",
+                  "via": "ส่งเป็น batch"
+                }
+              ]
+            },
+            {
+              "label": "AWS Lambda",
+              "tag": "ปรับให้ทำงานเป็น batch",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Function ประมวลผล batch",
+                  "detail": "ลดจำนวน invocation พร้อมกัน",
+                  "via": "เขียนข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon DynamoDB",
+              "tag": "เพิ่ม WCU ตามเฉลย A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Table การใช้งาน",
+                  "detail": "รับ write ที่เพิ่มขึ้น",
+                  "via": "PUT ข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "meter → API Gateway → Kinesis (data path)",
+        "Lambda อ่านจาก Kinesis แล้วเขียนไป DynamoDB (write path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมยืนยันเรื่อง Kinesis กับการ batch จากความรู้ทั่วไปของบริการ ไม่ได้เปิด docs ในรอบนี้ ควรตรวจค่า batch size ของ Lambda event source mapping ก่อนนำไปใช้จริง",
+    "memoryTipTh": "DynamoDB throttle ที่การเขียน → เพิ่ม WCU · Lambda throttle จาก burst → ใส่ Kinesis เป็น buffer แล้วประมวลผลเป็น batch",
+    "references": [
+      {
+        "label": "Amazon DynamoDB: throughput capacity",
         "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
       },
       {
-        "label": "Lambda with Kinesis",
+        "label": "AWS Lambda: Kinesis event source mapping",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html"
       }
     ],
     "sourceTermsEn": [
+      "smart meters",
+      "time-of-use metering",
+      "Amazon API Gateway",
+      "AWS Lambda",
+      "Amazon DynamoDB",
       "ProvisionedThroughputExceededException",
       "TooManyRequestsException",
-      "Amazon DynamoDB",
-      "Amazon Kinesis",
-      "API Gateway",
-      "Amazon SQS",
-      "AWS Lambda",
-      "DynamoDB",
-      "Kinesis",
-      "Amazon",
-      "Lambda",
-      "queue",
-      "FIFO",
-      "API",
-      "AWS",
-      "aws",
-      "PUT",
-      "SQS"
+      "write capacity units",
+      "Amazon Kinesis data stream",
+      "Amazon SQS FIFO queue"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "ProvisionedThroughputExceededException",
-        "meaning": "ข้อผิดพลาดเมื่อ request เกิน throughput ที่ provision ไว้หรือ service limit"
+        "term": "Smart meter",
+        "meaning": "อุปกรณ์วัดการใช้ไฟที่ส่งข้อมูลกลับมายังระบบ"
       },
       {
-        "term": "TooManyRequestsException",
-        "meaning": "ข้อผิดพลาดเมื่อส่ง request เกิน rate limit; มักแก้ด้วย backoff และ retry"
+        "term": "Time-of-use metering",
+        "meaning": "การคิดค่าใช้ไฟตามช่วงเวลาของวัน"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการรับและส่งต่อ API request"
+      },
+      {
+        "term": "AWS Lambda function",
+        "meaning": "โค้ดที่รันแบบ serverless เมื่อมี event"
       },
       {
         "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+        "meaning": "ฐานข้อมูล NoSQL แบบ managed"
       },
       {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+        "term": "ProvisionedThroughputExceededException",
+        "meaning": "error ที่เกิดเมื่อการเขียนเกิน capacity ที่กำหนดไว้"
       },
       {
-        "term": "API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+        "term": "TooManyRequestsException",
+        "meaning": "error ที่เกิดเมื่อ Lambda ถูก throttle เพราะ concurrency เต็ม"
       },
       {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
+        "term": "Write capacity units (WCU)",
+        "meaning": "หน่วยวัดความจุการเขียนของ DynamoDB"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "Amazon Kinesis data stream",
+        "meaning": "บริการรับ stream ข้อมูลแบบเรียลไทม์และดูดซับ burst"
       },
       {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-      },
-      {
-        "term": "FIFO",
-        "meaning": "First In, First Out คือคิวที่รักษาลำดับข้อความตามข้อกำหนดของบริการ"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Amazon SQS FIFO queue",
+        "meaning": "คิวที่รับประกันลำดับและการประมวลผลครั้งเดียว มี throughput จำกัด"
       }
-    ]
+    ],
+    "format": 2
   },
   "486": {
-    "stemTh": "บริษัทแห่งหนึ่งเพิ่งเสร็จสิ้นการพิสูจน์แนวคิดของ Amazon WorkSpaces ที่ประสบความสำเร็จ ก\nสถาปนิกโซลูชันจำเป็นต้องทำให้โซลูชันมีความพร้อมใช้งานสูงใน AWS Regions สองตัว\nAmazon WorkSpaces ถูกปรับใช้ใน Failover Region และโซนที่โฮสต์ถูกปรับใช้ใน Amazon\nRoute 53.\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อกำหนดค่า high availability สำหรับโซลูชันนี้?",
+    "stemTh": "บริษัทประสบความสำเร็จกับ proof of concept ของ Amazon WorkSpaces solutions architect ต้องทำให้โซลูชันมีความพร้อมใช้งานสูงข้ามสอง AWS Region\nAmazon WorkSpaces ถูก deploy ใน failover Region และมี hosted zone ใน Amazon Route 53\nsolutions architect ควรทำอะไรเพื่อตั้งค่า high availability ให้โซลูชัน?",
     "optionsTh": {
-      "A": "สร้างนามแฝงการเชื่อมต่อใน Region หลักและในการเปลี่ยนระบบเมื่อเกิดข้อผิดพลาด\nRegion. เชื่อมโยงนามแฝงการเชื่อมต่อกับไดเร็กทอรีในแต่ละอัน\nRegion. สร้างนโยบาย Route 53 failover routing กำหนดเป้าหมายการประเมิน\nสุขภาพเป็น Yes",
-      "B": "สร้างนามแฝงการเชื่อมต่อใน Region หลักและใน Region เมื่อเกิดข้อผิดพลาด รอง\nนามแฝงการเชื่อมต่อกับไดเร็กทอรีใน Region หลัก สร้าง Route 53\nนโยบายการกำหนดเส้นทาง multivalue answer",
-      "C": "สร้างนามแฝงการเชื่อมต่อใน Region หลัก เชื่อมโยงนามแฝงการเชื่อมต่อกับ\nไดเร็กทอรีใน Region หลัก สร้างนโยบาย Route 53 weighted routing",
-      "D": "สร้างนามแฝงการเชื่อมต่อใน Region หลัก เชื่อมโยงนามแฝงการเชื่อมต่อกับ\nไดเร็กทอรีในเฟลโอเวอร์ Region สร้างนโยบาย Route 53 failover routing ตั้งค่าการประเมิน\nกำหนดเป้าหมายสุขภาพเป็นใช่"
+      "A": "สร้าง **connection alias** ทั้งใน **primary Region** และ **failover Region** แล้วเชื่อมแต่ละ **alias** กับ **directory** ใน **Region** นั้น สร้าง **Route** 53 **failover routing policy** และตั้ง **Evaluate Target Health** เป็น **Yes**",
+      "B": "สร้าง **connection alias** ทั้งใน **primary Region** และ **failover Region** เชื่อม **alias** กับ **directory** ใน **primary Region** เท่านั้น แล้วสร้าง **Route** 53 **multivalue answer routing policy**",
+      "C": "สร้าง **connection alias** ใน **primary Region** เชื่อมกับ **directory** ใน **primary Region** แล้วสร้าง **Route** 53 **weighted routing policy**",
+      "D": "สร้าง **connection alias** ใน **primary Region** เชื่อมกับ **directory** ใน **failover Region** แล้วสร้าง **Route** 53 **failover routing policy** และตั้ง **Evaluate Target Health** เป็น **Yes**"
     },
-    "answerTh": "คำตอบ A: connection alias เป็นชื่อเชื่อมต่อ WorkSpaces ที่แยกตาม Region; สร้าง/ผูกกับ directory ในทั้ง primary และ failover Region แล้วใช้ Route 53 failover เพื่อส่ง client ไป alias ที่ healthy",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — ต้องมี **connection alias** และ **directory** ในทั้งสอง **Region** เพื่อให้ **WorkSpaces** พร้อมใช้งานทั้งสองที่ จากนั้นใช้ **Route** 53 **failover routing policy** ที่ตั้ง **Evaluate Target Health** เป็น **Yes** เพื่อส่งผู้ใช้ไป **failover Region** เมื่อ **Region** หลักไม่พร้อม",
     "distractorsTh": {
-      "B": "alias ใน failover Region ต้องผูกกับ directory ของ Region นั้น ไม่ใช่ directory primary",
-      "C": "weighted routing กระจายตาม weight ไม่ใช่ failover เมื่อ primary ใช้ไม่ได้",
-      "D": "ขาด connection alias และ directory association ใน primary Region อย่างสมบูรณ์"
+      "B": "**multivalue answer** กระจายคำตอบหลายค่าและอาศัย **health check** ไม่ได้ออกแบบเป็น **failover** ของ **Region** ทั้งชุด และ **alias** ของ **failover Region** ไม่ได้เชื่อมกับ **directory** ของตัวเอง",
+      "C": "**weighted routing** แบ่งทราฟฟิกตามน้ำหนัก ไม่มีการ **failover** เมื่อ **Region** หลักล้ม และไม่มี **resource** ใน **failover Region**",
+      "D": "**connection alias** ใน **primary Region** เชื่อมกับ **directory** ใน **failover Region** ไม่ตรงกับ **Region** ที่ใช้งานจริง ทำให้ไม่ได้ความพร้อมใช้งานที่ถูกต้อง"
     },
-    "shortNoteTh": "• WorkSpaces connection alias ช่วยใช้ DNS name กลางกับ directory และรองรับ multi-Region redirection ตามการตั้งค่า • ตรวจ health check/health evaluation ว่าใช้กับ endpoint ที่รองรับจริง • ผู้ใช้ต้องมี WorkSpaces และข้อมูล profile/app พร้อมใน failover Region; DNS route อย่างเดียวไม่ replicate desktop data",
-    "overviewTh": "สร้าง directory และ WorkSpaces fleet ในทั้งสอง Regions; สร้าง alias ต่อ Region และกำหนด Route 53 failover records/health checks ไปยัง alias; ทดสอบการเข้าถึงและข้อมูล user profile ข้าม Region",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon WorkSpaces** บริการ **virtual desktop** แบบ **managed**\n• **Connection alias** ตัวชี้ที่ผู้ใช้ใช้เชื่อมต่อ **WorkSpaces** ไปยัง **directory** ใน **Region**\n• **Directory** ที่ **WorkSpaces** ใช้ยืนยันตัวตนและจัดการผู้ใช้\n• **Route** 53 **failover routing** เปลี่ยนไป **endpoint** สำรองเมื่อ **endpoint** หลักไม่พร้อม\n• **Evaluate Target Health** ให้ **Route** 53 ดูสถานะของเป้าหมายก่อนตัดสินใจ\n• ตัวหลอก: **multivalue**, **weighted** และ **alias** ที่ชี้ผิด **Region**",
+    "overviewTh": "ดีไซน์ที่ชนะเตรียมทั้งสอง Region ให้พร้อมและให้ DNS เป็นตัวสลับ:\n1) สร้าง connection alias และ directory ใน primary และ failover Region\n2) Route 53 ใช้ failover routing ชี้ไปยัง primary เป็นค่าเริ่มต้น\n3) เมื่อ health check ของ primary ล้ม Route 53 ตอบด้วย failover endpoint\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ DNS → endpoint ของแต่ละ Region → WorkSpaces และ directory",
     "overviewFlow": [
-      "WorkSpaces client",
-      "Route 53 failover DNS",
-      "Primary connection alias → primary directory",
-      "Secondary alias → failover directory"
+      "ผู้ใช้ resolve ชื่อผ่าน Route 53",
+      "Route 53 เลือก primary ถ้าพร้อม",
+      "ถ้าไม่พร้อม Route 53 เลือก failover",
+      "WorkSpaces ใน Region นั้นให้บริการผ่าน directory ของตัวเอง"
     ],
-    "memoryTipTh": "WorkSpaces ข้าม Region ต้องมี alias และ directory ต่อ Region ก่อนตั้ง DNS failover",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และ DNS",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client WorkSpaces",
+                  "detail": "เชื่อมต่อผ่านชื่อ alias"
+                }
+              ]
+            },
+            {
+              "label": "Amazon Route 53",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Failover routing",
+                  "detail": "Evaluate Target Health = Yes",
+                  "via": "ตอบ endpoint"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Connection alias",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Primary Region",
+              "tag": "เชื่อมกับ directory",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Connection alias หลัก",
+                  "detail": "ชี้ไป directory ใน primary Region",
+                  "via": "เลือกเมื่อพร้อม"
+                }
+              ]
+            },
+            {
+              "label": "Failover Region",
+              "tag": "เพิ่มตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Connection alias สำรอง",
+                  "detail": "ชี้ไป directory ใน failover Region",
+                  "via": "เลือกเมื่อ primary ล้ม"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · WorkSpaces และ directory",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "WorkSpaces + directory",
+              "tag": "ใน Region ทั้งสอง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Directory และ WorkSpaces",
+                  "detail": "ให้บริการผู้ใช้ใน Region นั้น",
+                  "via": "เชื่อม session"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → Route 53 (DNS path)",
+        "Route 53 → connection alias ของ Region ที่พร้อม (failover path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มในทั้งสอง Region ตามเฉลย A"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความหมายของ connection alias และการใช้ directory ใน Region จากความรู้ทั่วไป หน้า docs ที่เปิดในรอบนี้ไม่ได้ยืนยันรายละเอียดนี้โดยตรง ควรตรวจก่อนใช้จริง",
+    "memoryTipTh": "WorkSpaces ข้าม Region → alias และ directory ทั้งสอง Region + Route 53 failover ที่มี Evaluate Target Health",
     "references": [
       {
-        "label": "WorkSpaces connection aliases",
-        "url": "https://docs.aws.amazon.com/workspaces/latest/adminguide/connection-alias.html"
+        "label": "Amazon Route 53: failover routing policy",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
       }
     ],
     "sourceTermsEn": [
-      "Route 53 failover routing",
-      "Route 53 weighted routing",
       "Amazon WorkSpaces",
-      "High availability",
-      "Multivalue answer",
-      "Route 53 failover",
-      "Failover routing",
-      "failover routing",
-      "Weighted routing",
-      "WorkSpaces",
-      "WorkSpace",
-      "Route 53",
-      "Regions",
-      "Amazon",
-      "Region",
-      "AWS",
-      "aws"
+      "connection alias",
+      "directory",
+      "Amazon Route 53",
+      "hosted zone",
+      "failover routing policy",
+      "Evaluate Target Health",
+      "multivalue answer routing policy",
+      "weighted routing policy"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Route 53 failover routing",
-        "meaning": "กำหนด primary และ secondary แล้วสลับเมื่อ health check แจ้งว่า primary ใช้งานไม่ได้"
-      },
-      {
-        "term": "Route 53 weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
-      },
-      {
         "term": "Amazon WorkSpaces",
-        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+        "meaning": "บริการ virtual desktop แบบ managed"
       },
       {
-        "term": "High availability",
-        "meaning": "production มักใช้ NAT Gateway ต่อ AZ และ route local workloads ไป NAT ใน AZ เดียวกัน; แต่โจทย์ต้องแจ้ง IP เดียวจึงเป็น trade-off"
+        "term": "Connection alias",
+        "meaning": "ตัวชี้ที่ใช้เชื่อมต่อ WorkSpaces ไปยัง directory ใน Region"
       },
       {
-        "term": "Multivalue answer",
-        "meaning": "ส่งหลายค่าที่ผ่าน health check กลับให้ resolver ไม่ได้ทำหน้าที่เป็น primary/standby โดยตรง"
+        "term": "Directory",
+        "meaning": "บริการจัดการตัวตนผู้ใช้ที่ WorkSpaces ใช้ยืนยันตัวตน"
       },
       {
-        "term": "Route 53 failover",
-        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
+        "term": "Hosted zone",
+        "meaning": "container ของ DNS record ใน Route 53"
       },
       {
-        "term": "Failover routing",
-        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
+        "term": "Failover routing policy",
+        "meaning": "นโยบาย DNS ที่ส่งไปยัง endpoint สำรองเมื่อ endpoint หลักไม่พร้อม"
+      },
+      {
+        "term": "Evaluate Target Health",
+        "meaning": "การให้ Route 53 ใช้สถานะ health ของเป้าหมายในการตัดสินใจ"
+      },
+      {
+        "term": "Multivalue answer routing",
+        "meaning": "คืนหลายค่าที่ใช้ health check ช่วยคัดกรอง ไม่ใช่ failover ของ Region"
       },
       {
         "term": "Weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
-      },
-      {
-        "term": "Route 53",
-        "meaning": "บริการ DNS ของ AWS สำหรับจัดการชื่อโดเมนและ routing policy"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "meaning": "แบ่งทราฟฟิกตามน้ำหนักที่กำหนด"
       }
-    ]
+    ],
+    "format": 2
   },
   "487": {
     "stemTh": "บริษัทวางแผนที่จะย้าย VM จำนวนมากจากสภาพแวดล้อม on-premises ไปยัง AWS บริษัท\nต้องมีการประเมินเบื้องต้นของสภาพแวดล้อม on-premises ก่อนการย้ายข้อมูล\nการแสดงภาพการขึ้นต่อกันระหว่างแอปพลิเคชันที่ทำงานบน VM และรายงานดังกล่าว\nจัดให้มีการประเมินสภาพแวดล้อม on-premises\nเพื่อให้ได้ข้อมูลนี้ บริษัทได้เริ่มคำขอประเมิน Migration Evaluator\nบริษัทสามารถติดตั้งซอฟต์แวร์ตัวรวบรวมในสภาพแวดล้อม on-premises ได้โดยไม่ต้อง\nข้อจำกัดใดๆ\nโซลูชันใดที่จะให้ข้อมูลที่จำเป็นแก่บริษัทน้อยที่สุด\noperational overhead?",
@@ -737,294 +1170,522 @@
     ]
   },
   "488": {
-    "stemTh": "บริษัทโฮสต์ API หลักบน AWS โดยใช้ Amazon API Gateway API และ AWS\nฟังก์ชัน Lambda ที่มีตรรกะสำหรับเมธอด API ภายในของบริษัท\nแอปพลิเคชันใช้ API สำหรับฟังก์ชันการทำงานหลักและตรรกะทางธุรกิจ ลูกค้าของบริษัทใช้\nAPI เพื่อเข้าถึงข้อมูลจากบัญชีของตน ลูกค้าหลายรายยังสามารถเข้าถึง API รุ่นเก่าได้\nที่ทำงานบนอินสแตนซ์ Amazon EC2 แบบสแตนด์อโลนเดียว\nบริษัทต้องการเพิ่มความปลอดภัยให้กับ APIs เหล่านี้เพื่อป้องกันการปฏิเสธการให้บริการได้ดียิ่งขึ้น\nการโจมตี (DoS) ตรวจสอบช่องโหว่ และป้องกันการหาประโยชน์ทั่วไป\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทโฮสต์ API หลักบน AWS ด้วย Amazon API Gateway และ AWS Lambda function ที่มี logic ของ method\nแอปภายในใช้ API นี้สำหรับฟังก์ชันหลักและ business logic ส่วนลูกค้าใช้ API เพื่อเข้าถึงข้อมูลบัญชีของตน ลูกค้าบางรายยังใช้ legacy API ที่รันบน EC2 instance เดี่ยว\nบริษัทต้องการเพิ่มความปลอดภัยเพื่อป้องกัน denial of service (DoS) ตรวจหาช่องโหว่ และป้องกัน exploit ที่พบบ่อย\nsolutions architect ควรทำอะไรเพื่อให้บรรลุข้อกำหนดเหล่านี้?",
     "optionsTh": {
-      "A": "ใช้ AWS WAF เพื่อปกป้องทั้ง APIs กำหนดค่า Amazon Inspector เพื่อวิเคราะห์\nAPI แบบเดิม กำหนดค่า Amazon GuardDuty เพื่อตรวจสอบความพยายามในการเข้าถึงที่เป็นอันตราย\nAPIs.",
-      "B": "ใช้ AWS WAF เพื่อปกป้อง API Gateway API กำหนดค่า Amazon Inspector เพื่อวิเคราะห์\nทั้ง APIs. กำหนดค่า Amazon GuardDuty เพื่อบล็อกความพยายามที่เป็นอันตรายในการเข้าถึง\nAPIs.",
-      "C": "ใช้ AWS WAF เพื่อปกป้อง API Gateway API กำหนดค่า Amazon\nInspector เพื่อวิเคราะห์ API ดั้งเดิม กำหนดค่า Amazon GuardDuty เป็น\nตรวจสอบความพยายามที่เป็นอันตรายในการเข้าถึง APIs.",
-      "D": "ใช้ AWS WAF เพื่อปกป้อง API Gateway AP! กำหนดค่า Amazon Inspector เพื่อป้องกัน\nAPI ดั้งเดิม กำหนดค่า Amazon GuardDuty เพื่อบล็อกความพยายามในการเข้าถึงที่เป็นอันตราย\nAPIs"
+      "A": "ใช้ **AWS WAF** ป้องกันทั้งสอง **API** ตั้งค่า **Amazon Inspector** วิเคราะห์ **legacy API** และตั้งค่า **Amazon GuardDuty** เพื่อ **monitor** การพยายามเข้าถึง **API** ที่เป็นอันตราย",
+      "B": "ใช้ **AWS WAF** ป้องกัน **API Gateway** ตั้งค่า **Amazon Inspector** วิเคราะห์ทั้งสอง **API** และตั้งค่า **Amazon GuardDuty** เพื่อ **block** การพยายามเข้าถึง **API** ที่เป็นอันตราย",
+      "C": "ใช้ **AWS WAF** ป้องกัน **API Gateway** ตั้งค่า **Amazon Inspector** วิเคราะห์ **legacy API** และตั้งค่า **Amazon GuardDuty** เพื่อ **monitor** การพยายามเข้าถึง **API** ที่เป็นอันตราย",
+      "D": "ใช้ **AWS WAF** ป้องกัน **API Gateway** ตั้งค่า **Amazon Inspector** ป้องกัน **legacy API** และตั้งค่า **Amazon GuardDuty** เพื่อ **block** การพยายามเข้าถึง **API** ที่เป็นอันตราย"
     },
-    "answerTh": "คำตอบ C: AWS WAF วางหน้าการเรียก API Gateway เพื่อกรอง web exploits/rate patterns; Inspector ตรวจช่องโหว่ software บน EC2 legacy host; GuardDuty ตรวจ threat signals และแจ้ง findings ไม่ได้ block traffic โดยตรง",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — ใช้ **AWS WAF** ป้องกัน **API Gateway API** ซึ่งช่วยต้านคำขอ **DoS** และ **exploit** ที่พบบ่อยที่ระดับ **HTTP** ใช้ **Amazon Inspector** วิเคราะห์ช่องโหว่ของ **EC2 instance** ที่รัน **legacy API** และใช้ **Amazon GuardDuty** เพื่อ **monitor** ภัยคุกคามข้ามบัญชี",
     "distractorsTh": {
-      "A": "WAF ไม่ได้ผูกกับ standalone EC2 API โดยตรงตามตัวเลือก; ต้องมี supported resource/CloudFront/ALB fronting",
-      "B": "Inspector ไม่ได้ scan API Gateway API code และ GuardDuty เป็น detection ไม่ใช่ blocking control",
-      "D": "Inspector ตรวจช่องโหว่ ไม่ได้ป้องกัน traffic; GuardDuty ไม่ได้ block API requests"
+      "A": "**AWS WAF** ต้องวางหน้า **resource** ที่รับ **HTTP** เช่น **API Gateway** หรือ **ALB** และ **legacy API** บน **EC2** เดี่ยวไม่ได้ถูกป้องกันด้วย **WAF** โดยตรงตามโจทย์",
+      "B": "**Amazon Inspector** ไม่ได้วิเคราะห์ **API Gateway** และ **GuardDuty** ทำหน้าที่ **monitor** และแจ้งเตือน ไม่ใช่ **block** การเข้าถึงเอง",
+      "D": "**Amazon Inspector** ไม่ได้ป้องกัน **resource** แต่สแกนช่องโหว่ และ **GuardDuty** ไม่ได้ **block** โดยตรง"
     },
-    "shortNoteTh": "• WAF web ACL ใช้กับ API Gateway stages ที่รองรับและ rate-based rules ช่วย mitigation บางชนิด • Inspector ประเมิน software vulnerabilities บน EC2 • GuardDuty วิเคราะห์ threats จาก telemetry และสร้าง findings; ใช้ WAF/Shield/security controls สำหรับ prevention/mitigation",
-    "overviewTh": "แนบ WAF web ACL กับ API Gateway, เปิด Inspector สำหรับ EC2 legacy host และเปิด GuardDuty ในบัญชี/Regions; ส่ง findings ไป workflow ตอบสนองเหตุการณ์ และตั้ง rate limiting ตาม API traffic",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Denial of service** (**DoS**) การทำให้บริการใช้งานไม่ได้ด้วยทราฟฟิกมาก\n• **AWS WAF firewall** ระดับ **HTTP** ที่กรอง **request** ก่อนถึง **resource**\n• **Amazon API Gateway** บริการ **API** ที่รับคำขอจากลูกค้าและแอปภายใน\n• **Amazon Inspector** สแกนช่องโหว่ของ **EC2** และ **container image**\n• **Amazon GuardDuty** ตรวจจับภัยคุกคามจากการวิเคราะห์ **log** และ **activity**\n• ตัวหลอก: **WAF** บน **EC2** เดี่ยว, **Inspector** ที่ป้องกัน และ **GuardDuty** ที่ **block**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกหน้าที่ของแต่ละบริการ:\n1) WAF วางหน้า API Gateway เพื่อกรอง DoS และ exploit\n2) Inspector สแกนช่องโหว่ของ legacy EC2\n3) GuardDuty monitor การพยายามเข้าถึงที่ผิดปกติ\nตรงกับโจทย์เพราะแต่ละบริการทำงานที่ระดับที่เหมาะกับตัวเอง\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ WAF → API และ legacy → การตรวจจับและการสแกน",
     "overviewFlow": [
-      "Clients → AWS WAF → API Gateway/Lambda",
-      "Legacy API on EC2 → Inspector findings",
-      "GuardDuty monitors threat signals"
+      "ผู้ใช้เรียก API ผ่าน WAF",
+      "WAF กรองไปยัง API Gateway",
+      "Inspector สแกน legacy EC2",
+      "GuardDuty monitor การเข้าถึงทั้งหมด"
     ],
-    "memoryTipTh": "WAF กรอง web requests, Inspector หา software vulnerabilities, GuardDuty ตรวจจับ threats แต่ไม่ block",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และการกรอง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ภายในและลูกค้า",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client ของ API",
+                  "detail": "เรียก API หลักและ legacy"
+                }
+              ]
+            },
+            {
+              "label": "AWS WAF",
+              "tag": "เพิ่มตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Web ACL",
+                  "detail": "กรอง DoS และ exploit ที่พบบ่อย",
+                  "via": "กรองคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · API",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon API Gateway + Lambda",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API หลัก",
+                  "detail": "logic ใน Lambda",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            },
+            {
+              "label": "Legacy API บน EC2",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 เดี่ยว",
+                  "detail": "ถูกสแกนช่องโหว่ตามเฉลย C",
+                  "via": "ให้บริการ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ตรวจจับและสแกน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Inspector",
+              "tag": "สแกน legacy ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สแกนช่องโหว่",
+                  "detail": "ตรวจ EC2 ที่รัน legacy API",
+                  "via": "สแกน"
+                }
+              ]
+            },
+            {
+              "label": "Amazon GuardDuty",
+              "tag": "monitor ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตรวจจับภัยคุกคาม",
+                  "detail": "monitor การเข้าถึงที่ผิดปกติ",
+                  "via": "วิเคราะห์ log"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → WAF → API Gateway (request path)",
+        "Inspector → EC2 legacy และ GuardDuty → การเข้าถึง (monitoring path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = บริการที่เพิ่มตามเฉลย C"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ตัวเลือกที่ถูกต้องตามเฉลยใช้ GuardDuty แบบ monitor ซึ่งสอดคล้องกับที่ docs ระบุว่า GuardDuty ตรวจจับ ไม่ได้ block โดยตรง ผมไม่ได้เปิดหน้า docs ทั้งสองบริการในรอบนี้",
+    "memoryTipTh": "DoS และ exploit ที่ HTTP → WAF หน้า API Gateway · ช่องโหว่บน EC2 → Inspector · ภัยคุกคามในบัญชี → GuardDuty (monitor)",
     "references": [
       {
-        "label": "WAF with API Gateway",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/cloudfront-features.html"
+        "label": "AWS WAF: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works.html"
       },
       {
-        "label": "Amazon Inspector",
+        "label": "Amazon Inspector: ภาพรวม",
         "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
       },
       {
-        "label": "GuardDuty findings",
-        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings.html"
+        "label": "Amazon GuardDuty: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
       }
     ],
     "sourceTermsEn": [
       "Amazon API Gateway",
-      "API Gateway",
-      "Amazon EC2",
-      "GuardDuty",
-      "Inspector",
+      "AWS Lambda",
+      "legacy API",
+      "Amazon EC2 instance",
+      "denial of service (DoS)",
       "AWS WAF",
-      "Amazon",
-      "Lambda",
-      "APIs",
-      "API",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "WAF",
-      "AP"
+      "Amazon Inspector",
+      "Amazon GuardDuty"
     ],
     "sourceGlossaryTh": [
       {
         "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+        "meaning": "บริการสร้างและจัดการ API"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดแบบ serverless"
       },
       {
-        "term": "GuardDuty",
-        "meaning": "บริการตรวจจับภัยคุกคามจาก logs และ signals ของบัญชี เครือข่าย และ workloads"
+        "term": "Legacy API",
+        "meaning": "API รุ่นเก่าที่รันบน EC2 instance เดี่ยว"
       },
       {
-        "term": "Inspector",
-        "meaning": "vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report"
+        "term": "Denial of service (DoS)",
+        "meaning": "การโจมตีที่ทำให้บริการใช้งานไม่ได้ด้วยทราฟฟิกหรือคำขอจำนวนมาก"
       },
       {
         "term": "AWS WAF",
-        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+        "meaning": "firewall ระดับ application ที่กรอง HTTP request ตามกฎ"
       },
       {
-        "term": "Lambda",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
+        "term": "Amazon Inspector",
+        "meaning": "บริการสแกนช่องโหว่ของ EC2 และ container image"
       },
       {
-        "term": "APIs",
-        "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
+        "term": "Amazon GuardDuty",
+        "meaning": "บริการตรวจจับภัยคุกคามจาก log และ activity ใน AWS"
       },
       {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Exploit",
+        "meaning": "การใช้ช่องโหว่ของระบบเพื่อโจมตี"
       }
-    ]
+    ],
+    "format": 2
   },
   "489": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชันอีคอมเมิร์ซ serverless บน AWS แอปพลิเคชันใช้\nAmazon API Gateway เพื่อเรียกใช้ฟังก์ชัน AWS Lambda Java ฟังก์ชัน Lambda เชื่อมต่อด้วย\nAmazon RDS สำหรับฐานข้อมูล MySQL เพื่อจัดเก็บข้อมูล\nในระหว่างกิจกรรมลดราคาล่าสุด ปริมาณการใช้เว็บที่เพิ่มขึ้นอย่างกะทันหันส่งผลให้ประสิทธิภาพ API ต่ำ\nและการเชื่อมต่อฐานข้อมูลล้มเหลว บริษัทจำเป็นต้องดำเนินการแก้ไขเพื่อลดปัญหา\nเวลาแฝงสำหรับฟังก์ชัน Lambda และเพื่อรองรับการรับส่งข้อมูลแบบต่อเนื่อง\nโซลูชันใดที่จะตอบสนองความต้องการเหล่านี้โดยมีการเปลี่ยนแปลงน้อยที่สุด\nแอปพลิเคชัน",
+    "stemTh": "บริษัทรัน serverless ecommerce application บน AWS โดยใช้ Amazon API Gateway เรียก AWS Lambda function ที่เขียนด้วย Java และ Lambda เชื่อมต่อ Amazon RDS for MySQL\nระหว่าง sale event traffic เพิ่มขึ้นอย่างฉับพลัน ทำให้ API ตอบช้าและเกิด database connection failure\nบริษัทต้องการลด latency ของ Lambda และรองรับ burst ของ traffic โดยเปลี่ยนแปลงแอปพลิเคชันให้น้อยที่สุด\nโซลูชันใดตรงตามข้อกำหนด (LEAST amount of change)?",
     "optionsTh": {
-      "A": "อัปเดตโค้ดของฟังก์ชัน Lambda เพื่อให้ฟังก์ชัน Lambda เปิด\nการเชื่อมต่อฐานข้อมูลภายนอกตัวจัดการฟังก์ชัน เพิ่มการจัดสรร\nการทำงานพร้อมกันสำหรับฟังก์ชัน Lambda",
-      "B": "สร้างจุดสิ้นสุด RDS Proxy สำหรับฐานข้อมูล จัดเก็บฐานข้อมูล\nข้อมูลลับใน AWS Secrets Manager ตั้งค่าสิทธิ์ IAM ที่จำเป็น\nอัปเดตฟังก์ชัน Lambda เพื่อเชื่อมต่อกับตำแหน่งข้อมูล RDS Proxy\nเพิ่ม provisioned concurrency สำหรับฟังก์ชัน Lambda",
-      "C": "สร้างกลุ่มพารามิเตอร์ที่กำหนดเอง เพิ่มค่าของ max_connections\nพารามิเตอร์ เชื่อมโยงกลุ่มพารามิเตอร์ที่กำหนดเองกับอินสแตนซ์ RDS DB และ\nกำหนดเวลาการรีบูต เพิ่มการทำงานพร้อมกันที่สงวนไว้สำหรับฟังก์ชัน Lambda",
-      "D": "สร้างจุดสิ้นสุด RDS Proxy สำหรับฐานข้อมูล จัดเก็บความลับของฐานข้อมูลใน AWS\nผู้จัดการความลับ ตั้งค่าสิทธิ์ IAM ที่จำเป็น อัพเดตฟังก์ชัน Lambda\nเพื่อเชื่อมต่อกับตำแหน่งข้อมูล RDS Proxy เพิ่มการทำงานพร้อมกันที่สงวนไว้สำหรับ\nฟังก์ชัน Lambda"
+      "A": "แก้โค้ด **Lambda** ให้เปิด **database connection** นอก **function handler** และเพิ่ม **provisioned concurrency** ให้ **Lambda**",
+      "B": "สร้าง **RDS Proxy endpoint** สำหรับฐานข้อมูล เก็บ **database secret** ใน **AWS Secrets Manager** ตั้งค่า **IAM permission** ที่จำเป็น แล้วแก้ **Lambda** ให้เชื่อมต่อผ่าน **RDS Proxy endpoint** และเพิ่ม **provisioned concurrency**",
+      "C": "สร้าง **custom parameter group** เพิ่มค่า **max_connections** แล้วผูกกับ **RDS DB instance** และตั้งเวลา **reboot** และเพิ่ม **reserved concurrency** ให้ **Lambda**",
+      "D": "สร้าง **RDS Proxy endpoint** เก็บ **database secret** ใน **Secrets Manager** ตั้งค่า **IAM permission** แก้ **Lambda** ให้เชื่อมต่อผ่าน **RDS Proxy endpoint** และเพิ่ม **reserved concurrency** ให้ **Lambda**"
     },
-    "answerTh": "คำตอบ B: RDS Proxy pool connections ลด connection churn; Secrets Manager จัดการ credentials; provisioned concurrency เตรียม execution environments ล่วงหน้าลด cold-start latency ในช่วง sale",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — **RDS Proxy** จัดการ **connection pool** ให้ฐานข้อมูล จึงรองรับ **burst** ของการเชื่อมต่อโดยไม่ทำให้ฐานข้อมูลล่ม การเก็บ **credential** ใน **Secrets Manager** และ **IAM permission** ทำให้เชื่อมต่อได้อย่างปลอดภัย การเพิ่ม **provisioned concurrency** ทำให้มี **Lambda environment** ที่ **warm** พร้อมลด **latency** ตอน **traffic** พุ่ง และแอปเปลี่ยนแปลงน้อยที่สุด",
     "distractorsTh": {
-      "A": "connection reuse ใน Lambda environment ช่วยได้แต่ไม่ pool ข้าม environments; provisioned concurrency ไม่จัดการ DB connections เอง",
-      "C": "เพิ่ม max_connections อาจทำให้ DB memory/CPU overload และ reserved concurrency เป็นเพดาน ไม่ได้ pre-warm functions",
-      "D": "reserved concurrency จำกัด/จอง concurrency แต่ไม่ลด cold starts เหมือน provisioned concurrency"
+      "A": "การเปิด **connection** นอก **handler** ช่วยใช้ซ้ำ **connection** ได้ดีขึ้น แต่ไม่ได้จัดการ **connection pool** ของฐานข้อมูลตอน **burst** และต้องแก้โค้ดมากกว่า",
+      "C": "การเพิ่ม **max_connections** ทำให้ฐานข้อมูลรับ **connection** ได้มากขึ้นแต่ใช้ทรัพยากรมากขึ้น ต้อง **reboot** และ **reserved concurrency** ไม่ได้ลด **latency**",
+      "D": "**RDS Proxy** ช่วยเรื่อง **connection** แต่ **reserved concurrency** เป็นการจำกัดจำนวนสูงสุดของ **Lambda** ไม่ได้ทำให้ **function** เริ่มเร็วขึ้น"
     },
-    "shortNoteTh": "• RDS Proxy ช่วย connection pooling, failover และ credential management • Provisioned concurrency pre-initializes Lambda environments และมีค่าใช้จ่ายระหว่าง provision • Reserved concurrency จำกัด/กัน capacity แต่ไม่ pre-warm • ใช้ Secrets Manager rotation/permissions อย่างเหมาะสม",
-    "overviewTh": "ตั้ง RDS Proxy หน้า DB ให้ Lambda ใช้ proxy endpoint และ IAM/Secrets Manager credentials; เพิ่ม provisioned concurrency ตามประมาณการยอดขายเพื่อให้ API พร้อมรับ burst โดยรักษา concurrency cap และ DB capacity",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon RDS for MySQL** ฐานข้อมูลเชิงสัมพันธ์แบบ **managed**\n• **RDS Proxy** ตัวกลางที่รวมและนำ **connection** ฐานข้อมูลกลับมาใช้ซ้ำ\n• **Provisioned concurrency** เตรียม **Lambda environment** ให้พร้อมก่อนมี **request**\n• **Reserved concurrency** จำกัดจำนวน **concurrent execution** สูงสุดของ **function**\n• **Max_connections parameter** ที่กำหนดจำนวน **connection** สูงสุดของ **MySQL**\n• ตัวหลอก: การย้าย **connection** ไปนอก **handler**, **parameter group** และ **reserved concurrency**",
+    "overviewTh": "ปัญหาคือ connection ไปไม่ทันและ Lambda เริ่มช้าเมื่อ traffic พุ่ง:\n1) RDS Proxy รวม connection และรับ burst แทนฐานข้อมูล\n2) Secrets Manager และ IAM ให้ Lambda เข้าถึง credential อย่างปลอดภัย\n3) provisioned concurrency ทำให้ Lambda พร้อมรับคำขอทันที\nวิธีนี้เปลี่ยนแค่ endpoint ที่ Lambda เชื่อมต่อ จึงแตะโค้ดน้อยที่สุด\nภาพด้านล่างแบ่งเป็นสามชั้น: API และ Lambda → RDS Proxy → ฐานข้อมูล",
     "overviewFlow": [
-      "API Gateway",
-      "Provisioned Lambda concurrency",
-      "RDS Proxy pool",
-      "RDS MySQL"
+      "API Gateway เรียก Lambda ที่ warm แล้ว",
+      "Lambda เชื่อมต่อผ่าน RDS Proxy",
+      "RDS Proxy รวมและนำ connection กลับมาใช้",
+      "ฐานข้อมูล MySQL ตอบ query"
     ],
-    "memoryTipTh": "ต้องลด connection storm และเตรียมรับ traffic spike: RDS Proxy + Provisioned Concurrency",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon API Gateway",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API endpoint",
+                  "detail": "รับคำขอช่วง sale event",
+                  "via": "เรียก Lambda"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Compute และ connection",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Lambda (Java)",
+              "tag": "เพิ่ม provisioned concurrency ตามเฉลย B",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Function ที่ warm แล้ว",
+                  "detail": "ลด latency ตอน burst",
+                  "via": "เชื่อมต่อผ่าน proxy"
+                }
+              ]
+            },
+            {
+              "label": "Amazon RDS Proxy",
+              "tag": "เพิ่มตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Proxy endpoint",
+                  "detail": "รวมและนำ connection กลับมาใช้",
+                  "via": "ส่ง query"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูลและ credential",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon RDS for MySQL",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ฐานข้อมูล",
+                  "detail": "รับ connection จาก proxy จำนวนจำกัด",
+                  "via": "ตอบ query"
+                }
+              ]
+            },
+            {
+              "label": "AWS Secrets Manager",
+              "tag": "เพิ่มตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Database secret",
+                  "detail": "เก็บ credential อย่างปลอดภัย",
+                  "via": "ให้ proxy อ่าน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda → RDS Proxy → RDS MySQL (data path)",
+        "RDS Proxy อ่าน credential จาก Secrets Manager ผ่าน IAM (control path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มตามเฉลย B"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างการทำงานของ RDS Proxy และ provisioned concurrency จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจ max_connections และการ scaling ของ proxy ก่อนใช้จริง",
+    "memoryTipTh": "Lambda เชื่อมฐานข้อมูลแล้ว connection พัง → RDS Proxy · Lambda เริ่มช้าตอน burst → provisioned concurrency (ไม่ใช่ reserved)",
     "references": [
       {
-        "label": "RDS Proxy with Lambda",
+        "label": "Amazon RDS Proxy: ภาพรวม",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
       },
       {
-        "label": "Lambda provisioned concurrency",
+        "label": "AWS Lambda: provisioned concurrency",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
       }
     ],
     "sourceTermsEn": [
-      "Provisioned Concurrency",
-      "AWS Secrets Manager",
-      "Amazon API Gateway",
-      "API Gateway",
-      "Amazon RDS",
-      "AWS Lambda",
       "serverless",
-      "Serverless",
+      "ecommerce",
+      "Amazon API Gateway",
+      "AWS Lambda",
+      "Java",
+      "Amazon RDS for MySQL",
+      "database connection",
       "RDS Proxy",
-      "Amazon",
-      "Lambda",
-      "RDS DB",
-      "Secret",
-      "LEAST",
-      "MySQL",
-      "API",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "RDS",
-      "DB"
+      "AWS Secrets Manager",
+      "IAM permissions",
+      "provisioned concurrency",
+      "reserved concurrency",
+      "max_connections",
+      "parameter group"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Provisioned Concurrency",
-        "meaning": "เตรียม execution environments ลด cold start ไม่ใช่ DB pool"
+        "term": "Serverless",
+        "meaning": "รูปแบบที่ AWS จัดการเซิร์ฟเวอร์ให้ทั้งหมด"
       },
       {
-        "term": "AWS Secrets Manager",
-        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
-      },
-      {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+        "term": "Amazon RDS for MySQL",
+        "meaning": "ฐานข้อมูล MySQL แบบ managed"
       },
       {
         "term": "RDS Proxy",
-        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+        "meaning": "ตัวกลางที่จัดการ connection pool ไปยังฐานข้อมูล"
       },
       {
-        "term": "RDS DB",
-        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
+        "term": "Database connection",
+        "meaning": "การเชื่อมต่อจาก application ไปยังฐานข้อมูล"
       },
       {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
+        "term": "AWS Secrets Manager",
+        "meaning": "บริการเก็บ credential อย่างปลอดภัย"
       },
       {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+        "term": "IAM permissions",
+        "meaning": "สิทธิ์ที่กำหนดว่าใครทำอะไรได้ใน AWS"
       },
       {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+        "term": "Provisioned concurrency",
+        "meaning": "การเตรียม Lambda environment ให้พร้อมก่อนรับคำขอ"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Reserved concurrency",
+        "meaning": "การจำกัดจำนวน concurrent execution สูงสุดของ function"
       },
       {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "max_connections",
+        "meaning": "parameter ที่กำหนดจำนวน connection สูงสุดของ MySQL"
       },
       {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Parameter group",
+        "meaning": "ชุดการตั้งค่าของ RDS DB instance"
       }
-    ]
+    ],
+    "format": 2
   },
   "490": {
-    "stemTh": "บริษัทกำหนดให้การเชื่อมต่อแอปพลิเคชันภายในทั้งหมดใช้ที่อยู่ IP ส่วนตัว ถึง\nอำนวยความสะดวกตามนโยบายนี้ สถาปนิกโซลูชันได้สร้างจุดสิ้นสุดอินเทอร์เฟซเพื่อเชื่อมต่อกับ AWS\nบริการสาธารณะ เมื่อทำการทดสอบ สถาปนิกโซลูชันจะสังเกตเห็นว่าชื่อบริการคือ\nแก้ไขที่อยู่สาธารณะ IP และบริการภายในไม่สามารถเชื่อมต่อกับอินเทอร์เฟซได้\nจุดสิ้นสุด\nขั้นตอนใดที่สถาปนิกโซลูชันควรดำเนินการเพื่อแก้ไขปัญหานี้",
+    "stemTh": "บริษัทกำหนดนโยบายให้การเชื่อมต่อภายในทั้งหมดใช้ private IP address solutions architect สร้าง interface endpoint เพื่อเชื่อมต่อ AWS public service\nเมื่อทดสอบ พบว่าชื่อ service resolve ไปยัง public IP address และ internal service เชื่อมต่อ interface endpoint ไม่ได้\nควรทำขั้นตอนใดเพื่อแก้ปัญหานี้?",
     "optionsTh": {
-      "A": "อัปเดตซับเน็ต route table ด้วยเส้นทางไปยัง interface endpoint.",
-      "B": "เปิดใช้งานตัวเลือก DNS ส่วนตัวบนแอตทริบิวต์ VPC",
-      "C": "กำหนดค่า security group บน interface endpoint เพื่ออนุญาตการเชื่อมต่อกับ\nบริการ AWS",
-      "D": "กำหนดค่า Amazon Route 53 private hosted zone ด้วยตัวส่งต่อแบบมีเงื่อนไขสำหรับ\nแอปพลิเคชันภายใน"
+      "A": "อัปเดต **subnet route table** ให้มี **route** ไปยัง **interface endpoint**",
+      "B": "เปิดใช้ **private DNS option** ใน **VPC attributes**",
+      "C": "กำหนด **security group** ของ **interface endpoint** ให้อนุญาตการเชื่อมต่อไปยัง **AWS service**",
+      "D": "สร้าง **Amazon Route** 53 **private hosted zone** พร้อม **conditional forwarder** สำหรับ **internal application**"
     },
-    "answerTh": "คำตอบ B: เปิด enableDnsSupport/enableDnsHostnames ของ VPC และเปิด private DNS name บน interface endpoint; เมื่อเงื่อนไขครบ ชื่อ AWS service มาตรฐานจะ resolve ไป private endpoint IP",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — การเปิด **private DNS** ใน **VPC** ทำให้ชื่อ **service** ของ **AWS resolve** ไปยัง **private IP** ที่ **interface endpoint** ให้มา ซึ่งเป็นสาเหตุที่ชื่อ **service** ยัง **resolve** ไป **public IP** อยู่ในตอนนี้",
     "distractorsTh": {
-      "A": "interface endpoint ใช้ ENI private IP และไม่ต้องเพิ่ม route table route แบบ gateway endpoint",
-      "C": "security group อาจเป็นปัญหาอีกชั้น แต่ไม่เปลี่ยน public DNS answer ที่โจทย์สังเกต",
-      "D": "custom private hosted zone ไม่จำเป็นสำหรับ private DNS endpoint และอาจแย่งชื่อบริการหากตั้งผิด"
+      "A": "**route table** ของ **subnet** ไม่ได้ใช้ชี้ไปยัง **interface endpoint** โดยตรง การ **resolve** ชื่อ **DNS** เป็นเรื่องของ **private DNS**",
+      "C": "**security group** ควบคุม **traffic** ที่เข้าถึง **endpoint** แต่ปัญหาคือชื่อ **resolve** ไป **public IP** ไม่ใช่การถูก **block**",
+      "D": "**private hosted zone** ของ **Route** 53 ก็ทำงานได้ แต่ต้องตั้งค่าเองทุก **service** ขณะที่ **private DNS** ของ **endpoint** แก้ปัญหานี้ตรงกว่าและง่ายกว่า"
     },
-    "shortNoteTh": "• Interface endpoint สร้าง ENI ใน subnet และใช้ private DNS • เปิด VPC DNS resolution/hostnames และ private DNS บน endpoint • Endpoint SG ต้องอนุญาต inbound จาก clients บน service port • DNS behavior อาจต้องใช้ Route 53 Resolver/forwarding หากมี custom DNS",
-    "overviewTh": "ตรวจ VPC DNS attributes, เปิด private DNS name ให้ endpoint, ตรวจ endpoint ENI subnet/security group และ client DNS resolver; จากนั้น resolve ชื่อ service อีกครั้งและยืนยันว่าคำตอบเป็น private IP",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Interface endpoint** ให้ **service** ของ **AWS** เข้าถึงผ่าน **private IP** ในระดับ **VPC**\n• **Private IP address** ภายใน **VPC** ที่ไม่ออกสู่อินเทอร์เน็ต\n• **Private DNS** ทำให้ชื่อ **service resolve** ไปยัง **private IP** ของ **endpoint**\n• **Route table** กำหนดทิศทาง **traffic** ของ **subnet**\n• **Security group** เป็น **firewall** ระดับ **instance/endpoint**\n• ตัวหลอก: **route table**, **security group** และ **private hosted zone**",
+    "overviewTh": "ปัญหาคือ DNS ยังชี้ไป public IP:\n1) Interface endpoint สร้าง private IP ใน subnet\n2) เมื่อเปิด private DNS ใน VPC ชื่อ service จะ resolve ไปยัง private IP นั้น\n3) internal service จึงเชื่อมต่อได้ผ่านเครือข่ายภายในเท่านั้น\nภาพด้านล่างแบ่งเป็นสามชั้น: internal application → DNS ใน VPC → interface endpoint และ AWS service",
     "overviewFlow": [
-      "Internal app DNS lookup",
-      "VPC private DNS for service name",
-      "Interface endpoint ENI private IP",
-      "AWS service over private connectivity"
+      "Internal application ถาม DNS ชื่อ service",
+      "VPC ที่เปิด private DNS ตอบด้วย private IP",
+      "Traffic ไปยัง interface endpoint",
+      "Endpoint ส่งต่อไปยัง AWS service"
     ],
-    "memoryTipTh": "interface endpoint มี ENI อยู่แล้ว; ถ้า service name ยังออก public IP ให้ตรวจ private DNS/VPC DNS ก่อน route table",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Internal application",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Application ภายใน",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client",
+                  "detail": "ถาม DNS ชื่อ service",
+                  "via": "resolve ชื่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · VPC และ DNS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC private DNS",
+              "tag": "เปิดตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Private DNS",
+                  "detail": "ตอบชื่อ service ด้วย private IP",
+                  "via": "ตอบ resolve"
+                }
+              ]
+            },
+            {
+              "label": "Interface endpoint",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ENI ใน subnet",
+                  "detail": "มี private IP ที่ใช้เข้าถึง service",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS service",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS public service",
+              "tag": "เข้าถึงผ่าน endpoint",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Service ของ AWS",
+                  "detail": "รับ traffic ผ่าน AWS PrivateLink",
+                  "via": "ตอบ request"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Application → DNS ใน VPC (name resolution path)",
+        "Application → interface endpoint → AWS service (data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เปิดตามเฉลย B"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า private DNS ของ interface endpoint แก้ชื่อเป็น private IP จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "ชื่อ service ยัง resolve เป็น public IP หลังสร้าง interface endpoint → เปิด private DNS ใน VPC",
     "references": [
       {
-        "label": "Private DNS for interface endpoints",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html#interface-endpoint-private-dns"
+        "label": "AWS PrivateLink: interface endpoint และ private DNS",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpce-interface.html"
       }
     ],
     "sourceTermsEn": [
-      "Private hosted zone",
-      "Interface endpoint",
-      "Amazon Route 53",
-      "Security group",
-      "Route table",
-      "Route 53",
-      "Amazon",
-      "AWS",
-      "aws",
-      "DNS",
-      "VPC",
-      "IP"
+      "interface endpoints",
+      "AWS public services",
+      "private IP addresses",
+      "private DNS",
+      "VPC attributes",
+      "route table",
+      "security group",
+      "Amazon Route 53 private hosted zone",
+      "conditional forwarder"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Private hosted zone",
-        "meaning": "zone ของ Route 53 สำหรับชื่อ DNS ที่ต้อง resolve จาก VPC ที่ผูกไว้"
-      },
-      {
         "term": "Interface endpoint",
-        "meaning": "private access ไป S3 API endpoint แต่ไม่รองรับ S3 website endpoint"
+        "meaning": "endpoint ที่สร้าง ENI ที่มี private IP ใน subnet เพื่อเข้าถึง service"
       },
       {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+        "term": "Public service ของ AWS",
+        "meaning": "service ที่โดยปกติเข้าถึงผ่าน public endpoint"
       },
       {
-        "term": "Security group",
-        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+        "term": "Private IP address",
+        "meaning": "IP ภายใน VPC ที่ไม่ออกสู่อินเทอร์เน็ต"
+      },
+      {
+        "term": "Private DNS",
+        "meaning": "การ resolve ชื่อ service ไปยัง private IP ของ endpoint"
+      },
+      {
+        "term": "VPC attributes",
+        "meaning": "การตั้งค่าระดับ VPC เช่น DNS hostname และ DNS resolution"
       },
       {
         "term": "Route table",
-        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
+        "meaning": "ตารางที่กำหนดทิศทาง traffic ของ subnet"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Security group",
+        "meaning": "firewall เสมือนที่ควบคุม traffic เข้าออก"
       },
       {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+        "term": "Private hosted zone",
+        "meaning": "zone ของ Route 53 ที่ใช้ resolve ชื่อภายใน VPC"
       },
       {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "Conditional forwarder",
+        "meaning": "การส่งต่อ DNS query บางโดเมนไปยัง DNS server อื่น"
       }
-    ]
+    ],
+    "format": 2
   }
 }

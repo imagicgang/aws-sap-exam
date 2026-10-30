@@ -1,336 +1,466 @@
 {
   "511": {
-    "stemTh": "บริษัทโฮสต์แอปพลิเคชันประมวลผลข้อมูลบนอินสแตนซ์ Amazon EC2 การสำรวจใบสมัคร\nระบบไฟล์ Amazon Elastic File System (Amazon EFS) สำหรับไฟล์ที่อัพโหลดใหม่ เมื่อมาใหม่\nตรวจพบไฟล์ แอปพลิเคชันจะแยกข้อมูลจากไฟล์และรันลอจิกเพื่อเลือก Docker\ncontainer image เพื่อประมวลผลไฟล์ แอปพลิเคชันจะเริ่มต้น container image และ\nส่งผ่านตำแหน่งไฟล์เป็นพารามิเตอร์\nการประมวลผลข้อมูลที่คอนเทนเนอร์ดำเนินการอาจใช้เวลาถึง 2 ชั่วโมง เมื่อทำการแปรรูปแล้ว\nเสร็จสิ้น โค้ดที่ทำงานภายในคอนเทนเนอร์จะเขียนไฟล์กลับไปที่ Amazon EFS และออก\nบริษัทจำเป็นต้องปรับโครงสร้างแอปพลิเคชันใหม่เพื่อกำจัดอินสแตนซ์ EC2 ที่กำลังทำงานอยู่\ncontainers\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทมีแอปประมวลผลข้อมูลบน EC2 instance แอป poll EFS เพื่อหาไฟล์ใหม่ เมื่อพบไฟล์จะเลือก Docker container image ที่เหมาะ แล้วส่ง path ของไฟล์เข้า container\nการประมวลผลใน container ใช้เวลาได้ถึง 2 ชั่วโมง เสร็จแล้วเขียนไฟล์กลับ EFS และออก\nบริษัทต้องการ refactor เพื่อเลิกใช้ EC2 instance ที่รัน container\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "สร้างคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) กำหนดค่า\nการประมวลผลเพื่อรันเป็นงาน AWS Fargate แยกตรรกะการเลือกคอนเทนเนอร์เพื่อให้ทำงานเป็น\nกฎ Amazon EventBridge ที่เริ่มต้นงาน Fargate ที่เหมาะสม กำหนดค่า\nกฎ EventBridge ที่จะรันเมื่อมีการเพิ่มไฟล์ลงในระบบไฟล์ EFS",
-      "B": "สร้างคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) กำหนดค่า\nการประมวลผลเพื่อรันเป็นงาน AWS Fargate อัปเดตและจัดคอนเทนเนอร์คอนเทนเนอร์\nตรรกะการเลือกเพื่อรันเป็นเซอร์วิส Fargate ที่เริ่มงาน Fargate ที่เหมาะสม\nกำหนดค่าการแจ้งเตือนเหตุการณ์ EFS เพื่อเรียกใช้บริการ Fargate เมื่อมีการเพิ่มไฟล์\nไปยังระบบไฟล์ EFS",
-      "C": "สร้างคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS)\nกำหนดค่าการประมวลผลเพื่อรันเป็นงาน AWS Fargate สารสกัดจาก\nตรรกะการเลือกคอนเทนเนอร์เพื่อรันเป็นฟังก์ชัน AWS Lambda ที่เริ่มทำงาน\nงาน Fargate ที่เหมาะสม ย้ายที่เก็บข้อมูลของการอัพโหลดไฟล์ไปยังไฟล์\nที่เก็บข้อมูล Amazon S3 อัพเดตโค้ดการประมวลผลเพื่อใช้ Amazon S3\nกำหนดค่า S3 event notification เพื่อเรียกใช้ฟังก์ชัน Lambda\nเมื่อมีการสร้างอ็อบเจ็กต์",
-      "D": "สร้างอิมเมจคอนเทนเนอร์ AWS Lambda สำหรับการประมวลผล กำหนดค่า Lambda\nฟังก์ชั่นการใช้อิมเมจคอนเทนเนอร์ แยกตรรกะการเลือกคอนเทนเนอร์เพื่อรันเป็น\nการตัดสินใจฟังก์ชัน Lambda ที่เรียกใช้ฟังก์ชันการประมวลผล Lambda ที่เหมาะสม\nย้ายพื้นที่จัดเก็บไฟล์ที่อัปโหลดไปยังที่เก็บข้อมูล Amazon S3 อัพเดตการประมวลผล\nโค้ดสำหรับใช้งาน Amazon S3. กำหนดค่า S3 event notification เพื่อเรียกใช้การตัดสินใจ\nฟังก์ชัน Lambda เมื่อสร้างอ็อบเจ็กต์"
+      "A": "สร้าง **ECS cluster** รัน **processing** เป็น **AWS Fargate task** ย้ายโลจิกเลือก **container** ไปเป็น **EventBridge rule** ที่เริ่ม **Fargate task** และตั้ง **rule** ให้ทำงานเมื่อมีไฟล์ใน **EFS**",
+      "B": "สร้าง **ECS cluster** รัน **processing** เป็น **Fargate task** สร้างโลจิกเลือก **container** เป็น **Fargate service** แล้วตั้ง **EFS event notification** ให้เรียก **Fargate service** เมื่อมีไฟล์",
+      "C": "สร้าง **ECS cluster** รัน **processing** เป็น **Fargate task** ย้ายโลจิกเลือก **container** ไปเป็น **Lambda function** ที่เริ่ม **Fargate task** ย้ายไฟล์ไป **S3 bucket** และตั้ง **S3 event notification** ให้เรียก **Lambda** เมื่อสร้าง **object**",
+      "D": "สร้าง **Lambda container image** สำหรับ **processing** ตั้ง **Lambda** ใช้ **image** เหล่านั้น ย้ายโลจิกเลือกไปเป็น **decision Lambda** ที่เรียก **Lambda processing** ย้ายไฟล์ไป **S3** และตั้ง **S3 event notification**"
     },
-    "answerTh": "คำตอบ C: S3 event notification เรียก Lambda เมื่อมี object ใหม่; Lambda เลือก ECS Fargate task สำหรับงานยาว 2 ชั่วโมงและไม่ต้องดูแล EC2 worker; Fargate task อ่าน/เขียน object ใน S3",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — **ECS** บน **Fargate** รัน **task** ที่นานได้ถึง 2 ชั่วโมงโดยไม่ต้องมี **EC2** ย้ายไฟล์ไป **S3** เพื่อใช้ **S3 event notification** ซึ่งเรียก **Lambda** ที่เลือก **container** แล้วเริ่ม **Fargate task** ตามไฟล์ใหม่ได้อัตโนมัติ",
     "distractorsTh": {
-      "A": "EFS ไม่มี native object-created event notification แบบ S3 และ EventBridge ไม่ trigger จาก EFS file create โดยตรง",
-      "B": "EFS ไม่มี event notification ตามที่ระบุ และต้องมี service fleet เพิ่ม",
-      "D": "Lambda execution timeout สูงสุด 15 นาที จึงทำ processing ที่นานถึง 2 ชั่วโมงไม่ได้"
+      "A": "**EFS** ไม่ได้ส่ง **event** ให้ **EventBridge** โดยตรงตามที่ข้อนี้ต้องการ จึงให้ **rule** ทำงานเมื่อมีไฟล์ใน **EFS** ไม่ได้",
+      "B": "ไม่มี **EFS event notification** ที่เรียก **Fargate service** ได้โดยตรง และ **Fargate service** ไม่ใช่วิธีเริ่ม **task** ตามไฟล์",
+      "D": "**Lambda** มี **timeout** สูงสุด 15 นาที ไม่เหมาะกับงาน 2 ชั่วโมง"
     },
-    "shortNoteTh": "• ECS Fargate tasks รองรับงาน container ยาวและลดการดูแล host • S3 event notifications อาจส่งซ้ำ/ไม่เรียงลำดับ ควรทำ idempotency • หากต้องการ orchestration/retry/state ใช้ Step Functions หรือ queue ระหว่าง notification กับ task • EFS เป็น file system ไม่ใช่ event bus",
-    "overviewTh": "อัปโหลดไฟล์เข้า S3, event เรียก decision Lambda ให้เลือก task definition/image และเรียก ECS RunTask บน Fargate; task ประมวลผลตาม object key แล้วเขียนผลลง S3",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon EFS file system** แบบ **NFS** ที่ใช้เก็บไฟล์\n• **Amazon ECS** + **AWS Fargate** รัน **container** โดยไม่ต้องดูแล **EC2**\n• **S3 event notification** ส่ง **event** เมื่อมี **object** ถูกสร้าง\n• **Lambda timeout** เวลาสูงสุดที่ **Lambda** รันได้ 15 นาที\n• ตัวหลอก: **EventBridge** กับ **EFS**, **Fargate service** และ **Lambda container**",
+    "overviewTh": "ดีไซน์ที่ชนะเลิก EC2 และให้ Fargate รันงานนานได้:\n1) ย้ายไฟล์ไป S3 เพื่อใช้ event notification\n2) Lambda เลือก container และเริ่ม Fargate task\n3) Fargate รันงานได้นานถึง 2 ชั่วโมงแล้วเขียนผลกลับ\nภาพด้านล่างแบ่งเป็นสามชั้น: การอัปโหลดและ event → การเลือกและเริ่มงาน → Fargate และ storage",
     "overviewFlow": [
-      "File upload → S3",
-      "S3 ObjectCreated event",
-      "Lambda selects ECS task definition",
-      "Fargate task processes object",
-      "Output → S3"
+      "ไฟล์ใหม่ถูกอัปโหลดไป S3",
+      "S3 event เรียก Lambda",
+      "Lambda เลือก container และเริ่ม Fargate task",
+      "Fargate ประมวลผลและเขียนผลลัพธ์กลับ S3"
     ],
-    "memoryTipTh": "งาน container ยาวเป็นชั่วโมงใช้ Fargate task; event trigger จาก object ใช้ S3 ไม่ใช่ EFS",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การรับไฟล์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket",
+              "tag": "ย้ายไฟล์ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไฟล์ใหม่",
+                  "detail": "สร้าง object",
+                  "via": "ส่ง event"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเริ่มงาน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Lambda (decision)",
+              "tag": "เลือก container ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Container selection",
+                  "detail": "เลือก image และเริ่ม task",
+                  "via": "เริ่ม task"
+                }
+              ]
+            },
+            {
+              "label": "Amazon ECS on AWS Fargate",
+              "tag": "รัน task นาน 2 ชั่วโมง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Fargate task",
+                  "detail": "ประมวลผลไม่ใช้ EC2",
+                  "via": "ประมวลผล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "tag": "เก็บผลลัพธ์",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ที่ประมวลผลแล้ว",
+                  "detail": "เขียนกลับ",
+                  "via": "เก็บผล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "S3 event → Lambda (trigger path)",
+        "Lambda → ECS Fargate task (launch path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างข้อจำกัด timeout ของ Lambda 15 นาทีจากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "งานนานเกิน 15 นาที ที่ต้องเลิก EC2 → ECS Fargate · ให้ S3 event ทริกเกอร์ ต้องย้ายไฟล์ไป S3 ก่อน (EFS ไม่มี event แบบนี้)",
     "references": [
       {
-        "label": "S3 event notifications",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+        "label": "Amazon ECS on AWS Fargate",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
       },
       {
-        "label": "ECS RunTask with Fargate",
-        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html"
+        "label": "Amazon S3: event notifications",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
       }
     ],
     "sourceTermsEn": [
-      "S3 event notification",
-      "Container image",
-      "AWS Fargate",
-      "EventBridge",
-      "Amazon EC2",
-      "Amazon ECS",
+      "EC2 instances",
       "Amazon EFS",
+      "Docker container image",
+      "AWS Fargate",
+      "Amazon ECS",
+      "Amazon EventBridge",
       "AWS Lambda",
-      "Containers",
       "Amazon S3",
-      "container",
-      "S3 bucket",
-      "Fargate",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "ECS",
-      "EFS",
-      "S3"
+      "S3 event notification",
+      "EFS event notification",
+      "decision Lambda function"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "S3 event notification",
-        "meaning": "trigger Lambda เมื่อ object ถูกสร้าง"
-      },
-      {
-        "term": "Container image",
-        "meaning": "package แอปและ dependency สำหรับรันเป็น container"
+        "term": "Docker container image",
+        "meaning": "แพ็กเกจ container ที่รันแอปพลิเคชัน"
       },
       {
         "term": "AWS Fargate",
-        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "meaning": "engine รัน container แบบไม่ต้องจัดการ EC2"
       },
       {
         "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+        "meaning": "บริการ orchestrate container ของ AWS"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "การส่ง event เมื่อมีการเปลี่ยนแปลง object ใน S3"
+      },
+      {
+        "term": "Lambda timeout",
+        "meaning": "เวลาสูงสุดที่ Lambda function รันได้ (15 นาที)"
       },
       {
         "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Containers",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "meaning": "file system แบบ NFS ที่ใช้ร่วมกันได้"
       }
-    ]
+    ],
+    "format": 2
   },
   "512": {
-    "stemTh": "บริษัทสื่อแห่งหนึ่งมีคลังวิดีโอข่าวดิจิทัลขนาด 30-T8 วิดีโอเหล่านี้ถูกเก็บไว้บน\nเทปในไลบรารีเทป on-premises และอ้างอิงโดย Media Asset Management (MAM)\nระบบ บริษัทต้องการเพิ่มคุณค่าให้กับ metadata สำหรับวิดีโอเหล่านี้ด้วยวิธีอัตโนมัติ\nและนำไปไว้ในแค็ตตาล็อกที่สามารถค้นหาได้โดยใช้คุณลักษณะ MAM บริษัทจะต้องสามารถ\nค้นหาตามข้อมูลในวิดีโอ เช่น วัตถุ รายการทิวทัศน์ หรือใบหน้าของผู้คน ก\nแคตตาล็อกมีให้ใช้งานซึ่งมีใบหน้าของผู้ที่ปรากฏในวิดีโอซึ่งรวมถึง\nรูปภาพของแต่ละคน บริษัทต้องการย้ายวิดีโอเหล่านี้ไปที่ AWS\nทางบริษัทมีการเชื่อมต่อความเร็วสูง AWS Direct Connect กับ AWS และต้องการ\nย้ายเนื้อหาวิดีโอโซลูชัน MAM โดยตรงจากระบบไฟล์ปัจจุบัน\nจะปฏิบัติตามข้อกำหนดเหล่านี้ได้อย่างไรโดยใช้การจัดการอย่างต่อเนื่องในปริมาณน้อยที่สุด\nโอเวอร์เฮดและทำให้ระบบที่มีอยู่หยุดชะงักน้อยที่สุดหรือไม่",
+    "stemTh": "บริษัทสื่อมีคลังวิดีโอข่าวดิจิทัลขนาด 30 TB เก็บบน tape ใน tape library บน on-premises และอ้างอิงผ่านระบบ Media Asset Management (MAM)\nบริษัทต้องการเพิ่ม metadata ของวิดีโออัตโนมัติและทำ catalog ที่ค้นหาได้โดยใช้ฟีเจอร์ของ MAM และค้นตามสิ่งที่อยู่ในวิดีโอ เช่น วัตถุ ฉาก หรือใบหน้าคน มี catalog ใบหน้าพร้อมรูปของแต่ละคน\nบริษัทมี AWS Direct Connect ความเร็วสูงและต้องการย้ายเนื้อหาจาก file system ปัจจุบันโดยตรง\nโซลูชันใดตรงตามข้อกำหนดด้วย overhead การจัดการน้อยที่สุดและการรบกวนระบบเดิมน้อยที่สุด?",
     "optionsTh": {
-      "A": "ตั้งค่าเกตเวย์การจัดเก็บข้อมูล AWS, อุปกรณ์ file gateway on-premises\nใช้โซลูชัน MAM เพื่อแยกวิดีโอออกจากไฟล์เก็บถาวรปัจจุบัน\nและดันเข้าไปใน file gateway ใช้แค็ตตาล็อกของใบหน้าเพื่อสร้าง\nคอลเลกชันใน Amazon Rekognition สร้างฟังก์ชัน AWS Lambda\nที่เรียกใช้ Rekognition Javascript SDK เพื่อให้ Rekognition pull\nวิดีโอจากไฟล์ Amazon S3 ที่สนับสนุน file gateway ให้ดึงข้อมูล\nmetadata ที่จำเป็น และดัน metadata เข้าไปในโซลูชัน MAM",
-      "B": "ตั้งค่า AWS Storage Gateway, อุปกรณ์เทปเกตเวย์ on-premises ใช้ MAM\nโซลูชันเพื่อแยกวิดีโอจากไฟล์เก็บถาวรปัจจุบันและใส่ลงในเทป\nเกตเวย์ ใช้แค็ตตาล็อกของใบหน้าเพื่อสร้างคอลเลกชันใน Amazon Rekognition สร้างอัน\nฟังก์ชัน AWS Lambda ที่เรียกใช้ Rekognition Javascript SDK เพื่อให้มี Amazon\nการจดจำจะประมวลผลวิดีโอในเทปเกตเวย์ ดึงข้อมูล metadata ที่จำเป็น\nและพุช metadata ลงในโซลูชัน MAM",
-      "C": "กำหนดค่าสตรีมการนำเข้าวิดีโอโดยใช้ Amazon Kinesis Video Streams ใช้\nแค็ตตาล็อกของใบหน้าเพื่อสร้างคอลเลกชันใน Amazon Rekognition สตรีมวิดีโอจาก\nโซลูชัน MAM ลงในสตรีมวิดีโอ Kinesis กำหนดค่า Amazon Rekognition เป็น\nประมวลผลวิดีโอที่สตรีม จากนั้นใช้สตรีมคอนซูเมอร์เพื่อดึงข้อมูลที่จำเป็น\nmetadata และดัน metadata เข้าไปในโซลูชัน MAM กำหนดค่าสตรีมเป็น\nจัดเก็บวิดีโอใน Amazon S3.",
-      "D": "ตั้งค่าอินสแตนซ์ Amazon EC2 ที่เรียกใช้ไลบรารี OpenCV คัดลอกวิดีโอ\nรูปภาพและแคตตาล็อกใบหน้าจากไลบรารี on-premises ลงใน Amazon EBS volume\nติดตั้งบนอินสแตนซ์ EC2 นี้ ประมวลผลวิดีโอเพื่อดึงข้อมูล metadata ที่จำเป็น\n\nและผลักดัน metadata ลงในโซลูชัน MAM ในขณะเดียวกันก็คัดลอกไฟล์วิดีโอไปยัง\nที่เก็บข้อมูล Amazon S3"
+      "A": "ติดตั้ง **AWS Storage Gateway file gateway** ใน **on-premises** ให้ **MAM** ดึงวิดีโอและส่งเข้า **file gateway** สร้าง **collection** ใน **Amazon Rekognition** จาก **catalog** ใบหน้า และ **Lambda** เรียก **Rekognition SDK** เพื่อดึง **metadata** แล้วส่งเข้า **MAM**",
+      "B": "ติดตั้ง **Storage Gateway tape gateway** ให้ **MAM** ส่งวิดีโอเข้า **tape gateway** สร้าง **collection** ใน **Rekognition** และ **Lambda** ให้ **Rekognition** ประมวลผลวิดีโอใน **tape gateway** แล้วส่ง **metadata** เข้า **MAM**",
+      "C": "ตั้ง **Amazon Kinesis Video Streams** สำหรับรับวิดีโอ สร้าง **collection** ใน **Rekognition** สตรีมวิดีโอจาก **MAM** เข้า **Kinesis Video Streams** ให้ **Rekognition** ประมวลผลและเก็บวิดีโอใน **S3**",
+      "D": "ตั้ง **EC2 instance** ที่รัน **OpenCV** คัดลอกวิดีโอ รูปภาพ และ **catalog** ใบหน้าไปยัง **EBS volume** ประมวลผลวิดีโอเพื่อดึง **metadata** ส่งเข้า **MAM** และคัดลอกวิดีโอไป **S3**"
     },
-    "answerTh": "คำตอบ A: File Gateway ให้ระบบ MAM เดิมเขียนไฟล์ผ่าน file interface และเก็บ object ใน S3; Rekognition Video วิเคราะห์วิดีโอที่เก็บใน S3 แบบ asynchronous และ collection ใช้ค้น/ระบุ faces จาก catalog",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — **file gateway** ให้ **MAM** เขียนวิดีโอผ่านโปรโตคอล **file** ได้ตามเดิม ข้อมูลไปเก็บใน **S3** ที่ **Rekognition** เข้าถึงได้ **Rekognition collection** ใช้ค้นใบหน้าจาก **catalog** และ **Lambda** ดึง **metadata** กลับเข้า **MAM** ใช้บริการ **managed** ลดภาระการดูแล",
     "distractorsTh": {
-      "B": "Rekognition Video ทำงานกับวิดีโอใน S3/streaming inputs ตาม API ไม่ได้วิเคราะห์ virtual tape โดยตรง",
-      "C": "Kinesis Video Streams เหมาะกับ ingest stream ไม่ใช่ bulk archive 30 TB และเพิ่มการเปลี่ยนระบบ",
-      "D": "ดูแล EC2/OpenCV เอง เพิ่มงานมากและต้องพัฒนา recognition/search pipeline"
+      "B": "**tape gateway** เป็นการจำลองเทปสำหรับ **backup** ไม่ได้ให้ไฟล์ที่ **Rekognition** เข้าถึงได้โดยตรง",
+      "C": "**Kinesis Video Streams** ออกแบบสำหรับสตรีมวิดีโอแบบเรียลไทม์ ไม่ใช่การย้ายคลังวิดีโอ 30 **TB** และต้องแก้ **MAM** มาก",
+      "D": "**EC2** + **OpenCV** ต้องดูแลเครื่อง โค้ด และการย้ายข้อมูลเอง มี **overhead** การจัดการสูงและรบกวนระบบเดิม"
     },
-    "shortNoteTh": "• File Gateway cache ใช้ local file protocol และเก็บ data เป็น S3 objects • Rekognition Video StartFaceDetection/StartLabelDetection เป็น asynchronous jobs สำหรับ S3 video • Face collection ต้องสร้าง/index faces จากภาพบุคคลและจัดการ consent/privacy • S3 objects backing gateway อาจต้องรอ upload completion ก่อนเรียก analyze",
-    "overviewTh": "ให้ MAM ส่ง archive files ไป File Gateway ผ่าน LAN; gateway upload เป็น S3 objects; trigger workflow เรียก Rekognition video APIs ด้วย face collection; เก็บ job results/metadata และส่งกลับ MAM ผ่าน API/integration",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **MAM** (**Media Asset Management**) ระบบจัดการคลังสื่อและ **metadata**\n• **File gateway Storage Gateway** ที่ให้ไฟล์ผ่าน **NFS/SMB** และเก็บใน **S3**\n• **Tape gateway Storage Gateway** ที่จำลอง **tape library** สำหรับ **backup**\n• **Amazon Rekognition collection** ฐานข้อมูลใบหน้าที่ใช้ค้นหา\n• **Kinesis Video Streams** บริการสตรีมวิดีโอแบบเรียลไทม์\n• ตัวหลอก: **tape gateway**, **Kinesis Video Streams** และ **EC2** + **OpenCV**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ MAM ทำงานเหมือนเดิมและให้ AWS เก็บและวิเคราะห์:\n1) file gateway รับวิดีโอจาก MAM ผ่านไฟล์เดิม\n2) วิดีโอไปอยู่ใน S3 ที่ Rekognition อ่านได้\n3) Rekognition collection จับคู่ใบหน้า และ Lambda ส่ง metadata กลับเข้า MAM\nภาพด้านล่างแบ่งเป็นสามชั้น: MAM และ file gateway → S3 → Rekognition และ Lambda",
     "overviewFlow": [
-      "MAM archive",
-      "On-prem File Gateway",
-      "Amazon S3 video objects",
-      "Rekognition Video + face collection",
-      "Metadata back to MAM catalog"
+      "MAM ส่งวิดีโอเข้า file gateway",
+      "File gateway เก็บไฟล์ใน S3",
+      "Rekognition วิเคราะห์ใบหน้าและวัตถุ",
+      "Lambda ส่ง metadata กลับเข้า MAM"
     ],
-    "memoryTipTh": "ลดการเปลี่ยน MAM เดิมใช้ File Gateway; วิเคราะห์วิดีโอ archive ใน S3 ใช้ Rekognition Video แบบ async",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "MAM + คลังวิดีโอบน tape",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "MAM system",
+                  "detail": "อ้างอิงวิดีโอ",
+                  "via": "ส่งวิดีโอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Gateway",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Storage Gateway file gateway",
+              "tag": "ติดตั้งตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "File gateway",
+                  "detail": "รับไฟล์ผ่าน Direct Connect",
+                  "via": "ส่งเข้า S3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 + Amazon Rekognition",
+              "tag": "สร้าง collection ตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บวิดีโอ",
+                  "via": "อ่านวิดีโอ"
+                },
+                {
+                  "title": "Rekognition collection",
+                  "detail": "จับคู่ใบหน้า",
+                  "via": "วิเคราะห์"
+                }
+              ]
+            },
+            {
+              "label": "AWS Lambda",
+              "tag": "ดึง metadata ตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Lambda",
+                  "detail": "ส่ง metadata กลับเข้า MAM",
+                  "via": "ส่งกลับ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "MAM → file gateway (ingest path)",
+        "File gateway → S3 → Rekognition (analysis path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมยังไม่ได้ยืนยันว่า Rekognition ดึงวิดีโอจาก file gateway ได้โดยตรงตามที่ตัวเลือก A บรรยาย (ปกติ Lambda หรือ job เป็นผู้เรียกและส่งไฟล์ให้ Rekognition) ควรตรวจก่อนใช้จริง",
+    "memoryTipTh": "ย้ายคลังวิดีโอ/ไฟล์จาก on-premises ให้ MAM ทำงานต่อได้ → file gateway + S3 · วิเคราะห์ใบหน้าวิดีโอ → Rekognition collection",
     "references": [
       {
-        "label": "File Gateway",
+        "label": "AWS Storage Gateway: file gateway",
         "url": "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
       },
       {
-        "label": "Rekognition Video stored videos",
-        "url": "https://docs.aws.amazon.com/rekognition/latest/dg/video.html"
+        "label": "Amazon Rekognition: collections",
+        "url": "https://docs.aws.amazon.com/rekognition/latest/dg/collections.html"
       }
     ],
     "sourceTermsEn": [
+      "Media Asset Management (MAM)",
+      "tape library",
       "Amazon Rekognition",
+      "catalog of faces",
       "AWS Direct Connect",
-      "Amazon Kinesis",
-      "Direct Connect",
-      "File Gateway",
-      "on-premises",
-      "Amazon EBS",
-      "Amazon EC2",
-      "AWS Lambda",
-      "EBS volume",
-      "repository",
+      "Storage Gateway file gateway",
       "Amazon S3",
-      "S3 bucket",
-      "Metadata",
-      "Kinesis",
-      "MINIMAL",
-      "Amazon",
-      "Lambda",
-      "build",
-      "LEAST",
-      "Item",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "MAM",
-      "SDK",
-      "S3"
+      "AWS Lambda",
+      "Rekognition collection",
+      "Amazon Kinesis Video Streams",
+      "OpenCV",
+      "Amazon EC2",
+      "Amazon EBS volume",
+      "tape gateway"
     ],
     "sourceGlossaryTh": [
+      {
+        "term": "Media Asset Management (MAM)",
+        "meaning": "ระบบจัดการคลังสื่อและ metadata ของวิดีโอ"
+      },
+      {
+        "term": "Tape library",
+        "meaning": "อุปกรณ์เก็บข้อมูลบนเทป"
+      },
       {
         "term": "Amazon Rekognition",
-        "meaning": "managed image/video analysis เช่น label detection"
+        "meaning": "บริการวิเคราะห์ภาพและวิดีโอด้วย ML เช่น ค้นใบหน้า"
       },
       {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+        "term": "Rekognition collection",
+        "meaning": "ชุดข้อมูลใบหน้าที่ใช้ค้นหาและจับคู่"
       },
       {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
+        "term": "File gateway",
+        "meaning": "Storage Gateway ที่ให้ไฟล์ผ่าน NFS/SMB โดยเก็บใน S3"
       },
       {
-        "term": "File Gateway",
-        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+        "term": "Tape gateway",
+        "meaning": "Storage Gateway ที่จำลอง tape สำหรับ backup"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+        "term": "Kinesis Video Streams",
+        "meaning": "บริการสตรีมวิดีโอแบบเรียลไทม์"
       },
       {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "repository",
-        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Metadata",
-        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
-      },
-      {
-        "term": "build",
-        "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
-      },
-      {
-        "term": "Item",
-        "meaning": "record ใน DynamoDB; design partition key เพื่อกระจาย traffic และหลีกเลี่ยง hot partitions"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "MAM",
-        "meaning": "Mobile Application Management คือการจัดการแอปบนอุปกรณ์พกพาขององค์กร"
-      },
-      {
-        "term": "SDK",
-        "meaning": "Software Development Kit คือชุดไลบรารีและเครื่องมือให้โปรแกรมเรียกบริการ"
+        "term": "OpenCV",
+        "meaning": "ไลบรารีประมวลผลภาพและวิดีโอแบบโอเพนซอร์ส"
       }
-    ]
+    ],
+    "format": 2
   },
   "513": {
-    "stemTh": "บริษัทจำเป็นต้องปรับต้นทุนของสภาพแวดล้อม AWS ที่ประกอบด้วยหลายบัญชีให้เหมาะสม\nในองค์กรใน AWS Organizations บริษัทดำเนินกิจกรรมการเพิ่มประสิทธิภาพต้นทุน 3\nเมื่อหลายปีก่อนและซื้อ Amazon EC2 Standard Reserved Instances ที่เพิ่งหมดอายุ\nบริษัทต้องการอินสแตนซ์ EC2 เพิ่มอีก 3 ปี นอกจากนี้บริษัทยังได้ปรับใช้ก\nเวิร์กโหลด serverless ใหม่\nกลยุทธ์ใดจะช่วยให้บริษัทประหยัดต้นทุนได้มากที่สุด?",
+    "stemTh": "บริษัทต้องการลดต้นทุน AWS Environment ที่มีหลาย account ใน AWS Organizations\nบริษัทเคยซื้อ EC2 Standard Reserved Instances 3 ปีแล้ว และเพิ่งหมดอายุ ต้องใช้ EC2 อีก 3 ปี และมี serverless workload ใหม่\nกลยุทธ์ใดประหยัดที่สุด?",
     "optionsTh": {
-      "A": "ซื้อ Reserved Instances เดิมเป็นระยะเวลา 3 ปีเพิ่มเติม\nพร้อมการชำระเงินล่วงหน้าทั้งหมด ซื้อแผนประหยัดการประมวลผล 3 ปี\nพร้อมการชำระเงินล่วงหน้าทั้งหมดใน management account เพื่อครอบคลุมใดๆ\nค่าใช้จ่ายในการประมวลผลเพิ่มเติม",
-      "B": "ซื้อแผน Compute Savings Plan 1 ปีโดยไม่ต้องชำระเงินล่วงหน้าสำหรับสมาชิกแต่ละคน\nบัญชี ใช้คำแนะนำ Savings Plans ใน AWS การจัดการต้นทุน\nคอนโซลเพื่อเลือก Compute Savings Plan",
-      "C": "ซื้อ EC2 Instance Savings Plan 3 ปีโดยไม่มีการชำระเงินล่วงหน้าใน\nmanagement account เพื่อครอบคลุมต้นทุน EC2 ในแต่ละ AWS Region ซื้อ 3 ปี\nCompute Savings Plan โดยไม่ต้องชำระเงินล่วงหน้าใน management account ที่จะครอบคลุม\nค่าใช้จ่ายในการประมวลผลเพิ่มเติมใดๆ",
-      "D": "ซื้อแผนประหยัดอินสแตนซ์ EC2 ระยะเวลา 3 ปี พร้อมการชำระเงินล่วงหน้าทั้งหมดในแต่ละ\nบัญชีสมาชิก ใช้คำแนะนำ Savings Plans ในต้นทุน AWS\nคอนโซลการจัดการเพื่อเลือก EC2 Instance Savings Plan"
+      "A": "ซื้อ **Reserved Instances** แบบเดิมอีก 3 ปีแบบ **All Upfront** และซื้อ 3-**year Compute Savings Plan** แบบ **All Upfront** ใน **management account** เพื่อครอบคลุม **compute** ที่เพิ่มเข้ามา",
+      "B": "ซื้อ 1-**year Compute Savings Plan** แบบ **No Upfront** ในแต่ละ **member account** แล้วใช้คำแนะนำใน **Cost Management console**",
+      "C": "ซื้อ 3-**year EC2 Instance Savings Plan** แบบ **No Upfront** ใน **management account** และซื้อ 3-**year Compute Savings Plan** แบบ **No Upfront** ใน **management account**",
+      "D": "ซื้อ 3-**year EC2 Instance Savings Plan** แบบ **All Upfront** ในแต่ละ **member account** แล้วเลือกตามคำแนะนำใน **Cost Management console**"
     },
-    "answerTh": "คำตอบ A ตามเฉลย: workload EC2 เดิมคงที่ต่อเนื่องอีก 3 ปีได้ส่วนลดสูงจาก Standard RI All Upfront; Compute Savings Plan ครอบคลุม compute usage ที่ยืดหยุ่นกว่า รวม serverless/Lambda eligible usage ตามแผน",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — การซื้อ **Reserved Instances** อีก 3 ปีแบบ **All Upfront** ได้ส่วนลดสูงสุดสำหรับ **EC2** ที่ใช้ต่อเนื่อง และ **Compute Savings Plan** 3 ปีแบบ **All Upfront** ซื้อใน **management account** จะครอบคลุม **compute** ทั้ง **organization** รวมถึง **serverless workload** ที่เพิ่มเข้ามา",
     "distractorsTh": {
-      "B": "1-year/no-upfront ให้ส่วนลดต่ำกว่าและแยกซื้อแต่ละ account อาจใช้ commitment รวมได้ไม่มีประสิทธิภาพ",
-      "C": "EC2 Instance Savings Plan ผูก family/Region flexibility ต่างจาก Standard RI และ No Upfront ได้ส่วนลดน้อยกว่า; commitment สองชั้นเสี่ยง overcommit",
-      "D": "ซื้อแยก member accounts จำกัดการ sharing benefits และไม่ครอบคลุม serverless workload"
+      "B": "ระยะ 1 ปีและ **No Upfront** ให้ส่วนลดน้อยกว่า และซื้อแยกในแต่ละ **member account** ทำให้บริหารยาก",
+      "C": "**No Upfront** ให้ส่วนลดน้อยกว่า **All Upfront** และ **EC2 Instance Savings Plan** ผูกกับ **instance family/Region** ซึ่งไม่ยืดหยุ่นเท่า **Compute Savings Plan**",
+      "D": "**EC2 Instance Savings Plan** ไม่ครอบคลุม **serverless** และซื้อแยกในแต่ละ **member account** ทำให้ไม่ได้ประโยชน์ระดับองค์กร"
     },
-    "shortNoteTh": "• Standard RI เหมาะกับ EC2 configuration คงที่และมี marketplace/modify rules • Savings Plans benefits share across accounts ตาม consolidated billing settings • Compute Savings Plans ครอบคลุม Lambda/Fargate eligible spend แต่ต้องดู usage coverage • All Upfront ลด effective cost แลกกับจ่ายก่อน; วิเคราะห์ recommendations/commitment utilization ก่อนซื้อ",
-    "overviewTh": "วิเคราะห์ baseline EC2 usage 3 ปีเพื่อเลือก Standard RI ที่ตรง instance/Region/platform; ซื้อ Compute Savings Plan สำหรับ growth/serverless usage โดยระวังไม่ commit เกิน baseline และเปิด discount sharing ใน organization",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Standard Reserved Instances** ส่วนลดสำหรับ **EC2** ที่ผูกมัดระยะยาว\n• **Compute Savings Plan** ส่วนลดสำหรับ **compute** ที่ยืดหยุ่นข้าม **EC2**, **Fargate** และ **Lambda**\n• **EC2 Instance Savings Plan** ส่วนลดที่ผูกกับ **instance family** และ **Region**\n• **All Upfront** / **No Upfront** รูปแบบการชำระเงิน\n• **Management account account** หลักที่ซื้อ **Savings Plan** ให้ทั้ง **organization** ได้\n• ตัวหลอก: 1-**year No Upfront**, **EC2 Instance Savings Plan** และซื้อแยก **member account**",
+    "overviewTh": "ดีไซน์ที่ชนะรวมการซื้อให้ได้ส่วนลดสูงสุดและครอบคลุมทุก compute:\n1) ซื้อ RI 3 ปี All Upfront สำหรับ EC2 เดิม\n2) ซื้อ Compute Savings Plan 3 ปี All Upfront ใน management account\n3) Savings Plan ครอบคลุม serverless และ compute ที่เพิ่มเข้ามา\nภาพด้านล่างแบ่งเป็นสามชั้น: การซื้อ → การใช้ทั่ว organization → การใช้จริง",
     "overviewFlow": [
-      "Predictable EC2 baseline → Standard RIs",
-      "Variable/new Lambda compute → Compute Savings Plan",
-      "Consolidated billing benefit sharing"
+      "ซื้อ RI 3 ปี All Upfront สำหรับ EC2 ที่ใช้ต่อเนื่อง",
+      "ซื้อ Compute Savings Plan ใน management account",
+      "Savings Plan ใช้กับ compute ทั้ง org",
+      "Serverless workload ได้ส่วนลดด้วย"
     ],
-    "memoryTipTh": "EC2 คงที่ตรงรูปแบบใช้ RI; compute หลากหลายรวม serverless ใช้ Compute Savings Plan; อย่าลืมเทียบ upfront/term",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การซื้อ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Management account",
+              "tag": "ซื้อตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "RI 3 ปี All Upfront",
+                  "detail": "สำหรับ EC2 เดิม",
+                  "via": "ซื้อ"
+                },
+                {
+                  "title": "Compute Savings Plan 3 ปี",
+                  "detail": "All Upfront",
+                  "via": "ซื้อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การใช้งาน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Member accounts",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instances",
+                  "detail": "ใช้ RI และ Savings Plan",
+                  "via": "ใช้ส่วนลด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Serverless",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Serverless workload",
+              "tag": "ได้ส่วนลดจาก Savings Plan",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda / Fargate",
+                  "detail": "ครอบคลุมโดย Compute Savings Plan",
+                  "via": "ได้ส่วนลด"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Management account → member accounts (billing path)",
+        "Savings Plan → compute ทั้ง org (discount path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างเปอร์เซ็นต์ส่วนลดและการครอบคลุม serverless ของ Compute Savings Plan จากความรู้ทั่วไป ยังไม่ได้เปิดหน้า pricing ในรอบนี้ ควรคำนวณจริงก่อนซื้อ",
+    "memoryTipTh": "ต้นทุน compute 3 ปีทั้ง org → RI หรือ Savings Plan แบบ All Upfront ใน management account (Compute SP ครอบคลุมทั้ง EC2 และ serverless)",
     "references": [
       {
-        "label": "Reserved Instances sharing",
-        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/ri-turn-off.html"
+        "label": "AWS Savings Plans: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
       },
       {
-        "label": "Savings Plans",
-        "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+        "label": "Amazon EC2 Reserved Instances",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances.html"
       }
     ],
     "sourceTermsEn": [
-      "Management account",
-      "Reserved Instances",
       "AWS Organizations",
-      "Organizations",
-      "Savings Plans",
       "Amazon EC2",
-      "serverless",
-      "Serverless",
-      "Amazon",
-      "Region",
-      "MOST",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2"
+      "Standard Reserved Instances",
+      "Compute Savings Plan",
+      "EC2 Instance Savings Plan",
+      "All Upfront",
+      "No Upfront",
+      "management account",
+      "member account",
+      "serverless workload",
+      "AWS Cost Management console"
     ],
     "sourceGlossaryTh": [
       {
+        "term": "Standard Reserved Instances",
+        "meaning": "ส่วนลดสำหรับ EC2 ที่ผูกมัดระยะยาว"
+      },
+      {
+        "term": "Compute Savings Plan",
+        "meaning": "ส่วนลดที่ยืดหยุ่นข้าม EC2, Fargate และ Lambda"
+      },
+      {
+        "term": "EC2 Instance Savings Plan",
+        "meaning": "ส่วนลดที่ผูกกับ instance family และ Region"
+      },
+      {
+        "term": "All Upfront",
+        "meaning": "จ่ายทั้งหมดล่วงหน้าเพื่อได้ส่วนลดสูงสุด"
+      },
+      {
+        "term": "No Upfront",
+        "meaning": "ไม่จ่ายล่วงหน้า ส่วนลดน้อยกว่า"
+      },
+      {
         "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+        "meaning": "account หลักขององค์กรที่รวมการเรียกเก็บเงิน"
       },
       {
-        "term": "Reserved Instances",
-        "meaning": "ทางเลือกกำหนด commitment ระยะยาวเพื่อรับส่วนลดค่าใช้จ่าย compute ที่เข้าเงื่อนไข"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Savings Plans",
-        "meaning": "commitment ระยะ 1 หรือ 3 ปีแลกกับราคาต่ำกว่า On-Demand"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Serverless workload",
+        "meaning": "งานที่ AWS จัดการเซิร์ฟเวอร์ให้ เช่น Lambda"
       }
-    ]
+    ],
+    "format": 2
   },
   "514": {
     "stemTh": "บริษัทดำเนินธุรกิจแพลตฟอร์มการเผยแพร่เนื้อหาแบบคงที่ที่ให้บริการลูกค้าทั่วโลก ที่\nลูกค้าใช้เนื้อหาจากบัญชี AWS ของตนเอง\nบริษัทให้บริการเนื้อหาจากบัคเก็ต Amazon S3 บริษัทจะอัพโหลดเนื้อหา\nจากสภาพแวดล้อม on-premises ไปยัง S3 bucket โดยใช้ S3 File Gateway\nบริษัทต้องการปรับปรุงประสิทธิภาพของแพลตฟอร์มและ reliability โดยการให้บริการเนื้อหา\nจาก AWS Region ที่อยู่ทางภูมิศาสตร์ที่ใกล้เคียงที่สุดกับลูกค้า บริษัทจะต้องกำหนดเส้นทางการ\nข้อมูล on-premises ไปยัง Amazon S3 โดยมีเวลาแฝงน้อยที่สุดและไม่มีการเปิดเผยอินเทอร์เน็ตสาธารณะ\nการผสมผสานขั้นตอนใดที่จะตรงตามข้อกำหนดเหล่านี้สำหรับ LEAST operational overhead\n(เลือกสองรายการ)",
@@ -471,504 +601,749 @@
     ]
   },
   "515": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายศูนย์ข้อมูลไปยัง AWS Cloud และจำเป็นต้องย้ายข้อมูลให้เสร็จสิ้น\nโดยเร็วที่สุด บริษัทมีแอปพลิเคชั่นมากมายที่ทำงานอยู่บนหลายร้อยแอป\nVMware VM ในศูนย์ข้อมูล VM แต่ละรายการได้รับการกำหนดค่าด้วยโฟลเดอร์ Windows ที่ใช้ร่วมกัน\nมีไฟล์ที่ใช้ร่วมกันทั่วไป พื้นที่แชร์ไฟล์มีขนาดใหญ่กว่า 100 ขนาด GB\nทีมงานกำกับดูแลของบริษัทกำหนดให้ต้องหลบเลี่ยงและอนุมัติคำขอเปลี่ยนแปลงทุกครั้ง\nการติดตั้งและแก้ไขซอฟต์แวร์ให้กับแต่ละ VM บริษัทมี AWS Direct Connect\nการเชื่อมต่อกับแบนด์วิธ 10 GB ระหว่าง AWS และศูนย์ข้อมูล\nบริษัทควรดำเนินการชุดขั้นตอนใดเพื่อให้การย้ายข้อมูลเสร็จสมบูรณ์ในปริมาณน้อยที่สุด\nเวลา?",
+    "stemTh": "บริษัทกำลังย้ายศูนย์ข้อมูลไป AWS Cloud และต้องการทำให้เสร็จเร็วที่สุด บริษัทมีแอปหลายตัวที่รันบน VMware VM หลายร้อยเครื่อง\nแต่ละ VM มี Windows shared folder ที่มีไฟล์ร่วมขนาดใหญ่กว่า 100 GB\nทีม compliance ต้องการ change request ที่ยื่นและอนุมัติก่อนติดตั้งหรือแก้ไขซอฟต์แวร์บน VM ทุกครั้ง บริษัทมี Direct Connect 10 Gbps\nชุดขั้นตอนใดทำให้การย้ายเสร็จในเวลาน้อยที่สุด?",
     "optionsTh": {
-      "A": "ใช้ VM ImporvExport เพื่อสร้างอิมเมจของ VM แต่ละตัว ใช้การย้ายแอปพลิเคชัน AWS\nบริการจัดการและดูภาพ คัดลอกข้อมูลการแชร์ไฟล์ Windows ไปยังไฟล์\nระบบไฟล์ Amazon Elastic File System (Amazon EFS) หลังจากการโยกย้าย ให้ทำการแมปไฟล์ใหม่\nแชร์ไปยังระบบไฟล์ EFS",
-      "B": "ปรับใช้อุปกรณ์แบบไม่ใช้เอเจนต์ AWS Application Discovery Service กับ VMware\nวีเซ็นเตอร์. ตรวจสอบพอร์ตโฟลิโอของ VM ที่ค้นพบใน AWS Migration Hub.",
-      "C": "ปรับใช้อุปกรณ์แบบไม่ใช้ตัวแทนของ AWS Application Migration Service เพื่อ\nวีเอ็มแวร์ vCenter คัดลอกข้อมูลการแชร์ไฟล์ Windows ไปยัง Amazon ใหม่\nFSx สำหรับระบบไฟล์เซิร์ฟเวอร์ไฟล์ Windows หลังจากการโยกย้าย ให้ทำการแมปไฟล์ใหม่\nแชร์บน VM แต่ละรายการไปยัง FSx สำหรับระบบไฟล์เซิร์ฟเวอร์ไฟล์ Windows\nC. สร้างและตรวจสอบพอร์ตโฟลิโอใน AWS Migration Hub สั่งซื้อ AWS\nอุปกรณ์สโนว์โคน ปรับใช้ AWS Application Migration Service ไปที่\nVMware vCenter และส่งออก VM ทั้งหมดไปยังอุปกรณ์ Snowcone คัดลอก\nไฟล์ Windows ทั้งหมดจะแชร์ข้อมูลไปยังอุปกรณ์ Snowcone จัดส่ง\nอุปกรณ์สโนว์โคนเป็น AWS ใช้บริการย้ายแอปพลิเคชันเพื่อปรับใช้\nอินสแตนซ์ที่ถูกย้ายทั้งหมด",
-      "D": "ปรับใช้ AWS Application Discovery Service Agent และแอปพลิเคชัน AWS\nMigration Service Agent ไปยังไฮเปอร์ไวเซอร์ VMware แต่ละตัวโดยตรง ตรวจสอบพอร์ตโฟลิโอใน\nAWS Migration Hub. คัดลอกข้อมูลการแชร์ไฟล์ของ VM แต่ละรายการไปยัง Amazon FSx สำหรับ Windows ใหม่\nระบบไฟล์เซิร์ฟเวอร์ไฟล์ หลังจากการโยกย้าย ให้ทำการแมปการแชร์ไฟล์บน VM แต่ละรายการใหม่เป็น FSx\nระบบไฟล์เซิร์ฟเวอร์ไฟล์ Windows"
+      "A": "ใช้ **VM Import/Export** สร้าง **image** ของแต่ละ **VM** ใช้ **AWS Application Migration Service** จัดการ **image** คัดลอกข้อมูล **file share** ไป **Amazon EFS** และ **remap** หลังย้าย",
+      "B": "**Deploy AWS Application Discovery Service agentless appliance** ไปยัง **VMware vCenter** และดู **portfolio** ของ **VM** ใน **AWS Migration Hub**",
+      "C": "**Deploy AWS Application Migration Service agentless appliance** ไปยัง **VMware vCenter** คัดลอกข้อมูล **Windows file share** ไป **Amazon FSx for Windows File Server** และ **remap file share** บนแต่ละ **VM** หลังย้าย",
+      "E": "สร้างและดู **portfolio** ใน **AWS Migration Hub** สั่งซื้อ **AWS Snowcone** ติดตั้ง **Application Migration Service** กับ **vCenter** แล้ว **export VM** ทั้งหมดไปยัง **Snowcone** คัดลอก **file share** และส่งกลับ **AWS**",
+      "D": "ติดตั้ง **AWS Application Discovery Service Agent** และ **AWS Application Migration Service Agent** บน **VMware hypervisor** โดยตรง ดู **portfolio** ใน **Migration Hub** คัดลอก **file share** ไป **FSx for Windows File Server** และ **remap**"
     },
-    "answerTh": "คำตอบ C (ตัวเลือกที่มี agentless MGN appliance): appliance ลดการติดตั้ง agent ทีละ VM ให้ผ่าน change control; FSx for Windows File Server รองรับ SMB shared folders ที่เข้ากับ Windows workloads และ DX ส่งข้อมูลปริมาณมากได้เร็ว",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — **Application Migration Service** แบบ **agentless appliance** ที่ติดตั้งบน **vCenter** ย้าย **VM** จำนวนมากโดยไม่ต้องติดตั้งอะไรบนแต่ละ **VM** ซึ่งเป็นการเปลี่ยนแปลงที่ต้องยื่นอนุมัติ จากนั้นคัดลอก **file share** ไป **FSx for Windows File Server** ที่รองรับ **SMB** เดิม และใช้แบนด์วิธ 10 **Gbps** ของ **Direct Connect**",
     "distractorsTh": {
-      "A": "EFS เป็น NFS ไม่ใช่ Windows SMB share; ยังต้องติดตั้ง/configure migration components และใช้ VM Import/Export ไม่เหมือน MGN workflow",
-      "B": "Discovery assessment ไม่ได้ทำ replication/migration ของ workloads หรือย้าย shared files ให้",
-      "C-alt": "Snowcone มีความจุน้อยเกิน workload ขนาดนี้และทำให้ logistics ช้า",
-      "D": "agent installation บนแต่ละ VM/hypervisor ขัดข้อจำกัด change approvals และมี operational work สูง"
+      "A": "**VM Import/Export** ต้องสร้าง **image** ทีละเครื่องซึ่งช้า และ **EFS** ไม่รองรับ **Windows SMB file share** โดยตรง",
+      "B": "**Application Discovery Service** เก็บข้อมูลประเมินและ **portfolio** เท่านั้น ไม่ได้ย้ายเครื่อง",
+      "D": "การติดตั้ง **agent** บน **hypervisor** โดยตรงไม่ใช่วิธีที่ออกแบบไว้ และต้องแก้ทุก **VM** ซึ่งขัดกับข้อกำหนดของ **compliance**"
     },
-    "shortNoteTh": "• MGN agentless replication สำหรับ VMware ต้อง deploy appliance/connector และเช็ค current support/limitations • FSx for Windows File Server ให้ SMB shares/AD integration • แยก VM replication กับ file share migration ให้ชัด; ใช้ DataSync/Robocopy/FSx tools ตามความเหมาะสม • Source options มีตัวเลือกซ้ำ letter C และ OCR ผิด; เนื้อหาตัวเลือก Snowcone แทรกอยู่กลางตัวเลือก C จึงไม่ควรถือเป็นตัวเลือกที่สมบูรณ์",
-    "overviewTh": "ติดตั้ง agentless migration components ที่ vCenter โดยผ่าน change process ระดับ infrastructure; ทำ replication ของ VMs; ย้าย Windows share ไป FSx for Windows File Server ผ่าน network path และหลัง cutover remap share paths ให้คง UNC locations",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VMware VM** เครื่องเสมือนที่ต้องย้าย\n• **Agentless appliance** อุปกรณ์ที่ทำงานผ่าน **vCenter** โดยไม่ต้องติดตั้งบนแต่ละ **VM**\n• **AWS Application Migration Service** ย้ายเครื่องเสมือนไป **AWS**\n• **Amazon FSx for Windows File Server file system** ที่รองรับ **SMB** สำหรับ **Windows**\n• **AWS Direct Connect** 10 **Gbps** การเชื่อมต่อความเร็วสูงระหว่าง **on-premises** กับ **AWS**\n• ตัวหลอก: **VM Import/Export**, **Discovery** เท่านั้น และ **Snowcone**",
+    "overviewTh": "ดีไซน์ที่ชนะย้ายโดยไม่แตะ VM และรักษา file share แบบ Windows:\n1) Application Migration Service agentless ย้ายเครื่องผ่าน vCenter\n2) FSx for Windows คัดลอก file share ผ่าน Direct Connect\n3) remap บน VM หลังย้ายให้ชี้ไป FSx\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises VMware → การเชื่อมต่อและการย้าย → AWS",
     "overviewFlow": [
-      "VMware vCenter agentless migration appliance",
-      "MGN replication over 10 Gbps DX",
-      "FSx for Windows file share migration",
-      "Cutover VMs and remap SMB shares"
+      "Agentless appliance ใน vCenter เห็น VM",
+      "ย้าย VM ผ่าน Application Migration Service",
+      "คัดลอก Windows file share ไป FSx",
+      "Remap file share บน VM ที่ย้ายแล้ว"
     ],
-    "memoryTipTh": "ห้ามแตะ software ใน VM ให้เลือก agentless migration; Windows shared folder ใช้ FSx for Windows ไม่ใช่ EFS",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VMware vCenter + VM",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VM หลายร้อยเครื่อง",
+                  "detail": "มี Windows file share"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเชื่อมต่อและการย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Direct Connect 10 Gbps",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ช่องทางความเร็วสูง",
+                  "detail": "ส่งข้อมูล",
+                  "via": "ส่งผ่าน"
+                }
+              ]
+            },
+            {
+              "label": "Application Migration Service (agentless)",
+              "tag": "ติดตั้งตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Agentless appliance",
+                  "detail": "ย้าย VM ผ่าน vCenter",
+                  "via": "ย้าย VM"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon FSx for Windows File Server",
+              "tag": "สร้างตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "File system",
+                  "detail": "รองรับ SMB เดิม",
+                  "via": "รับข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "vCenter → agentless appliance (discovery path)",
+        "Direct Connect → AWS (migration path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ตัวเลือกในต้นฉบับมีป้ายกำกับ 'C.' ซ้ำสองข้อ ซึ่งผมคาดว่าข้อที่สองควรเป็น 'E' (แก้ในต้นฉบับแล้ว) และคำว่า 'VM ImporvExport' และ 'fled' ก็แก้แล้ว ผมยังไม่ได้ยืนยันความสามารถของ MGN agentless กับ VMware จากหน้า docs ในรอบนี้",
+    "memoryTipTh": "ย้าย VM จำนวนมากผ่าน vCenter โดยไม่แตะ VM → MGN agentless appliance · ย้าย Windows SMB file share → FSx for Windows",
     "references": [
       {
-        "label": "AWS Application Migration Service agentless",
-        "url": "https://docs.aws.amazon.com/mgn/latest/ug/agentless.html"
+        "label": "AWS Application Migration Service: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
       },
       {
-        "label": "FSx for Windows File Server",
+        "label": "Amazon FSx for Windows File Server",
         "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Application Discovery Service",
-      "Application Discovery Service",
+      "VMware VMs",
+      "Windows shared folder",
       "AWS Direct Connect",
+      "AWS Application Discovery Service",
       "AWS Migration Hub",
-      "Direct Connect",
-      "Migration Hub",
-      "ImporvExport",
+      "AWS Application Migration Service",
+      "agentless appliance",
+      "VMware vCenter",
+      "Amazon FSx for Windows File Server",
+      "VM Import/Export",
       "Amazon EFS",
-      "Amazon FSx",
-      "Windows",
-      "Amazon",
-      "LEAST",
-      "AWS",
-      "aws",
-      "EFS",
-      "FSx",
-      "VMS",
-      "GB",
-      "VM"
+      "AWS Snowcone SSD"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Application Discovery Service",
-        "meaning": "เก็บข้อมูล inventory และ dependency ของ on-premises servers"
+        "term": "VMware vCenter",
+        "meaning": "ระบบจัดการ VMware ศูนย์กลาง"
       },
       {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+        "term": "Agentless appliance",
+        "meaning": "อุปกรณ์ที่ทำงานผ่าน vCenter โดยไม่ต้องติดตั้ง agent บน VM"
+      },
+      {
+        "term": "AWS Application Migration Service",
+        "meaning": "บริการย้าย server ไป AWS โดยทำ replication"
+      },
+      {
+        "term": "AWS Application Discovery Service",
+        "meaning": "บริการเก็บข้อมูลเพื่อประเมินและวางแผนการย้าย"
       },
       {
         "term": "AWS Migration Hub",
-        "meaning": "ศูนย์กลางติดตาม migration และจัดกลุ่ม servers เป็น applications"
+        "meaning": "ศูนย์รวมติดตามการย้ายระบบ"
       },
       {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+        "term": "Amazon FSx for Windows File Server",
+        "meaning": "file system แบบ SMB สำหรับ Windows"
       },
       {
-        "term": "Amazon FSx",
-        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+        "term": "Windows shared folder",
+        "meaning": "โฟลเดอร์ที่ใช้ร่วมกันผ่านโปรโตคอล SMB"
       },
       {
-        "term": "Windows",
-        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VMS",
-        "meaning": "ระบบหรือกลุ่ม Virtual Machines ที่จัดการและรัน workload เสมือน"
-      },
-      {
-        "term": "GB",
-        "meaning": "กิกะไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุ"
-      },
-      {
-        "term": "VM",
-        "meaning": "Virtual Machine คือเครื่องคอมพิวเตอร์จำลองที่รันระบบปฏิบัติการและ workload แยกจากเครื่องจริง"
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายเฉพาะจาก on-premises ไป AWS"
       }
-    ]
+    ],
+    "format": 2
   },
   "516": {
-    "stemTh": "บริษัทมีบัญชี AWS หลายบัญชีที่อยู่ในองค์กรใน AWS Organizations ที่\nบริษัทจำเป็นต้องจัดเก็บกิจกรรมบัญชี AWS และสืบค้นข้อมูลจากตำแหน่งศูนย์กลางโดย\nโดยใช้ SQL\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทมีหลาย AWS account ใน AWS Organizations ต้องเก็บกิจกรรมของ account และ query ข้อมูลจากที่เดียวกลางด้วย SQL\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "สร้างเส้นทาง AWS CloudTraii ในแต่ละบัญชี ระบุการจัดการ CloudTrail\nเหตุการณ์สำหรับเส้นทาง กำหนดค่า CloudTrail เพื่อส่งเหตุการณ์ไปที่ Amazon CloudWatch\nบันทึก กำหนดค่าความสามารถในการสังเกต CloudWatch cross-account สอบถามข้อมูลใน\nCloudWatch Logs Insights.",
-      "B": "ใช้บัญชีผู้ดูแลระบบที่ได้รับมอบสิทธิ์เพื่อสร้าง AWS CloudTrail\nที่เก็บข้อมูลทะเลสาบ ระบุเหตุการณ์การจัดการ CloudTrail สำหรับข้อมูล\nเก็บ เปิดใช้งานที่เก็บข้อมูลสำหรับบัญชีทั้งหมดในองค์กร แบบสอบถาม\nข้อมูลใน CloudTrail Lake.",
-      "C": "ใช้บัญชีผู้ดูแลระบบที่ได้รับมอบสิทธิ์เพื่อสร้างเส้นทาง AWS CloudTral ระบุ\nเหตุการณ์การจัดการ CloudTrail สำหรับเส้นทาง เปิดใช้งานการติดตามสำหรับบัญชีทั้งหมดใน\nองค์กร คงการตั้งค่าอื่นๆ ทั้งหมดไว้เป็นค่าเริ่มต้น สืบค้นข้อมูล CloudTrail จากไฟล์\nหน้าประวัติเหตุการณ์ CloudTrail",
-      "D": "ใช้ AWS CloudFormation StackSets เพื่อปรับใช้ที่เก็บข้อมูล AWS CloudTrail Lake ใน\nแต่ละบัญชี ระบุเหตุการณ์การจัดการ CloudTrail สำหรับการจัดเก็บข้อมูล เก็บทั้งหมด\nการตั้งค่าอื่นๆ เป็นค่าเริ่มต้น ค้นหาข้อมูลใน CloudTrail Lake"
+      "A": "สร้าง **CloudTrail trail** ในแต่ละ **account** เลือก **management events** ส่ง **event** ไป **CloudWatch Logs** ตั้ง **cross-account observability** และ **query** ด้วย **CloudWatch Logs Insights**",
+      "B": "ใช้ **delegated administrator account** สร้าง **CloudTrail Lake data store** เลือก **management events** เปิด **data store** ให้ทุก **account** ใน **organization** และ **query** ด้วย **CloudTrail Lake**",
+      "C": "ใช้ **delegated administrator account** สร้าง **CloudTrail trail** เลือก **management events** เปิด **trail** ให้ทุก **account** และ **query** จากหน้า **CloudTrail event history**",
+      "D": "ใช้ **CloudFormation StackSets deploy CloudTrail Lake data store** ในแต่ละ **account** เลือก **management events** และ **query** ด้วย **CloudTrail Lake**"
     },
-    "answerTh": "คำตอบ B: CloudTrail Lake organization event data store รวม events จาก accounts ที่เลือกไว้ใน central queryable store และรองรับ SQL queries",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — **CloudTrail Lake** รองรับการ **query** ด้วย **SQL** โดยตรง เมื่อสร้างจาก **delegated administrator account** และเปิดให้ทุก **account** ใน **organization** จะรวม **activity** ของทุก **account** ไว้ที่ **data store** เดียว",
     "distractorsTh": {
-      "A": "ต้องดูแล trails/permissions หลาย account และ Logs Insights เป็น query language/workspace คนละระบบกับ central SQL event store",
-      "C": "Event History เป็น console lookup ไม่ใช่ SQL query ที่เก็บรวมระยะยาวตาม requirement",
-      "D": "data stores แยก account เพิ่มการรวมผลและ ops"
+      "A": "**CloudWatch Logs Insights** ใช้ **query** ได้แต่ไม่ใช่ **SQL** กลาง และต้องตั้งค่ามากต่อ **account**",
+      "C": "**event history** แสดงเฉพาะช่วงเวลาสั้นและไม่รองรับ **SQL** ทั้งยังไม่ได้รวมข้อมูลไว้ที่เดียว",
+      "D": "การ **deploy data store** แยกในแต่ละ **account** ทำให้ข้อมูลกระจาย ต้องรวมและ **query** หลายที่ ทั้งที่ **organization** รวมได้จากจุดเดียว"
     },
-    "shortNoteTh": "• CloudTrail Lake event data stores เก็บ events ให้ query แบบ SQL • Delegated administrator จัดการ organization-level store • ตั้ง retention, encryption, selectors และ cost controls • เลือก management events หรือ data events ตาม auditing scope",
-    "overviewTh": "กำหนด delegated administrator, สร้าง CloudTrail Lake organization event data store เลือก accounts/events/retention แล้วเปิด SQL queries จากศูนย์กลาง",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Organizations** จัดการหลาย **account**\n• **Delegated administrator account account** ที่ได้สิทธิ์จัดการบริการแทน **management account**\n• **AWS CloudTrail Lake data store** ที่เก็บและ **query event** ด้วย **SQL**\n• **Management events** กิจกรรมระดับ **control plane** ของ **account**\n• **Event history** การดูย้อนหลังแบบสั้นในคอนโซล\n• ตัวหลอก: **CloudWatch Logs Insights**, **event history** และ **StackSets**",
+    "overviewTh": "ดีไซน์ที่ชนะรวม activity ของทุก account ไว้ใน CloudTrail Lake เดียว:\n1) delegated administrator สร้าง data store\n2) เปิดให้ทุก account ใน organization ส่งข้อมูลเข้า\n3) query ด้วย SQL จาก data store กลาง\nภาพด้านล่างแบ่งเป็นสามชั้น: account สมาชิก → CloudTrail Lake กลาง → การ query",
     "overviewFlow": [
-      "Organization accounts",
-      "CloudTrail Lake organization data store",
-      "Central SQL queries"
+      "Member accounts สร้าง management events",
+      "Organization ส่งเข้า CloudTrail Lake กลาง",
+      "Data store เก็บข้อมูลรวม",
+      "Query ด้วย SQL จาก delegated admin"
     ],
-    "memoryTipTh": "ต้องรวม audit activity หลาย account แล้วเขียน SQL ใช้ CloudTrail Lake organization data store",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Account",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Member accounts ใน AWS Organizations",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Management events",
+                  "detail": "กิจกรรมของแต่ละ account",
+                  "via": "ส่งเข้า"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ศูนย์กลาง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Delegated administrator account",
+              "tag": "สร้างตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudTrail Lake data store",
+                  "detail": "เปิดให้ทุก account",
+                  "via": "รวมข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Query",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudTrail Lake query",
+              "tag": "query ด้วย SQL",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQL query",
+                  "detail": "รายงานกิจกรรมรวม",
+                  "via": "query"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Member accounts → data store กลาง (ingest path)",
+        "Query → data store (analysis path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความสามารถ SQL ของ CloudTrail Lake จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "Activity ของทุก account ใน org และ query ด้วย SQL จากที่เดียว → CloudTrail Lake ที่สร้างจาก delegated administrator",
     "references": [
       {
-        "label": "CloudTrail Lake organization data store",
-        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake-organizations.html"
+        "label": "AWS CloudTrail Lake",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html"
       }
     ],
     "sourceTermsEn": [
-      "CloudFormation StackSets",
-      "CloudWatch Logs Insights",
-      "AWS CloudFormation",
-      "Amazon CloudWatch",
       "AWS Organizations",
-      "CloudWatch Logs",
-      "AWS CloudTrail",
-      "CloudFormation",
-      "cross-account",
-      "Organizations",
-      "CloudTraii",
-      "CloudTrail",
-      "CloudWatch",
-      "CloudTral",
-      "StackSets",
-      "Amazon",
-      "AWS",
-      "aws",
-      "SQL"
+      "AWS account",
+      "AWS CloudTrail trail",
+      "management events",
+      "Amazon CloudWatch Logs",
+      "cross-account observability",
+      "CloudWatch Logs Insights",
+      "delegated administrator account",
+      "AWS CloudTrail Lake",
+      "data store",
+      "CloudFormation StackSets",
+      "event history"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "CloudFormation StackSets",
-        "meaning": "deploy CloudFormation stacks ไปหลาย accounts/Regions จาก administrator account"
+        "term": "AWS CloudTrail",
+        "meaning": "บริการบันทึกการเรียก API และกิจกรรมของ account"
+      },
+      {
+        "term": "Management events",
+        "meaning": "กิจกรรมระดับ control plane เช่นการสร้างหรือลบทรัพยากร"
+      },
+      {
+        "term": "CloudTrail Lake",
+        "meaning": "บริการเก็บและ query event ของ CloudTrail ด้วย SQL"
+      },
+      {
+        "term": "Delegated administrator account",
+        "meaning": "account ที่ได้รับสิทธิ์จัดการบริการแทน management account"
+      },
+      {
+        "term": "Data store",
+        "meaning": "ที่เก็บข้อมูลของ CloudTrail Lake"
       },
       {
         "term": "CloudWatch Logs Insights",
-        "meaning": "query/filter/aggregate log fields เช่น srcAddr, dstAddr, bytes, action"
+        "meaning": "เครื่องมือ query log ของ CloudWatch"
       },
       {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "CloudWatch Logs",
-        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
-      },
-      {
-        "term": "AWS CloudTrail",
-        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
-      },
-      {
-        "term": "cross-account",
-        "meaning": "การเข้าถึงหรือแชร์ resource ระหว่าง AWS accounts โดยใช้ policy และ trust ที่เหมาะสม"
-      },
-      {
-        "term": "CloudTral",
-        "meaning": "CloudTral เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
-      },
-      {
-        "term": "StackSets",
-        "meaning": "deploy stacks หลาย accounts/Regions จาก administrator account"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
+        "term": "Event history",
+        "meaning": "การดูกิจกรรมย้อนหลังแบบสั้นในคอนโซล CloudTrail"
       }
-    ]
+    ],
+    "format": 2
   },
   "517": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS เพื่อพัฒนาและจัดการเว็บแอปพลิเคชันที่ใช้งานจริง ใบสมัคร\nรวม Amazon API Gateway HTTP API ที่เรียกใช้ฟังก์ชัน AWS Lambda Lambda\nฟังก์ชั่นประมวลผลแล้วเก็บข้อมูลไว้ในฐานข้อมูล\nบริษัทต้องการใช้การอนุญาตผู้ใช้สำหรับเว็บแอปพลิเคชันแบบรวม\nทาง บริษัทได้ใช้ผู้ให้บริการข้อมูลประจำตัวบุคคลที่สามที่ออกโทเค็น OAuth สำหรับ\nแอปพลิเคชันอื่นๆ ของบริษัท\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทพัฒนาเว็บแอปพลิเคชัน production ที่มี API Gateway HTTP API เรียก Lambda function ซึ่งเก็บข้อมูลลงฐานข้อมูล\nบริษัทต้องการ user authorization แบบรวมศูนย์ และมี third-party identity provider ที่ออก OAuth token ให้แอปอื่นอยู่แล้ว\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "รวมผู้ให้บริการข้อมูลระบุตัวตนบุคคลที่สามของบริษัทเข้ากับ API\nเกตเวย์. กำหนดค่าผู้อนุญาต API Gateway Lambda เพื่อตรวจสอบ\nโทเค็นจากผู้ให้บริการข้อมูลระบุตัวตน จำเป็นต้องมีผู้อนุมัติ Lambda ทั้งหมด\nเส้นทาง API อัปเดตเว็บแอปพลิเคชันเพื่อรับโทเค็นจากข้อมูลระบุตัวตน\nผู้ให้บริการและรวมโทเค็นไว้ในส่วนหัวการอนุญาตเมื่อใด\nการเรียก API Gateway HTTP API.",
-      "B": "รวมผู้ให้บริการข้อมูลระบุตัวตนบุคคลที่สามของบริษัทเข้ากับ AWS Directory Service\nกำหนดค่า Directory Service เป็นผู้อนุญาต API Gateway เพื่อตรวจสอบโทเค็นจาก\nผู้ให้บริการข้อมูลประจำตัว ต้องการผู้อนุญาต Directory Service บนเส้นทาง API ทั้งหมด กำหนดค่า\nAWS IAM Identity Center เป็นผู้ให้บริการข้อมูลระบุตัวตน SAML 2.0 กำหนดค่าเว็บ\nแอปพลิเคชันเป็นแอปพลิเคชัน SAML 2.0 ที่กำหนดเอง",
-      "C": "รวมผู้ให้บริการข้อมูลระบุตัวตนบุคคลที่สามของบริษัทเข้ากับ AWS IAM Identity Center\nกำหนดค่า API Gateway เพื่อใช้ IAM Identity Center สำหรับการกำหนดค่าเป็นศูนย์\nการรับรองความถูกต้องและการอนุญาต อัปเดตเว็บแอปพลิเคชันเพื่อดึงข้อมูล AWS Security\nToken Service (AWS STS) โทเค็นจาก IAM Identity Center และรวมโทเค็นไว้ใน\nส่วนหัวการอนุญาตเมื่อเรียก API Gateway HTTP API.",
-      "D": "รวมผู้ให้บริการข้อมูลประจำตัวบุคคลที่สามของบริษัทเข้ากับ AWS IAM Identity Center\nกำหนดค่าผู้ใช้ IAM ที่มีสิทธิ์ในการเรียก API Gateway HTTP API อัพเดต\nเว็บแอปพลิเคชันเพื่อแยกพารามิเตอร์คำขอจากผู้ใช้ IAM และรวม\nพารามิเตอร์ในส่วนหัวการอนุญาตเมื่อเรียกใช้ API Gateway HTTP API"
+      "A": "เชื่อม **third-party identity provider** กับ **API Gateway** ตั้ง **Lambda authorizer** ให้ตรวจ **token** จาก **identity provider** บังคับใช้ **authorizer** กับทุก **route** อัปเดตเว็บให้รับ **token** จาก **identity provider** และส่งใน **Authorization header**",
+      "B": "เชื่อม **identity provider** กับ **AWS Directory Service** ตั้ง **Directory Service** เป็น **authorizer** ของ **API Gateway** ตั้ง **IAM Identity Center** เป็น **SAML** 2.0 **identity provider** และตั้งเว็บเป็น **SAML** 2.0 **application**",
+      "C": "เชื่อม **identity provider** กับ **IAM Identity Center** ตั้ง **API Gateway** ให้ใช้ **IAM Identity Center** แบบ **zero-configuration** และให้เว็บดึง **AWS STS token** จาก **IAM Identity Center**",
+      "D": "เชื่อม **identity provider** กับ **IAM Identity Center** ตั้ง **IAM users** ให้เรียก **API Gateway** และให้เว็บส่ง **request parameter** ของ **IAM users** ใน **Authorization header**"
     },
-    "answerTh": "คำตอบ A: Lambda authorizer ตรวจ OAuth/JWT token จาก identity provider ที่มีอยู่ แล้วกำหนด authorization บนทุก API route; web app ส่ง bearer token ใน Authorization header",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — **Lambda authorizer** ของ **API Gateway** ตรวจ **OAuth token** จาก **identity provider** ที่บริษัทมีอยู่แล้วได้โดยตรง เมื่อบังคับใช้ทุก **route** และเว็บส่ง **token** ใน **Authorization header** การยืนยันสิทธิ์จึงรวมศูนย์",
     "distractorsTh": {
-      "B": "Directory Service ไม่ใช่ API Gateway OAuth authorizer โดยตรงและเพิ่มองค์ประกอบที่ไม่จำเป็น",
-      "C": "API Gateway HTTP API ไม่ได้มี zero-configuration IAM Identity Center auth ตามที่ระบุ และ STS credentials ไม่ใช่ OAuth access token ของ app",
-      "D": "IAM user request parameters ไม่ใช่การ validate OAuth token และ long-lived user credentials เสี่ยง"
+      "B": "**Directory Service** ไม่ได้เป็น **authorizer** ของ **API Gateway** และ **SAML setup** ไม่ใช่วิธีตรวจ **OAuth token** ของ **API**",
+      "C": "**API Gateway** ไม่มี **zero-configuration** กับ **IAM Identity Center** และ **STS token** ไม่ใช่ **OAuth token** ที่บริษัทใช้",
+      "D": "การสร้าง **IAM users** ให้ผู้ใช้ปลายทางไม่ได้ปรับขนาดได้ และการส่ง **parameter** ใน **Authorization header** ไม่ใช่รูปแบบที่ถูกต้อง"
     },
-    "shortNoteTh": "• HTTP API รองรับ JWT authorizer สำหรับ OIDC-compatible IdP โดยตรงในกรณีที่ claims/scopes ตรง; ตัวเลือก Lambda authorizer ยืดหยุ่นกว่าแต่มี code/latency • ตรวจ issuer, audience, signature, expiry, scopes • ใช้ least privilege per route และ cache authorization response อย่างระวัง",
-    "overviewTh": "รับ OAuth access token จาก existing IdP; API Gateway authorizer ตรวจ signature/issuer/audience/expiry และ scopes ก่อนส่ง request ให้ Lambda; ใช้ native JWT authorizer หาก IdP เป็น OIDC-compatible เพื่อลด custom code",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **HTTP API** (**API Gateway**) **API** ที่ส่งต่อคำขอไป **Lambda**\n• **OAuth token** โทเคนยืนยันสิทธิ์ที่ **identity provider** ออก\n• **Lambda authorizer Lambda** ที่ตรวจสิทธิ์ของคำขอก่อนถึง **API**\n• **Authorization header** ส่วนหัวของ **HTTP** ที่บรรจุ **token**\n• **IAM Identity Center** ระบบ **SSO** ของ **AWS**\n• ตัวหลอก: **Directory Service**, **zero-configuration** และ **IAM users**",
+    "overviewTh": "ดีไซน์ที่ชนะใช้ identity provider เดิมตรวจสิทธิ์ที่ API:\n1) เว็บขอ OAuth token จาก identity provider\n2) ส่ง token ใน Authorization header ไป API Gateway\n3) Lambda authorizer ตรวจ token ก่อนเรียก Lambda ของ API\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ identity provider → API Gateway และ authorizer → Lambda และฐานข้อมูล",
     "overviewFlow": [
-      "Web app obtains OAuth token from IdP",
-      "Authorization: Bearer token",
-      "API Gateway authorizer validates token",
-      "Authorized request → Lambda"
+      "ผู้ใช้เข้าสู่ระบบกับ identity provider",
+      "เว็บได้ OAuth token",
+      "API Gateway เรียก Lambda authorizer",
+      "Lambda ของ API ทำงานหลังผ่านการตรวจ"
     ],
-    "memoryTipTh": "มี OAuth/JWT IdP อยู่แล้ว ให้ API Gateway validate token ด้วย JWT/Lambda authorizer; อย่าสับสนกับ STS/IAM user auth",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และ identity",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Third-party identity provider",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "OAuth token",
+                  "detail": "ออกให้ผู้ใช้",
+                  "via": "ส่งกลับเว็บ"
+                }
+              ]
+            },
+            {
+              "label": "เว็บแอปพลิเคชัน",
+              "tag": "อัปเดตตามเฉลย A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่ง Authorization header",
+                  "detail": "มี token",
+                  "via": "เรียก API"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · API และการตรวจสิทธิ์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway HTTP API",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Route ทั้งหมด",
+                  "detail": "บังคับ authorizer",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            },
+            {
+              "label": "Lambda authorizer",
+              "tag": "สร้างตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตรวจ token",
+                  "detail": "ตรวจกับ identity provider",
+                  "via": "อนุญาต"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Backend",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Lambda + ฐานข้อมูล",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda ของ API",
+                  "detail": "ประมวลผลและเก็บข้อมูล",
+                  "via": "เขียนข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "เว็บ → API Gateway พร้อม token (request path)",
+        "API Gateway → Lambda authorizer → identity provider (verify path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างรูปแบบ Lambda authorizer สำหรับ HTTP API จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "มี OAuth identity provider อยู่แล้ว → API Gateway + Lambda authorizer ที่ตรวจ token ทุก route",
     "references": [
       {
-        "label": "HTTP API JWT authorizers",
-        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html"
-      },
-      {
-        "label": "HTTP API Lambda authorizers",
-        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-lambda-authorizer.html"
+        "label": "API Gateway: Lambda authorizers",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html"
       }
     ],
     "sourceTermsEn": [
+      "Amazon API Gateway HTTP API",
+      "AWS Lambda function",
+      "third-party identity provider",
+      "OAuth tokens",
+      "Lambda authorizer",
+      "Authorization header",
+      "AWS Directory Service",
       "AWS IAM Identity Center",
-      "API Gateway HTTP API",
-      "IAM Identity Center",
-      "Amazon API Gateway",
-      "API Gateway",
-      "AWS Lambda",
       "SAML 2.0",
-      "AWS IAM",
-      "Amazon",
-      "Lambda",
-      "HTTP",
-      "SAML",
-      "API",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "STS"
+      "AWS STS",
+      "IAM users"
     ],
     "sourceGlossaryTh": [
       {
+        "term": "HTTP API",
+        "meaning": "รูปแบบ API ของ API Gateway ที่เบาและเร็วกว่า REST API"
+      },
+      {
+        "term": "OAuth token",
+        "meaning": "โทเคนที่ใช้ยืนยันสิทธิ์การเข้าถึงทรัพยากร"
+      },
+      {
+        "term": "Lambda authorizer",
+        "meaning": "Lambda ที่ตรวจสิทธิ์ของคำขอก่อนเรียก API"
+      },
+      {
+        "term": "Authorization header",
+        "meaning": "ส่วนหัว HTTP ที่ใช้ส่ง token"
+      },
+      {
+        "term": "AWS Directory Service",
+        "meaning": "บริการไดเรกทอรีที่ใช้จัดการผู้ใช้ Active Directory"
+      },
+      {
         "term": "AWS IAM Identity Center",
-        "meaning": "จัดการ sign-in และมอบหมายสิทธิ์ให้ AWS accounts หลายบัญชีจากศูนย์กลาง"
-      },
-      {
-        "term": "API Gateway HTTP API",
-        "meaning": "ชนิด API Gateway ที่เน้น HTTP proxy/integration และมี feature set เรียบง่ายกว่า REST API"
-      },
-      {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "meaning": "ระบบ SSO และจัดการสิทธิ์ผู้ใช้"
       },
       {
         "term": "SAML 2.0",
-        "meaning": "federation มาตรฐานสำหรับส่งผลการยืนยันตัวตนจาก IdP ไปยังบริการ"
+        "meaning": "มาตรฐานการยืนยันตัวตนแบบ federation"
       },
       {
-        "term": "AWS IAM",
-        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
-      },
-      {
-        "term": "HTTP",
-        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
-      },
-      {
-        "term": "SAML",
-        "meaning": "มาตรฐานแลกเปลี่ยน assertion เพื่อทำ federated identity และ single sign-on"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "STS",
-        "meaning": "AWS Security Token Service ใช้ออก temporary security credentials"
+        "term": "AWS STS",
+        "meaning": "บริการออก credential ชั่วคราว"
       }
-    ]
+    ],
+    "format": 2
   },
   "518": {
-    "stemTh": "บริษัทแห่งหนึ่งได้ปรับใช้แอปพลิเคชันกับอินสแตนซ์ Amazon EC2 หลายพันรายการใน AWS\nบัญชี การตรวจสอบความปลอดภัยพบว่า Amazon Elastic Block Store ที่ไม่ได้เข้ารหัสจำนวนมาก\n(Amazon EBS) แนบไปกับอินสแตนซ์ EC2 นโยบายการรักษาความมั่นคงปลอดภัยของบริษัท\nจำเป็นต้องเข้ารหัสวอลุ่ม EBS\nบริษัทจำเป็นต้องใช้โซลูชันอัตโนมัติเพื่อเข้ารหัสไดรฟ์ข้อมูล EBS ที่\nโซลูชันยังต้องป้องกันไม่ให้ทีมพัฒนาสร้างวอลุ่ม EBS ที่ไม่ได้เข้ารหัส\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทรันแอปบน EC2 หลายพัน instance ใน AWS account หนึ่ง การตรวจสอบความปลอดภัยพบว่ามี EBS volume ที่ไม่ได้เข้ารหัสหลายตัวติดกับ instance\nนโยบายความปลอดภัยกำหนดให้ EBS volume ต้องเข้ารหัส\nบริษัทต้องการโซลูชันอัตโนมัติที่เข้ารหัส EBS volume และป้องกันไม่ให้ทีมพัฒนาสร้าง EBS volume ที่ไม่เข้ารหัส\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "กำหนดค่า AWS Config managed rule ที่ระบุวอลุ่ม EBS ที่ไม่ได้เข้ารหัส\nกำหนดค่าการดำเนินการแก้ไขอัตโนมัติ เชื่อมโยง AWS Systems Manager\nRunbook การทำงานอัตโนมัติที่มีขั้นตอนในการสร้าง EBS volume ที่เข้ารหัสใหม่\nสร้างคีย์การจัดการลูกค้า AWS (AWS KMS) ที่จัดการโดยลูกค้า ใน\nนโยบายหลัก รวมถึงคำสั่งเพื่อปฏิเสธการสร้างวอลุ่ม EBS ที่ไม่ได้เข้ารหัส",
-      "B": "ใช้ AWS Systems Manager Fleet Manager เพื่อสร้างรายการ EBS ที่ไม่ได้เข้ารหัส\nวอลุ่ม สร้างสมุดงานการทำงานอัตโนมัติ Systems Manager ที่มีขั้นตอนในการ\nสร้าง EBS volume ที่เข้ารหัสใหม่ สร้าง SCP เพื่อปฏิเสธการสร้าง\nวอลุ่ม EBS ที่ไม่ได้เข้ารหัส",
-      "C": "ใช้ AWS Systems Manager Fleet Manager เพื่อสร้างรายการ EBS ที่ไม่ได้เข้ารหัส\nเล่ม สร้างสมุดงานการทำงานอัตโนมัติ Systems Manager ที่มีขั้นตอนในการ\nสร้าง EBS volume ที่เข้ารหัสใหม่ แก้ไขการตั้งค่าบัญชี AWS สำหรับ EBS\nการเข้ารหัสเพื่อเข้ารหัสโวลุ่ม EBS ใหม่เสมอ",
-      "D": "กำหนดค่า AWS Config managed rule ที่ระบุไม่ได้เข้ารหัส\nวอลุ่ม EBS กำหนดค่าการดำเนินการแก้ไขอัตโนมัติ รองอัน\nAWS Systems Manager Automation runbook ที่รวมขั้นตอนในการ\nสร้าง EBS volume ที่เข้ารหัสใหม่ แก้ไขการตั้งค่าบัญชี AWS\nเพื่อให้ EBS encryption เข้ารหัสวอลุ่ม EBS ใหม่เสมอ"
+      "A": "ตั้ง **AWS Config managed rule** ที่ระบุ **EBS volume** ที่ไม่เข้ารหัส ตั้ง **automatic remediation** โดยใช้ **Systems Manager Automation runbook** ที่สร้าง **volume** ใหม่ที่เข้ารหัส และสร้าง **KMS customer managed key** ที่มี **key policy** ปฏิเสธการสร้าง **EBS** ที่ไม่เข้ารหัส",
+      "B": "ใช้ **Systems Manager Fleet Manager** สร้างรายการ **EBS volume** ที่ไม่เข้ารหัส สร้าง **Automation runbook** ที่สร้าง **volume** ใหม่ที่เข้ารหัส และสร้าง **SCP** ปฏิเสธการสร้าง **EBS** ที่ไม่เข้ารหัส",
+      "C": "ใช้ **Fleet Manager** สร้างรายการ **EBS volume** ที่ไม่เข้ารหัส สร้าง **Automation runbook** ที่สร้าง **volume** ใหม่ที่เข้ารหัส และแก้การตั้งค่า **EBS encryption** ของ **account** ให้เข้ารหัสทุก **volume** ใหม่",
+      "D": "ตั้ง **AWS Config managed rule** ที่ระบุ **EBS volume** ที่ไม่เข้ารหัส ตั้ง **automatic remediation** โดยใช้ **Automation runbook** ที่สร้าง **volume** ใหม่ที่เข้ารหัส และแก้การตั้งค่า **EBS encryption** ของ **account** ให้เข้ารหัสทุก **volume** ใหม่"
     },
-    "answerTh": "คำตอบ D: Config ตรวจ resource compliance และเรียก Automation remediation; account/Region EBS encryption by default ป้องกันการสร้าง volume ใหม่แบบ unencrypted",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **AWS Config managed rule** ตรวจหา **EBS volume** ที่ไม่เข้ารหัสอย่างต่อเนื่อง **automatic remediation** กับ **Systems Manager Automation runbook** แก้ไขให้เข้ารหัส และการตั้ง **EBS encryption by default** ของ **account** ทำให้ **volume** ใหม่ทุกตัวถูกเข้ารหัสโดยอัตโนมัติ จึงครอบคลุมทั้งการตรวจพบและการป้องกัน",
     "distractorsTh": {
-      "A": "KMS key policy ควบคุมการใช้ key ไม่ใช่กลไกบังคับ encryption setting ใน EBS CreateVolume API",
-      "B": "Fleet Manager ไม่ใช่ compliance detector แบบ continuously evaluated และ SCP ไม่ได้มีเงื่อนไขง่าย ๆ ที่บังคับ EBS encryption โดยตรงเท่ account setting",
-      "C": "เปิด default encryption ป้องกันของใหม่ แต่ไม่มี Config remediation สำหรับ volumes เดิม"
+      "A": "**KMS key policy** ไม่ได้บังคับให้ **EBS volume** ทุกตัวต้องเข้ารหัส และไม่ใช่ตัวตั้งค่า **encryption by default**",
+      "B": "**Fleet Manager** ใช้ดูและจัดการ **instance** ไม่ได้ออกแบบมาเพื่อระบุ **EBS** ที่ไม่เข้ารหัส และ **SCP** ปฏิเสธการสร้างแบบนี้ไม่ได้ตรงตามค่าตั้ง **default**",
+      "C": "ไม่มีการทำ **remediation** อัตโนมัติ ต้องทำด้วยมือเป็นรอบ จึงไม่ตรงกับความต้องการอัตโนมัติอย่างต่อเนื่อง"
     },
-    "shortNoteTh": "• EBS encryption by default ตั้งแยกต่อ account/Region • volume เดิมที่ unencrypted ต้อง snapshot/copy encrypted และสลับ attachment อย่างมีแผน • Config auto remediation ใช้ SSM Automation role/documents • อย่าลืมตรวจ AMI/snapshots/launch templates ด้วย",
-    "overviewTh": "เปิด EBS encryption by default ทุก Region/account; ตั้ง Config rule ตรวจ unencrypted volumes และ remediation runbook สร้าง encrypted replacement จาก snapshot, attach/cutover ตาม workload policy",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **EBS volume** ดิสก์ที่ติดกับ **EC2**\n• **AWS Config managed rule** กฎตรวจการตั้งค่าของทรัพยากรอย่างต่อเนื่อง\n• **Automatic remediation** การแก้ไขอัตโนมัติเมื่อไม่ผ่านกฎ\n• **Systems Manager Automation runbook** ขั้นตอนอัตโนมัติที่ใช้แก้ไข\n• **EBS encryption by default** การตั้ง **account** ให้เข้ารหัส **volume** ใหม่ทุกตัว\n• ตัวหลอก: **KMS key policy**, **Fleet Manager** และ **SCP**",
+    "overviewTh": "ดีไซน์ที่ชนะทั้งการแก้ของเดิมและการป้องกันของใหม่:\n1) AWS Config ตรวจ EBS ที่ไม่เข้ารหัสต่อเนื่อง\n2) Automatic remediation เรียก Automation runbook สร้าง volume ที่เข้ารหัส\n3) ตั้ง EBS encryption by default ให้ volume ใหม่ทุกตัวเข้ารหัส\nภาพด้านล่างแบ่งเป็นสามชั้น: การตรวจ → การแก้ไข → การป้องกัน",
     "overviewFlow": [
-      "EBS encryption by default blocks future unencrypted volumes",
-      "AWS Config detects existing noncompliance",
-      "SSM Automation creates encrypted replacement",
-      "Application cutover"
+      "AWS Config ตรวจพบ EBS ที่ไม่เข้ารหัส",
+      "Automatic remediation เรียก Automation runbook",
+      "Runbook สร้าง volume ที่เข้ารหัส",
+      "EBS encryption by default ป้องกัน volume ใหม่"
     ],
-    "memoryTipTh": "ป้องกัน EBS ใหม่ใช้ encryption by default; แก้ของเดิมใช้ Config + Automation remediation",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การตรวจ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Config managed rule",
+              "tag": "ตั้งค่าตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตรวจ EBS ไม่เข้ารหัส",
+                  "detail": "ประเมินต่อเนื่อง",
+                  "via": "ตรวจพบ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การแก้ไข",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Automatic remediation + SSM Automation",
+              "tag": "สร้างตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Runbook",
+                  "detail": "สร้าง volume ที่เข้ารหัส",
+                  "via": "แก้ไข"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การป้องกัน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EBS encryption by default",
+              "tag": "เปิดตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Account setting",
+                  "detail": "เข้ารหัสทุก volume ใหม่",
+                  "via": "ป้องกัน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Config → remediation (detection path)",
+        "Runbook → EBS encrypted (fix path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า EBS encryption by default เป็น account setting ระดับ region จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "EBS ไม่เข้ารหัส: ตรวจด้วย Config + remediation ด้วย runbook · ป้องกันถาวรด้วย EBS encryption by default",
     "references": [
       {
-        "label": "EBS encryption by default",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
-      },
-      {
-        "label": "AWS Config remediation",
-        "url": "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html"
+        "label": "Amazon EBS: encryption by default",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html"
       }
     ],
     "sourceTermsEn": [
+      "Amazon EC2 instances",
+      "Amazon EBS volumes",
       "AWS Config managed rule",
-      "AWS Systems Manager",
-      "Systems Manager",
-      "EBS encryption",
-      "Amazon EBS",
-      "Amazon EC2",
-      "AWS Config",
-      "EBS volume",
-      "AWS KMS",
-      "Amazon",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "KMS",
-      "SCP"
+      "automatic remediation",
+      "AWS Systems Manager Automation runbook",
+      "AWS KMS customer managed key",
+      "key policy",
+      "Fleet Manager",
+      "SCP",
+      "EBS encryption"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Config managed rule",
-        "meaning": "ประเมิน configuration/compliance หลัง resource เปลี่ยน"
-      },
-      {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "EBS encryption",
-        "meaning": "ปกป้อง volume/snapshots at rest ด้วย KMS; copy files ไป S3 เป็นคนละ backup workflow"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
         "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+        "meaning": "ดิสก์ block storage ที่ติดกับ EC2 instance"
       },
       {
-        "term": "AWS KMS",
-        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+        "term": "AWS Config managed rule",
+        "meaning": "กฎตรวจสอบการตั้งค่าทรัพยากรที่ AWS จัดเตรียมให้"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Automatic remediation",
+        "meaning": "การแก้ไขอัตโนมัติเมื่อทรัพยากรไม่ผ่านกฎ"
+      },
+      {
+        "term": "Systems Manager Automation runbook",
+        "meaning": "ขั้นตอนอัตโนมัติที่ใช้ทำงานบนทรัพยากร"
+      },
+      {
+        "term": "KMS customer managed key",
+        "meaning": "KMS key ที่ลูกค้าสร้างและจัดการเอง"
+      },
+      {
+        "term": "Key policy",
+        "meaning": "นโยบายที่กำหนดว่าใครใช้ KMS key ได้"
+      },
+      {
+        "term": "Fleet Manager",
+        "meaning": "ฟีเจอร์ Systems Manager สำหรับดูและจัดการ instance"
       },
       {
         "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+        "meaning": "Service control policy ที่จำกัดสิทธิ์ทั้ง organization"
       }
-    ]
+    ],
+    "format": 2
   },
   "519": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานปริมาณงานที่มีคอนเทนเนอร์ขนาดใหญ่ใน AWS Cloud ภาระงานประกอบด้วย\nของบริการต่างๆ ประมาณ 100 รายการ บริษัทใช้บริการ Amazon Elastic Container\n(Amazon ECS) เพื่อประสานเวิร์กโหลด\nล่าสุดทีมพัฒนาของบริษัทเริ่มใช้ AWS Fargate แทน Amazon EC2\nอินสแตนซ์ในคลัสเตอร์ ECS ที่ผ่านมาภาระงานใกล้จะถึงขีดสุดแล้ว\nจำนวนอินสแตนซ์ EC2 ที่มีอยู่ในบัญชี\nบริษัทกังวลว่าปริมาณงานอาจถึงจำนวนสูงสุดของงาน ECS นั้น\nได้รับอนุญาต สถาปนิกโซลูชันต้องใช้โซลูชันที่จะแจ้งการพัฒนา\nทีมเมื่อ Fargate ถึง 80% ของจำนวนงานสูงสุด\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดนี้?",
+    "stemTh": "บริษัทรัน containerized workload ขนาดใหญ่ประมาณ 100 services บน Amazon ECS\nทีมพัฒนาเริ่มใช้ AWS Fargate แทน EC2 instance ใน ECS cluster ที่ผ่านมาเคยใกล้ถึงจำนวน EC2 สูงสุดของ account\nบริษัทกังวลว่า workload อาจถึงจำนวน ECS task สูงสุด solutions architect ต้องทำให้มีการแจ้งเตือนเมื่อ Fargate ถึง 80% ของจำนวน task สูงสุด\nควรทำอย่างไร?",
     "optionsTh": {
-      "A": "ใช้ Amazon CloudWatch เพื่อตรวจสอบสถิติการนับตัวอย่างสำหรับแต่ละบริการใน\nคลัสเตอร์ ECS ตั้งปลุกเมื่อตัวอย่างนิพจน์ทางคณิตศาสตร์\ncount/SERVICE_QUOTA(service)*100 มากกว่า 80 แจ้งทีมพัฒนา\nโดยใช้ Amazon Simple Notification Service (Amazon SNS).",
-      "B": "ใช้ Amazon CloudWatch เพื่อตรวจสอบโควต้าบริการที่เผยแพร่\nภายใต้เนมสเปซเมทริก AWS/Usage ตั้งปลุกเมื่อ\nนิพจน์ทางคณิตศาสตร์ metric/SERVICE_QUOTA(metric)*100 มากกว่า\n80. แจ้งทีมพัฒนาโดยใช้ Amazon Simple Notification\nบริการ (Amazon SNS)",
-      "C": "สร้างฟังก์ชัน AWS Lambda เพื่อสำรวจเมตริกโดยละเอียดจากคลัสเตอร์ ECS เมื่อ\nจำนวนงาน Fargate ที่ทำงานอยู่มากกว่า 80 ให้เรียกใช้งาน Amazon Simple Email\nบริการ (Amazon SES) เพื่อแจ้งทีมพัฒนา",
-      "D": "สร้าง AWS Config rule เพื่อประเมินว่า Fargate SERVICE_QUOTA เป็น\nมากกว่า 80 ใช้ Amazon Simple Email Service (Amazon SES) เพื่อแจ้งเตือน\nทีมพัฒนาเมื่อ AWS Config rule ไม่เป็นไปตามข้อกำหนด"
+      "A": "ใช้ **CloudWatch** ดู **Sample Count** ของแต่ละ **service** ตั้ง **alarm** เมื่อ **math expression sample count/SERVICE_QUOTA**(**service**)*100 มากกว่า 80 แล้วแจ้งทีมผ่าน **SNS**",
+      "B": "ใช้ **CloudWatch** ดู **service quota** ที่เผยแพร่ใน **AWS/Usage metric namespace** ตั้ง **alarm** เมื่อ **math expression metric/SERVICE_QUOTA**(**metric**)*100 มากกว่า 80 แล้วแจ้งทีมผ่าน **SNS**",
+      "C": "สร้าง **Lambda function** ดึง **detailed metric** จาก **ECS cluster** เมื่อจำนวน **Fargate task** มากกว่า 80 เรียก **SES** แจ้งทีม",
+      "D": "สร้าง **AWS Config rule** ตรวจว่า **Fargate SERVICE_QUOTA** มากกว่า 80 และใช้ **SES** แจ้งทีมเมื่อ **rule** ไม่ **compliant**"
     },
-    "answerTh": "คำตอบ B: CloudWatch AWS/Usage metrics แสดง service quota usage; ใช้ metric math เทียบ usage กับ SERVICE_QUOTA แล้วตั้ง alarm ส่ง SNS เมื่อเกิน threshold 80%",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — **CloudWatch** เผยแพร่ **service quota** และการใช้งานจริงภายใต้ **AWS/Usage namespace** จึงสร้าง **math expression** เทียบการใช้งานกับ **quota** เป็นเปอร์เซ็นต์ได้ และตั้ง **alarm** ส่ง **SNS** ไปยังทีมเมื่อเกิน 80%",
     "distractorsTh": {
-      "A": "Sample Count ต่อ service ไม่ใช่ quota utilization metric ที่ใช้สูตรตามตัวเลือก",
-      "C": "ค่า 80 เป็นจำนวน task คงที่ ไม่ใช่ 80% ของ quota และ Lambda poll เพิ่มงานดูแล",
-      "D": "Config ไม่ใช่ระบบ metric time-series สำหรับ quota utilization alarms"
+      "A": "**Sample Count** ไม่ได้เป็นตัวบอกจำนวน **task** ที่ใช้อยู่เทียบกับ **quota** ทำให้คำนวณเปอร์เซ็นต์ไม่ถูกต้อง",
+      "C": "**Lambda** ที่ **poll metric** เองต้องดูแลเอง และ **SES** ไม่ใช่บริการแจ้งเตือนที่ตรงกับ **alarm**",
+      "D": "**AWS Config** ตรวจการตั้งค่าไม่ได้เก็บค่า **usage** เทียบ **quota** แบบต่อเนื่อง และ **SERVICE_QUOTA** ไม่ใช่ค่าที่ **Config** ประเมินได้"
     },
-    "shortNoteTh": "• CloudWatch usage metrics มี dimension service/resource/region ตาม quota • SERVICE_QUOTA function/metric math ใช้หา quota value • ตั้ง alarm missing data/period ให้เหมาะและส่ง SNS topic ให้ทีม • ตรวจว่า quota ที่เลือกตรง Fargate task quota scope",
-    "overviewTh": "ค้น metric namespace AWS/Usage สำหรับ ECS/Fargate quota dimension, สร้าง CloudWatch alarm จาก usage ratio 0.8 และเชื่อม SNS notification endpoint ของ development team",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Fargate** รัน **container** โดยไม่ต้องดูแล **EC2**\n• **Amazon ECS task** หน่วยการรัน **container**\n• **Service quota** จำนวนสูงสุดที่ **account** อนุญาต\n• **AWS/Usage namespace** เมตริกการใช้งานเทียบ **quota** ของ **CloudWatch**\n• **Math expression** สูตรคำนวณจากเมตริกใน **CloudWatch**\n• ตัวหลอก: **Sample Count**, **Lambda polling** และ **AWS Config**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ CloudWatch คำนวณเปอร์เซ็นต์และแจ้งเตือนเอง:\n1) เมตริกการใช้งาน Fargate อยู่ใน AWS/Usage\n2) math expression คำนวณการใช้เทียบ quota\n3) alarm ส่ง SNS ให้ทีมเมื่อเกิน 80%\nภาพด้านล่างแบ่งเป็นสามชั้น: ECS/Fargate → CloudWatch metric และ alarm → SNS และทีม",
     "overviewFlow": [
-      "Fargate task usage metric",
-      "CloudWatch AWS/Usage",
-      "Usage ÷ service quota",
-      "Alarm at 80% → SNS"
+      "Fargate ใช้ task ตามโหลด",
+      "CloudWatch AWS/Usage รายงานการใช้งาน",
+      "Math expression คำนวณ % เทียบ quota",
+      "Alarm ส่ง SNS เมื่อเกิน 80%"
     ],
-    "memoryTipTh": "แจ้งเตือนก่อน service quota เต็ม ใช้ CloudWatch AWS/Usage และ quota metric math ไม่ hardcode จำนวน",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Workload",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon ECS + Fargate",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Fargate tasks",
+                  "detail": "ใช้ task ตามโหลด",
+                  "via": "รายงานการใช้งาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การวัด",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudWatch AWS/Usage metric",
+              "tag": "ใช้ตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Service quota usage",
+                  "detail": "เทียบ quota",
+                  "via": "คำนวณ %"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การแจ้งเตือน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudWatch alarm + SNS",
+              "tag": "ตั้งตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Alarm เมื่อ > 80%",
+                  "detail": "แจ้งทีม",
+                  "via": "ส่ง SNS"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ECS → AWS/Usage metric (metric path)",
+        "Math expression → alarm (threshold path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า AWS/Usage namespace มีเมตริกการใช้ quota ของ ECS Fargate จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "เตือนก่อนถึง quota ของ service → CloudWatch AWS/Usage + math expression เป็น % + alarm ส่ง SNS",
     "references": [
       {
-        "label": "CloudWatch usage metrics",
-        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Usage-Metrics.html"
-      },
-      {
-        "label": "SERVICE_QUOTA metric math",
-        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/using-metric-math.html"
+        "label": "CloudWatch: service quota metrics (AWS/Usage)",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/aws-usage-metrics.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon CloudWatch",
-      "AWS Config rule",
-      "AWS Fargate",
-      "Amazon EC2",
       "Amazon ECS",
+      "AWS Fargate",
+      "EC2 instances",
+      "ECS tasks",
+      "service quota",
+      "Amazon CloudWatch",
+      "Sample Count",
+      "AWS/Usage metric namespace",
+      "math expression",
       "Amazon SNS",
       "AWS Config",
-      "AWS Lambda",
-      "CloudWatch",
-      "container",
-      "Fargate",
-      "Amazon",
-      "Lambda",
-      "ALARM",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "ECS",
-      "SES",
-      "SNS"
+      "Amazon SES",
+      "AWS Lambda"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "AWS Config rule",
-        "meaning": "ประเมิน configuration เช่น RDS storage encryption"
-      },
-      {
         "term": "AWS Fargate",
-        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
+        "meaning": "engine รัน container แบบไม่ต้องดูแลเซิร์ฟเวอร์"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "ECS task",
+        "meaning": "หน่วยการรัน container หนึ่งชุดใน ECS"
       },
       {
-        "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+        "term": "Service quota",
+        "meaning": "จำนวนสูงสุดของทรัพยากรหรือการใช้งานที่ account อนุญาต"
+      },
+      {
+        "term": "AWS/Usage namespace",
+        "meaning": "namespace ของ CloudWatch ที่เก็บเมตริกการใช้งานเทียบ quota"
+      },
+      {
+        "term": "Math expression",
+        "meaning": "สูตรคำนวณจากเมตริกใน CloudWatch เช่นการหาเปอร์เซ็นต์"
+      },
+      {
+        "term": "Sample Count",
+        "meaning": "สถิติที่นับจำนวนตัวอย่างข้อมูล ไม่ใช่จำนวนการใช้งาน"
       },
       {
         "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "container",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "ALARM",
-        "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SES",
-        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+        "meaning": "บริการส่งการแจ้งเตือนแบบ pub/sub"
       }
-    ]
+    ],
+    "format": 2
   },
   "520": {
     "stemTh": "บริษัทแห่งหนึ่งมีฟังก์ชัน AWS Lambda หลายฟังก์ชันที่เขียนด้วยภาษา Python ฟังก์ชันต่างๆ ได้รับการปรับใช้แล้ว\nด้วยประเภทการใช้งานแพ็คเกจ .zip ฟังก์ชันใช้เลเยอร์ Lambda ที่ประกอบด้วย\nไลบรารีและแพ็คเกจทั่วไปในไฟล์ .zip แพ็คเกจ Lambda .zip และเลเยอร์ Lambda .zip\nไฟล์จะถูกจัดเก็บไว้ในที่เก็บข้อมูล Amazon S3\nบริษัทต้องใช้การสแกนฟังก์ชัน Lambda และ Lambda โดยอัตโนมัติ\nเลเยอร์เพื่อระบุ CVE เซ็ตย่อยของฟังก์ชัน Lambda จะต้องได้รับการสแกนโค้ดอัตโนมัติ\nตรวจจับการรั่วไหลของข้อมูลที่อาจเกิดขึ้นและช่องโหว่อื่นๆ การสแกนโค้ดจะต้องเกิดขึ้นเฉพาะสำหรับ\nฟังก์ชัน Lambda ที่เลือก ไม่ใช่ฟังก์ชัน Lambda ทั้งหมด\nการดำเนินการใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",

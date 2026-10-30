@@ -711,304 +711,847 @@
     ]
   },
   "128": {
-    "stemTh": "บริษัทซอฟต์แวร์แห่งหนึ่งโฮสต์แอปพลิเคชันบน AWS พร้อมด้วยทรัพยากรในบัญชี AWS หลายบัญชี และ\nRegions. แอปพลิเคชันทำงานบนกลุ่มของอินสแตนซ์ Amazon EC2 ในแอปพลิเคชัน VPC\nตั้งอยู่ใน us-east-1 Region พร้อมด้วยบล็อก IPv4 CIDR ที่ 10.10.0.0/16 ใน AWS อื่น\nบัญชี บริการที่ใช้ร่วมกัน VPC ตั้งอยู่ใน us-east-2 Region พร้อมด้วยบล็อก IPv4 CIDR ของ\n10.10.10.0/24. เมื่อวิศวกรคลาวด์ใช้ AWS CloudFormation เพื่อพยายามเพียร์\nแอปพลิเคชัน VPC พร้อมบริการที่ใช้ร่วมกัน VPC ข้อความแสดงข้อผิดพลาดบ่งชี้ว่าการเพียร์ล้มเหลว\nปัจจัยใดที่อาจทำให้เกิดข้อผิดพลาดนี้ (เลือกสองรายการ)",
+    "stemTh": "บริษัทซอฟต์แวร์แห่งหนึ่งโฮสต์แอปพลิเคชันบน AWS โดยมีทรัพยากรอยู่หลาย AWS account และหลาย Region\nแอปทำงานบนกลุ่ม Amazon EC2 instance ใน application VPC ที่อยู่ Region us-east-1 และมี IPv4 CIDR block เป็น 10.10.0.0/16\nส่วนใน AWS account อีกบัญชีหนึ่ง มี shared services VPC อยู่ Region us-east-2 และมี IPv4 CIDR block เป็น 10.10.10.0/24\nเมื่อวิศวกรคลาวด์ใช้ AWS CloudFormation เพื่อพยายาม peer application VPC กับ shared services VPC เกิด error message แจ้งว่า peering ล้มเหลว\n\nปัจจัยใดบ้างที่อาจทำให้เกิด error นี้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ช่วง IPv4 CIDR ของ VPCs สองรายการที่ทับซ้อนกัน",
-      "B": "VPCs ไม่ได้อยู่ใน Region",
-      "C": "หนึ่งบัญชีหรือทั้งสองบัญชีไม่สามารถเข้าถึง Internet gateway",
-      "D": "หนึ่งใน VPCs ไม่ได้ถูกแชร์ผ่าน AWS Resource Access Manager",
-      "E": "IAM role ในบัญชี peer Accepter ไม่ถูกต้อง\nสิทธิ์"
+      "A": "**IPv4 CIDR range** ของทั้งสอง **VPC** ซ้อนทับกัน",
+      "B": "**VPC** ทั้งสองไม่ได้อยู่ใน **Region** เดียวกัน",
+      "C": "บัญชีใดบัญชีหนึ่งหรือทั้งสองบัญชีไม่มีสิทธิ์เข้าถึง **Internet gateway**",
+      "D": "**VPC** อย่างน้อยหนึ่งตัวไม่ได้ถูกแชร์ผ่าน **AWS Resource Access Manager**",
+      "E": "**IAM role** ในบัญชีที่ยอมรับ **peering** (**peer accepter**) ไม่มีสิทธิ์ที่ถูกต้อง"
     },
-    "answerTh": "คำตอบ A และ E: VPC peering สร้างไม่ได้เมื่อ CIDR ranges ซ้อนทับกัน และการสร้าง/accept peering ข้ามบัญชีต้องมี permissions ที่ถูกต้องในบัญชี requester/accepter ตาม workflow",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A** และ **E**\n\n**A** — **IPv4 CIDR** ของสอง **VPC** ซ้อนทับกันโดยตรง: 10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 (ช่วงที่อยู่ 10.10.0.0 ถึง 10.10.255.255) **VPC peering** ไม่อนุญาตให้สร้าง **connection** ระหว่าง **VPC** ที่มี **CIDR** ซ้อนทับกัน แม้จะตั้งใจใช้เฉพาะช่วงที่ไม่ซ้อนกันก็ตาม (**docs** ระบุชัด)\n\n**E** — การ **peer** ข้ามบัญชีต้องให้เจ้าของ **accepter VPC** ยอมรับ (**accept**) คำขอ ถ้า **IAM role** ในบัญชีนั้นไม่มีสิทธิ์ที่จำเป็นต่อการยอมรับ การ **peering** ก็ไม่สำเร็จ ตรงกับโจทย์ที่ **peering** ผ่าน **CloudFormation** ข้ามสองบัญชี",
     "distractorsTh": {
-      "B": "สามารถ peer VPC ข้าม Region ได้ หากเลือก inter-region peering และ Regions รองรับ",
-      "C": "Internet Gateway ไม่ใช่ prerequisite ของ VPC peering",
-      "D": "VPC peering ไม่ต้องแชร์ VPC ด้วย RAM; RAM ใช้แชร์ resource ประเภทอื่น เช่น Transit Gateway"
+      "B": "**VPC peering** รองรับการข้าม **Region** ตาม **docs** (ระบุว่า **inter-Region peering** มี **MTU** 8500 **bytes** และต้องเปิด **DNS resolution support**) จึงไม่ใช่สาเหตุของ **error** ในโจทย์",
+      "C": "การ **peering** ไม่ได้ต้องพึ่ง **Internet gateway** เลย และ **docs** ระบุว่าทรัพยากรใน **VPC** หนึ่งไม่สามารถใช้ **Internet gateway** ของอีก **VPC** ได้ จึงไม่ใช่เงื่อนไขของ **peering**",
+      "D": "**AWS Resource Access Manager** (**RAM**) เป็นบริการแชร์ทรัพยากรบางชนิด ไม่ใช่ขั้นตอนบังคับสำหรับการ **peering** ข้ามบัญชี ผู้เป็นเจ้าของ **accepter VPC** เพียงแค่ยอมรับคำขอ (**docs** ไม่ได้กล่าวถึง **RAM** ในหน้า **peering** จึงเป็นความรู้ทั่วไป)"
     },
-    "shortNoteTh": "• VPC peering ไม่รองรับ overlapping IPv4/IPv6 CIDR ranges\n• Inter-region peering รองรับข้าม Region\n• Cross-account ต้องมีสิทธิ์สร้าง request และ accept ฝั่ง peer owner\n• Peering ไม่ transitive; ต้องเพิ่ม routes ทั้งสองฝั่ง",
-    "overviewTh": "ตรวจ CIDR non-overlap → ตรวจ IAM/CloudFormation execution role ใน requester และ accepter → สร้าง inter-region peering request → accept และเพิ่ม routes/security rules",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC peering:** การเชื่อม **VPC** สองตัวด้วยเครือข่ายส่วนตัว โดย **VPC** ที่ขอเรียกว่า **requester** และที่ยอมรับเรียกว่า **accepter**\n• **CIDR overlap:** ช่วง **IP** ซ้อนกัน เช่น /24 อยู่ใน /16 ทำให้ **peering** สร้างไม่ได้\n• **Cross-account** / **cross-Region: peering** ข้ามบัญชีต้องให้ **accepter** ยอมรับ และรองรับข้าม **Region** ได้\n• **IAM role** และ **permission:** สิทธิ์ที่ **role** ใช้ในการยอมรับคำขอ\n• **Internet gateway** และ **AWS RAM:** ตัวเลือกที่เป็นตัวหลอก เพราะไม่ใช่เงื่อนไขของ **peering**",
+    "overviewTh": "การ peer VPC สองตัวต้องผ่านสามขั้นตอน:\n1) requester (application VPC) ส่งคำขอ peering ไปยัง accepter (shared services VPC) ในอีกบัญชี ผ่าน CloudFormation\n2) CIDR ของสอง VPC ต้องไม่ซ้อนทับกันตั้งแต่ต้น เพราะ peering ไม่สร้างให้ถ้า CIDR overlap\n3) เจ้าของ accepter ยอมรับคำขอด้วย role ที่มีสิทธิ์ที่จำเป็น แล้ว peering จึงทำงาน (คำขอที่ไม่มีการตอบรับจะหมดอายุภายใน 7 วันตาม docs)\nตัวเลือกที่ถูกต้องจึงเป็นสาเหตุระดับการตั้งค่า (CIDR) และระดับสิทธิ์ (IAM) ที่ทำให้ CloudFormation สร้าง peering ไม่สำเร็จ\nภาพด้านล่างแบ่งเป็นสามชั้น: ทรัพยากรสองฝั่ง → คำขอและการยอมรับ → จุดที่ต้องตรวจก่อนสร้าง",
     "overviewFlow": [
-      "Validate non-overlapping CIDRs",
-      "Verify cross-account IAM permissions",
-      "Create inter-Region peering",
-      "Accept and add routes"
+      "Application VPC 10.10.0.0/16 (us-east-1)",
+      "CloudFormation ส่งคำขอ peering",
+      "Shared services VPC 10.10.10.0/24 (us-east-2) ยอมรับ",
+      "ตรวจ CIDR และสิทธิ์ IAM"
     ],
-    "memoryTipTh": "VPC peering fail: เช็ก CIDR overlap กับสิทธิ์ accept; คนละ Region ทำได้",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทรัพยากรสองฝั่งของ peering",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS account แอปพลิเคชัน · us-east-1",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Application VPC",
+                  "detail": "IPv4 CIDR 10.10.0.0/16 (requester)",
+                  "via": "VPC ที่ต้องการ peer"
+                },
+                {
+                  "title": "EC2 instance ของแอป",
+                  "detail": "ทำงานอยู่ใน application VPC",
+                  "via": "อยู่ใน VPC"
+                }
+              ]
+            },
+            {
+              "label": "AWS account อีกบัญชี · us-east-2",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Shared services VPC",
+                  "detail": "IPv4 CIDR 10.10.10.0/24 (accepter)",
+                  "via": "VPC ปลายทางที่ต้องยอมรับคำขอ"
+                }
+              ]
+            },
+            {
+              "label": "จุดที่ทำให้ peering ล้มเหลว",
+              "tag": "ต้องตรวจตามเฉลย A และ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CIDR ซ้อนทับ (ตัวเลือก A)",
+                  "detail": "10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 จึงสร้าง peering ไม่ได้"
+                },
+                {
+                  "title": "IAM role ของ accepter (ตัวเลือก E)",
+                  "detail": "ต้องมีสิทธิ์ยอมรับคำขอในบัญชีของ accepter",
+                  "via": "ตรวจสิทธิ์ IAM"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คำขอและการยอมรับ peering",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS CloudFormation",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "วิศวกรคลาวด์ส่ง template",
+                  "detail": "สร้าง peering connection ผ่าน CloudFormation",
+                  "via": "ส่งคำขอ peering"
+                }
+              ]
+            },
+            {
+              "label": "VPC peering connection",
+              "tag": "ตรวจก่อนทำงาน",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "คำขอ pending",
+                  "detail": "รอ accepter ยอมรับ หากไม่มีการตอบรับจะหมดอายุใน 7 วัน (docs)",
+                  "via": "รอการตอบรับ"
+                },
+                {
+                  "title": "Accepter ยอมรับคำขอ",
+                  "detail": "เจ้าของ accepter VPC ต้อง accept ด้วย IAM role ที่ถูกต้อง",
+                  "via": "accept"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · สิ่งที่ต้องแก้ให้ peering สำเร็จ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ทีมเครือข่ายและความปลอดภัย",
+              "tag": "ทำด้วยมือก่อนสร้าง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เลือก CIDR ที่ไม่ซ้อนทับ",
+                  "detail": "แก้ CIDR ของ VPC ฝั่งใดฝั่งหนึ่งให้ไม่ overlap ก่อนสร้าง peering",
+                  "via": "ผลการตรวจ CIDR"
+                },
+                {
+                  "title": "ให้สิทธิ์ accepter อย่างเหมาะสม",
+                  "detail": "ให้ role ในบัญชี accepter มีสิทธิ์ยอมรับ peering",
+                  "via": "ตรวจสิทธิ์ IAM"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "control plane: CloudFormation ส่งคำขอ peering ไปยัง requester VPC",
+        "การยอมรับ: เมื่อ CIDR ไม่ซ้อนและ accepter ยอมรับ peering จึงทำงาน (data plane)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบัญชีผู้ใช้ · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = จุดที่ต้องตรวจตามเฉลย A และ E"
+    },
+    "sourceCaveatTh": "หมายเหตุ exam กับ docs ปัจจุบัน: docs ที่เปิดดูยืนยันว่า CIDR ซ้อนทับทำให้ peering ไม่ได้ และผู้เป็นเจ้าของ accepter ต้องยอมรับคำขอ แต่ docs ของหน้า peering ไม่ได้ระบุ IAM action ที่จำเป็นสำหรับการยอมรับ ดังนั้นตัวเลือก E เป็นคำตอบตามเฉลยของข้อสอบ และควรตรวจรายละเอียดสิทธิ์ที่ accepter role ต้องมีจากเอกสาร IAM ของ VPC ก่อนนำไปใช้จริง ส่วนเรื่อง RAM ในตัวเลือก D ไม่ได้ถูกกล่าวถึงในหน้า peering ที่เปิดดู จึงอ้างเป็นความรู้ทั่วไป",
+    "memoryTipTh": "peering ล้มเหลวข้ามบัญชี → เช็ก CIDR ต้องไม่ซ้อนทับกันก่อน แล้วตรวจว่า accepter ยอมรับคำขอด้วยสิทธิ์ที่ถูกต้อง (ไม่เกี่ยวกับ Internet gateway หรือ RAM)",
     "references": [
       {
-        "label": "VPC peering limitations",
+        "label": "Amazon VPC peering: พื้นฐานและข้อจำกัด CIDR",
         "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
       },
       {
-        "label": "Create a VPC peering connection",
+        "label": "Amazon VPC: สร้าง VPC peering connection และขั้นตอนการยอมรับ",
         "url": "https://docs.aws.amazon.com/vpc/latest/peering/create-vpc-peering-connection.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS CloudFormation",
-      "Internet Gateway",
-      "CloudFormation",
-      "Amazon EC2",
-      "IAM role",
-      "Regions",
-      "Amazon",
+      "AWS account",
       "Region",
-      "CIDR",
-      "IPv4",
-      "VPCs",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "IAM",
-      "iam",
-      "VPC"
+      "Amazon EC2",
+      "instance",
+      "VPC",
+      "application VPC",
+      "shared services VPC",
+      "IPv4 CIDR block",
+      "AWS CloudFormation",
+      "peering",
+      "error message",
+      "IAM role",
+      "permissions",
+      "Internet gateway",
+      "AWS Resource Access Manager",
+      "peer accepter",
+      "cross-account",
+      "cross-Region",
+      "overlap",
+      "choose two"
     ],
     "sourceGlossaryTh": [
       {
+        "term": "AWS account",
+        "meaning": "หน่วยแยกของทรัพยากรและสิทธิ์ใน AWS บัญชีหนึ่งเป็นขอบเขตการจัดการและการเรียกเก็บเงิน"
+      },
+      {
+        "term": "Region / us-east-1 / us-east-2",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ที่แยกทรัพยากรและข้อมูลออกจากกัน"
+      },
+      {
+        "term": "Amazon EC2 / instance",
+        "meaning": "บริการเครื่องเสมือน (instance) ที่รันแอปพลิเคชัน"
+      },
+      {
+        "term": "VPC (Virtual Private Cloud)",
+        "meaning": "เครือข่ายเสมือนที่แยกและควบคุมได้ใน AWS ประกอบด้วย subnet, route และ IP range"
+      },
+      {
+        "term": "Application VPC",
+        "meaning": "VPC ที่ใช้รันแอปพลิเคชันในโจทย์นี้ เป็นฝั่ง requester ของ peering"
+      },
+      {
+        "term": "Shared services VPC",
+        "meaning": "VPC ที่ให้บริการร่วมกันกับหลายแอปพลิเคชันหรือหลายบัญชี ในโจทย์เป็นฝั่ง accepter"
+      },
+      {
+        "term": "IPv4 CIDR block",
+        "meaning": "ช่วง IPv4 ที่กำหนดให้ VPC โดยเขียนเป็น network/prefix เช่น 10.10.0.0/16"
+      },
+      {
+        "term": "CIDR overlap (การซ้อนทับ CIDR)",
+        "meaning": "ช่วง IP สองช่วงมีที่อยู่ร่วมกัน เช่น 10.10.10.0/24 อยู่ภายใน 10.10.0.0/16 ทำให้ peering ไม่ได้"
+      },
+      {
+        "term": "Prefix length /16, /24",
+        "meaning": "ตัวเลขหลัง / คือจำนวนบิตของ network; /16 มีที่อยู่มากกว่า /24"
+      },
+      {
+        "term": "VPC peering / peering connection",
+        "meaning": "การเชื่อม VPC สองตัวเพื่อให้ส่งทราฟฟิกกันด้วย IP ส่วนตัว โดยต้องมีการยอมรับคำขอ"
+      },
+      {
+        "term": "Requester VPC",
+        "meaning": "VPC ฝั่งที่เริ่มส่งคำขอ peering"
+      },
+      {
+        "term": "Accepter VPC / peer accepter",
+        "meaning": "VPC ฝั่งที่ต้องยอมรับคำขอ peering ก่อนจึงจะทำงาน"
+      },
+      {
+        "term": "Cross-account peering (peering ข้ามบัญชี)",
+        "meaning": "peering ระหว่าง VPC ที่อยู่ต่าง AWS account โดยเจ้าของ accepter ต้องยอมรับ"
+      },
+      {
+        "term": "Cross-Region peering (peering ข้าม Region)",
+        "meaning": "peering ระหว่าง VPC ที่อยู่ต่าง Region ซึ่ง docs รองรับ"
+      },
+      {
         "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+        "meaning": "บริการสร้างทรัพยากรจาก template เป็น infrastructure as code"
       },
       {
-        "term": "Internet Gateway",
-        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "Error message (ข้อความแสดงข้อผิดพลาด)",
+        "meaning": "ข้อความจากระบบที่บอกว่าการทำงานล้มเหลวและอาจเป็นสาเหตุ"
       },
       {
         "term": "IAM role",
-        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+        "meaning": "ตัวตนที่มีชุดสิทธิ์ ใช้โดยบริการหรือผู้ใช้เพื่อทำ action ที่ได้รับอนุญาต"
       },
       {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+        "term": "Permissions (สิทธิ์)",
+        "meaning": "action ที่ policy อนุญาตให้ทำกับ resource"
       },
       {
-        "term": "CIDR",
-        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
+        "term": "Internet gateway",
+        "meaning": "ทรัพยากรที่ให้ VPC เข้าถึงอินเทอร์เน็ตได้ ไม่ใช่เงื่อนไขของ VPC peering"
       },
       {
-        "term": "IPv4",
-        "meaning": "Internet Protocol รุ่น 4 ใช้ address 32 บิต"
+        "term": "AWS Resource Access Manager (RAM)",
+        "meaning": "บริการแชร์ทรัพยากรบางประเภทข้ามบัญชี ไม่ใช่ขั้นตอนบังคับของ VPC peering"
       },
       {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "Overlapping / matching CIDR",
+        "meaning": "CIDR ที่ซ้อนกันหรือเหมือนกัน ทำให้สร้าง VPC peering ไม่ได้"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "Choose two (เลือกสองข้อ)",
+        "meaning": "โจทย์ต้องการคำตอบที่ถูกสองข้อพร้อมกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "129": {
-    "stemTh": "การตรวจสอบภายนอกของแอปพลิเคชัน serverless ของบริษัทเผยให้เห็นนโยบาย IAM ที่อนุญาตมากเกินไป\nสิทธิ์ นโยบายเหล่านี้แนบมากับบทบาทการดำเนินการ AWS Lambda ของบริษัท\nฟังก์ชัน Lambda ของบริษัทหลายร้อยฟังก์ชันมีสิทธิ์การเข้าถึงแบบกว้าง เช่น เต็มรูปแบบ\nเข้าถึงตาราง Amazon S3 buckets และ Amazon DynamoDB บริษัทต้องการแต่ละ\nฟังก์ชันจะมีเพียงสิทธิ์ขั้นต่ำที่ฟังก์ชันต้องใช้ในการทำงานให้เสร็จสิ้น\nสถาปนิกโซลูชันจะต้องกำหนดสิทธิ์ที่แต่ละฟังก์ชัน Lambda ต้องการ\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้เป็นไปตามข้อกำหนดนี้โดยมีจำนวนน้อยที่สุด\nพยายามหรือไม่",
+    "stemTh": "การตรวจสอบภายนอกของแอปพลิเคชัน serverless ของบริษัทพบว่า IAM policy ให้สิทธิ์มากเกินไป policy เหล่านี้แนบอยู่กับ execution role ของ AWS Lambda\nLambda function หลายร้อยตัวของบริษัทมีสิทธิ์กว้าง เช่น full access ไปยัง Amazon S3 bucket และ Amazon DynamoDB table\nบริษัทต้องการให้แต่ละ function มีเพียงสิทธิ์ขั้นต่ำที่จำเป็นต่อการทำงาน (least privilege)\nsolutions architect ต้องระบุว่าแต่ละ Lambda function ต้องการสิทธิ์อะไรบ้าง\n\nควรทำอย่างไรเพื่อให้บรรลุข้อกำหนดนี้ด้วยความพยายามน้อยที่สุด (LEAST amount of effort)?",
     "optionsTh": {
-      "A": "ตั้งค่า Amazon CodeGuru เพื่อสร้างโปรไฟล์ฟังก์ชัน Lambda และค้นหา AWS API\nโทร สร้างรายการการเรียก API และทรัพยากรที่จำเป็นสำหรับ Lambda แต่ละรายการ\nฟังก์ชั่น สร้างนโยบายการเข้าถึง IAM ใหม่สำหรับแต่ละฟังก์ชัน Lambda ทบทวนอันใหม่\nนโยบายเพื่อให้แน่ใจว่าเป็นไปตามข้อกำหนดทางธุรกิจของบริษัท",
-      "B": "เปิดการบันทึก AWS CloudTrail สำหรับบัญชี AWS ใช้ AWS\nIdentity and Access Management Access Analyzer เพื่อสร้าง IAM\nนโยบายการเข้าถึงตามกิจกรรมที่บันทึกไว้ในบันทึก CloudTrail\nทบทวนนโยบายที่สร้างขึ้นเพื่อให้แน่ใจว่าเป็นไปตามนโยบายของบริษัท\nข้อกำหนดทางธุรกิจ",
-      "C": "เปิดการบันทึก AWS CloudTrail สำหรับบัญชี AWS สร้างสคริปต์เพื่อแยกวิเคราะห์\nบันทึก CloudTrail ค้นหาการโทร AWS API ตามบทบาทการดำเนินการ Lambda และสร้าง\nรายงานสรุป ตรวจสอบรายงาน สร้างนโยบายการเข้าถึง IAM ที่ให้ข้อมูลเพิ่มเติม\nสิทธิ์แบบจำกัดสำหรับแต่ละฟังก์ชัน Lambda",
-      "D": "เปิดการบันทึก AWS CloudTrail สำหรับบัญชี AWS ส่งออกบันทึก CloudTrail ไปที่\nAmazon S3. ใช้ Amazon EMR เพื่อประมวลผลบันทึก CloudTrail ใน Amazon S3 และ\nสร้างรายงานการเรียก API และทรัพยากรที่ใช้โดยแต่ละบทบาทการดำเนินการ สร้างใหม่\nนโยบายการเข้าถึง IAM สำหรับแต่ละบทบาท เอ็กซ์พอร์ตบทบาทที่สร้างขึ้นไปยัง S3 bucket รีวิว\nนโยบายที่สร้างขึ้นเพื่อให้แน่ใจว่าเป็นไปตามข้อกำหนดทางธุรกิจของบริษัท"
+      "A": "ตั้งค่า **Amazon CodeGuru** เพื่อ **profile Lambda function** และค้นหา **AWS API call** สร้างรายการ **API call** และ **resource** ที่ต้องใช้ของแต่ละ **function** สร้าง **IAM access policy** ใหม่ให้แต่ละ **function** แล้วทบทวน **policy** ใหม่ให้ตรงกับความต้องการทางธุรกิจ",
+      "B": "เปิด **AWS CloudTrail logging** สำหรับบัญชี **AWS** ใช้ **AWS Identity and Access Management Access Analyzer** สร้าง **IAM access policy** จากกิจกรรมที่บันทึกไว้ใน **CloudTrail log** แล้วทบทวน **policy** ที่สร้างขึ้นให้ตรงกับความต้องการทางธุรกิจ",
+      "C": "เปิด **AWS CloudTrail logging** สำหรับบัญชี **AWS** เขียน **script** เพื่ออ่าน **CloudTrail log** ค้นหา **AWS API call** ตาม **Lambda execution role** และสร้างรายงานสรุป ทบทวนรายงาน แล้วสร้าง **IAM access policy** ที่จำกัดสิทธิ์มากขึ้นสำหรับแต่ละ **Lambda function**",
+      "D": "เปิด **AWS CloudTrail logging** สำหรับบัญชี **AWS** ส่ง **CloudTrail log** ไปยัง **Amazon S3** ใช้ **Amazon EMR** ประมวลผล **log** ใน **Amazon S3** เพื่อสร้างรายงาน **API call** และ **resource** ที่แต่ละ **execution role** ใช้ สร้าง **IAM access policy** ใหม่ให้แต่ละ **role** ส่ง **generated role** ออกไปยัง **S3 bucket** แล้วทบทวน **policy** ที่สร้างขึ้นให้ตรงกับความต้องการทางธุรกิจ"
     },
-    "answerTh": "คำตอบ B เปิด CloudTrail ให้บันทึก activity แล้วใช้ IAM Access Analyzer policy generation วิเคราะห์ CloudTrail events และเสนอ least-privilege policy สำหรับ role ที่ใช้งานจริง จากนั้นผู้ดูแลต้อง review ว่าครอบคลุม use cases ทั้งหมดก่อน deploy",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — โจทย์ต้องการสร้างสิทธิ์ขั้นต่ำจากการใช้งานจริงด้วยความพยายามน้อยที่สุด ตัวเลือกนี้เปิด **CloudTrail** เพื่อบันทึก **API call** ที่ **execution role** เรียกจริง แล้วให้ **IAM Access Analyzer** สร้าง **policy** จากบันทึกนั้นให้เลย ทีมจึงเหลือแค่ทบทวนและปรับ **policy** ที่ได้ ไม่ต้องเขียน **policy** ทีละ **function** เอง\n\nตามเอกสาร **policy generation** ต้องมี **CloudTrail trail** และวิเคราะห์เหตุการณ์ย้อนหลังได้สูงสุด 90 วัน และสร้าง **policy** ให้ **IAM user** หรือ **role** ได้ ซึ่งตรงกับ **execution role** ของ **Lambda** ทุกตัว",
     "distractorsTh": {
-      "A": "CodeGuru Profiler ใช้วิเคราะห์ performance ไม่ได้สร้าง IAM policy จาก API calls",
-      "C": "ทำเองได้แต่ต้องเขียน/ดูแล parser และ policy generation เพิ่ม effort มากกว่า Access Analyzer",
-      "D": "EMR เป็นระบบประมวลผลข้อมูลขนาดใหญ่เกินความจำเป็นสำหรับงานนี้"
+      "A": "**Amazon CodeGuru Profiler** ถูกออกแบบมาเก็บข้อมูลประสิทธิภาพระหว่าง **runtime** (**performance profiling**) เพื่อแนะนำการปรับ **performance** ไม่ใช่เครื่องมือที่ไล่ดู **IAM permission** หรือสร้าง **policy** ได้ วิธีนี้จึงต้องให้คนนั่งทำ **inventory** และเขียน **policy** ใหม่ทีละ **function** เอง ซึ่งใช้ความพยายามมากกว่า **B** มาก",
+      "C": "**CloudTrail** เป็นตัวบันทึกที่ถูกต้อง แต่การเขียน **script** แยกเองเพื่ออ่าน **log** สรุป และสร้าง **policy** ทีละ **role** ต้องพัฒนาและดูแลเพิ่มเอง ยิ่งไปกว่านั้นโจทย์ต้องการให้ **policy** \"ตรงกับสิทธิ์ที่จำเป็น\" แต่ตัวเลือกนี้เขียนว่า \"จำกัดสิทธิ์มากขึ้น\" ซึ่งไม่ได้ระบุการสร้างจากการใช้งานจริง จึงไม่ตรงกับเป้าหมายและความพยายามน้อยที่สุด",
+      "D": "ใช้ **Amazon EMR** ประมวลผล **log** เป็นวิธีที่ซับซ้อนและมีค่าใช้จ่ายสูงกว่าที่จำเป็นมากสำหรับงานนี้ นอกจากนี้การส่ง **generated role** ออกไปยัง **S3 bucket** ไม่ใช่ขั้นตอนที่ทำให้ **role** ได้สิทธิ์น้อยลง ทีมยังต้องเขียน **policy** เองจากรายงาน ทำให้ความพยายามสูงที่สุดในสี่ตัวเลือก"
     },
-    "shortNoteTh": "• Access Analyzer policy generation ใช้ CloudTrail activity เพื่อแนะนำ permissions ที่ใช้งาน\n• ผลลัพธ์ขึ้นกับช่วงเวลาและ workload ที่บันทึก; permission ที่ใช้เป็นครั้งคราวอาจไม่ปรากฏ\n• Review resource ARNs, wildcards, condition keys และ test ก่อนแทน policy เดิม\n• CloudTrail data events อาจต้องเปิดแยกสำหรับบาง resource APIs",
-    "overviewTh": "เปิด CloudTrail event collection ให้ครอบคลุม → generate policy ต่อ Lambda execution role ด้วย Access Analyzer → review และเติม rare paths → ทดสอบใน staging แล้วแทน broad policies",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Least privilege:** ให้สิทธิ์เฉพาะที่ต้องใช้จริงเท่านั้น\n• **Execution role: IAM role** ที่ **Lambda function** ใช้ขณะทำงาน และ **policy** ที่แนบกับ **role** นี้เป็นตัวกำหนดว่า **function** ทำอะไรกับ **AWS resource** ได้บ้าง\n• **IAM Access Analyzer** สามารถสร้าง **policy** จาก **CloudTrail** ที่บันทึกการใช้งานจริงได้ ทำให้ไม่ต้องเดาสิทธิ์เอง\n• **CloudTrail** บันทึก **API call** ที่เรียกผ่านบัญชี ใช้เป็นหลักฐานของการใช้งานจริง\n• ตัวเลือกที่หลอกให้เข้าใจผิดคือ **CodeGuru** (ใช้ดู **performance**) และ **EMR** (ใช้ประมวลผลข้อมูลขนาดใหญ่)",
+    "overviewTh": "ดีไซน์ที่ชนะคือให้เครื่องมือสร้าง policy จากพฤติกรรมจริง แทนการเดาสิทธิ์ของแต่ละ function:\n1) เปิด CloudTrail เพื่อบันทึกทุก API call ที่ execution role เรียก (เก็บเป็นหลักฐานการใช้งาน)\n2) IAM Access Analyzer อ่าน CloudTrail ย้อนหลังในช่วงที่กำหนด (สูงสุด 90 วัน) และสร้าง policy ให้แต่ละ role ตามสิ่งที่ถูกเรียกจริง\n3) ทีมทบทวนและปรับ policy ที่สร้างขึ้น (เพิ่ม/ลดสิทธิ์ ระบุ resource ARN ให้ถูกต้อง) แล้วแทนที่ policy กว้างเดิม\nตรงกับข้อกำหนดเพราะ Lambda หลายร้อยตัวไม่สามารถไล่ทำมือทีละ function ได้ และ policy ที่อิงกิจกรรมจริงช่วยลดสิทธิ์ส่วนเกินโดยใช้ความพยายามน้อยที่สุด\nภาพด้านล่างแบ่งเป็นสามชั้น: ร่องรอยการใช้งาน (Lambda/role/CloudTrail) → วิเคราะห์และสร้างร่าง policy (Access Analyzer) → ทบทวนและนำไปใช้ (คน)",
     "overviewFlow": [
-      "CloudTrail activity records",
-      "Access Analyzer policy generation",
-      "Review missing/overbroad actions",
-      "Test and tighten Lambda roles"
+      "เปิด CloudTrail บันทึก API call",
+      "Access Analyzer อ่าน log ย้อนหลัง",
+      "สร้าง policy ต่อ role",
+      "ทบทวนและแทนที่ policy เดิม"
     ],
-    "memoryTipTh": "least privilege จาก usage จริงโดย effort ต่ำ = CloudTrail + IAM Access Analyzer policy generation",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ร่องรอยการใช้งานของ Lambda (ต้นทางข้อมูล)",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Account ของบริษัท · ฟังก์ชัน serverless",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda functions (หลายร้อยตัว)",
+                  "detail": "ทำงานด้วย execution role ของตัวเอง",
+                  "via": "เรียก AWS API"
+                },
+                {
+                  "title": "Execution role + policy กว้าง",
+                  "detail": "มี full access ไป S3 bucket และ DynamoDB table (ต้องลดลง)",
+                  "via": "policy กำหนดสิทธิ์"
+                }
+              ]
+            },
+            {
+              "label": "เปิดบันทึกเพิ่มตามเฉลย B",
+              "tag": "เปิดใช้เพิ่มตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AWS CloudTrail trail",
+                  "detail": "บันทึก API call ที่ role เรียกจริงเป็นหลักฐานการใช้งาน",
+                  "via": "ส่ง event ของการเรียก API"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · วิเคราะห์และสร้างร่าง policy (อัตโนมัติ)",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "IAM Access Analyzer · policy generation",
+              "tag": "ใช้เพิ่มตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อ่าน CloudTrail ย้อนหลัง (สูงสุด 90 วัน)",
+                  "detail": "ระบุว่า action ใดของ service ใดถูกใช้จริง",
+                  "via": "อ่านประวัติ event"
+                },
+                {
+                  "title": "ร่าง IAM policy ต่อ role",
+                  "detail": "สร้างจากกิจกรรมที่พบ ไม่ใช่การเดาสิทธิ์",
+                  "via": "ผลการวิเคราะห์"
+                }
+              ]
+            },
+            {
+              "label": "IAM (ข้อมูลประกอบ)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Service last accessed information",
+                  "detail": "บอกว่า service ใดถูกเข้าถึงล่าสุดเมื่อไร ใช้ประกอบการวิเคราะห์",
+                  "via": "ข้อมูลประกอบ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ทบทวนและนำไปใช้ (คนตรวจ)",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ทีมความปลอดภัย / ปฏิบัติการ",
+              "tag": "ทำด้วยมือหลังได้ร่าง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทบทวนและปรับ policy",
+                  "detail": "เพิ่ม/ลดสิทธิ์ ระบุ resource ARN และเงื่อนไขให้ถูกต้อง",
+                  "via": "ร่าง policy"
+                },
+                {
+                  "title": "แทนที่ policy กว้างเดิม",
+                  "detail": "แนบ policy ใหม่และถอด policy ที่กว้างเกินไป",
+                  "via": "policy ที่ผ่านการทบทวน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "data plane: Lambda เรียก API แล้ว CloudTrail บันทึก event ที่ Access Analyzer อ่านได้",
+        "control: ร่าง policy ต้องคนทบทวนก่อนนำไปใช้จริง (ไม่ใช่ audit tool)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ทรัพยากรจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = เพิ่มหรือทำตามเฉลย B"
+    },
+    "sourceCaveatTh": "หมายเหตุ exam กับ docs ปัจจุบัน: policy generation ของ Access Analyzer อิงกิจกรรมย้อนหลังสูงสุด 90 วัน ฟังก์ชันที่ทำงานนาน ๆ ครั้ง (เช่น job รายเดือน) อาจไม่มีกิจกรรมในช่วงนั้น จึงมีโอกาสสร้าง policy ที่ขาดสิทธิ์ที่จำเป็นในอนาคต docs ระบุด้วยว่า Access Analyzer ไม่ระบุ action ระดับ data event ของ S3 (object-level) ในร่าง policy และไม่ได้ยืนยันเรื่อง DynamoDB จึงต้องทบทวนส่วนนี้ด้วยตนเอง และ docs ยังบอกว่าการ generate policy ไม่ใช่เครื่องมือ audit ให้ใช้ CloudTrail สำหรับ audit ซึ่งเป็นเหตุผลที่ต้องมีขั้นทบทวนในตัวเลือก B",
+    "memoryTipTh": "ต้องลดสิทธิ์ของ Lambda หลายตัวจากพฤติกรรมจริงโดยใช้ความพยายามน้อยที่สุด → เปิด CloudTrail แล้วให้ IAM Access Analyzer สร้าง policy จากกิจกรรม (CodeGuru ดู performance ไม่ใช่สิทธิ์ EMR ไม่จำเป็น)",
     "references": [
       {
-        "label": "IAM Access Analyzer policy generation",
+        "label": "IAM Access Analyzer: การสร้าง policy จากกิจกรรม (CloudTrail, 90 วัน)",
         "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html"
       },
       {
-        "label": "CloudTrail event history",
-        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+        "label": "Amazon CodeGuru Profiler: วัตถุประสงค์การใช้งาน",
+        "url": "https://docs.aws.amazon.com/codeguru/latest/profiler-ug/what-is-codeguru-profiler.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon DynamoDB",
-      "AWS CloudTrail",
-      "AWS Lambda",
-      "CloudTrail",
-      "S3 buckets",
       "serverless",
-      "Serverless",
-      "Amazon S3",
-      "S3 bucket",
-      "CodeGuru",
-      "DynamoDB",
-      "Amazon",
-      "Lambda",
-      "LEAST",
-      "API",
-      "AWS",
-      "aws",
-      "EMR",
-      "IAM",
-      "iam",
-      "S3"
+      "IAM policies",
+      "AWS Lambda",
+      "execution role",
+      "Lambda functions",
+      "full access",
+      "Amazon S3 buckets",
+      "Amazon DynamoDB tables",
+      "least privilege",
+      "solutions architect",
+      "Amazon CodeGuru",
+      "profile",
+      "AWS API calls",
+      "inventory",
+      "IAM access policies",
+      "AWS CloudTrail",
+      "IAM Access Analyzer",
+      "CloudTrail log",
+      "script",
+      "summary report",
+      "restrictive permissions",
+      "Amazon EMR",
+      "generated roles",
+      "resources",
+      "business requirements"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+        "term": "Serverless",
+        "meaning": "รูปแบบที่ AWS จัดการเซิร์ฟเวอร์ให้ ผู้ใช้ไม่ต้อง provision หรือดูแลเอง เช่น Lambda, S3, DynamoDB"
       },
       {
-        "term": "AWS CloudTrail",
-        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
+        "term": "IAM (AWS Identity and Access Management)",
+        "meaning": "บริการควบคุมว่าใครหรืออะไรทำ action ใดกับ resource ใดได้ด้วย policy"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "IAM policy",
+        "meaning": "เอกสาร JSON ที่ระบุ action, resource และเงื่อนไขที่อนุญาตหรือปฏิเสธ"
       },
       {
-        "term": "S3 buckets",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+        "term": "Permission / สิทธิ์",
+        "meaning": "สิทธิ์ที่ policy อนุญาตให้ทำ action นั้นกับ resource ที่กำหนด"
       },
       {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
+        "term": "AWS Lambda / Lambda function",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องจัดการเซิร์ฟเวอร์"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "term": "Execution role",
+        "meaning": "IAM role ที่ Lambda function ใช้ขณะทำงาน policy ที่แนบกับ role กำหนดว่า function ทำอะไรได้บ้าง"
       },
       {
-        "term": "CodeGuru",
-        "meaning": "บริการวิเคราะห์ code/recommendations เพื่อช่วยค้นหาข้อบกพร่องและปรับประสิทธิภาพ"
+        "term": "Full access",
+        "meaning": "policy ที่อนุญาตทุก action ของ service หนึ่ง มักกว้างเกินความจำเป็น"
       },
       {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+        "term": "Amazon S3 / S3 bucket",
+        "meaning": "บริการเก็บข้อมูลแบบ object และ bucket คือภาชนะระดับบนสุดที่กำหนดสิทธิ์ได้"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Amazon DynamoDB / DynamoDB table",
+        "meaning": "บริการฐานข้อมูล NoSQL แบบ key-value และ document; table คือโครงสร้างที่เก็บข้อมูล"
       },
       {
-        "term": "EMR",
-        "meaning": "บริการ managed cluster สำหรับ big data frameworks เช่น Apache Spark"
+        "term": "Least privilege (สิทธิ์ขั้นต่ำ)",
+        "meaning": "หลักการให้สิทธิ์เท่าที่จำเป็นต่อการทำงานเท่านั้น"
       },
       {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "External audit (การตรวจสอบภายนอก)",
+        "meaning": "การตรวจสอบจากผู้ตรวจอิสระที่พบจุดเสี่ยง เช่น สิทธิ์มากเกินไป"
+      },
+      {
+        "term": "LEAST amount of effort (ความพยายามน้อยที่สุด)",
+        "meaning": "เลือกทางที่ใช้แรงงานและการพัฒนาน้อยที่สุดเมื่อผลลัพธ์เท่ากัน"
+      },
+      {
+        "term": "Amazon CodeGuru / CodeGuru Profiler",
+        "meaning": "บริการวิเคราะห์ performance ระหว่าง runtime ของแอปพลิเคชัน ไม่ใช่เครื่องมือสร้าง IAM policy"
+      },
+      {
+        "term": "Profile (การ profile)",
+        "meaning": "การเก็บข้อมูลการทำงานของโค้ดระหว่างรันเพื่อดูคอขวดของ performance"
+      },
+      {
+        "term": "AWS API call",
+        "meaning": "การเรียก AWS service ผ่าน API เช่น s3:GetObject ซึ่งเป็นหน่วยของ action ที่ IAM ควบคุม"
+      },
+      {
+        "term": "Inventory (รายการ)",
+        "meaning": "การรวบรวมและนับรายการ เช่น API call และ resource ที่แต่ละ function ใช้"
+      },
+      {
+        "term": "AWS CloudTrail / CloudTrail log",
+        "meaning": "บริการบันทึกการเรียก API ในบัญชี log นี้ใช้เป็นหลักฐานการใช้งานจริงและการตรวจสอบ"
+      },
+      {
+        "term": "IAM Access Analyzer",
+        "meaning": "บริการที่วิเคราะห์ resource ที่แชร์กับภายนอกและสร้าง policy จากกิจกรรมที่บันทึกไว้ได้"
+      },
+      {
+        "term": "Policy generation",
+        "meaning": "ความสามารถของ Access Analyzer ที่สร้างร่าง IAM policy จาก CloudTrail ย้อนหลังสูงสุด 90 วัน"
+      },
+      {
+        "term": "Script",
+        "meaning": "โค้ดสั้นที่เขียนเองเพื่อทำงานอัตโนมัติ มีต้นทุนการพัฒนาและการดูแลรักษา"
+      },
+      {
+        "term": "Summary report (รายงานสรุป)",
+        "meaning": "เอกสารที่สรุปข้อมูลดิบให้อ่านได้ง่าย แต่ยังต้องให้คนตีความต่อ"
+      },
+      {
+        "term": "Restrictive permissions (สิทธิ์ที่จำกัด)",
+        "meaning": "สิทธิ์ที่แคบลง อนุญาตเฉพาะ action และ resource ที่จำเป็น"
+      },
+      {
+        "term": "Amazon EMR",
+        "meaning": "บริการ big data (เช่น Spark, Hadoop) สำหรับประมวลผลข้อมูลขนาดใหญ่ ซึ่งเกินความจำเป็นสำหรับงานนี้"
+      },
+      {
+        "term": "Generated role / generated policy",
+        "meaning": "role หรือ policy ที่ถูกสร้างจากการวิเคราะห์ต้องทบทวนก่อนใช้งานเสมอ"
+      },
+      {
+        "term": "Resource / resource ARN",
+        "meaning": "ทรัพยากรของ AWS เช่น bucket หรือ table; ARN คือชื่อเฉพาะที่ใช้ระบุ resource ใน policy"
+      },
+      {
+        "term": "Business requirements (ความต้องการทางธุรกิจ)",
+        "meaning": "เงื่อนไขทางธุรกิจที่ policy ต้องรองรับ เช่น งานที่ function ต้องทำจริง"
       }
-    ]
+    ],
+    "format": 2
   },
   "130": {
-    "stemTh": "สถาปนิกโซลูชันต้องวิเคราะห์อินสแตนซ์ Amazon EC2 ของบริษัทและ Amazon Elastic\nBlock Store (Amazon EBS) วอลุ่มเพื่อตรวจสอบว่าบริษัทกำลังใช้ทรัพยากรหรือไม่\nอย่างมีประสิทธิภาพ บริษัทกำลังใช้งานอินสแตนซ์ EC2 ขนาดใหญ่และมีหน่วยความจำสูงหลายตัวเพื่อโฮสต์ฐานข้อมูล\nคลัสเตอร์ที่ใช้งานในการกำหนดค่าแบบแอ็คทีฟ/พาสซีฟ การใช้งาน EC2 เหล่านี้\nอินสแตนซ์จะแตกต่างกันไปตามแอปพลิเคชันที่ใช้ฐานข้อมูล และบริษัทไม่ได้ระบุ\nรูปแบบ\nสถาปนิกโซลูชันจะต้องวิเคราะห์สภาพแวดล้อมและดำเนินการตามผลการวิจัย\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้คุ้มค่าที่สุด?",
+    "stemTh": "ผู้เชี่ยวชาญด้านสถาปัตยกรรมโซลูชัน (solutions architect) ต้องวิเคราะห์ Amazon EC2 instance และ Amazon EBS volume ของบริษัทว่าใช้ทรัพยากรอย่างมีประสิทธิภาพหรือไม่\nบริษัทรัน EC2 instance ที่มี memory สูงหลายตัวเพื่อโฮสต์ database cluster ที่ตั้งค่าแบบ active/passive การใช้งานของ instance เหล่านี้แปรผันตามแอปที่ใช้ database และบริษัทยังไม่พบรูปแบบ (pattern) ที่แน่นอน\nผู้เชี่ยวชาญต้องวิเคราะห์สภาพแวดล้อมและดำเนินการตามผลที่พบ\n\nโซลูชันใดตอบข้อกำหนดเหล่านี้ได้ด้วย ต้นทุนต่ำที่สุด (MOST cost-effectively)?",
     "optionsTh": {
-      "A": "สร้างแดชบอร์ดโดยใช้ AWS Systems Manager OpsCenter กำหนดค่า\nการแสดงภาพสำหรับเมทริก Amazon CloudWatch ที่เชื่อมโยงกับ EC2\nอินสแตนซ์และวอลุ่ม EBS ตรวจสอบแดชบอร์ดเป็นระยะและระบุ\nรูปแบบการใช้งาน ปรับขนาดอินสแตนซ์ EC2 ให้เหมาะสมตามจุดสูงสุดในเมตริก",
-      "B": "เปิด Amazon การตรวจสอบโดยละเอียดของ CloudWatch สำหรับอินสแตนซ์ EC2 และ EBS\nเล่ม สร้างและตรวจสอบแดชบอร์ดที่ยึดตามหน่วยวัด ระบุการใช้งาน\nรูปแบบ ปรับขนาดอินสแตนซ์ EC2 ให้เหมาะสมตามจุดสูงสุดในเมทริก",
-      "C": "ติดตั้งเอเจนต์ Amazon CloudWatch บนอินสแตนซ์ EC2 แต่ละตัว\nเปิด AWS Compute Optimizer และปล่อยให้ทำงานอย่างน้อย 12 ชั่วโมง\nตรวจสอบคำแนะนำจาก Compute Optimizer และปรับขนาดให้เหมาะสม\nอินสแตนซ์ EC2 ตามคำแนะนำ",
-      "D": "ลงทะเบียนแผนสนับสนุน AWS Enterprise เปิด AWS Trusted Advisor รอ 12\nชั่วโมง ตรวจสอบคำแนะนำจาก Trusted Advisor และปรับขนาด EC2 ให้เหมาะสม\nกรณีตามที่ได้รับคำสั่ง"
+      "A": "สร้าง **dashboard** ด้วย **AWS Systems Manager OpsCenter** กำหนดค่า **visualization** สำหรับ **Amazon CloudWatch metrics** ที่เกี่ยวข้องกับ **EC2 instance** และ **EBS volume** ตรวจ **dashboard** เป็นระยะเพื่อหารูปแบบการใช้งาน แล้ว **rightsize EC2 instance** ตามค่าพีคของ **metrics**",
+      "B": "เปิด **Amazon CloudWatch detailed monitoring** สำหรับ **EC2 instance** และ **EBS volume** สร้างและตรวจ **dashboard** จาก **metrics** ระบุรูปแบบการใช้งาน แล้ว **rightsize EC2 instance** ตามค่าพีคของ **metrics**",
+      "C": "ติดตั้ง **Amazon CloudWatch agent** บนทุก **EC2 instance** เปิด **AWS Compute Optimizer** แล้วปล่อยให้ทำงานอย่างน้อย 12 ชั่วโมง ตรวจคำแนะนำจาก **Compute Optimizer** แล้ว **rightsize EC2 instance** ตามที่แนะนำ",
+      "D": "สมัครแพ็กเกจ **AWS Enterprise Support** เปิดใช้ **AWS Trusted Advisor** รอ 12 ชั่วโมง ตรวจคำแนะนำจาก **Trusted Advisor** แล้ว **rightsize EC2 instance** ตามที่แนะนำ"
     },
-    "answerTh": "คำตอบ C ใช้ AWS Compute Optimizer วิเคราะห์ metric ของ EC2/EBS และเสนอ instance/volume configurations ที่เหมาะสมกว่า โดย CloudWatch agent ช่วยเก็บ guest OS metrics เช่น memory ที่ default EC2 metrics ไม่มี เพื่อประกอบคำแนะนำ",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — ต้องการให้ระบบวิเคราะห์การใช้ทรัพยากรและให้คำแนะนำ **rightsizing** ได้เองโดยไม่ต้องดูกราฟด้วยตนเอง **AWS Compute Optimizer** ทำหน้าที่นี้โดยใช้ข้อมูล **utilization** ของ **instance** (**CPU**, **memory**, **network**, **EBS**) ที่เก็บจาก **CloudWatch** แล้วสร้างคำแนะนำเรื่องขนาด **instance** ให้ ส่วนการติดตั้ง **CloudWatch agent** จำเป็นเพื่อให้มีข้อมูล **memory utilization** ซึ่งเป็นตัวบอกว่า **instance** ที่ **memory** สูงใช้งานจริงเท่าไร (**EC2** ไม่ส่ง **memory metric** เข้า **CloudWatch** เองโดยค่าเริ่มต้น) จึงตรงกับโจทย์ที่ **instance** เป็น **high-memory** และ **workload** ไม่มี **pattern** ที่ชัด ถือเป็นวิธีที่ต้นทุนการดำเนินงานต่ำที่สุดเพราะไม่ต้องให้คนมานั่งวิเคราะห์กราฟเอง\n\nหมายเหตุเรื่องตัวเลขในตัวเลือก: ตัวเลือก **C** ระบุ \"อย่างน้อย 12 ชั่วโมง\" ซึ่งตาม **docs** ปัจจุบันของ **Compute Optimizer** ต้องมี **metric data** อย่างน้อย 30 ชั่วโมงภายใน 14 วันที่ผ่านมา (หรือ 30 ชั่วโมงภายใน 93 วันหากเปิด **enhanced infrastructure metrics**) ดูหมายเหตุใน **sourceCaveat**",
     "distractorsTh": {
-      "A": "OpsCenter ใช้ติดตาม operational issues ไม่ใช่ rightsizing recommendation engine",
-      "B": "Detailed monitoring เพิ่มความถี่ metric แต่การเลือกตาม peak อย่างเดียวอาจ overprovision และไม่ได้รับคำแนะนำที่ปรับตาม utilization",
-      "D": "Enterprise Support เพิ่มค่าใช้จ่ายและ Trusted Advisor ไม่ใช่ทางเลือกตรง/คุ้มที่สุดสำหรับการวิเคราะห์ rightsizing นี้"
+      "A": "**OpsCenter** ไม่ใช่เครื่องมือ **dashboard** สำหรับ **metrics** และไม่ใช่เครื่องมือ **rightsizing: docs** ระบุว่า **OpsCenter** ใช้จัดการ **OpsItems** (งานปฏิบัติการที่ต้องตรวจสอบและแก้ไข) ที่รวมจาก **alarm**, **EventBridge** และ **Security Hub** การนำมาใช้ดู **metric** แล้วให้คนตีความเองจึงเป็นงานแมนนวลที่มีต้นทุนด้านคนสูงและไม่มีคำแนะนำอัตโนมัติ",
+      "B": "**detailed monitoring** ทำให้ **metric** ละเอียดขึ้น (ทุก 1 นาทีแทนทุก 5 นาที) แต่เป็นการเพิ่มค่าใช้จ่าย และยังไม่ได้เก็บ **memory utilization** เอง ต้องให้คนสร้างและตรวจ **dashboard** แล้วเดาขนาดจากค่าพีค ซึ่งไม่ได้แก้ปัญหาที่ **workload** แปรผันและไม่มีรูปแบบ ทั้งยังไม่ใช่วิธีที่ต้นทุนต่ำที่สุดเพราะต้องใช้แรงคนมาก",
+      "D": "**Enterprise Support** เป็นแพ็กเกจที่มีค่าใช้จ่ายสูงมาก และไม่จำเป็นต่อโจทย์นี้ โดย **Trusted Advisor** ต้องใช้แพ็กเกจระดับ **Business** ขึ้นไปจึงเข้าถึงทุก **check** ได้ (**docs** ยืนยันแล้ว) ส่วนคำแนะนำ **rightsizing** ระดับ **instance** ของ **Compute Optimizer** ละเอียดกว่าและตรงกับโจทย์ที่ต้องดูเรื่อง **memory** มากกว่า การเปิด **Enterprise Support** จึงไม่คุ้มต้นทุน (หมายเหตุ: ยังไม่ได้ยืนยันจาก **docs** ว่า **Trusted Advisor** มี **check rightsizing** หรือไม่)"
     },
-    "shortNoteTh": "• Compute Optimizer วิเคราะห์ utilization และให้ rightsizing recommendations\n• CloudWatch agent เก็บ memory/filesystem metrics ใน guest OS\n• รวบรวมข้อมูลระยะหนึ่งก่อนตัดสินใจ; ตรวจ seasonality, peak periods, license constraints และ performance risk\n• EBS recommendations พิจารณา IOPS/throughput/size ตาม metric",
-    "overviewTh": "ติดตั้ง CloudWatch agent ตามความจำเป็น → เปิด Compute Optimizer → รอ metric history ให้พอ → review recommendations และ forecast → ทดสอบ resize แล้ววัดผล",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Rightsizing:** ปรับขนาด **instance** (**type/size**) ให้พอดีกับการใช้งานจริง ไม่เล็กเกินไปและไม่ใหญ่เกินไป\n• **Cost-effectively** (ต้นทุนต่ำที่สุด): ต้องคิดทั้งค่าบริการและค่าแรงดำเนินการ วิธีที่ต้องมีคนนั่งดูกราฟตลอดจึงไม่ใช่คำตอบที่ดีที่สุด\n• **CloudWatch metric** กับ **CloudWatch agent: EC2** ส่ง **CPU/network/disk** ให้อัตโนมัติ แต่ **memory** ต้องใช้ **agent** ติดตั้งบน **instance**\n• **Compute Optimizer** ใช้ข้อมูลย้อนหลังแล้วให้คำแนะนำขนาด **instance** และ **EBS volume** อัตโนมัติ",
+    "overviewTh": "ดีไซน์ที่ชนะคือให้เครื่องมือวิเคราะห์ทำงานแทนคน โดยเป็นขั้นตอนดังนี้:\n1) ติดตั้ง CloudWatch agent บนทุก EC2 instance เพื่อให้มี memory metric ซึ่งจำเป็นต่อการตัดสินใจเรื่องขนาดของ instance ที่ใช้ memory สูง\n2) เปิด AWS Compute Optimizer ซึ่งดึง metric จาก CloudWatch ของ EC2 และ EBS มาวิเคราะห์ย้อนหลัง แล้วออกคำแนะนำ rightsizing ต่อ instance\n3) ทีมปฏิบัติการอ่านคำแนะนำ เทียบกับพีคและรูปแบบการใช้งาน แล้วปรับขนาดตามผล\nตรงกับข้อกำหนดเพราะโจทย์ต้องการวิเคราะห์และลงมือทำตามผลอย่างประหยัด และ utilization ของ database แปรผันตามแอปโดยไม่มี pattern ชัด จึงให้เครื่องมือ machine learning ประเมินแทนการเดาจากค่าพีค\nภาพด้านล่างแบ่งเป็นสามชั้น: ทรัพยากรที่ถูกวัด (active/passive และ agent) → เก็บและวิเคราะห์ (CloudWatch → Compute Optimizer) → ลงมือทำ (คนปรับขนาด)",
     "overviewFlow": [
-      "EC2 + EBS utilization metrics",
-      "CloudWatch agent for guest metrics",
-      "Compute Optimizer recommendations",
-      "Validate and rightsize"
+      "EC2 และ EBS ส่ง metric ไป CloudWatch",
+      "CloudWatch agent เพิ่ม memory metric",
+      "Compute Optimizer วิเคราะห์ข้อมูล",
+      "ปรับขนาด instance ตามคำแนะนำ"
     ],
-    "memoryTipTh": "หา rightsizing จากข้อมูลการใช้งานแทนการเดา peak: Compute Optimizer; ใช้ agent เพื่อได้ memory metrics",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทรัพยากรที่ถูกวิเคราะห์ (database cluster แบบ active/passive)",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Account ของบริษัท · Active node",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instance (high-memory, รับงานหลัก)",
+                  "detail": "utilization แปรผันตามแอปที่ใช้ database"
+                },
+                {
+                  "title": "EBS volume ที่ผูกอยู่",
+                  "detail": "วัด utilization ของดิสก์",
+                  "via": "ผูกกับ instance"
+                }
+              ]
+            },
+            {
+              "label": "Account ของบริษัท · Passive node",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instance (high-memory, standby)",
+                  "detail": "รอรับงานเมื่อ active ล้ม จึงมักมี utilization ต่ำกว่า"
+                },
+                {
+                  "title": "EBS volume ที่ผูกอยู่",
+                  "detail": "วัด utilization ของดิสก์",
+                  "via": "ผูกกับ instance"
+                }
+              ]
+            },
+            {
+              "label": "ติดตั้งเพิ่มบนทุก EC2",
+              "tag": "สร้างเพิ่มตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudWatch agent",
+                  "detail": "ติดตั้งบนแต่ละ instance เพื่อส่ง memory metric ที่ EC2 ไม่ส่งเองโดยค่าเริ่มต้น"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เก็บ metric และวิเคราะห์ (ไม่ต้องดูกราฟด้วยคน)",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon CloudWatch",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "CPU, network และ EBS metrics",
+                  "detail": "EC2 และ EBS ส่งให้อัตโนมัติ",
+                  "via": "ส่ง metric ทุกตัว"
+                },
+                {
+                  "title": "Memory metric",
+                  "detail": "เกิดจาก CloudWatch agent",
+                  "via": "agent ส่ง memory ขึ้นมา"
+                }
+              ]
+            },
+            {
+              "label": "AWS Compute Optimizer",
+              "tag": "เปิดใช้เพิ่มตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "วิเคราะห์ข้อมูลย้อนหลังด้วย machine learning",
+                  "detail": "docs ต้องมี metric อย่างน้อย 30 ชั่วโมง (โจทย์/ตัวเลือกเขียน 12 ชั่วโมง ดูหมายเหตุ)",
+                  "via": "อ่านข้อมูลจาก CloudWatch"
+                },
+                {
+                  "title": "คำแนะนำ rightsizing ต่อ instance และ EBS volume",
+                  "detail": "ระบุขนาดที่เหมาะกับ workload จริง",
+                  "via": "ผลการวิเคราะห์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ลงมือทำตามผล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ทีมปฏิบัติการ",
+              "tag": "ทำด้วยมือหลังได้คำแนะนำ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตรวจคำแนะนำจาก Compute Optimizer",
+                  "detail": "เทียบกับ peak และรูปแบบการใช้งานที่เห็นจริง",
+                  "via": "คำแนะนำ"
+                },
+                {
+                  "title": "Rightsize EC2 instance ตามคำแนะนำ",
+                  "detail": "เปลี่ยน instance type ให้พอดีกับการใช้งาน",
+                  "via": "ตัดสินใจปรับขนาด"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "data plane: EC2, EBS และ CloudWatch agent ส่ง metric เข้า CloudWatch",
+        "analysis: Compute Optimizer อ่านข้อมูลจาก CloudWatch แล้วออกคำแนะนำ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ทรัพยากรจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = เพิ่มตามเฉลย C"
+    },
+    "memoryTipTh": "ต้องการคำแนะนำ rightsizing จากข้อมูลจริงอย่างประหยัดคน → ติดตั้ง CloudWatch agent (เพื่อ memory) แล้วใช้ AWS Compute Optimizer ไม่ใช่ดู dashboard เอง หรือซื้อ Enterprise Support",
     "references": [
       {
-        "label": "AWS Compute Optimizer",
-        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+        "label": "AWS Compute Optimizer: ข้อกำหนดข้อมูลสำหรับ EC2 และ EBS (30 ชั่วโมง)",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/requirements.html"
       },
       {
-        "label": "CloudWatch agent metrics",
-        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+        "label": "AWS Compute Optimizer: ภาพรวมการวิเคราะห์ข้อมูล",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/metrics.html"
+      },
+      {
+        "label": "AWS Systems Manager OpsCenter",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/OpsCenter.html"
+      },
+      {
+        "label": "AWS Trusted Advisor: ระดับ Support plan ที่เข้าถึงทุก check",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+      },
+      {
+        "label": "AWS Compute Optimizer: การเปิดใช้ Cost Explorer สำหรับคำนวณการประหยัด",
+        "url": "https://docs.aws.amazon.com/compute-optimizer/latest/ug/requirements.html"
       }
     ],
     "sourceTermsEn": [
-      "Systems Manager OpsCenter",
-      "AWS Compute Optimizer",
-      "AWS Systems Manager",
-      "AWS Trusted Advisor",
-      "Amazon CloudWatch",
-      "Systems Manager",
-      "Trusted Advisor",
-      "Amazon EBS",
       "Amazon EC2",
-      "CloudWatch",
+      "Amazon EBS",
       "EBS volume",
+      "high-memory",
+      "active/passive",
+      "database clusters",
+      "solutions architect",
+      "resources",
+      "efficiently",
+      "utilization",
+      "pattern",
+      "analyze",
+      "cost-effectively",
+      "Amazon CloudWatch",
+      "CloudWatch agent",
+      "CloudWatch metrics",
+      "visualizations",
+      "dashboard",
+      "AWS Systems Manager",
       "OpsCenter",
-      "Amazon",
-      "MOST",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2"
+      "AWS Compute Optimizer",
+      "AWS Trusted Advisor",
+      "AWS Enterprise Support",
+      "detailed monitoring",
+      "rightsize",
+      "usage patterns",
+      "peaks",
+      "recommendations",
+      "machine learning"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Systems Manager OpsCenter",
-        "meaning": "รวมและจัดการ operational issues"
+        "term": "Solutions architect (ผู้เชี่ยวชาญด้านสถาปัตยกรรมโซลูชัน)",
+        "meaning": "ผู้ออกแบบและวิเคราะห์ระบบบน AWS ให้ตรงกับความต้องการทางธุรกิจและต้นทุน"
       },
       {
-        "term": "AWS Compute Optimizer",
-        "meaning": "วิเคราะห์ utilization และให้ right-sizing recommendations"
+        "term": "Amazon EC2 / EC2 instance",
+        "meaning": "บริการเครื่องเสมือน (instance) ที่เลือกประเภทและขนาดได้ตามงาน"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+        "term": "Amazon EBS / EBS volume",
+        "meaning": "ดิสก์บล็อกถาวรที่ผูกกับ EC2 instance เพื่อเก็บข้อมูล"
       },
       {
-        "term": "AWS Trusted Advisor",
-        "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+        "term": "High-memory instance",
+        "meaning": "EC2 instance ประเภทที่มี RAM มาก เหมาะกับ database ที่ใช้ memory เยอะ"
+      },
+      {
+        "term": "Database cluster",
+        "meaning": "กลุ่มของ database node ที่ทำงานร่วมกันเป็นระบบเดียว"
+      },
+      {
+        "term": "Active/passive",
+        "meaning": "รูปแบบที่มี node หลักรับงานอยู่หนึ่งตัว และ node สำรองพร้อมเข้าทำงานเมื่อตัวหลักล้ม"
+      },
+      {
+        "term": "Resources (ทรัพยากร)",
+        "meaning": "องค์ประกอบของระบบที่ใช้ CPU, memory, storage และ network เช่น EC2 และ EBS"
+      },
+      {
+        "term": "Efficiently (ใช้อย่างมีประสิทธิภาพ)",
+        "meaning": "การใช้ทรัพยากรให้คุ้มค่า ไม่เกินความจำเป็นและไม่ขาดแคลน"
+      },
+      {
+        "term": "Utilization",
+        "meaning": "สัดส่วนการใช้ทรัพยากรจริงเทียบกับที่มี เช่น CPU หรือ memory utilization"
+      },
+      {
+        "term": "Usage pattern (รูปแบบการใช้งาน)",
+        "meaning": "แนวโน้มซ้ำ ๆ ของการใช้ทรัพยากรตามเวลา เช่น ช่วงกลางวันสูง กลางคืนต่ำ"
+      },
+      {
+        "term": "Peak (ค่าพีค)",
+        "meaning": "ค่าการใช้งานสูงสุดในช่วงเวลาหนึ่ง ซึ่งการปรับขนาดแบบเดาจากพีคอาจเกินความจำเป็น"
+      },
+      {
+        "term": "Rightsize / rightsizing",
+        "meaning": "การปรับขนาด instance หรือ volume ให้พอดีกับการใช้งานจริง ลดทั้งค่าใช้จ่ายและการขาดแคลน"
+      },
+      {
+        "term": "Cost-effectively (ต้นทุนต่ำที่สุด)",
+        "meaning": "เลือกทางที่ค่าใช้จ่ายรวมต่ำที่สุด ทั้งค่าบริการและแรงงานที่ใช้"
       },
       {
         "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+        "meaning": "บริการเก็บและแสดง metric, log และ alarm ของทรัพยากร AWS"
       },
       {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
+        "term": "CloudWatch metric",
+        "meaning": "ค่าตัวเลขที่วัดตามเวลา เช่น CPUUtilization"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "CloudWatch agent",
+        "meaning": "โปรแกรมที่ติดตั้งบน instance เพื่อส่ง metric ที่ EC2 ไม่ส่งเอง เช่น memory และ disk usage"
       },
       {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
+        "term": "Detailed monitoring",
+        "meaning": "การเก็บ metric ของ EC2 ทุก 1 นาที (ปกติทุก 5 นาที) มีค่าใช้จ่ายเพิ่ม"
       },
       {
-        "term": "OpsCenter",
-        "meaning": "รวมและจัดการ operational issues"
+        "term": "Visualizations / dashboard",
+        "meaning": "การแสดงผล metric เป็นกราฟ เช่น CloudWatch dashboard ที่ผู้ใช้จัดเอง ต้องให้คนดูและตีความเอง"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "AWS Systems Manager",
+        "meaning": "บริการจัดการงานปฏิบัติการของ AWS รวมถึง OpsCenter"
+      },
+      {
+        "term": "AWS Systems Manager OpsCenter",
+        "meaning": "ศูนย์รวม OpsItems (งานปฏิบัติการที่ต้องตรวจและแก้) ไม่ใช่เครื่องมือแสดงกราฟ metric หรือ rightsize"
+      },
+      {
+        "term": "OpsItem",
+        "meaning": "รายการงานปฏิบัติการหนึ่งรายการใน OpsCenter เช่นที่มาจาก alarm"
+      },
+      {
+        "term": "AWS Compute Optimizer",
+        "meaning": "บริการที่วิเคราะห์ utilization ของ EC2, EBS, Auto Scaling แล้วแนะนำขนาดที่เหมาะสม"
+      },
+      {
+        "term": "Machine learning (ML)",
+        "meaning": "วิธีให้ซอฟต์แวร์เรียนรู้ pattern จากข้อมูลย้อนหลังเพื่อทำนาย/แนะนำ"
+      },
+      {
+        "term": "Recommendations (คำแนะนำ)",
+        "meaning": "ข้อเสนอที่ระบบสร้างจากการวิเคราะห์ข้อมูล เช่น ขนาด instance ที่ควรใช้"
+      },
+      {
+        "term": "AWS Trusted Advisor",
+        "meaning": "บริการตรวจสอบบัญชีกับแนวปฏิบัติที่ดี ครอบคลุมค่าใช้จ่าย ความปลอดภัย ฯลฯ (บาง check ต้องใช้ Support ระดับ Business ขึ้นไป)"
+      },
+      {
+        "term": "Support plan / AWS Enterprise Support",
+        "meaning": "แพ็กเกจ Support ระดับสูงสุดที่มีค่าใช้จ่ายสูง มีทีมช่วยเหลือและ account manager"
       }
-    ]
+    ],
+    "format": 2,
+    "sourceCaveatTh": "หมายเหตุ exam กับ docs ปัจจุบัน: ตัวเลือก C และโจทย์เขียนว่า \"12 ชั่วโมง\" แต่ docs ปัจจุบันของ Compute Optimizer ระบุว่าต้องมี metric data อย่างน้อย 30 ชั่วโมงภายใน 14 วันที่ผ่านมา (หรือ 30 ชั่วโมงภายใน 93 วันหากเปิด enhanced infrastructure metrics) ซึ่งยังถือว่าเป็นคำตอบที่ข้อสอบต้องการเพราะเรื่องที่ทดสอบคือเลือกบริการให้ตรง ไม่ใช่จำตัวเลขชั่วโมง แต่เวลาใช้งานจริงควรรอให้ครบตามที่ docs กำหนด (ตาม docs ปัจจุบันยังต้องเปิด Cost Explorer เพื่อให้เห็นค่าประหยัดด้วย)"
   }
 }

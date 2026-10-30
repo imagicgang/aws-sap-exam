@@ -231,116 +231,244 @@
     ]
   },
   "133": {
-    "stemTh": "บริษัทแห่งหนึ่งรันแอปพลิเคชัน serverless ใน AWS Region เดียว การเข้าถึงแอปพลิเคชัน\nURL ภายนอกและแยก metadata จากไซต์เหล่านั้น บริษัทใช้ Amazon Simple\nหัวข้อบริการการแจ้งเตือน (Amazon SNS) เพื่อเผยแพร่ URL ไปยังบริการ Amazon Simple Queue\n(Amazon SQS) queue. ฟังก์ชัน AWS Lambda ใช้ queue เป็นแหล่งเหตุการณ์และ\nประมวลผล URL จาก queue ผลลัพธ์จะถูกบันทึกลงในบัคเก็ต Amazon S3\nบริษัทต้องการประมวลผล URL แต่ละตัวใน Regions อื่นๆ เพื่อเปรียบเทียบความแตกต่างที่เป็นไปได้\nการแปลไซต์ URL จะต้องเผยแพร่จาก Region ที่มีอยู่ ต้องเขียนผลลัพธ์ถึง\nS3 bucket ที่มีอยู่ใน Region ปัจจุบัน\nการเปลี่ยนแปลงใดที่รวมกันจะทำให้เกิดการปรับใช้หลาย Region ที่ตรงตามข้อกำหนดเหล่านี้\nข้อกำหนด? (เลือกสองรายการ)",
+    "stemTh": "บริษัทหนึ่งรันแอปพลิเคชันแบบ serverless ใน AWS Region เดียว แอปจะเข้าไปยัง URL ภายนอกและดึง metadata จากเว็บไซต์เหล่านั้น บริษัทใช้ Amazon SNS topic เพื่อ publish URL ไปยัง Amazon SQS queue ส่วน AWS Lambda function ใช้ queue นั้นเป็น event source และประมวลผล URL จาก queue ผลลัพธ์ถูกบันทึกลง Amazon S3 bucket\n\nบริษัทต้องการประมวลผลแต่ละ URL ใน Region อื่น ๆ ด้วย เพื่อเปรียบเทียบความแตกต่างของ localization (การปรับเนื้อหาตามพื้นที่) ของเว็บไซต์ โดย URL ต้องถูก publish จาก Region ที่มีอยู่เดิม และผลลัพธ์ต้องถูกเขียนลง S3 bucket เดิมใน Region ปัจจุบัน\n\nการเปลี่ยนแปลงสองอย่างใดที่รวมกันแล้วทำให้ multi-Region deployment ตรงตามข้อกำหนด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ปรับใช้ SQS queue ด้วยฟังก์ชัน Lambda กับ Regions อื่นๆ",
-      "B": "สมัครสมาชิก SNS topic ในแต่ละ Region ไปยัง SQS queue.",
-      "C": "สมัครสมาชิก SQS queue ในแต่ละ Region ไปยัง SNS topic.",
-      "D": "กำหนดค่า SQS queue เพื่อเผยแพร่ URL ไปยัง SNS หัวข้อในแต่ละ Region.",
-      "E": "ปรับใช้ฟังก์ชัน SNS topic และ Lambda กับ Regions อื่นๆ"
+      "A": "**deploy SQS queue** พร้อม **Lambda function** ไปยัง **Region** อื่น ๆ",
+      "B": "ให้ **SNS topic** ในแต่ละ **Region subscribe** ไปที่ **SQS queue**",
+      "C": "ให้ **SQS queue** ในแต่ละ **Region subscribe** ไปที่ **SNS topic**",
+      "D": "ตั้งค่าให้ **SQS queue publish URL** ไปยัง **SNS topic** ในแต่ละ **Region**",
+      "E": "**deploy SNS topic** และ **Lambda function** ไปยัง **Region** อื่น ๆ"
     },
-    "answerTh": "คำตอบ A และ C สร้าง queue+Lambda consumer ในแต่ละ Region แล้ว subscribe regional queues เหล่านั้นกับ SNS topic ต้นทางโดยรองรับ cross-region subscription/permissions; เมื่อรับ message แล้ว Lambda ในแต่ละ Region ประมวลผลและเขียนผลกลับ S3 bucket ที่ Region เดิมผ่านสิทธิ์เครือข่ายและ IAM ที่ตั้งไว้",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A** และ **C** ต้องทำสองอย่างคู่กัน:\n\n**A** — ต้องมี **compute** อยู่ในแต่ละ **Region** ที่จะประมวลผล เพราะ **Lambda** กับ **SQS queue** ที่เป็น **event source** ต้องอยู่ **Region** เดียวกัน จึงต้อง **deploy** ชุด **SQS queue** + **Lambda** ไปยัง **Region** อื่น ๆ (**Lambda** ที่ **Region** ต้นทางเรียกเว็บไซต์จาก **Region** นั้นเท่านั้น จึงเห็น **localization** ของ **Region** อื่นไม่ได้)\n\n**C** — ข้อกำหนดบอกว่า **URL** ต้อง **publish** จาก **Region** เดิม จึงยังคงใช้ **SNS topic** เดิมเป็นจุด **publish** เดียว แล้วให้ **SQS queue** ของแต่ละ **Region subscribe** เข้ากับ **topic** นั้น **SNS** รองรับ **cross-Region delivery** ไปยัง **SQS queue** และ **Lambda** ทุก **URL** ที่ **publish** ครั้งเดียวจึงถูกกระจายสำเนาไปทุก **Region** (**fan-out**)\n\nส่วนข้อกำหนดเรื่องผลลัพธ์: **Lambda** ในแต่ละ **Region** เขียนผลกลับไปที่ **S3 bucket** เดิมได้ด้วยการเรียก **S3 API** ข้าม **Region** โดยให้สิทธิ์ผ่าน **IAM role** ของ **Lambda** และ **bucket policy** ถ้าจำเป็น จึงไม่ต้องสร้าง **bucket** เพิ่ม\n\nข้อควรจำเมื่อ **subscribe** ข้าม **Region:** ต้องตั้ง **SQS access policy** ให้ **SNS topic** ต้นทางส่งข้อความเข้า **queue** ได้ (**sqs:SendMessage** พร้อมเงื่อนไข **aws:SourceArn** ของ **topic**) และคำสั่ง **subscribe** ต้องรันใน **Region** ที่ **SNS topic** อยู่",
     "distractorsTh": {
-      "B": "SNS topic ที่ Region ต้นทางเป็น publisher; การ subscribe SQS ไปยัง SNS topic ทำผ่าน queue subscription จากฝั่ง queue ไม่ใช่ SNS ในแต่ละ Region ชี้ไป queue เดิมตามที่เขียน",
-      "D": "SQS ไม่ได้ทำหน้าที่ publish ไปยัง SNS topic โดยตรงในรูปแบบนี้",
-      "E": "แอปต้องคง SNS publishing ใน Region เดิม; ไม่จำเป็นต้องสร้าง SNS topic ซ้ำ"
+      "B": "ทิศทางของ **subscription** ผิด: **subscriber** คือ **SQS queue** ที่ **subscribe** เข้า **SNS topic** ไม่ใช่ **SNS topic** ที่ **subscribe** ไปยัง **SQS queue** ต่อให้มี **SNS topic** ในแต่ละ **Region** ก็ไม่มีอะไรทำให้ **URL** ที่ **publish** จาก **Region** เดิมไหลไปถึง **Region** เหล่านั้น และยังไม่ได้บอกว่าจะประมวลผลใน **Region** อื่นด้วยอะไร",
+      "D": "**SQS** ทำหน้าที่เก็บข้อความรอให้ผู้ประมวลผลมาอ่าน ไม่มีกลไก **publish** ไปยัง **SNS topic** ได้เอง การไหลของ **pub/sub** คือ **SNS** → **SQS** ไม่ใช่ **SQS** → **SNS** และการให้ **queue** ส่งต่อ **URL** ก็ไม่ตรงกับเงื่อนไขว่า **URL** ต้องถูก **publish** จาก **Region** เดิม",
+      "E": "เป็นการสร้าง **SNS topic** ใหม่ในแต่ละ **Region** ซึ่งขัดกับข้อกำหนดว่า **URL** ต้อง **publish** จาก **Region** ที่มีอยู่เดิม และไม่มี **queue** คั่นกลาง (**Lambda** ที่ถูก **SNS** เรียกตรงจะไม่มี **buffer/retry** แบบ **queue** ที่ **pipeline** เดิมใช้) นอกจากนี้ **SNS** สามารถส่งข้ามไป **Region** อื่นได้อยู่แล้ว จึงไม่จำเป็นต้องกระจาย **topic**"
     },
-    "shortNoteTh": "• SNS topic หนึ่งสามารถ fan-out ไป SQS subscriptions หลาย Region เมื่อกำหนด permissions/protocol ถูกต้อง\n• แต่ละ Region มี Lambda/SQS local processing stack\n• S3 ผลลัพธ์เขียนกลับ Region ต้นทางได้ผ่าน S3 API; ใช้ endpoint/network และ IAM policies ให้เหมาะ\n• พิจารณา duplicate delivery/idempotency และ latency/cost ข้าม Region",
-    "overviewTh": "SNS topic ต้นทาง publish URL → regional SQS queues รับสำเนา → regional Lambda ประมวลผล site → เขียน result เข้า central S3 bucket",
+    "shortNoteTh": "สรุปตามชุดศัพท์ในโจทย์และตัวเลือก (รายละเอียดแต่ละคำอยู่ในรายการศัพท์ด้านล่าง):\n• **Pub/sub fan-out: publish** ครั้งเดียวที่ **SNS topic** แล้ว **SNS** ส่งสำเนาไปทุก **subscriber** (ที่นี่คือ **SQS queue** ของหลาย **Region**)\n• ทิศทางที่ถูก: **SNS topic** → **SQS queue** (**queue** เป็นฝ่าย **subscribe**) ไม่ใช่ **SQS publish** ไป **SNS**\n• **Lambda** + **SQS event source mapping** ต้องอยู่ **Region** เดียวกัน จึงต้อง **deploy** ชุด **queue** + **Lambda** ทุก **Region** ที่ต้องการประมวลผล\n• **Cross-Region** ที่ทำได้ตามเอกสาร: **SNS** ส่งไป **SQS queue** และ **Lambda** ข้าม **Region** ได้ (**Region** แบบ **opt-in** ต้องใช้ **service principal** เฉพาะ **Region** ใน **policy**)\n• ผลลัพธ์รวมที่ **S3 bucket** เดิม: **Lambda** ข้าม **Region** เรียก **S3 API** ได้ ต้องมีสิทธิ์ **IAM**\n• **Trade-off** ที่ควรรู้: **SQS standard** ส่งแบบ **at-least-once** จึงควรออกแบบ **idempotent** และการเขียนข้าม **Region** มี **latency/**ค่า **data transfer** เพิ่ม",
+    "overviewTh": "แนวคิดคือ \"publish ที่เดียว ประมวลผลหลายที่\" ใช้ SNS topic เดิมเป็นจุดกระจาย (fan-out) ข้อมูล โดยไม่แตะโค้ดฝั่ง publisher:\n1) แอปเดิม publish URL ไปที่ SNS topic ใน Region ต้นทางเหมือนเดิม\n2) SNS ส่งสำเนาไปยัง SQS queue ของทุก Region ที่ subscribe ไว้ (รวม queue เดิมและ queue ใหม่ใน Region อื่น) ผ่าน cross-Region delivery\n3) ในแต่ละ Region Lambda อ่าน queue ผ่าน event source mapping แล้วเปิดเว็บไซต์ \"จาก Region นั้น\" จึงได้ผล localization ที่ต่างกันตามพื้นที่\n4) ทุก Lambda เขียนผลกลับ S3 bucket เดิมใน Region ต้นทาง ทำให้เปรียบเทียบผลจากทุก Region ได้ที่เดียว\nภาพด้านล่างแบ่งเป็นสามชั้น: ชั้น publish → ชั้นประมวลผลรายภูมิภาค → ชั้นเก็บผลลัพธ์",
     "overviewFlow": [
-      "SNS topic in source Region",
-      "Regional SQS subscriptions",
-      "Lambda processing in each Region",
-      "Write results to original S3 bucket"
+      "SNS topic ใน Region ต้นทาง",
+      "SQS queue ของแต่ละ Region subscribe topic",
+      "Lambda ประมวลผลในแต่ละ Region",
+      "เขียนผลกลับ S3 bucket เดิม"
     ],
-    "memoryTipTh": "ต้องรับ event จาก SNS เดิมไปประมวลผลหลาย Region: queue และ consumer กระจายไปแต่ละ Region แล้ว subscribe topic",
+    "memoryTipTh": "ต้อง publish จาก Region เดิมแต่ประมวลผลหลาย Region → เก็บ SNS topic เดิมไว้ แล้วสร้าง SQS + Lambda ในแต่ละ Region ให้ queue เป็นฝ่าย subscribe topic (SNS → SQS ไม่ใช่ SQS → SNS)",
     "references": [
       {
-        "label": "SNS with SQS subscriptions",
+        "label": "Amazon SNS: Cross-Region delivery",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-cross-region-delivery.html"
+      },
+      {
+        "label": "Amazon SNS: Fanout to Amazon SQS queues",
         "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
       },
       {
-        "label": "Cross-region SNS delivery",
-        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-cross-region-delivery.html"
+        "label": "AWS Lambda: Using Lambda with Amazon SQS (queue และ function ต้องอยู่ Region เดียวกัน)",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon SNS",
-      "Amazon SQS",
-      "AWS Lambda",
-      "deployment",
+      "AWS Region",
       "serverless",
-      "Serverless",
+      "metadata",
+      "Amazon SNS",
+      "SNS topic",
+      "publish",
+      "Amazon SQS",
+      "SQS queue",
+      "AWS Lambda",
+      "event source",
       "Amazon S3",
       "S3 bucket",
-      "SNS topic",
-      "Metadata",
-      "Regions",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "queue",
-      "AWS",
-      "aws",
-      "SNS",
-      "SQS",
-      "URL",
-      "S3"
+      "localization",
+      "multi-Region deployment",
+      "deploy",
+      "subscribe",
+      "fan-out",
+      "cross-Region delivery"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+        "term": "AWS Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ที่ประกอบด้วยหลาย Availability Zone แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
       },
       {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "SNS topic",
-        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
+        "term": "Serverless",
+        "meaning": "รูปแบบที่ AWS จัดการเซิร์ฟเวอร์ให้ ผู้ใช้ไม่ต้อง provision/patch เอง เช่น Lambda, SQS, SNS, S3"
       },
       {
         "term": "Metadata",
-        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
+        "meaning": "ข้อมูลประกอบที่อธิบายเนื้อหา เช่น title, ภาษา, ราคา ที่แอปดึงออกมาจากหน้าเว็บ"
       },
       {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub ที่ส่งข้อความหนึ่งครั้งไปยัง subscriber หลายปลายทางพร้อมกัน"
       },
       {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
+        "term": "SNS topic",
+        "meaning": "ช่องทางที่ publisher ส่งข้อความเข้าไป และ subscriber จะ subscribe เพื่อรับสำเนาของข้อความนั้น"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Publish",
+        "meaning": "การส่งข้อความเข้า SNS topic ซึ่ง SNS จะกระจายต่อให้ subscriber"
       },
       {
-        "term": "URL",
-        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+        "term": "Subscribe / Subscription",
+        "meaning": "การลงทะเบียนให้ปลายทาง (เช่น SQS queue) รับข้อความจาก SNS topic; ปลายทางเป็นฝ่าย subscribe topic ไม่ใช่ topic subscribe ปลายทาง"
+      },
+      {
+        "term": "Fan-out",
+        "meaning": "รูปแบบที่ส่งข้อความเดียวออกเป็นสำเนาหลายชุดไปยังหลายผู้รับพร้อมกัน เช่น SNS → SQS หลาย queue"
+      },
+      {
+        "term": "Cross-Region delivery",
+        "meaning": "SNS ส่งข้อความไปยัง SQS queue หรือ Lambda ที่อยู่คนละ Region กับ topic ได้ (Region แบบ opt-in ต้องใช้ service principal เฉพาะ Region)"
+      },
+      {
+        "term": "Amazon SQS / SQS queue",
+        "meaning": "บริการ message queue ที่พักข้อความไว้ให้ผู้ประมวลผลมาดึงไปทำภายหลัง ช่วยแยกผู้ส่งกับผู้ประมวลผล และรองรับการ retry"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องจัดการเซิร์ฟเวอร์ ทำงานใน Region ที่ deploy ไว้"
+      },
+      {
+        "term": "Event source (event source mapping)",
+        "meaning": "ตัวกลางที่ Lambda ใช้ poll SQS queue แล้วเรียก function พร้อมข้อความเป็น batch; queue กับ function ต้องอยู่ Region เดียวกัน"
+      },
+      {
+        "term": "Amazon S3 / S3 bucket",
+        "meaning": "บริการเก็บข้อมูลแบบ object; bucket คือภาชนะระดับบนสุดที่อยู่ใน Region ใด Region หนึ่งและกำหนดสิทธิ์ได้"
+      },
+      {
+        "term": "Localization",
+        "meaning": "การปรับเนื้อหาเว็บไซต์ให้เหมาะกับพื้นที่หรือภาษาของผู้เข้าชม ซึ่งอาจต่างกันตามตำแหน่ง/Region ที่เรียกเว็บ จึงต้องรันจากหลาย Region เพื่อเทียบ"
+      },
+      {
+        "term": "Multi-Region deployment",
+        "meaning": "การติดตั้งระบบกระจายหลาย Region เพื่อให้ประมวลผลหรือให้บริการใกล้ผู้ใช้/เพื่อเปรียบเทียบผลระหว่างพื้นที่"
+      },
+      {
+        "term": "Deploy",
+        "meaning": "การนำ resource หรือโค้ด (เช่น queue, Lambda function) ไปสร้างและใช้งานใน Region เป้าหมาย"
+      },
+      {
+        "term": "IAM role / permissions",
+        "meaning": "ตัวตนที่ให้สิทธิ์ชั่วคราวแก่ Lambda เช่น สิทธิ์เขียน S3 ข้าม Region; ใช้ควบคู่กับ bucket policy ได้"
+      },
+      {
+        "term": "SQS access policy",
+        "meaning": "resource policy ของ queue ที่ต้องอนุญาตให้ SNS topic ต้นทางเรียก sqs:SendMessage (กำหนดเงื่อนไข aws:SourceArn ของ topic) ไม่เช่นนั้นข้อความจะส่งเข้า queue ไม่ได้"
+      },
+      {
+        "term": "At-least-once delivery / Idempotency",
+        "meaning": "SQS standard queue ส่งข้อความอย่างน้อยหนึ่งครั้ง อาจซ้ำได้ ผู้ประมวลผลจึงควรออกแบบให้ประมวลผลซ้ำแล้วผลไม่เพี้ยน (idempotent)"
       }
-    ]
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Publish จาก Region ต้นทาง (จุดเดียว)",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Region ต้นทาง (เดิม)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปพลิเคชันเดิม",
+                  "detail": "publish URL เหมือนเดิม ไม่ต้องแก้โค้ด"
+                },
+                {
+                  "title": "SNS topic (เดิม)",
+                  "via": "publish URL",
+                  "detail": "จุดกระจาย (fan-out) ส่งสำเนาไปทุก subscription"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ประมวลผลรายภูมิภาค (SQS + Lambda ต่อ Region)",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Region ต้นทาง (เดิม)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SQS queue",
+                  "detail": "พัก URL รอประมวลผล"
+                },
+                {
+                  "title": "Lambda",
+                  "via": "poll ผ่าน event source mapping",
+                  "detail": "เปิดเว็บจาก Region นี้"
+                }
+              ]
+            },
+            {
+              "label": "Region อื่น #1",
+              "tag": "สร้างเพิ่ม (ตัวเลือก A)",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQS queue",
+                  "detail": "subscribe SNS topic เดิม (ตัวเลือก C)"
+                },
+                {
+                  "title": "Lambda",
+                  "via": "poll ผ่าน event source mapping",
+                  "detail": "เปิดเว็บจาก Region นี้ ได้ localization ของพื้นที่นี้"
+                }
+              ]
+            },
+            {
+              "label": "Region อื่น #2",
+              "tag": "สร้างเพิ่ม (ตัวเลือก A)",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQS queue",
+                  "detail": "subscribe SNS topic เดิม (ตัวเลือก C)"
+                },
+                {
+                  "title": "Lambda",
+                  "via": "poll ผ่าน event source mapping",
+                  "detail": "เปิดเว็บจาก Region นี้ ได้ localization ของพื้นที่นี้"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เก็บผลลัพธ์ที่เดียว (ยังอยู่ Region ต้นทาง)",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Region ต้นทาง (เดิม)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket (เดิม)",
+                  "detail": "รวมผลจากทุก Region เพื่อเปรียบเทียบความต่าง"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SNS fan-out ข้าม Region: ส่งสำเนา URL เข้า SQS queue ของแต่ละ Region (queue เป็นฝ่าย subscribe, ต้องมี SQS access policy อนุญาต SNS)",
+        "Lambda ทุก Region เขียนผลกลับ: เรียก S3 API ข้าม Region ด้วยสิทธิ์ IAM role ของ Lambda"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ชื่อ Region หรือ resource จริง · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = สร้างเพิ่มตามเฉลย A และ C"
+    },
+    "format": 2
   },
   "134": {
     "stemTh": "บริษัทแห่งหนึ่งใช้งานแอปพลิเคชัน ETL ไร้สถานะที่เป็นกรรมสิทธิ์บนอินสแตนซ์ Amazon EC2 Linux ที่\nแอปพลิเคชันเป็นไบนารี Linux และซอร์สโค้ดไม่สามารถแก้ไขได้ แอปพลิเคชันเป็นแบบเดี่ยว -\nแบบเธรด ใช้ GB 2 ตัวของ RAM และ CPU เข้มข้นสูง แอปพลิเคชันมีกำหนดเวลาให้ทำงาน\nทุก 4 ชั่วโมงและวิ่งได้นานถึง 20 นาที สถาปนิกด้านโซลูชั่นต้องการแก้ไข\nสถาปัตยกรรมสำหรับการแก้ปัญหา\nสถาปนิกโซลูชันควรใช้กลยุทธ์ใด",

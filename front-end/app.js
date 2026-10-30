@@ -66,7 +66,7 @@ let aiPending = false;
 let aiError = "";
 const localPreview = ["localhost", "127.0.0.1"].includes(location.hostname);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const fmt = (value) => escapeHtml(value).replace(/\n/g, "<br>");
+const fmt = (value) => escapeHtml(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
 
 function renderAIChat() {
   aiChat.replaceChildren();
@@ -219,6 +219,14 @@ function detailScore(label, candidate, terms) {
   return score;
 }
 
+function renderLayeredDiagram(diagram) {
+  const arrow = '<svg class="ld-arrow" aria-hidden="true" viewBox="0 0 12 14"><path d="M6 0v11M2.5 8 6 12l3.5-4"/></svg>';
+  const nodeChain = (nodes) => nodes.map((node, index) => `${index ? `<div class="ld-via">${arrow}<small>${escapeHtml(node.via || "")}</small></div>` : ""}<div class="ld-node"><h5>${escapeHtml(node.title)}</h5>${node.detail ? `<p>${escapeHtml(node.detail)}</p>` : ""}</div>`).join("");
+  const groupMarkup = (group) => `<div class="ld-group ld-group-${group.status === "new" ? "new" : "existing"}"><div class="ld-group-head"><b>${escapeHtml(group.label)}</b>${group.tag ? `<em>${escapeHtml(group.tag)}</em>` : ""}</div>${nodeChain(group.nodes || [])}</div>`;
+  const layers = diagram.layers.map((layer, index) => `<section class="ld-layer ld-${escapeHtml(layer.tone || "source")}"><header class="ld-layer-head"><span>${index + 1}</span><strong>${escapeHtml(layer.label)}</strong></header><div class="ld-groups ld-groups-${layer.groups.length}">${layer.groups.map(groupMarkup).join("")}</div></section>${diagram.links?.[index] ? `<div class="ld-link">${arrow}<span>${escapeHtml(diagram.links[index])}</span></div>` : ""}`).join("");
+  return `<div class="ld-stack">${layers}</div>${diagram.footnote ? `<p class="ld-footnote">${escapeHtml(diagram.footnote)}</p>` : ""}`;
+}
+
 function renderArchitectureDiagram(q, study) {
   const flow = study.overviewFlow?.length ? study.overviewFlow : splitOverview(study.overviewTh);
   const details = splitOverview(study.overviewTh);
@@ -278,8 +286,8 @@ function renderArchitectureDiagram(q, study) {
   return `<div class="architecture-diagram">
     <div class="diagram-heading"><span class="diagram-kicker">ARCHITECTURE / DATA FLOW</span><strong>ภาพการทำงานตามเฉลย</strong></div>
     <div class="diagram-boundary"><div class="diagram-boundary-label">องค์ประกอบและเส้นทางข้อมูล</div>
-      <div class="diagram-flow">${primaryMarkup || fallbackMarkup}</div>
-      ${controlMarkup}
+      ${study.diagram?.layers?.length ? renderLayeredDiagram(study.diagram) : `<div class="diagram-flow">${primaryMarkup || fallbackMarkup}</div>
+      ${controlMarkup}`}
       <div class="diagram-implementation"><h4>รายละเอียดการตั้งค่าจากคำตอบที่ถูก</h4><div class="diagram-actions">${answerMarkup}</div></div>
     </div>
   </div>`;

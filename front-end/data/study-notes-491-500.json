@@ -1,1160 +1,1577 @@
 {
   "491": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังพัฒนาแอปพลิเคชันที่ไวต่อความหน่วง ส่วนหนึ่งของแอปพลิเคชันประกอบด้วยหลายรายการ\nฟังก์ชัน AWS Lambda ที่ต้องเริ่มต้นโดยเร็วที่สุด ฟังก์ชัน Lambda คือ\nเขียนด้วยภาษา Java และมีโค้ดเริ่มต้นอยู่นอกตัวจัดการเพื่อโหลดไลบรารี เริ่มต้น\nคลาสและสร้าง ID ที่ไม่ซ้ำใคร\nโซลูชันใดที่จะตอบสนองความต้องการด้านประสิทธิภาพการเริ่มต้นระบบได้อย่างคุ้มค่าที่สุด?",
+    "stemTh": "บริษัทกำลังพัฒนา latency-sensitive application ส่วนหนึ่งเป็น AWS Lambda function หลายตัวที่ต้อง initialize ให้เร็วที่สุด\nFunction เขียนด้วย Java และมี initialization code อยู่นอก handler เพื่อโหลด library สร้าง class และสร้าง unique ID\nโซลูชันใดตอบข้อกำหนด startup performance ได้ดีที่สุดด้วยต้นทุนที่คุ้มค่าที่สุด?",
     "optionsTh": {
-      "A": "ย้ายโค้ดการเริ่มต้นทั้งหมดไปยังตัวจัดการสำหรับแต่ละฟังก์ชัน Lambda เปิดใช้งาน\nLambda SnapStart สำหรับแต่ละฟังก์ชัน Lambda กำหนดค่า SnapStart เพื่ออ้างอิงไฟล์\n$LATEST เวอร์ชันของแต่ละฟังก์ชัน Lambda",
-      "B": "เผยแพร่เวอร์ชันของฟังก์ชัน Lambda แต่ละรายการ สร้างนามแฝงสำหรับแต่ละฟังก์ชัน Lambda\nกำหนดค่าแต่ละนามแฝงให้ชี้ไปยังเวอร์ชันที่เกี่ยวข้อง ตั้งค่าการจัดสรร\nการกำหนดค่าการทำงานพร้อมกันสำหรับแต่ละฟังก์ชัน Lambda ให้ชี้ไปที่ที่สอดคล้องกัน\nalias.",
-      "C": "เผยแพร่เวอร์ชันของแต่ละฟังก์ชัน Lambda ตั้งค่า provisioned concurrency\nการกำหนดค่าสำหรับแต่ละฟังก์ชัน Lambda ให้ชี้ไปยังเวอร์ชันที่เกี่ยวข้อง เปิดใช้งาน\nLambda SnapStar สำหรับเวอร์ชันที่เผยแพร่ของฟังก์ชัน Lambda",
-      "D": "อัปเดตฟังก์ชัน Lambda เพื่อเพิ่ม hook pre-snapshot ย้าย\nรหัสที่สร้าง ID ที่ไม่ซ้ำกันในตัวจัดการ เผยแพร่เวอร์ชันของ\nแต่ละฟังก์ชัน Lambda เปิดใช้งาน Lambda SnapStart สำหรับการเผยแพร่\nเวอร์ชันของฟังก์ชัน Lambda"
+      "A": "ย้าย **initialization code** ทั้งหมดไปไว้ใน **handler** ของแต่ละ **function** เปิด **Lambda SnapStart** และตั้ง **SnapStart** ให้อ้างอิง **version** $**LATEST**",
+      "B": "**Publish version** ของแต่ละ **function** สร้าง **alias** ชี้ไปยัง **version** และตั้ง **provisioned concurrency** ให้ **alias** นั้น",
+      "C": "**Publish version** ของแต่ละ **function** ตั้ง **provisioned concurrency** ให้ชี้ไปยัง **version** และเปิด **Lambda SnapStart** สำหรับ **published version**",
+      "D": "เพิ่ม **pre-snapshot hook** ใน **function** ย้ายโค้ดที่สร้าง **unique ID** ไปไว้ใน **handler publish version** ของแต่ละ **function** และเปิด **Lambda SnapStart** สำหรับ **published version**"
     },
-    "answerTh": "คำตอบ D: SnapStart สร้าง snapshot หลัง initialization สำหรับ published version; pre-snapshot hook ใช้เตรียม state ก่อน snapshot และ unique IDs ต้องสร้างหลัง restore ใน handler เพื่อไม่ให้ execution environments ได้ค่าเดียวกัน",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **Lambda SnapStart** สร้าง **snapshot** ของ **execution environment** ที่ **initialize** แล้ว ทำให้ **cold start** เร็วขึ้น ต้องเผยแพร่ **version** ของ **function** ก่อน เพราะ **SnapStart** ใช้กับ **published version** ไม่ใช่ $**LATEST pre-snapshot hook** ใช้จัดการ **state** ก่อน **snapshot** และย้ายการสร้าง **unique ID** ไปไว้ใน **handler** เพราะค่านี้ต้องไม่ซ้ำกันหลัง **restore** จาก **snapshot** ทำให้ได้ประสิทธิภาพโดยไม่ต้องจ่ายค่า **provisioned concurrency** ตลอดเวลา",
     "distractorsTh": {
-      "A": "SnapStart ใช้กับ published versions ไม่ใช่ $LATEST และการย้าย init เข้า handler ทำให้เกิดซ้ำทุก invocation",
-      "B": "Provisioned concurrency ลด cold start ได้แต่มีค่าใช้จ่ายต่อเนื่องมากกว่า SnapStart เมื่อไม่ต้องการ warm capacity คงที่",
-      "C": "การใช้ SnapStart กับ provisioned concurrency ไม่ใช่แนวทางร่วมที่โจทย์มุ่งเลือก และมีค่าใช้จ่าย provisioned เพิ่ม"
+      "A": "**SnapStart** ใช้กับ **published version** ไม่รองรับ $**LATEST** และการย้ายโค้ด **initialization** ไป **handler** จะทำให้ **cold start** ช้าลงเพราะต้องทำซ้ำทุกครั้ง",
+      "B": "**provisioned concurrency** คงใช้ได้ผล แต่มีค่าใช้จ่ายสูงกว่าเพราะ **warm instance** ทั้งหมดตลอดเวลา และไม่ใช้ **SnapStart** ซึ่งเป็นวิธีที่คุ้มค่ากว่า",
+      "C": "ตั้ง **provisioned concurrency** ทั้งที่มี **SnapStart** ทำให้เสียค่าใช้จ่ายซ้ำซ้อน และ **SnapStart** ไม่ควรใช้ร่วมกับการตั้ง **provisioned concurrency** ในวิธีนี้"
     },
-    "shortNoteTh": "• SnapStart รองรับ Java runtimes ที่กำหนดและ published versions • state ที่ snapshot แล้วอาจถูก clone ไปหลาย environments; สร้าง randomness/unique IDs หลัง restore • Hooks ใช้จัดการ snapshot lifecycle • ทดสอบ thread/socket/time/random state ให้ปลอดภัยหลัง restore",
-    "overviewTh": "เปิด SnapStart บน published function version, เพิ่ม before-checkpoint hook หากต้องเตรียม cache/state และสร้าง unique identifiers ใน handler หรือ after-restore hook; ชี้ alias ไปยัง version ที่ deploy",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cold start** เวลาที่ **Lambda** ใช้ **initialize** ก่อนรับ **request** แรก\n• **Lambda SnapStart** ใช้ **snapshot** ของ **environment** ที่ **initialize** แล้วเพื่อ **resume** ได้เร็ว\n• **Published version** ของ **Lambda** ที่ **SnapStart** รองรับ ไม่ใช่ $**LATEST**\n• **Provisioned concurrency** เตรียม **instance** ไว้ตลอดและมีค่าใช้จ่ายต่อเนื่อง\n• **Pre-snapshot hook** ทำงานก่อนสร้าง **snapshot** เพื่อเตรียม **state**\n• ตัวหลอก: **SnapStart** กับ $**LATEST** และ **provisioned concurrency** ที่แพงกว่า",
+    "overviewTh": "ปัญหาคือ Java initialize ช้า และต้องการความคุ้มค่า:\n1) เผยแพร่ version เพื่อให้ SnapStart ทำงานได้\n2) ย้าย unique ID ไปไว้ใน handler เพื่อไม่ให้ค่าซ้ำหลัง restore\n3) เปิด SnapStart ให้ Lambda resume จาก snapshot ที่ initialize แล้ว\nภาพด้านล่างแบ่งเป็นสามชั้น: การ publish และ config → การ initialize และ snapshot → การเรียกใช้งาน",
     "overviewFlow": [
-      "Publish Java Lambda version",
-      "Initialize libraries/classes",
-      "Pre-snapshot hook",
-      "SnapStart snapshot",
-      "Restore environment; generate unique IDs per execution"
+      "Publish version ของ function",
+      "Initialize และสร้าง snapshot ด้วย SnapStart",
+      "Request มาถึง Lambda",
+      "Resume จาก snapshot และสร้าง unique ID ใน handler"
     ],
-    "memoryTipTh": "Java cold start ลดด้วย SnapStart บน published version; state ที่ต้องไม่ซ้ำให้สร้างหลัง restore",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การเผยแพร่",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Function code",
+              "tag": "แก้ตามเฉลย D",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Pre-snapshot hook",
+                  "detail": "เตรียม state ก่อน snapshot",
+                  "via": "เพิ่มใน code"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Lambda",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Published version",
+              "tag": "เพิ่มตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Version ที่เผยแพร่",
+                  "detail": "SnapStart ใช้กับ version นี้",
+                  "via": "สร้าง snapshot"
+                }
+              ]
+            },
+            {
+              "label": "Lambda SnapStart",
+              "tag": "เปิดตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Snapshot ของ environment",
+                  "detail": "resume ได้เร็วเมื่อมี request",
+                  "via": "restore"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การทำงานจริง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Handler",
+              "tag": "ย้าย unique ID มาที่นี่",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สร้าง unique ID",
+                  "detail": "ค่าใหม่ทุกครั้งหลัง restore",
+                  "via": "ประมวลผล request"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Version → SnapStart สร้าง snapshot (init path)",
+        "Request → restore จาก snapshot → handler (run path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือแก้ตามเฉลย D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ตรรกะที่ว่า unique ID ต้องย้ายไป handler และ pre-snapshot hook เป็นส่วนของ SnapStart ยังไม่ได้ยืนยันจาก docs ในรอบนี้ ควรตรวจก่อนใช้จริง",
+    "memoryTipTh": "Lambda Java cold start → SnapStart กับ published version (ไม่ใช่ $LATEST) และย้าย state ที่ต้อง unique ไป handler",
     "references": [
       {
-        "label": "Lambda SnapStart",
+        "label": "AWS Lambda SnapStart",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
       }
     ],
     "sourceTermsEn": [
-      "Provisioned Concurrency",
       "AWS Lambda",
-      "SnapStart",
-      "Snapshot",
-      "SnapStar",
-      "Lambda",
-      "LATEST",
-      "MOST",
-      "aws",
-      "AWS"
+      "Java",
+      "handler",
+      "Lambda SnapStart",
+      "$LATEST version",
+      "published version",
+      "alias",
+      "provisioned concurrency",
+      "pre-snapshot hook",
+      "unique IDs"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Provisioned Concurrency",
-        "meaning": "เตรียม execution environments ลด cold start ไม่ใช่ DB pool"
+        "term": "AWS Lambda function",
+        "meaning": "โค้ดที่รันแบบ serverless เมื่อมี event"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "Handler",
+        "meaning": "จุดเริ่มต้นของ function ที่ Lambda เรียกเมื่อมี request"
       },
       {
-        "term": "SnapStart",
-        "meaning": "AWS Lambda SnapStart ลดเวลา cold start โดยสร้าง snapshot ของ execution environment ในช่วง publish version"
+        "term": "Lambda SnapStart",
+        "meaning": "ฟีเจอร์ที่ใช้ snapshot ของ environment ที่ initialize แล้วเพื่อลด cold start"
       },
       {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
+        "term": "$LATEST version",
+        "meaning": "version ที่เปลี่ยนตามการแก้ไขล่าสุด ไม่รองรับ SnapStart"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Published version",
+        "meaning": "version ที่แช่แข็งไว้ ใช้กับ SnapStart ได้"
+      },
+      {
+        "term": "Alias",
+        "meaning": "ชื่อที่ชี้ไปยัง version ของ Lambda"
+      },
+      {
+        "term": "Provisioned concurrency",
+        "meaning": "การเตรียม instance ที่พร้อมรับคำขอตลอด"
+      },
+      {
+        "term": "Pre-snapshot hook",
+        "meaning": "โค้ดที่ทำงานก่อนสร้าง snapshot เพื่อเตรียม state"
+      },
+      {
+        "term": "Unique ID",
+        "meaning": "ค่าระบุตัวตนที่ต้องไม่ซ้ำกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "492": {
-    "stemTh": "สถาปนิกโซลูชันกำลังนำเข้า VM จากสภาพแวดล้อม on-premises โดยใช้ Amazon\nคุณสมบัติการนำเข้า EC2 VM ของการนำเข้า/ส่งออก AWS สถาปนิกโซลูชันได้สร้าง AMI และ\nได้จัดเตรียมอินสแตนซ์ Amazon EC2 ที่อิงตาม AMI นั้น อินสแตนซ์ EC2 ทำงาน\nภายในซับเน็ตสาธารณะใน VPC และมีการกำหนดที่อยู่ IP สาธารณะ\nอินสแตนซ์ EC2 ไม่ปรากฏเป็นอินสแตนซ์ที่ได้รับการจัดการใน AWS Systems Manager\nคอนโซล\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันในการแก้ไขปัญหานี้\n(เลือกสองรายการ)",
+    "stemTh": "solutions architect กำลังนำ VM เข้าจากสภาพแวดล้อม on-premises ด้วยฟีเจอร์ EC2 VM Import ของ AWS Import/Export และสร้าง AMI รวมถึง EC2 instance จาก AMI นั้น\nEC2 instance รันอยู่ใน public subnet ของ VPC และมี public IP address\nแต่ EC2 instance ไม่ปรากฏเป็น managed instance ใน AWS Systems Manager console\nควรทำขั้นตอนใดสองข้อเพื่อ troubleshoot ปัญหานี้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ตรวจสอบว่ามีการติดตั้ง Agent Systems Manager บนอินสแตนซ์และเป็น\nrunning.",
-      "B": "ตรวจสอบว่าอินสแตนซ์ได้รับการกำหนด IAM role ที่เหมาะสมสำหรับ\nSystems Manager.",
-      "C": "ตรวจสอบการมีอยู่ของ VPC endpoint บน VPC.",
-      "D": "Verity ที่ AWS Application Discovery Agent ได้รับการกำหนดค่า",
-      "E": "ตรวจสอบการกำหนดค่าที่ถูกต้องของบทบาทที่เชื่อมโยงกับบริการสำหรับ Systems Manager."
+      "A": "ตรวจว่า **Systems Manager Agent** ติดตั้งบน **instance** และกำลังทำงานอยู่",
+      "B": "ตรวจว่า **instance** ถูกกำหนด **IAM role** ที่เหมาะสมสำหรับ **Systems Manager**",
+      "C": "ตรวจว่ามี **VPC endpoint** อยู่ใน **VPC**",
+      "D": "ตรวจว่า **AWS Application Discovery Agent** ถูกตั้งค่าแล้ว",
+      "E": "ตรวจการตั้งค่า **service-linked role** ของ **Systems Manager** ให้ถูกต้อง"
     },
-    "answerTh": "คำตอบ A และ B: SSM Agent ต้องรันบน instance และ instance profile ต้องให้สิทธิ์ Systems Manager เช่น AmazonSSMManagedInstanceCore; public IP อย่างเดียวไม่พอหาก agent หรือ credentials ไม่ครบ",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**, **B**\n\n**A** — **Systems Manager Agent** (**SSM Agent**) ต้องติดตั้งและทำงานอยู่ **instance** จึงจะสื่อสารกับ **Systems Manager** ได้\n\n**B** — **instance** ต้องมี **IAM role** ที่มีสิทธิ์สำหรับ **Systems Manager** (เช่น นโยบาย **AmazonSSMManagedInstanceCore**) เพื่อให้ลงทะเบียนเป็น **managed instance** ได้",
     "distractorsTh": {
-      "C": "VPC endpoints จำเป็นเมื่อไม่มีเส้นทางออกไป public SSM endpoints; instance นี้อยู่ public subnet มี public IP และอาจใช้อินเทอร์เน็ตได้ จึงไม่ใช่สิ่งแรกที่ต้องตรวจ",
-      "D": "Application Discovery Agent ใช้เก็บ migration inventory ไม่ใช่ SSM registration",
-      "E": "service-linked role ไม่ได้แทน instance profile สำหรับ managed node"
+      "C": "**instance** อยู่ใน **public subnet** และมี **public IP** อยู่แล้ว การมี **VPC endpoint** ไม่ใช่ข้อกำหนดพื้นฐานในสถานการณ์นี้",
+      "D": "**AWS Application Discovery Agent** ใช้เก็บข้อมูลสำหรับการย้ายระบบ ไม่เกี่ยวกับการลงทะเบียนกับ **Systems Manager**",
+      "E": "**service-linked role** ของ **Systems Manager** ไม่ได้ใช้กับ **managed instance** ที่ต้องลงทะเบียนเอง ปัญหาหลักอยู่ที่ **agent** และ **IAM role** ของ **instance**"
     },
-    "shortNoteTh": "• SSM Agent รายงาน instance ไป Systems Manager • Instance profile ให้ AWS credentials แก่ EC2 • ต้องมี outbound connectivity ไป SSM endpoints ผ่าน internet/NAT หรือ VPC endpoints • ตรวจ OS compatibility, time sync, DNS และ agent logs เพิ่มเมื่อสองข้อแรกถูกต้อง",
-    "overviewTh": "ยืนยัน agent service ทำงานและ instance profile แนบอยู่พร้อม permissions; ตรวจ route/security egress ไป Systems Manager endpoints และยืนยัน instance อยู่ใน supported Region/OS",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **EC2 VM Import** นำ **VM** จาก **on-premises** เข้ามาเป็น **AMI**\n• **AMI image** ที่ใช้สร้าง **EC2 instance**\n• **AWS Systems Manager** บริการจัดการ **instance** จากส่วนกลาง\n• **Managed instance instance** ที่ลงทะเบียนกับ **Systems Manager** แล้ว\n• **SSM Agent** ซอฟต์แวร์บน **instance** ที่สื่อสารกับ **Systems Manager**\n• **IAM role** ที่ให้ **instance** มีสิทธิ์เรียก **Systems Manager**\n• ตัวหลอก: **VPC endpoint**, **Application Discovery Agent** และ **service-linked role**",
+    "overviewTh": "ปัญหาคือ instance ยังไม่ได้ลงทะเบียนกับ Systems Manager:\n1) SSM Agent ต้องทำงานบน instance เพื่อส่งข้อมูลไปยัง Systems Manager\n2) instance ต้องมี IAM role ที่ให้สิทธิ์ Systems Manager\nเมื่อสองอย่างนี้ถูกต้อง instance จะปรากฏเป็น managed instance\nภาพด้านล่างแบ่งเป็นสามชั้น: instance และ agent → IAM role → Systems Manager",
     "overviewFlow": [
-      "EC2 + SSM Agent",
-      "Instance profile credentials",
-      "Network path to Systems Manager endpoints",
-      "Managed node in Systems Manager"
+      "EC2 instance จาก AMI ที่ import",
+      "SSM Agent ส่งสถานะไปยัง Systems Manager",
+      "IAM role อนุญาตให้ลงทะเบียน",
+      "Instance ปรากฏเป็น managed instance"
     ],
-    "memoryTipTh": "EC2 ไม่ขึ้น managed node ให้ตรวจ SSM Agent + instance role ก่อน; VPC endpoint เป็นเรื่อง network path",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Instance",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 instance จาก VM Import",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SSM Agent",
+                  "detail": "ต้องติดตั้งและทำงาน (เฉลย A)",
+                  "via": "ส่งสถานะ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · สิทธิ์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "IAM role",
+              "tag": "ตรวจตามเฉลย B",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Instance profile",
+                  "detail": "อนุญาตให้ Systems Manager",
+                  "via": "ให้สิทธิ์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Systems Manager",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS Systems Manager",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Managed instance",
+                  "detail": "ปรากฏใน console เมื่อผ่านทั้งสองข้อ",
+                  "via": "ลงทะเบียน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SSM Agent → Systems Manager (registration path)",
+        "IAM role → สิทธิ์ของ instance (permission path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = จุดที่ต้องตรวจตามเฉลย A และ B"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างชื่อ policy และความจำเป็นของ SSM Agent จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "EC2 ไม่ขึ้นใน Systems Manager → ตรวจ SSM Agent กำลังทำงาน และ instance มี IAM role ของ Systems Manager",
     "references": [
       {
-        "label": "Configure instance permissions for Systems Manager",
-        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html"
+        "label": "AWS Systems Manager: การตั้งค่า managed instance",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-managed-instance-prerequisites.html"
       }
     ],
     "sourceTermsEn": [
-      "Application Discovery Agent",
-      "AWS Systems Manager",
-      "Discovery Agent",
-      "Systems Manager",
-      "VPC endpoint",
-      "on-premises",
-      "Amazon EC2",
-      "IAM role",
-      "Amazon",
+      "EC2 VM Import",
+      "AWS Import/Export",
       "AMI",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "IAM",
-      "iam",
-      "VPC",
-      "IP",
-      "VM"
+      "Amazon EC2 instance",
+      "public subnet",
+      "public IP address",
+      "AWS Systems Manager",
+      "managed instance",
+      "Systems Manager Agent",
+      "IAM role",
+      "VPC endpoint",
+      "AWS Application Discovery Agent",
+      "service-linked role"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Discovery Agent",
-        "meaning": "software agent บน physical/virtual servers เพื่อรวบรวม configuration, utilization, processes และ network connections"
+        "term": "EC2 VM Import",
+        "meaning": "การนำ virtual machine จาก on-premises เข้ามาเป็น AMI"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "Discovery Agent",
-        "meaning": "ติดตั้งบนเครื่องเพื่อเก็บ configuration, performance, process และ network connection data"
-      },
-      {
-        "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "IAM role",
-        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
+        "term": "AWS Import/Export",
+        "meaning": "บริการเก่าสำหรับถ่ายโอนข้อมูลและ image"
       },
       {
         "term": "AMI",
-        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+        "meaning": "image ที่ใช้สร้าง EC2 instance"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Public subnet",
+        "meaning": "subnet ที่มี route ไปยัง internet gateway"
       },
       {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "Public IP address",
+        "meaning": "IP ที่เข้าถึงได้จากอินเทอร์เน็ต"
       },
       {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "AWS Systems Manager",
+        "meaning": "บริการจัดการ instance และการตั้งค่าจากส่วนกลาง"
       },
       {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "Managed instance",
+        "meaning": "instance ที่ลงทะเบียนและจัดการผ่าน Systems Manager"
       },
       {
-        "term": "VM",
-        "meaning": "Virtual Machine คือเครื่องคอมพิวเตอร์จำลองที่รันระบบปฏิบัติการและ workload แยกจากเครื่องจริง"
+        "term": "SSM Agent",
+        "meaning": "ซอฟต์แวร์บน instance ที่ติดต่อกับ Systems Manager"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่มีชุดสิทธิ์ ให้ instance ใช้เรียก AWS"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "การเชื่อมต่อ private ไปยัง service ของ AWS ภายใน VPC"
+      },
+      {
+        "term": "AWS Application Discovery Agent",
+        "meaning": "agent ที่เก็บข้อมูล server เพื่อการย้ายระบบ"
+      },
+      {
+        "term": "Service-linked role",
+        "meaning": "role ที่ service สร้างและจัดการเอง"
       }
-    ]
+    ],
+    "format": 2
   },
   "493": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS CloudFormation เป็นเครื่องมือในการปรับใช้สำหรับแอปพลิเคชันทั้งหมด มันขั้นตอนทั้งหมด\nไบนารีและเทมเพลตของแอปพลิเคชันภายใน Amazon S3 buckets พร้อมเปิดใช้งานการกำหนดเวอร์ชัน\nนักพัฒนาสามารถเข้าถึงอินสแตนซ์ Amazon EC2 ที่โฮสต์การพัฒนาแบบผสานรวม\nสภาพแวดล้อม (IDE) นักพัฒนาดาวน์โหลดไบนารีของแอปพลิเคชันจาก Amazon S3 ไปยัง\nอินสแตนซ์ EC2 ทำการเปลี่ยนแปลง และอัปโหลดไบนารีไปยัง S3 bucket หลังจากเรียกใช้หน่วย\nทดสอบในพื้นที่ นักพัฒนาต้องการปรับปรุงกลไกการใช้งานที่มีอยู่และ\nใช้ CI/CD โดยใช้ AWS CodePipeline\nนักพัฒนามีข้อกำหนดดังต่อไปนี้:\nใช้ AWS CodeCommit สำหรับการควบคุมแหล่งที่มา\nทำการทดสอบหน่วยและการสแกนความปลอดภัยโดยอัตโนมัติ\nแจ้งเตือนนักพัฒนาเมื่อการทดสอบหน่วยล้มเหลว\nเปิดและปิดคุณสมบัติแอปพลิเคชัน และปรับแต่งการใช้งานแบบไดนามิกโดยเป็นส่วนหนึ่งของ\nCI/CD.\nให้ผู้พัฒนาหลักให้การอนุมัติก่อนที่จะปรับใช้แอปพลิเคชัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทใช้ AWS CloudFormation เป็นเครื่องมือ deploy หลักของทุกแอปพลิเคชัน และเก็บ application binary กับ template ไว้ใน S3 bucket ที่เปิด versioning\nDeveloper ใช้ EC2 instance ที่มี IDE ดาวน์โหลด binary จาก S3 แก้ไข ทดสอบ unit test ในเครื่อง แล้วอัปโหลดกลับ\nบริษัทต้องการ CI/CD ด้วย AWS CodePipeline โดยมีข้อกำหนด: ใช้ AWS CodeCommit เป็น source control, ทำ unit test และ security scan อัตโนมัติ, แจ้งเตือน developer เมื่อ unit test ล้ม, เปิดปิด feature และปรับการ deploy แบบ dynamic, และให้ lead developer อนุมัติก่อน deploy\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้?",
     "optionsTh": {
-      "A": "ใช้ AWS CodeBuild เพื่อรันการทดสอบหน่วยและการสแกนความปลอดภัย ใช้อัน\nกฎ Amazon EventBridge เพื่อส่งการแจ้งเตือน Amazon SNS ไปยัง\nนักพัฒนาซอฟต์แวร์เมื่อการทดสอบหน่วยล้มเหลว เขียนชุดพัฒนาระบบคลาวด์ AWS\n(AWS CDK) โครงสร้างสำหรับคุณลักษณะโซลูชันที่แตกต่างกัน และใช้\nmanifest เพื่อเปิดและปิดคุณสมบัติ tum ในแอปพลิเคชัน AWS CDK\nใช้ขั้นตอนการอนุมัติด้วยตนเองในไปป์ไลน์เพื่ออนุญาตลูกค้าเป้าหมาย\nนักพัฒนาซอฟต์แวร์เพื่ออนุมัติแอปพลิเคชัน",
-      "B": "ใช้ AWS Lambda เพื่อรันการทดสอบหน่วยและการสแกนความปลอดภัย ใช้ Lambda ในครั้งต่อไป\nขั้นตอนในไปป์ไลน์เพื่อส่งการแจ้งเตือน Amazon SNS ไปยังนักพัฒนาเมื่อการทดสอบหน่วยล้มเหลว\nเขียน AWS ขยายปลั๊กอินสำหรับคุณลักษณะโซลูชันต่างๆ และใช้การแจ้งเตือนจากผู้ใช้\nคุณสมบัติ tum เปิดและปิด ใช้ Amazon SES ในไปป์ไลน์เพื่ออนุญาตให้ผู้พัฒนาหลักดำเนินการได้\nอนุมัติแอปพลิเคชัน",
-      "C": "ใช้ Jenkins เพื่อรันการทดสอบหน่วยและการสแกนความปลอดภัย ใช้กฎ Amazon EventBridge ใน\nไปป์ไลน์เพื่อส่งการแจ้งเตือน Amazon SES ไปยังนักพัฒนาเมื่อการทดสอบหน่วยล้มเหลว ใช้ AWS\nสแต็กซ้อน CloudFormation สำหรับคุณลักษณะโซลูชันและพารามิเตอร์ต่างๆ ที่ต้องเปลี่ยน\nคุณสมบัติเปิดและปิด ใช้ AWS Lambda ในไปป์ไลน์เพื่ออนุญาตให้ผู้พัฒนาหลักดำเนินการได้\nอนุมัติแอปพลิเคชัน",
-      "D": "ใช้ AWS CodeDeploy เพื่อรันการทดสอบหน่วยและการสแกนความปลอดภัย ใช้ Amazon\nCloudWatch alarm ในไปป์ไลน์เพื่อส่งการแจ้งเตือน Amazon SNS ไปยังนักพัฒนาเมื่อ\nการทดสอบหน่วยล้มเหลว ใช้อิมเมจ Docker สำหรับคุณสมบัติโซลูชันที่แตกต่างกันและ AWS CLI เพื่อ\nเปิดและปิดคุณสมบัติ ใช้ขั้นตอนการอนุมัติด้วยตนเองในไปป์ไลน์เพื่ออนุญาตลูกค้าเป้าหมาย\nผู้พัฒนาเพื่ออนุมัติแอปพลิเคชัน"
+      "A": "ใช้ **AWS CodeBuild** รัน **unit test** และ **security scan** ใช้ **EventBridge rule** ส่ง **SNS alert** ให้ **developer** เมื่อ **unit test** ล้ม เขียน **AWS CDK construct** สำหรับแต่ละ **feature** และใช้ **manifest file** เปิดปิด **feature** ใช้ **manual approval stage** ใน **pipeline** ให้ **lead developer** อนุมัติ",
+      "B": "ใช้ **AWS Lambda** รัน **unit test** และ **security scan** ใช้ **Lambda** ใน **stage** ถัดไปส่ง **SNS alert** เขียน **AWS Amplify plugin** สำหรับแต่ละ **feature** ใช้ **user prompt** เปิดปิด **feature** และใช้ **Amazon SES** ให้ **lead developer** อนุมัติ",
+      "C": "ใช้ **Jenkins** รัน **unit test** และ **security scan** ใช้ **EventBridge** ส่ง **SES alert** เมื่อ **unit test** ล้ม ใช้ **CloudFormation nested stack** สำหรับ **feature** และ **parameter** และใช้ **Lambda** ให้ **lead developer** อนุมัติ",
+      "D": "ใช้ **AWS CodeDeploy** รัน **unit test** และ **security scan** ใช้ **CloudWatch alarm** ส่ง **SNS alert** เมื่อ **unit test** ล้ม ใช้ **Docker image** สำหรับแต่ละ **feature** และ **AWS CLI** เปิดปิด **feature** ใช้ **manual approval stage** ให้ **lead developer** อนุมัติ"
     },
-    "answerTh": "คำตอบ A: CodeBuild เป็น build/test service ใน CodePipeline, EventBridge จับ build state failure แล้ว SNS แจ้งทีม, CDK constructs/manifest กำหนด feature options และ manual approval action หยุด pipeline รอ lead developer",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — **CodeBuild** เหมาะกับการรัน **unit test** และ **security scan** ใน **pipeline EventBridge** กับ **SNS** แจ้งเตือน **developer** เมื่อ **test** ล้ม **AWS CDK construct** พร้อม **manifest file** ช่วยเปิดปิด **feature** และปรับการ **deploy** ได้ และ **manual approval stage** ของ **CodePipeline** ให้ **lead developer** อนุมัติก่อน **deploy**",
     "distractorsTh": {
-      "B": "Amplify/SES user prompts ไม่ใช่ pipeline approval mechanism และ Lambda เพิ่มงานเขียน/ดูแล tests",
-      "C": "Jenkins เพิ่ม server maintenance และ Lambda approval ไม่ใช่ native manual approval action",
-      "D": "CodeDeploy ใช้ deploy ไม่ใช่ build/test orchestration; CloudWatch alarm ไม่ได้แทน CodeBuild security scan workflow"
+      "B": "**Lambda** ไม่เหมาะกับการรัน **test** และ **scan** แบบยาว **Amplify plugin** ไม่ใช่เครื่องมือ **CI/CD** สำหรับ **feature flag** และ **SES** ไม่ใช่บริการอนุมัติ",
+      "C": "**Jenkins** ไม่ใช่บริการของ **AWS** ที่โจทย์ต้องการ และ **Lambda** ไม่ใช่วิธีอนุมัติ การใช้ **SES** สำหรับ **alert** ไม่ตรงกับ **SNS** ที่เหมาะกว่า",
+      "D": "**CodeDeploy** ใช้ **deploy** ไม่ใช่รัน **unit test** และ **CloudWatch alarm** ไม่ได้ทำ **pipeline notification** แบบ **EventBridge** ตามที่โจทย์ต้องการ"
     },
-    "shortNoteTh": "• CodeCommit source, CodeBuild build/test, CodePipeline orchestration • Manual approval action อาจแจ้ง SNS/SQS • EventBridge rule ใช้ CodeBuild state-change event • Feature flags ควรแยก config/secrets และไม่ expose sensitive settings ใน manifest",
-    "overviewTh": "ใช้ CodeCommit source stage → CodeBuild tests/scans → deploy artifact/template ที่ปรับตาม manifest/parameters → manual approval → deploy; EventBridge ส่ง build failure notifications ผ่าน SNS",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS CodePipeline** ตัวจัดการขั้นตอน **CI/CD**\n• **AWS CodeCommit source control** ของ **AWS**\n• **AWS CodeBuild** รัน **build**, **unit test** และ **scan**\n• **Amazon EventBridge** ส่ง **event** เมื่อ **test** ล้มไปยัง **SNS**\n• **AWS CDK construct** และ **manifest file** ใช้เปิดปิด **feature**\n• **Manual approval stage** ให้คนอนุมัติก่อน **deploy**\n• ตัวหลอก: **Lambda**, **Amplify**, **Jenkins**, **CodeDeploy** และ **nested stack**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกหน้าที่แต่ละขั้นของ pipeline ให้ชัด:\n1) CodeBuild รัน unit test และ security scan\n2) เมื่อ test ล้ม EventBridge ส่ง SNS alert ให้ developer\n3) CDK construct และ manifest เปิดปิด feature ตอน deploy\n4) manual approval stage ให้ lead developer ตรวจก่อนไปขั้นถัดไป\nภาพด้านล่างแบ่งเป็นสามชั้น: source และ build → การแจ้งเตือนและการตั้งค่า → การอนุมัติและ deploy",
     "overviewFlow": [
-      "CodeCommit",
-      "CodePipeline",
-      "CodeBuild tests/security scan",
-      "Manual approval",
-      "Deployment"
+      "Commit ไป CodeCommit",
+      "CodeBuild รัน test และ scan",
+      "EventBridge ส่ง SNS ถ้า test ล้ม",
+      "Manual approval แล้ว deploy ด้วย CDK"
     ],
-    "memoryTipTh": "AWS-native CI/CD: CodeCommit เก็บ source, CodeBuild ทดสอบ, CodePipeline อนุมัติด้วย manual approval",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Source",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS CodeCommit",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Source repo",
+                  "detail": "developer push โค้ด",
+                  "via": "trigger pipeline"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Build และแจ้งเตือน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS CodeBuild",
+              "tag": "รัน test ตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Unit test และ security scan",
+                  "detail": "ทำอัตโนมัติ",
+                  "via": "ส่งผล"
+                }
+              ]
+            },
+            {
+              "label": "EventBridge + SNS",
+              "tag": "แจ้งเตือนตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Alert ไป developer",
+                  "detail": "เมื่อ unit test ล้ม",
+                  "via": "แจ้งเตือน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Feature และ deploy",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS CDK + manifest",
+              "tag": "เปิดปิด feature ตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Feature constructs",
+                  "detail": "เปิดปิดตาม manifest",
+                  "via": "สร้าง stack"
+                }
+              ]
+            },
+            {
+              "label": "Manual approval stage",
+              "tag": "lead developer อนุมัติ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อนุมัติ",
+                  "detail": "ก่อน deploy ไป production",
+                  "via": "ผ่านอนุมัติ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CodeCommit → CodeBuild (pipeline path)",
+        "CodeBuild ล้ม → EventBridge → SNS (alert path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = บริการที่เพิ่มตามเฉลย A"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความเหมาะสมของ CodeBuild, EventBridge และ manual approval จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจก่อนใช้จริง และสังเกตว่า CodeCommit อาจมีข้อจำกัดสำหรับลูกค้าใหม่ในปัจจุบัน",
+    "memoryTipTh": "CI/CD บน AWS: CodeBuild รัน test · EventBridge + SNS แจ้งเตือน · manual approval ใน CodePipeline ให้คนอนุมัติ",
     "references": [
       {
-        "label": "CodePipeline manual approvals",
+        "label": "AWS CodePipeline: manual approval action",
         "url": "https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals.html"
       },
       {
-        "label": "CodeBuild state change events",
-        "url": "https://docs.aws.amazon.com/codebuild/latest/userguide/sample-build-notifications.html"
+        "label": "AWS CodeBuild: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/codebuild/latest/userguide/welcome.html"
       }
     ],
     "sourceTermsEn": [
       "AWS CloudFormation",
-      "AWS CodePipeline",
-      "CloudWatch alarm",
-      "AWS CodeDeploy",
-      "CloudFormation",
-      "AWS CodeBuild",
-      "CodePipeline",
-      "Docker image",
-      "Nested stack",
-      "unit testing",
-      "EventBridge",
-      "Amazon EC2",
-      "Amazon SNS",
-      "AWS Lambda",
-      "CloudWatch",
-      "CodeCommit",
-      "CodeDeploy",
-      "deployment",
-      "S3 buckets",
       "Amazon S3",
-      "CodeBuild",
-      "S3 bucket",
-      "unit test",
-      "pipeline",
-      "Jenkins",
-      "Amazon",
-      "Lambda",
-      "ALARM",
-      "CI/CD",
-      "aws",
-      "AWS",
-      "CDK",
-      "CLI",
-      "EC2",
-      "ec2",
+      "EC2 instance",
       "IDE",
-      "SES",
-      "SNS",
-      "CD",
-      "CI",
-      "S3"
+      "AWS CodePipeline",
+      "AWS CodeCommit",
+      "unit tests",
+      "security scanning",
+      "Amazon SNS",
+      "AWS CDK",
+      "manifest file",
+      "manual approval stage",
+      "AWS CodeBuild",
+      "Amazon EventBridge",
+      "AWS CodeDeploy",
+      "Amazon CloudWatch alarm",
+      "Jenkins",
+      "AWS Amplify",
+      "Amazon SES",
+      "nested stacks"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
         "term": "AWS CodePipeline",
-        "meaning": "บริการจัดลำดับและประสานขั้นตอน source, build, test, approval และ deployment"
+        "meaning": "บริการ CI/CD ที่จัดการขั้นตอน source, build, test, approval, deploy"
       },
       {
-        "term": "CloudWatch alarm",
-        "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
-      },
-      {
-        "term": "AWS CodeDeploy",
-        "meaning": "บริการ automate การ deploy application ไปยัง compute targets และกำหนด traffic shifting/rollback ได้"
+        "term": "AWS CodeCommit",
+        "meaning": "บริการ Git source control ของ AWS"
       },
       {
         "term": "AWS CodeBuild",
-        "meaning": "บริการ build และทดสอบโค้ดโดย AWS จัดการ build environment ให้"
+        "meaning": "บริการ build และรัน test แบบ managed"
       },
       {
-        "term": "Docker image",
-        "meaning": "แพ็กเกจ immutable ที่บรรจุ filesystem และ metadata สำหรับสร้าง container"
-      },
-      {
-        "term": "Nested stack",
-        "meaning": "แบ่ง template เป็น reusable components ไม่ใช่ cross-account deployment"
-      },
-      {
-        "term": "unit testing",
-        "meaning": "การทดสอบฟังก์ชันหรือส่วนย่อยของโปรแกรมแยกจากส่วนอื่น เพื่อเช็กผลลัพธ์ตามที่คาด"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "Amazon EventBridge",
+        "meaning": "บริการ event bus ที่ส่ง event ไปยังเป้าหมาย"
       },
       {
         "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+        "meaning": "บริการส่งข้อความแจ้งเตือนแบบ pub/sub"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "AWS CDK",
+        "meaning": "framework เขียน infrastructure ด้วยภาษาโปรแกรมที่คุ้นเคย"
       },
       {
-        "term": "CloudWatch",
-        "meaning": "บริการติดตาม metrics/logs และสร้าง alarm สำหรับทรัพยากรและแอปพลิเคชัน"
+        "term": "Manifest file",
+        "meaning": "ไฟล์กำหนดการตั้งค่าที่ใช้ควบคุมการทำงาน"
       },
       {
-        "term": "CodeCommit",
-        "meaning": "CodeCommit เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
+        "term": "Manual approval stage",
+        "meaning": "ขั้นตอนที่ต้องมีคนอนุมัติก่อนไปต่อ"
       },
       {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+        "term": "Security scanning",
+        "meaning": "การตรวจหาช่องโหว่หรือปัญหาความปลอดภัยในโค้ด"
       },
       {
-        "term": "S3 buckets",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy application ไปยัง instance หรือ Lambda"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "unit test",
-        "meaning": "การทดสอบส่วนย่อยของโปรแกรมแยกจากส่วนอื่นเพื่อยืนยันพฤติกรรมที่กำหนด"
-      },
-      {
-        "term": "pipeline",
-        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
-      },
-      {
-        "term": "Jenkins",
-        "meaning": "ระบบ automation ที่นิยมใช้ทำ CI/CD เช่น build, test และเรียก deployment steps"
-      },
-      {
-        "term": "ALARM",
-        "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-      },
-      {
-        "term": "CI/CD",
-        "meaning": "automate build, test และ deployment pipeline"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CDK",
-        "meaning": "Cloud Development Kit ใช้เขียน infrastructure definition ด้วยภาษาโปรแกรมแล้ว synthesize เป็น template"
-      },
-      {
-        "term": "CLI",
-        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
-      },
-      {
-        "term": "IDE",
-        "meaning": "Integrated Development Environment คือโปรแกรมรวม editor, debugger และเครื่องมือพัฒนา"
-      },
-      {
-        "term": "SES",
-        "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
-      },
-      {
-        "term": "CD",
-        "meaning": "Continuous Delivery/Deployment คือแนวทาง automate การส่ง code changes ผ่าน pipeline ไปสู่ release"
-      },
-      {
-        "term": "CI",
-        "meaning": "Continuous Integration คือการรวม code changes บ่อยครั้งพร้อม build/test อัตโนมัติ"
+        "term": "Nested stack",
+        "meaning": "CloudFormation stack ที่ถูกเรียกจาก stack อื่น"
       }
-    ]
+    ],
+    "format": 2
   },
   "494": {
-    "stemTh": "บริษัทอีคอมเมิร์ซระดับโลกแห่งหนึ่งมีศูนย์ข้อมูลหลายแห่งทั่วโลก ด้วยการเจริญเติบโตของมัน\nข้อมูลที่เก็บไว้ บริษัทจำเป็นต้องตั้งค่าโซลูชันเพื่อจัดเตรียมพื้นที่จัดเก็บข้อมูลที่ปรับขนาดได้สำหรับระบบเดิมบน-\nแอปพลิเคชันไฟล์สถานที่ บริษัทจะต้องสามารถรับสำเนาของปริมาณ ณ เวลาใดเวลาหนึ่งได้\nโดยใช้การสำรองข้อมูล AWS และต้อง retain เข้าถึงข้อมูลที่เข้าถึงบ่อยด้วยเวลาแฝงต่ำ ที่\nบริษัทยังจำเป็นต้องมีปริมาณการจัดเก็บข้อมูลที่สามารถติดตั้งเป็นอินเทอร์เน็ตคอมพิวเตอร์ขนาดเล็กได้\nอุปกรณ์อินเทอร์เฟซระบบ (iSCSI) จากแอปพลิเคชันเซิร์ฟเวอร์ on-premises ของบริษัท",
+    "stemTh": "บริษัทอีคอมเมิร์ซระดับโลกมี data center หลายแห่ง ข้อมูลที่เก็บเพิ่มขึ้นทำให้ต้องการโซลูชันที่ให้ storage ที่ปรับขนาดได้สำหรับ legacy on-premises file application\nบริษัทต้องสามารถถ่าย point-in-time copy ของ volume ด้วย AWS Backup และยังต้องมี low-latency access ไปยังข้อมูลที่เข้าถึงบ่อย\nนอกจากนี้ต้องการ storage volume ที่ mount เป็น iSCSI device จาก on-premises application server ได้\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "จัดเตรียมเทปเกตเวย์เกตเวย์การจัดเก็บ AWS กำหนดค่าเกตเวย์เทปที่จะจัดเก็บ\nข้อมูลในบัคเก็ต Amazon S3 ปรับใช้การสำรองข้อมูล AWS เพื่อถ่ายสำเนา ณ เวลาเฉพาะจุดของ\nวอลุ่ม",
-      "B": "จัดเตรียม Amazon FSx File Gateway และ Amazon S3 File Gateway ปรับใช้ AWS\nสำรองข้อมูลเพื่อทำสำเนาข้อมูล ณ เวลาใดเวลาหนึ่ง",
-      "C": "จัดเตรียมโวลุ่มเกตเวย์ AWS Storage Gateway ในโหมดแคช\nสำรองข้อมูลไดรฟ์ข้อมูล on-premises Storage Gateway ด้วยการสำรองข้อมูล AWS",
-      "D": "จัดเตรียม AWS Storage Gateway file gateway ในโหมดแคช ปรับใช้การสำรองข้อมูล AWS\nเพื่อถ่ายสำเนาของไดรฟ์ข้อมูล ณ เวลาใดเวลาหนึ่ง"
+      "A": "จัดหา **AWS Storage Gateway tape gateway** เก็บข้อมูลใน **Amazon S3 bucket** และใช้ **AWS Backup** ถ่าย **point-in-time copy** ของ **volume**",
+      "B": "จัดหา **Amazon FSx File Gateway** และ **Amazon S3 File Gateway** และใช้ **AWS Backup** ถ่าย **point-in-time copy** ของข้อมูล",
+      "C": "จัดหา **AWS Storage Gateway volume gateway** ในโหมด **cache** และสำรอง **volume** ของ **Storage Gateway** ที่ **on-premises** ด้วย **AWS Backup**",
+      "D": "จัดหา **AWS Storage Gateway file gateway** ในโหมด **cache** และใช้ **AWS Backup** ถ่าย **point-in-time copy** ของ **volume**"
     },
-    "answerTh": "คำตอบ C: Volume Gateway ให้ iSCSI block volumes; cache mode เก็บข้อมูลหลักใน AWS แต่ cache ข้อมูลที่ใช้งานบ่อยใน on-premises เพื่อ latency ต่ำ; AWS Backup ทำ point-in-time recovery ของ gateway volumes",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — **volume gateway** ในโหมด **cache** ให้ข้อมูลที่เข้าถึงบ่อยอยู่ **on-premises** เพื่อ **low-latency** และเก็บส่วนที่เหลือบน **AWS** เพื่อความสามารถในการขยาย **volume** เหล่านี้ **mount** เป็น **iSCSI device** จากเซิร์ฟเวอร์ได้ และสามารถสำรอง **volume** ด้วย **AWS Backup** เพื่อได้ **point-in-time copy**",
     "distractorsTh": {
-      "A": "Tape Gateway ให้ virtual tapes สำหรับ backup software ไม่ใช่ mounted iSCSI data volumes",
-      "B": "File Gateway ให้ SMB/NFS file shares ไม่ใช่ iSCSI volumes",
-      "D": "File Gateway เป็น file protocol gateway ไม่ใช่ block iSCSI volume service"
+      "A": "**tape gateway** ใช้แทนเทปสำหรับ **backup** ไม่ได้ให้ **iSCSI volume** สำหรับ **file application** ตามที่โจทย์ต้องการ",
+      "B": "**FSx File Gateway** และ **S3 File Gateway** ให้การเข้าถึงแบบ **file** (**SMB/NFS**) ไม่ใช่ **iSCSI block volume** และการผสมสองตัวไม่ตรงกับความต้องการ",
+      "D": "**file gateway** ให้การเข้าถึงแบบ **file** (**NFS/SMB**) ไม่ใช่ **iSCSI volume** และ **AWS Backup** ไม่ได้ถ่าย **point-in-time copy** ของ **volume** ตามที่โจทย์ระบุ"
     },
-    "shortNoteTh": "• Volume Gateway cached volumes เก็บ primary data ใน S3 และ local cache • iSCSI target mount บน application servers • AWS Backup รองรับ Storage Gateway volume backups ตาม configuration/Region • ตรวจ bandwidth, cache sizing, gateway HA และ restore procedure",
-    "overviewTh": "ติดตั้ง Volume Gateway ใน data center, สร้าง cached iSCSI volumes, วาง cache/buffer disks ใน storage local และกำหนด AWS Backup plans สำหรับ point-in-time copies",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Storage Gateway** สะพานเชื่อม **on-premises** กับ **storage** บน **AWS**\n• **Volume gateway** (**cache mode**) เก็บข้อมูลที่เข้าถึงบ่อยไว้ **on-premises** และ **volume** หลักบน **AWS**\n• **iSCSI** โปรโตคอล **block storage** ที่ **mount** เป็น **disk**\n• **AWS Backup** บริการสำรองข้อมูลแบบรวมศูนย์ที่ถ่าย **point-in-time copy** ได้\n• **Tape gateway** และ **file gateway** เป็นรูปแบบอื่นที่ไม่ตรงกับโจทย์\n• ตัวหลอก: **tape gateway**, **file gateway** และ **FSx/S3 File Gateway**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ volume อยู่ทั้งบน on-premises และ AWS:\n1) volume gateway โหมด cache เก็บข้อมูลที่ใช้บ่อยไว้ local เพื่อ latency ต่ำ\n2) Volume ถูก mount เป็น iSCSI จากเซิร์ฟเวอร์ on-premises\n3) AWS Backup สร้าง point-in-time copy ของ volume ที่ AWS\nภาพด้านล่างแบ่งเป็นสามชั้น: application server → gateway ที่ on-premises → storage และ backup บน AWS",
     "overviewFlow": [
-      "On-prem application servers",
-      "iSCSI Volume Gateway cached volumes",
-      "Local hot-data cache",
-      "AWS-backed storage + AWS Backup"
+      "Application server mount volume ด้วย iSCSI",
+      "Volume gateway เก็บข้อมูลที่ใช้บ่อยไว้ local",
+      "ส่วนที่เหลือเก็บบน AWS",
+      "AWS Backup ถ่าย point-in-time copy"
     ],
-    "memoryTipTh": "ต้องได้ iSCSI block device บน premises แต่ขยาย storage ไป AWS เลือก Volume Gateway cached mode",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Application servers",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Legacy file application",
+                  "detail": "mount volume ผ่าน iSCSI",
+                  "via": "อ่านเขียน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Gateway",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Volume gateway (cache mode)",
+              "tag": "จัดหาตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Local cache",
+                  "detail": "เก็บข้อมูลที่เข้าถึงบ่อยไว้ local",
+                  "via": "ให้ latency ต่ำ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Storage ที่ AWS",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Volume บน AWS",
+                  "detail": "ขยายความจุได้",
+                  "via": "เก็บข้อมูลส่วนที่เหลือ"
+                }
+              ]
+            },
+            {
+              "label": "AWS Backup",
+              "tag": "สำรองตามเฉลย C",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Point-in-time copy",
+                  "detail": "สำรอง volume ของ gateway",
+                  "via": "ถ่ายสำเนา"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Server → volume gateway ผ่าน iSCSI (data path)",
+        "Gateway ↔ AWS storage และ AWS Backup (backup path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่จัดหาตามเฉลย C"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า AWS Backup สำรอง volume ของ Storage Gateway ได้ จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจก่อนใช้จริง",
+    "memoryTipTh": "iSCSI block volume + ข้อมูลที่ใช้บ่อยอยู่ local → volume gateway cache mode (tape และ file gateway ไม่ใช่คำตอบ)",
     "references": [
       {
-        "label": "Volume Gateway",
-        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-volume-gateway.html"
-      },
-      {
-        "label": "AWS Backup with Storage Gateway",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
+        "label": "AWS Storage Gateway: volume gateway",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html"
       }
     ],
     "sourceTermsEn": [
-      "Storage Gateway File Gateway",
-      "File Gateway",
-      "on-premises",
-      "Amazon FSx",
-      "Amazon S3",
-      "S3 bucket",
-      "Amazon",
-      "Retain",
-      "AWS",
-      "aws",
-      "FSx",
-      "S3"
+      "AWS Storage Gateway",
+      "volume gateway",
+      "cache mode",
+      "tape gateway",
+      "file gateway",
+      "AWS Backup",
+      "point-in-time copies",
+      "iSCSI",
+      "Amazon FSx File Gateway",
+      "Amazon S3 File Gateway",
+      "legacy on-premises file applications"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Storage Gateway File Gateway",
-        "meaning": "ให้ file interface ไปยัง object storage พร้อม local cache"
+        "term": "AWS Storage Gateway",
+        "meaning": "บริการเชื่อม storage on-premises กับ storage บน AWS"
       },
       {
-        "term": "File Gateway",
-        "meaning": "local file protocol interface กับ S3 พร้อม cache"
+        "term": "Volume gateway",
+        "meaning": "gateway ที่ให้ iSCSI volume แก่เซิร์ฟเวอร์ on-premises"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+        "term": "Cache mode",
+        "meaning": "โหมดที่เก็บข้อมูลที่เข้าถึงบ่อยไว้ local และส่วนที่เหลือบน AWS"
       },
       {
-        "term": "Amazon FSx",
-        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
+        "term": "Tape gateway",
+        "meaning": "gateway ที่แทนเทปสำหรับ backup"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "term": "File gateway",
+        "meaning": "gateway ที่ให้การเข้าถึงแบบ file ผ่าน NFS/SMB"
       },
       {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+        "term": "AWS Backup",
+        "meaning": "บริการสำรองข้อมูลแบบรวมศูนย์"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Point-in-time copy",
+        "meaning": "สำเนาข้อมูล ณ เวลาหนึ่ง"
+      },
+      {
+        "term": "iSCSI",
+        "meaning": "โปรโตคอลที่ทำให้ storage ปรากฏเป็น block device"
+      },
+      {
+        "term": "Amazon FSx File Gateway",
+        "meaning": "gateway ที่เชื่อม FSx สำหรับ file access"
+      },
+      {
+        "term": "Amazon S3 File Gateway",
+        "meaning": "gateway ที่ให้ file access ไปยัง S3"
       }
-    ]
+    ],
+    "format": 2
   },
   "495": {
-    "stemTh": "บริษัทมีแอปพลิเคชันที่ใช้บริการการจัดการคีย์ AWS (AWS KMS) เพื่อเข้ารหัส\nและถอดรหัสข้อมูล แอปพลิเคชันจัดเก็บข้อมูลไว้ในที่เก็บข้อมูล Amazon S3 ใน AWS Region\nนโยบายความปลอดภัยของบริษัทกำหนดให้ข้อมูลต้องได้รับการเข้ารหัสก่อนที่จะวางข้อมูลลงใน S3\nถัง แอปพลิเคชันจะต้องถอดรหัสข้อมูลเมื่อแอปพลิเคชันอ่านไฟล์จาก S3\nถัง\nบริษัทจำลอง S3 bucket ไปยัง Regions อื่นๆ สถาปนิกด้านโซลูชั่นจะต้องออกแบบก\nโซลูชันเพื่อให้แอปพลิเคชันสามารถเข้ารหัสและถอดรหัสข้อมูลทั่วทั้ง Regions ใบสมัคร\nต้องใช้คีย์เดียวกันในการถอดรหัสข้อมูลในแต่ละ Region\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทมี application ที่ใช้ AWS KMS เข้ารหัสและถอดรหัสข้อมูล application เก็บข้อมูลใน S3 bucket ใน Region หนึ่ง\nนโยบายความปลอดภัยกำหนดให้ข้อมูลถูกเข้ารหัสก่อนวางใน S3 bucket และ application ต้องถอดรหัสเมื่ออ่านไฟล์\nบริษัทจำลอง (replicate) S3 bucket ไปยัง Region อื่น solutions architect ต้องออกแบบให้ application เข้ารหัสและถอดรหัสข้าม Region ได้ โดยใช้ key เดียวกันในทุก Region\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "สร้างคีย์หลักหลาย KMS multi-Region ใช้ KMS หลาย Region\nคีย์หลักเพื่อสร้างคีย์จำลอง KMS หลาย Region ในแต่ละอัน\nRegion เพิ่มเติมที่แอปพลิเคชันกำลังทำงานอยู่ อัพเดต\nรหัสแอปพลิเคชันเพื่อใช้คีย์จำลองเฉพาะในแต่ละ Region.",
-      "B": "สร้าง customer managed KMS key ใหม่ในแต่ละ Region เพิ่มเติมโดยที่\nแอปพลิเคชันกำลังทำงานอยู่ อัปเดตโค้ดแอปพลิเคชันเพื่อใช้คีย์ KMS เฉพาะ\nแต่ละ Region.",
-      "C": "ใช้ AWS Private Certificate Authority เพื่อสร้างผู้ออกใบรับรอง (CA) ใหม่ใน\nRegion หลัก ออกใบรับรองส่วนตัวใหม่จาก CA สำหรับแอปพลิเคชัน\nเว็บไซต์ URL. แบ่งใช้ CA กับ Regions เพิ่มเติมโดยใช้การเข้าถึงทรัพยากร AWS\nผู้จัดการ (AWS RAM) อัปเดตรหัสแอปพลิเคชันเพื่อใช้ใบรับรอง CA ที่ใช้ร่วมกัน\nแต่ละ Region.",
-      "D": "ใช้ AWS Systems Manager เก็บพารามิเตอร์เพื่อสร้างพารามิเตอร์ในแต่ละรายการเพิ่มเติม\nRegion ที่แอปพลิเคชันกำลังทำงานอยู่ ส่งออกวัสดุคีย์จากคีย์ KMS เข้า\nRegion หลัก จัดเก็บวัสดุหลักในพารามิเตอร์ในแต่ละ Region อัพเดต\nรหัสแอปพลิเคชันเพื่อใช้ข้อมูลสำคัญจากพารามิเตอร์ในแต่ละ Region"
+      "A": "สร้าง **KMS multi-Region primary key** แล้วสร้าง **KMS multi-Region replica key** ใน **Region** เพิ่มเติมทุกแห่งที่ **application** รัน และอัปเดตโค้ดให้ใช้ **replica key** ของแต่ละ **Region**",
+      "B": "สร้าง **customer managed KMS key** ใหม่ในทุก **Region** เพิ่มเติม และอัปเดตโค้ดให้ใช้ **KMS key** ของแต่ละ **Region**",
+      "C": "ใช้ **AWS Private Certificate Authority** สร้าง **CA** ใน **primary Region** ออก **certificate** ให้ **website URL** แชร์ **CA** ด้วย **AWS RAM** ไปยัง **Region** อื่น",
+      "D": "ใช้ **AWS Systems Manager Parameter Store** สร้าง **parameter** ในทุก **Region** ส่งออก **key material** จาก **KMS key** ใน **primary Region** และเก็บใน **parameter**"
     },
-    "answerTh": "คำตอบ A: KMS multi-Region keys มี key material เดียวกันใน primary/replica keys ต่าง Region ทำให้ ciphertext ที่เข้ารหัสด้วย key หนึ่งถอดรหัสด้วย related key ในอีก Region ได้; ต้องใช้ key IDs/ARNs และ encryption context ให้ถูกต้อง",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — **KMS multi-Region keys** มี **key material** เดียวกันใน **primary** และ **replica** ที่อยู่ต่าง **Region** ข้อมูลที่เข้ารหัสใน **Region** หนึ่งจึงถอดรหัสได้ใน **Region** อื่นด้วย **replica key** จึงตรงกับทั้งนโยบายเข้ารหัสก่อนวางและข้อกำหนดใช้ **key** เดียวกันในทุก **Region**",
     "distractorsTh": {
-      "B": "key material ต่างกัน จึง decrypt ciphertext ที่เข้ารหัสอีก Region ไม่ได้โดยตรง",
-      "C": "certificate authority ใช้ PKI ไม่ใช่ KMS data encryption key replication",
-      "D": "KMS key material ไม่สามารถ export ออกมาได้ตามปกติ; ห้ามจำลอง key material ด้วย Parameter Store"
+      "B": "**KMS key** ที่สร้างแยกในแต่ละ **Region** มี **key material** ต่างกัน ข้อมูลที่เข้ารหัสใน **Region** หนึ่งจะถอดรหัสใน **Region** อื่นไม่ได้",
+      "C": "**Private CA** ออกใบรับรองสำหรับ **TLS** ไม่ได้ใช้เข้ารหัสข้อมูลที่เก็บใน **S3** และ **AWS RAM** ใช้แชร์ **resource** ไม่ได้ทำให้ **key** เหมือนกัน",
+      "D": "**Parameter Store** เก็บค่าได้ แต่การส่งออก **key material** จาก **KMS** ไม่ได้เป็นวิธีที่ **KMS** ออกแบบไว้ และทำให้ความปลอดภัยของ **key** ลดลง"
     },
-    "shortNoteTh": "• Multi-Region KMS keys เป็น independent regional keys ที่ related ด้วย shared key material • KMS key ยังคง regional resource • S3 replication of SSE-KMS objects มีข้อกำหนด replication configuration แยกจาก client-side encryption • จำกัด key policies และ permissions ทุก Region",
-    "overviewTh": "สร้าง multi-Region primary key ใน source Region, replicate ไปแต่ละ destination Region และแก้แอปให้เลือก key ARN ประจำ Region; เก็บ encryption metadata ไว้กับ ciphertext และทดสอบ decrypt ข้าม Region",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS KMS** บริการจัดการ **key** สำหรับการเข้ารหัส\n• **KMS multi-Region key key** ที่มี **key material** เดียวกันหลาย **Region**\n• **Primary key** / **replica key key** หลักและสำเนาใน **Region** อื่น\n• **Client-side encryption** การเข้ารหัสก่อนส่งข้อมูลเข้า **S3**\n• **Replication S3 bucket** ที่คัดลอกข้อมูลไป **Region** อื่น\n• ตัวหลอก: **KMS key** แยกต่อ **Region**, **Private CA**, **Parameter Store**",
+    "overviewTh": "ปัญหาคือต้องถอดข้อมูลที่เข้ารหัสใน Region หนึ่งได้ใน Region อื่น:\n1) สร้าง multi-Region primary key ใน Region หลัก\n2) สร้าง replica key ในทุก Region ที่ application รัน ทุกตัวมี key material เดียวกัน\n3) application ใช้ replica ของ Region ตัวเองในการเข้ารหัสและถอดรหัส\nภาพด้านล่างแบ่งเป็นสามชั้น: application → KMS key → S3 ที่ replicate",
     "overviewFlow": [
-      "Encrypt in Region A with multi-Region primary key",
-      "Replicate ciphertext/data",
-      "Decrypt in Region B with related replica key"
+      "Application เข้ารหัสด้วย replica key ใน Region ตัวเอง",
+      "ข้อมูลเข้ารหัสก่อนเก็บใน S3",
+      "S3 replicate ข้อมูลไป Region อื่น",
+      "Application Region อื่นถอดรหัสด้วย replica ของตัวเอง"
     ],
-    "memoryTipTh": "ต้องใช้ KMS key material เดียวกันข้าม Region ใช้ multi-Region keys; อย่าสร้าง key อิสระหรือพยายาม export KMS material",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Application",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Application ในแต่ละ Region",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เข้ารหัส/ถอดรหัส",
+                  "detail": "ใช้ replica key ของ Region ตัวเอง",
+                  "via": "เรียก KMS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · KMS keys",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "KMS multi-Region primary key",
+              "tag": "สร้างตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Primary key",
+                  "detail": "key material ต้นทาง",
+                  "via": "สร้าง replica"
+                }
+              ]
+            },
+            {
+              "label": "KMS multi-Region replica keys",
+              "tag": "สร้างตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Replica key ต่อ Region",
+                  "detail": "key material เดียวกับ primary",
+                  "via": "ใช้ถอดรหัส"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูลใน S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ที่ replicate",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลที่เข้ารหัสแล้ว",
+                  "detail": "replicate ข้าม Region",
+                  "via": "เก็บข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Application → replica key (crypto path)",
+        "S3 replication → Region อื่น (data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่สร้างตามเฉลย A"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า multi-Region key มี key material เดียวกันจากความรู้ทั่วไปของ KMS ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "เข้ารหัสข้าม Region ด้วย key เดียวกัน → KMS multi-Region primary + replica (ไม่ใช่ key แยกต่อ Region)",
     "references": [
       {
-        "label": "Multi-Region keys",
+        "label": "AWS KMS: multi-Region keys",
         "url": "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html"
       }
     ],
     "sourceTermsEn": [
-      "Customer managed KMS key",
-      "AWS Systems Manager",
-      "Systems Manager",
-      "Amazon S3",
-      "S3 bucket",
       "AWS KMS",
-      "AWS RAM",
-      "KMS key",
-      "Regions",
-      "Amazon",
+      "Amazon S3 bucket",
       "Region",
-      "AWS",
-      "aws",
-      "KMS",
-      "RAM",
-      "URL",
-      "CA",
-      "S3"
+      "KMS multi-Region primary key",
+      "KMS multi-Region replica key",
+      "customer managed KMS key",
+      "AWS Private Certificate Authority",
+      "AWS Resource Access Manager (AWS RAM)",
+      "AWS Systems Manager Parameter Store",
+      "key material"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Customer managed KMS key",
-        "meaning": "key ที่ customer กำหนด policy/grants/audit"
-      },
-      {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
         "term": "AWS KMS",
-        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "Multi-Region key",
+        "meaning": "KMS key ที่มี key material เดียวกันใน Region ต่าง ๆ"
+      },
+      {
+        "term": "Primary key / replica key",
+        "meaning": "key หลักและสำเนาที่สร้างใน Region อื่น"
+      },
+      {
+        "term": "Customer managed key",
+        "meaning": "KMS key ที่ลูกค้าสร้างและจัดการเอง"
+      },
+      {
+        "term": "Key material",
+        "meaning": "ส่วนของ key ที่ใช้ในการเข้ารหัส"
+      },
+      {
+        "term": "AWS Private CA",
+        "meaning": "บริการออก certificate ภายในองค์กร"
       },
       {
         "term": "AWS RAM",
-        "meaning": "บริการแชร์ AWS resources อย่างควบคุมได้ระหว่าง accounts หรือหน่วยงาน"
+        "meaning": "บริการแชร์ resource ระหว่าง account"
       },
       {
-        "term": "KMS key",
-        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "URL",
-        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+        "term": "Parameter Store",
+        "meaning": "ที่เก็บค่า configuration และ secret แบบ managed"
       }
-    ]
+    ],
+    "format": 2
   },
   "496": {
-    "stemTh": "บริษัทโฮสต์แอปพลิเคชันที่ใช้อินสแตนซ์ Amazon EC2 หลายรายการใน Auto Scaling\nกลุ่มที่อยู่ด้านหลัง Application Load Balancer (ALB) ในระหว่างการเริ่มต้นใช้งานครั้งแรกของ EC2\nอินสแตนซ์ อินสแตนซ์ EC2 จะเรียกใช้สคริปต์ข้อมูลผู้ใช้เพื่อดาวน์โหลดเนื้อหาที่สำคัญสำหรับ\nแอปพลิเคชันจากบัคเก็ต Amazon S3\nอินสแตนซ์ EC2 กำลังเปิดใช้งานอย่างถูกต้อง อย่างไรก็ตาม หลังจากช่วงระยะเวลาหนึ่ง อินสแตนซ์ EC2\nสิ้นสุดลงด้วยข้อความแสดงข้อผิดพลาดต่อไปนี้: “อินสแตนซ์ถูกนำออกจากการให้บริการ\nการตอบสนองต่อความล้มเหลวของระบบ ELB health check” อินสแตนซ์ EC2 continue ที่จะเปิดตัวและเป็น\nถูกยกเลิกเนื่องจากเหตุการณ์ Auto Scaling วนซ้ำไม่สิ้นสุด\nการเปลี่ยนแปลงล่าสุดเพียงอย่างเดียวในการปรับใช้คือบริษัทได้เพิ่มข้อมูลสำคัญจำนวนมาก\nเนื้อหาไปยัง S3 bucket บริษัทไม่ต้องการเปลี่ยนแปลงสคริปต์ข้อมูลผู้ใช้\nการผลิต\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้สภาพแวดล้อมการผลิตสามารถปรับใช้ได้\nสำเร็จหรือไม่",
+    "stemTh": "บริษัทมี application ที่รันบน EC2 instance หลายตัวใน Auto Scaling group อยู่หลัง Application Load Balancer (ALB)\nตอนเริ่ม instance ทำงาน user data script จะดาวน์โหลด content สำคัญจาก S3 bucket\nInstance เปิดขึ้นได้ปกติแต่หลังจากผ่านไปสักพักจะถูกยกเลิกด้วยข้อความว่า health check ของ ELB ล้มเหลว ทำให้เกิดวนลูปไม่รู้จบ\nการเปลี่ยนแปลงล่าสุดคือเพิ่ม content จำนวนมากลงใน S3 และบริษัทไม่ต้องการแก้ user data script ใน production\nsolutions architect ควรทำอะไรให้ production deploy สำเร็จ?",
     "optionsTh": {
-      "A": "เพิ่มขนาดของอินสแตนซ์ EC2",
-      "B": "เพิ่มการหมดเวลา health check สำหรับ ALB.",
-      "C": "เปลี่ยนเส้นทาง health check สำหรับ ALB.",
-      "D": "เพิ่มระยะเวลาผ่อนผัน health check สำหรับ Auto Scaling group"
+      "A": "เพิ่มขนาดของ **EC2 instance**",
+      "B": "เพิ่ม **health check timeout** ของ **ALB**",
+      "C": "เปลี่ยน **health check path** ของ **ALB**",
+      "D": "เพิ่ม **health check grace period** ของ **Auto Scaling group**"
     },
-    "answerTh": "คำตอบ D: เพิ่ม grace period ให้ ASG รอช่วง startup/download ก่อนเริ่มนับ EC2 health check failures เพื่อไม่ terminate instance ระหว่าง bootstrap",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **health check grace period** ให้เวลา **instance** ที่เพิ่งเปิดเพิ่มขึ้นก่อนที่ **Auto Scaling** จะเริ่มตรวจ **health** ซึ่งครอบคลุมช่วงที่ดาวน์โหลด **content** จำนวนมากจาก **S3** หาก **grace period** สั้นเกินไป **instance** จะถูกมองว่าไม่สมบูรณ์และถูกยกเลิกก่อนดาวน์โหลดเสร็จ",
     "distractorsTh": {
-      "A": "เครื่องใหญ่ขึ้นอาจช่วย download แต่ไม่รับประกันว่าจะเสร็จภายในช่วงตรวจสุขภาพที่ตั้งไว้",
-      "B": "ALB health check timeout คือเวลารอ response ต่อ probe ไม่ใช่ช่วงอนุโลม startup ของ ASG",
-      "C": "เปลี่ยน path ไม่แก้กรณีแอปยัง bootstrap ไม่เสร็จ"
+      "A": "ขนาด **instance** ไม่เกี่ยวกับเวลาที่ใช้ดาวน์โหลด และปัญหาคือ **health check** ไม่ได้ทัน ไม่ใช่ทรัพยากรไม่พอ",
+      "B": "**health check timeout** คือเวลารอคำตอบของการตรวจแต่ละครั้ง ไม่ได้ให้เวลาช่วง **startup** ทั้งหมด",
+      "C": "การเปลี่ยน **path** จะทำให้ตรวจไม่ตรงกับ **application** และอาจทำให้ล้มทั้งหมด ไม่ได้แก้ปัญหาที่ต้นเหตุคือเวลา **startup**"
     },
-    "shortNoteTh": "• ASG health check grace period เริ่มหลัง instance เข้า service และให้แอป bootstrap • Target group health check interval/threshold เป็นคนละค่ากัน • ระยะยาวควรใช้ AMI/pre-baked artifacts, S3 VPC endpoint และ lifecycle hooks ตามความจำเป็น",
-    "overviewTh": "เพิ่ม health check grace period ให้ยาวพอสำหรับ download content ปริมาณสูงและ application startup; ตรวจ CloudWatch/instance logs เพื่อเลือกค่าโดยไม่ชะลอการแทนที่ instance ที่เสียจริงเกินไป",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Auto Scaling group** กลุ่ม **EC2** ที่เพิ่มลดจำนวนตามเงื่อนไข\n• **Application Load Balancer** (**ALB**) กระจายคำขอและตรวจ **health** ของ **target**\n• **Health check grace period** เวลาที่ **Auto Scaling** รอก่อนเริ่มตรวจ **health** ของ **instance** ใหม่\n• **Health check timeout** เวลารอคำตอบของการตรวจแต่ละครั้ง\n• **User data script** สคริปต์ที่รันตอน **instance** เปิดขึ้น\n• ตัวหลอก: ขนาด **instance**, **health check timeout** และ **health check path**",
+    "overviewTh": "ปัญหาคือ instance ใช้เวลาดาวน์โหลดนานกว่าที่ health check จะรอ:\n1) User data script ดาวน์โหลด content ใหญ่จาก S3 ใช้เวลานาน\n2) Health check เริ่มก่อนที่ดาวน์โหลดจะเสร็จ\n3) เพิ่ม grace period ให้ Auto Scaling รอ instance ก่อนตรวจ\nภาพด้านล่างแบ่งเป็นสามชั้น: Auto Scaling และ ALB → instance และ user data → S3",
     "overviewFlow": [
-      "ASG launches EC2",
-      "User data downloads S3 content",
-      "Grace period permits initialization",
-      "ALB target becomes healthy"
+      "Auto Scaling เปิด instance ใหม่",
+      "User data ดาวน์โหลด content จาก S3",
+      "Grace period ให้เวลาดาวน์โหลดเสร็จ",
+      "ALB ตรวจ health และ instance ผ่าน"
     ],
-    "memoryTipTh": "instance ยัง bootstrap ไม่เสร็จแล้ว ASG terminate ให้เพิ่ม health check grace period",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Application Load Balancer",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Health check",
+                  "detail": "ตรวจ instance หลังเริ่มทำงาน",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Auto Scaling",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Auto Scaling group",
+              "tag": "ปรับ grace period ตามเฉลย D",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instance ใหม่",
+                  "detail": "รอ grace period ก่อนตรวจ health",
+                  "via": "เริ่มทำงาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Content",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Content ขนาดใหญ่",
+                  "detail": "ดาวน์โหลดโดย user data",
+                  "via": "ส่งไฟล์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Auto Scaling → EC2 (launch path)",
+        "EC2 user data → S3 (download path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ปรับตามเฉลย D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความหมายของ health check grace period จากความรู้ทั่วไปของ Auto Scaling ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "Instance ถูกยกเลิกเพราะ ELB health check ก่อนดาวน์โหลดเสร็จ → เพิ่ม health check grace period ของ Auto Scaling group",
     "references": [
       {
-        "label": "ASG health check grace period",
+        "label": "Amazon EC2 Auto Scaling: health check grace period",
         "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html"
       }
     ],
     "sourceTermsEn": [
-      "Application Load Balancer",
-      "Auto Scaling group",
-      "Auto scaling",
-      "Auto Scaling",
-      "health check",
-      "Health check",
       "Amazon EC2",
-      "deployment",
+      "Auto Scaling group",
+      "Application Load Balancer (ALB)",
+      "user data script",
       "Amazon S3",
-      "S3 bucket",
-      "CONTINUE",
-      "Amazon",
-      "ALB",
-      "ec2",
-      "EC2",
-      "ELB",
-      "S3"
+      "ELB system health check",
+      "health check grace period",
+      "health check timeout",
+      "health check path"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
         "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "meaning": "กลุ่ม EC2 ที่เพิ่มลดจำนวนตามเงื่อนไข"
       },
       {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ระดับ application ที่กระจายคำขอ"
       },
       {
-        "term": "health check",
-        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
+        "term": "User data script",
+        "meaning": "สคริปต์ที่รันตอน EC2 instance เริ่มทำงานครั้งแรก"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "Health check",
+        "meaning": "การตรวจว่า target พร้อมรับคำขอหรือไม่"
       },
       {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+        "term": "Health check grace period",
+        "meaning": "เวลารอก่อนเริ่มตรวจ health ของ instance ใหม่"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "term": "Health check timeout",
+        "meaning": "เวลารอคำตอบของการตรวจแต่ละครั้ง"
       },
       {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "CONTINUE",
-        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "ELB",
-        "meaning": "Elastic Load Balancing กระจายคำขอไปยัง targets หลายตัวและตรวจสุขภาพปลายทาง"
+        "term": "Health check path",
+        "meaning": "path ที่ ALB เรียกเพื่อตรวจ health"
       }
-    ]
+    ],
+    "format": 2
   },
   "497": {
-    "stemTh": "บริษัทจำเป็นต้องย้ายฐานข้อมูล on-premises Oracle บางส่วนไปยัง AWS บริษัทมี\nได้รับเลือกให้เก็บฐานข้อมูลบางส่วนไว้ในสถานที่เพื่อเหตุผลด้านการปฏิบัติตามข้อกำหนดทางธุรกิจ\nฐานข้อมูล on-premises มีข้อมูลเชิงพื้นที่และรันงาน cron เพื่อการบำรุงรักษา ที่\nบริษัทจำเป็นต้องเชื่อมต่อกับระบบ on-premises โดยตรงจาก AWS เพื่อสอบถามข้อมูลเป็น\nโต๊ะต่างประเทศ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทต้องการย้าย Oracle database บางส่วนไปยัง AWS และเก็บบางส่วนไว้ on-premises ด้วยเหตุผลการปฏิบัติตาม compliance\nฐานข้อมูล on-premises มี spatial data และรัน cron job สำหรับ maintenance บริษัทต้องการเชื่อมต่อกับระบบ on-premises โดยตรงจาก AWS เพื่อ query ข้อมูลเป็น foreign table\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "สร้าง Amazon DynamoDB global tables โดยเปิดใช้งาน auto scaling ใช้ AWS\nเครื่องมือการแปลงสคีมา (AWS SCT) และบริการการย้ายฐานข้อมูล AWS (AWS DMS)\nเพื่อย้ายข้อมูลจากภายในองค์กรไปยัง DynamoDB สร้างฟังก์ชัน AWS Lambda เพื่อ\nย้ายข้อมูลเชิงพื้นที่ไปที่ Amazon S3 สืบค้นข้อมูลโดยใช้ Amazon Athena ใช้\nAmazon EventBridge เพื่อจัดกำหนดการงานใน DynamoDB สำหรับการบำรุงรักษา ใช้ Amazon API\nเกตเวย์สำหรับการสนับสนุนตารางต่างประเทศ",
-      "B": "สร้าง Amazon RDS สำหรับอินสแตนซ์ Microsoft SQL Server DB ใช้การจำลองแบบเนทิฟไปที่\nย้ายข้อมูลจากภายในองค์กรไปยังอินสแตนซ์ DB ใช้การแปลงสคีมา AWS\nเครื่องมือ (AWS SCT) เพื่อแก้ไขสกีมา SQL Server ตามต้องการหลังการจำลองแบบ ย้าย\nข้อมูลเชิงพื้นที่ไปยัง Amazon Redshift ใช้ขั้นตอนการจัดเก็บสำหรับการบำรุงรักษาระบบ\nสร้างโปรแกรมรวบรวมข้อมูล AWS Glue เพื่อเชื่อมต่อกับฐานข้อมูล on-premises Oracle สำหรับต่างประเทศ\nรองรับตาราง",
-      "C": "เปิดใช้อินสแตนซ์ Amazon EC2 เพื่อโฮสต์ฐานข้อมูล Oracle วางอินสแตนซ์ EC2\nใน Auto Scaling group ใช้ AWS Application Migration Service เพื่อย้ายข้อมูล\nจากภายในองค์กรไปยังอินสแตนซ์ EC2 และสำหรับข้อมูลการเปลี่ยนแปลงแบบสองทิศทางแบบเรียลไทม์\nการซิงโครไนซ์การจับภาพ (CDC) ใช้การสนับสนุนข้อมูลเชิงพื้นที่เนทีฟ Oracle สร้าง AWS\nฟังก์ชัน Lambda เพื่อรันงานบำรุงรักษาโดยเป็นส่วนหนึ่งของเวิร์กโฟลว์ AWS Step Functions\nสร้าง internet gateway สำหรับการสนับสนุนตารางต่างประเทศ",
-      "D": "สร้าง Amazon RDS สำหรับอินสแตนซ์ PostgreSQL DB ใช้ AWS\nเครื่องมือการแปลงสคีมา (AWS SCT) และการย้ายฐานข้อมูล AWS\nบริการ (AWS DMS) เพื่อย้ายข้อมูลจากภายในองค์กรไปยังฐานข้อมูล\nตัวอย่าง ใช้การสนับสนุนข้อมูลเชิงพื้นที่เนทีฟ PostgreSQL รันงาน cron\nบนอินสแตนซ์ DB เพื่อการบำรุงรักษา ใช้ AWS Direct Connect เพื่อ\nเชื่อมต่ออินสแตนซ์ DB กับสภาพแวดล้อม on-premises สำหรับต่างประเทศ\nรองรับโต๊ะ"
+      "A": "สร้าง **Amazon DynamoDB global table** ที่เปิด **auto scaling** ใช้ **AWS SCT** และ **DMS** ย้ายข้อมูลไป **DynamoDB** สร้าง **Lambda** ย้าย **spatial data** ไป **S3 query** ด้วย **Athena** ใช้ **EventBridge** ตั้งเวลา **job** ใน **DynamoDB** และใช้ **API Gateway** สำหรับ **foreign table**",
+      "B": "สร้าง **Amazon RDS for Microsoft SQL Server** ใช้ **native replication** ย้ายข้อมูล ใช้ **SCT** แก้ **schema** ย้าย **spatial data** ไป **Redshift** ใช้ **stored procedure** สำหรับ **maintenance** และสร้าง **Glue crawler** เชื่อมต่อ **Oracle on-premises** สำหรับ **foreign table**",
+      "C": "เปิด **EC2 instance** โฮสต์ **Oracle** ใน **Auto Scaling group** ใช้ **AWS Application Migration Service** ย้ายข้อมูลและ **CDC** แบบสองทาง ใช้ **Oracle native spatial** ใช้ **Lambda** และ **Step Functions** สำหรับ **maintenance** และสร้าง **internet gateway** สำหรับ **foreign table**",
+      "D": "สร้าง **Amazon RDS for PostgreSQL** ใช้ **AWS SCT** และ **DMS** ย้ายข้อมูล ใช้ **PostgreSQL native spatial data support** รัน **cron job** บน **DB instance** และใช้ **AWS Direct Connect** เชื่อม **DB instance** กับ **on-premises** สำหรับ **foreign table**"
     },
-    "answerTh": "คำตอบ D ตามข้อสอบ: PostgreSQL/PostGIS รองรับ spatial data, RDS PostgreSQL มี extension สำหรับ scheduled jobs ตาม configuration และ Direct Connect เป็น private network path ไป Oracle ที่ยัง on-prem; DMS/SCT ช่วย migrate/convert schema",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **RDS for PostgreSQL** รองรับ **spatial data** แบบ **native** และรัน **cron job** บน **DB instance** ได้ ส่วน **SCT** กับ **DMS** ช่วยย้ายข้อมูลจาก **Oracle** ไปยัง **PostgreSQL Direct Connect** ให้การเชื่อมต่อที่เสถียรและปลอดภัยระหว่าง **AWS** กับ **on-premises** เพื่อ **query** ข้อมูลเป็น **foreign table**",
     "distractorsTh": {
-      "A": "DynamoDB/ Athena ไม่ได้ให้ Oracle foreign-table query semantics และ API Gateway ไม่ใช่ database FDW",
-      "B": "SQL Server/Redshift/Glue crawler ไม่ได้ตอบการ query Oracle เป็น foreign table จากฐานข้อมูล",
-      "C": "Auto Scaling relational database บน EC2 และ internet gateway ไม่ใช่ design ที่เหมาะ; MGN ย้าย servers ไม่ใช่ bidirectional database CDC"
+      "A": "**DynamoDB** ไม่รองรับ **foreign table** และ **spatial data** ตามแบบเชิงสัมพันธ์ การใช้ **API Gateway** ก็ไม่ใช่ทางเลือกสำหรับ **foreign table**",
+      "B": "**SQL Server** ไม่ใช่เป้าหมายที่โจทย์ต้องการ และ **Glue crawler** ไม่ได้สร้าง **foreign table** ไปยัง **Oracle on-premises**",
+      "C": "**internet gateway** ทำให้ทราฟฟิกออกสู่อินเทอร์เน็ต ไม่ใช่การเชื่อมต่อส่วนตัวกับ **on-premises** และการใช้ **Application Migration Service** กับ **Oracle** ไม่ตรงกับความต้องการ"
     },
-    "shortNoteTh": "• PostgreSQL foreign data wrappers ใช้ query remote sources; ตรวจว่า RDS PostgreSQL รองรับ FDW ที่ต้องใช้และเครือข่าย/extension permissions จริง • cron capability ต้องเลือก supported extension เช่น pg_cron ตาม engine/version • DMS ทำ replication/CDC ไม่ได้แปลว่า schema conversion ครบ • Oracle spatial conversion ต้องประเมิน compatibility",
-    "overviewTh": "คง Oracle databases ที่ compliance บังคับไว้ on-prem; ใช้ Direct Connect/private routing ให้ RDS PostgreSQL เข้าถึง Oracle endpoint แล้วติดตั้ง/ตั้งค่า foreign data wrapper ที่รองรับ พร้อมแปลงส่วนที่ย้ายได้ด้วย SCT/DMS และทดสอบ spatial semantics/jobs",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Oracle database** ฐานข้อมูลต้นทาง\n• **Spatial data** ข้อมูลเชิงพื้นที่ที่ต้องการ **native support**\n• **Foreign table** ตารางที่ **query** ข้อมูลจากระบบอื่นได้โดยตรง\n• **AWS SCT** และ **DMS** เครื่องมือแปลงและย้ายฐานข้อมูล\n• **AWS Direct Connect** การเชื่อมต่อเครือข่ายเฉพาะจาก **on-premises** ไป **AWS**\n• **Cron job** งาน **maintenance** ที่ตั้งเวลา\n• ตัวหลอก: **DynamoDB**, **SQL Server** + **Glue**, **Internet gateway**",
+    "overviewTh": "ดีไซน์ที่ชนะใช้ PostgreSQL ที่รองรับ spatial และ foreign table:\n1) ย้าย Oracle บางส่วนไป RDS for PostgreSQL ด้วย SCT และ DMS\n2) รัน cron job บน DB instance และใช้ spatial native\n3) Direct Connect เชื่อมกับ on-premises ให้ query ข้อมูลข้ามระบบได้\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → การเชื่อมต่อ → RDS PostgreSQL บน AWS",
     "overviewFlow": [
-      "RDS PostgreSQL on AWS",
-      "Direct Connect private path",
-      "On-prem Oracle via supported FDW",
-      "Spatial data + scheduled maintenance"
+      "DMS ย้ายข้อมูลจาก Oracle ไป PostgreSQL",
+      "RDS PostgreSQL เก็บ spatial data",
+      "Cron job รัน maintenance บน DB instance",
+      "Foreign table query ข้อมูล on-premises ผ่าน Direct Connect"
     ],
-    "memoryTipTh": "ต้อง query ข้อมูล Oracle ที่คง on-prem เป็น foreign table ให้คิดถึง PostgreSQL FDW + private connectivity",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Oracle databases",
+              "tag": "เก็บบางส่วนไว้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลที่ต้องเก็บ on-premises",
+                  "detail": "ตาม compliance",
+                  "via": "ให้ query"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเชื่อมต่อ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Direct Connect",
+              "tag": "เพิ่มตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Private link ไป on-premises",
+                  "detail": "เชื่อม foreign table อย่างเสถียร",
+                  "via": "ส่งทราฟฟิก"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon RDS for PostgreSQL",
+              "tag": "สร้างตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Spatial data และ cron job",
+                  "detail": "native spatial และ maintenance",
+                  "via": "query foreign table"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "RDS PostgreSQL → Direct Connect → on-premises (foreign table path)",
+        "DMS ย้ายจาก Oracle → RDS (migration path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่สร้างหรือเพิ่มตามเฉลย D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า foreign table ทำงานผ่าน Direct Connect กับ RDS PostgreSQL จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจวิธีเชื่อมต่อ foreign data wrapper ก่อนใช้จริง",
+    "memoryTipTh": "Oracle + spatial + cron + foreign table ที่ต้องต่อ on-premises → RDS PostgreSQL (PostGIS) + DMS + Direct Connect",
     "references": [
       {
-        "label": "RDS for PostgreSQL extensions",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html"
+        "label": "Amazon RDS for PostgreSQL: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-notes.html"
       },
       {
-        "label": "AWS DMS",
-        "url": "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+        "label": "AWS Direct Connect: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
       }
     ],
     "sourceTermsEn": [
-      "DynamoDB global tables",
-      "Auto Scaling group",
+      "Oracle databases",
+      "spatial data",
+      "cron jobs",
+      "foreign table",
+      "AWS Schema Conversion Tool (AWS SCT)",
+      "AWS Database Migration Service (AWS DMS)",
+      "Amazon RDS for PostgreSQL",
       "AWS Direct Connect",
-      "AWS Step Functions",
-      "Internet Gateway",
-      "Amazon DynamoDB",
+      "Amazon DynamoDB global tables",
       "Amazon Redshift",
-      "Direct Connect",
-      "Step Functions",
-      "Amazon Athena",
-      "Auto Scaling",
-      "Auto scaling",
-      "EventBridge",
-      "on-premises",
-      "Amazon EC2",
-      "Amazon RDS",
-      "AWS Lambda",
-      "PostgreSQL",
-      "SQL Server",
-      "Amazon S3",
-      "AWS Glue",
-      "DynamoDB",
-      "Redshift",
-      "AWS DMS",
-      "Amazon",
-      "Athena",
-      "Lambda",
-      "Oracle",
-      "Glue",
-      "API",
-      "aws",
-      "AWS",
-      "CDC",
-      "DMS",
-      "EC2",
-      "ec2",
-      "RDS",
-      "SCT",
-      "SQL",
-      "DB",
-      "S3"
+      "AWS Glue"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "DynamoDB global tables",
-        "meaning": "ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้"
+        "term": "Oracle database",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ต้นทางที่กำลังย้าย"
       },
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "term": "Spatial data",
+        "meaning": "ข้อมูลที่มีตำแหน่งหรือรูปทรงทางภูมิศาสตร์"
       },
       {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+        "term": "Cron job",
+        "meaning": "งานที่รันตามตารางเวลา"
       },
       {
-        "term": "AWS Step Functions",
-        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+        "term": "Foreign table",
+        "meaning": "ตารางที่แทนข้อมูลในระบบอื่น ทำให้ query ได้จากฐานข้อมูลนี้"
       },
       {
-        "term": "Internet Gateway",
-        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Amazon Redshift",
-        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
-      },
-      {
-        "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
-      },
-      {
-        "term": "Auto Scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
-        "term": "SQL Server",
-        "meaning": "ระบบ relational database ของ Microsoft ที่ใช้ T-SQL และรองรับบน RDS หรือ EC2"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "AWS Glue",
-        "meaning": "บริการ integration แบบ serverless สำหรับค้นหา เตรียม และแปลงข้อมูล"
+        "term": "AWS SCT",
+        "meaning": "เครื่องมือแปลง schema และโค้ดระหว่างฐานข้อมูลต่างชนิด"
       },
       {
         "term": "AWS DMS",
-        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+        "meaning": "บริการย้ายและ replicate ข้อมูลระหว่างฐานข้อมูล"
       },
       {
-        "term": "Oracle",
-        "meaning": "ระบบจัดการ relational database ของ Oracle ซึ่งสามารถรันบนบริการฐานข้อมูลที่รองรับใน AWS"
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายเฉพาะจาก on-premises ไป AWS"
       },
       {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ managed"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CDC",
-        "meaning": "Change Data Capture คือการอ่านและส่งต่อเฉพาะการเปลี่ยนแปลงข้อมูลจากฐานข้อมูลต้นทาง"
-      },
-      {
-        "term": "SCT",
-        "meaning": "schema/code conversion ระหว่าง database engines"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "AWS Glue",
+        "meaning": "บริการ ETL และ data catalog แบบ serverless"
       }
-    ]
+    ],
+    "format": 2
   },
   "498": {
-    "stemTh": "Accompany รันแอปพลิเคชันบน Amazon EC2 และ AWS Lambda แอปพลิเคชันจัดเก็บ\nข้อมูลชั่วคราวใน Amazon S3 S3 objects จะถูกลบหลังจาก 24 ชั่วโมง\nบริษัทปรับใช้แอปพลิเคชันเวอร์ชันใหม่ด้วยการเปิดตัว AWS CloudFormation\nกอง สแต็กสร้างทรัพยากรที่จำเป็น หลังจากตรวจสอบเวอร์ชั่นใหม่แล้วทางบริษัท\nลบสแต็กเก่า เมื่อเร็วๆ นี้การลบสแต็กการพัฒนาเก่าล้มเหลว โซลูชั่น\nสถาปนิกจำเป็นต้องแก้ไขปัญหานี้โดยไม่มีการเปลี่ยนแปลงสถาปัตยกรรมที่สำคัญ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทรัน application บน EC2 และ Lambda โดยเก็บข้อมูลชั่วคราวใน S3 ซึ่งถูกลบหลัง 24 ชั่วโมง\nบริษัท deploy เวอร์ชันใหม่ด้วยการเปิด CloudFormation stack เมื่อตรวจสอบแล้วจะลบ stack เก่า\nการลบ stack development เก่าล้มเหลวเมื่อเร็ว ๆ นี้ solutions architect ต้องแก้ปัญหานี้โดยไม่เปลี่ยนสถาปัตยกรรมมากนัก\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "สร้างฟังก์ชัน Lambda เพื่อลบอ็อบเจ็กต์ออกจาก S3 bucket เพิ่ม\nฟังก์ชัน Lambda เป็นทรัพยากรที่กำหนดเองใน CloudFormation\nสแต็กที่มีแอตทริบิวต์ DependsOn ที่ชี้ไปที่ S3 bucket\nresources.",
-      "B": "Modify สแต็ก CloudFormation เพื่อแนบแอตทริบิวต์ DeletionPolicy ที่มีค่าเป็น\nลบไปที่ S3 bucket.",
-      "C": "อัปเดตสแต็ก CloudFormation เพื่อเพิ่มแอตทริบิวต์ DeletionPolicy ที่มีค่าเป็น\nSnapshot สำหรับทรัพยากร S3 bucket",
-      "D": "อัปเดตเทมเพลต CloudFormation เพื่อสร้าง Amazon Elastic File System\n(Amazon EFS) เพื่อจัดเก็บไฟล์ชั่วคราวแทน Amazon S3 กำหนดค่า\nฟังก์ชัน Lambda เพื่อรันใน VPC เดียวกันกับระบบไฟล์ EFS"
+      "A": "สร้าง **Lambda function** ลบ **object** จาก **S3 bucket** เพิ่ม **Lambda** เป็น **custom resource** ใน **stack** โดยมี **DependsOn** ชี้ไปยัง **S3 bucket resource**",
+      "B": "แก้ **CloudFormation stack** ให้เพิ่ม **DeletionPolicy** เป็น **Delete** ให้ **S3 bucket**",
+      "C": "อัปเดต **CloudFormation stack** ให้เพิ่ม **DeletionPolicy** เป็น **Snapshot** ให้ **S3 bucket resource**",
+      "D": "อัปเดต **template** ให้สร้าง **Amazon EFS file system** แทน **S3** และตั้งค่า **Lambda** ให้อยู่ **VPC** เดียวกับ **EFS**"
     },
-    "answerTh": "คำตอบ A: custom resource ลบ objects ใน bucket ก่อน CloudFormation ลบ bucket; DependsOn ทำให้ custom resource ถูกสร้างหลัง bucket และถูกลบก่อน bucket ตาม dependency reverse order",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**\n\n**A** — การลบ **stack** ล้มเหลวเพราะ **S3 bucket** ที่ไม่ว่างเปล่าลบไม่ได้ **Lambda** ที่เป็น **custom resource** จะลบ **object** ก่อน และ **DependsOn** ช่วยให้ลำดับการลบถูกต้อง จึงแก้ปัญหาได้โดยไม่เปลี่ยนสถาปัตยกรรม",
     "distractorsTh": {
-      "B": "Delete เป็น behavior ปกติ แต่ S3 bucket ที่ยังมี objects ลบไม่ได้",
-      "C": "S3 bucket ไม่รองรับ snapshot deletion policy แบบนี้",
-      "D": "เปลี่ยน storage architecture มากและไม่ได้จำเป็นเพื่อแก้ stack deletion"
+      "B": "**DeletionPolicy: Delete** ลบ **bucket** ตอนลบ **stack** แต่ **bucket** ที่มี **object** อยู่ยังลบไม่ได้ จึงไม่แก้ปัญหาที่ต้นเหตุ",
+      "C": "**Snapshot** ใช้กับทรัพยากรบางประเภทเช่น **EBS** หรือ **RDS** ไม่ได้ใช้กับ **S3 bucket** และยังคงทำให้ลบ **stack** ไม่สำเร็จ",
+      "D": "การเปลี่ยนไปใช้ **EFS** เป็นการเปลี่ยนสถาปัตยกรรมครั้งใหญ่ ซึ่งโจทย์ไม่อนุญาต"
     },
-    "shortNoteTh": "• CloudFormation ไม่สามารถลบ non-empty bucket • Custom resource Delete handler ต้องจัดการ pagination/versioned object versions/delete markers และ failures • DependsOn สร้างตามลำดับและลบย้อนลำดับ • ป้องกันการลบข้อมูลสำคัญด้วย bucket separation/retention controls",
-    "overviewTh": "เพิ่ม custom resource ที่ cleanup bucket objects เมื่อ stack delete; ทำให้ resource นี้ DependsOn bucket เพื่อให้ตอนลบ cleanup ทำงานก่อน bucket deletion; รองรับ versioning และ retry ให้ครบ",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFormation stack** ชุดทรัพยากรที่สร้างและลบพร้อมกัน\n• **S3 bucket** ที่ไม่ว่าง ลบไม่ได้จนกว่าจะลบ **object** ทั้งหมด\n• **Custom resource** ทรัพยากรที่ใช้ **Lambda** ทำงานเองระหว่าง **stack**\n• **DependsOn** กำหนดลำดับการสร้างหรือลบ\n• **DeletionPolicy** ควบคุมสิ่งที่เกิดกับทรัพยากรเมื่อ **stack** ถูกลบ\n• ตัวหลอก: **DeletionPolicy Delete** และ **Snapshot**, และการเปลี่ยนไปใช้ **EFS**",
+    "overviewTh": "ปัญหาคือ bucket ไม่ว่างจึงลบ stack ไม่ได้:\n1) สร้าง Lambda ที่ลบ object ทั้งหมดใน bucket\n2) เพิ่ม Lambda เป็น custom resource ใน stack\n3) DependsOn ทำให้ Lambda รันก่อนขั้นตอนลบ bucket\nภาพด้านล่างแบ่งเป็นสามชั้น: stack → custom resource → S3 bucket",
     "overviewFlow": [
-      "Stack deletion begins",
-      "Custom resource cleanup empties bucket",
-      "CloudFormation deletes S3 bucket",
-      "Stack deletion completes"
+      "เริ่มลบ stack",
+      "Custom resource (Lambda) ลบ object ใน bucket",
+      "Bucket ว่างแล้วจึงถูกลบ",
+      "Stack ลบสำเร็จ"
     ],
-    "memoryTipTh": "CloudFormation ลบ bucket ไม่ได้เพราะยังมี object ให้ empty bucket ผ่าน custom resource ก่อน",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Stack",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudFormation stack",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Stack ที่ถูกลบ",
+                  "detail": "ต้องการลบทรัพยากรทั้งหมด",
+                  "via": "สั่งลบ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Custom resource",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Lambda custom resource",
+              "tag": "เพิ่มตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ฟังก์ชันลบ object",
+                  "detail": "ทำงานก่อนลบ bucket",
+                  "via": "ลบ object"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Storage",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bucket ชั่วคราว",
+                  "detail": "ว่างแล้วจึงลบได้",
+                  "via": "ถูกลบ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Stack → custom resource (ลำดับลบ)",
+        "Lambda → S3 (ลบ object)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มตามเฉลย A"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างการทำงานของ DependsOn กับ custom resource จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจว่า CloudFormation ลบ bucket ที่มี object หรือไม่",
+    "memoryTipTh": "Stack ลบไม่ได้เพราะ S3 bucket ไม่ว่าง → custom resource (Lambda) ที่ลบ object พร้อม DependsOn (ไม่ใช่ DeletionPolicy)",
     "references": [
       {
-        "label": "CloudFormation custom resources",
+        "label": "CloudFormation: custom resources",
         "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-custom-resources.html"
       },
       {
-        "label": "S3 bucket deletion",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucket.html"
+        "label": "CloudFormation: DeletionPolicy attribute",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html"
       }
     ],
     "sourceTermsEn": [
       "AWS CloudFormation",
-      "CloudFormation",
-      "DeletionPolicy",
       "Amazon EC2",
-      "Amazon EFS",
       "AWS Lambda",
-      "S3 objects",
       "Amazon S3",
-      "DependsOn",
-      "S3 bucket",
-      "S3 object",
-      "Snapshot",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "EFS",
-      "VPC",
-      "S3"
+      "CloudFormation stack",
+      "custom resource",
+      "DependsOn attribute",
+      "DeletionPolicy attribute",
+      "Amazon Elastic File System (Amazon EFS)"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+        "term": "CloudFormation stack",
+        "meaning": "ชุดทรัพยากรที่สร้างและลบตาม template"
       },
       {
-        "term": "DeletionPolicy",
-        "meaning": "เก็บ resource ไว้เมื่อ stack ลบ เพื่อหลีกเลี่ยงการลบฐานข้อมูล"
+        "term": "Custom resource",
+        "meaning": "ทรัพยากรที่ใช้ Lambda ทำงานตามที่กำหนดระหว่าง stack"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "DependsOn attribute",
+        "meaning": "การกำหนดลำดับว่าทรัพยากรใดต้องทำก่อน"
+      },
+      {
+        "term": "DeletionPolicy attribute",
+        "meaning": "การกำหนดสิ่งที่เกิดกับทรัพยากรเมื่อ stack ถูกลบ"
+      },
+      {
+        "term": "Amazon S3 bucket",
+        "meaning": "ภาชนะเก็บ object ของ S3"
       },
       {
         "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "S3 objects",
-        "meaning": "ข้อมูลหนึ่งรายการใน S3 ประกอบด้วยเนื้อหาและ object key ภายใน bucket"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "DependsOn",
-        "meaning": "คุณสมบัติ CloudFormation ที่ระบุลำดับ dependency ระหว่าง resources"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "meaning": "file system แบบ managed สำหรับ NFS"
       }
-    ]
+    ],
+    "format": 2
   },
   "499": {
-    "stemTh": "บริษัทแห่งหนึ่งมีแอปพลิเคชันที่จัดเก็บวิดีโอที่ผู้ใช้อัปโหลดไว้ในที่เก็บข้อมูล Amazon S3\nใช้ที่เก็บข้อมูลมาตรฐาน S3 ผู้ใช้เข้าถึงวิดีโอบ่อยครั้งใน 180 วันแรกหลังจาก\nอัปโหลดวิดีโอแล้ว การเข้าถึงหลังจาก 180 วันนั้นหายาก การเข้าถึงผู้ใช้ที่มีชื่อและผู้ใช้ที่ไม่ระบุชื่อ\nวิดีโอ\nวิดีโอส่วนใหญ่มีขนาดมากกว่า 100 MB ผู้ใช้มักจะมีการเชื่อมต่ออินเทอร์เน็ตที่ไม่ดี\nเมื่อพวกเขาอัปโหลดวิดีโอ ส่งผลให้การอัปโหลดล้มเหลว บริษัทใช้การอัปโหลดหลายส่วนสำหรับ\nวิดีโอ\nสถาปนิกโซลูชันจำเป็นต้องปรับต้นทุน S3 ของแอปพลิเคชันให้เหมาะสม\nการดำเนินการใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสองรายการ)",
+    "stemTh": "บริษัทมีแอปพลิเคชันที่ให้ผู้ใช้อัปโหลดวิดีโอไปยัง S3 bucket ที่ใช้ S3 Standard\nผู้ใช้เข้าถึงวิดีโอบ่อยในช่วง 180 วันแรกหลังอัปโหลด หลังจากนั้นเข้าถึงน้อยมาก มีทั้งผู้ใช้ที่มีชื่อและผู้ใช้ที่ไม่ระบุตัวตน\nวิดีโอส่วนใหญ่มีขนาดเกิน 100 MB ผู้ใช้มักมีอินเทอร์เน็ตไม่เสถียรจึงอัปโหลดล้มเหลวบ่อย บริษัทใช้ multipart upload อยู่แล้ว\nsolutions architect ต้องการลดต้นทุน S3 ของแอปพลิเคชัน\nชุดการกระทำใดตรงตามข้อกำหนด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "กำหนดค่า S3 bucket ให้เป็นที่เก็บข้อมูลผู้ขอชำระเงิน",
-      "B": "ใช้ S3 Transfer Acceleration เพื่ออัปโหลดวิดีโอไปยัง S3 bucket.",
-      "C": "สร้างการกำหนดค่า S3 Lifecycle o หมดอายุส่วนที่ไม่สมบูรณ์\nอัปโหลด 7 วันหลังจากเริ่มต้น",
-      "D": "สร้างการกำหนดค่า S3 Lifecycle เพื่อเปลี่ยนออบเจ็กต์เป็น S3 Glacier Instant\nเรียกข้อมูลหลังจาก 1 วัน",
-      "E": "สร้างการกำหนดค่า S3 Lifecycle เพื่อเปลี่ยนอ็อบเจ็กต์เป็น S3\nการเข้าถึงไม่บ่อยตามมาตรฐาน (S3 Standard- IA) หลังจาก 180 วัน"
+      "A": "ตั้งค่า **S3 bucket** ให้เป็น **Requester Pays bucket**",
+      "B": "ใช้ **S3 Transfer Acceleration** อัปโหลดวิดีโอไป **S3 bucket**",
+      "C": "สร้าง **S3 Lifecycle configuration** ให้ลบ **incomplete multipart upload** หลังเริ่ม 7 วัน",
+      "D": "สร้าง **S3 Lifecycle configuration** ให้ย้ายไป **S3 Glacier Instant Retrieval** หลัง 1 วัน",
+      "E": "สร้าง **S3 Lifecycle configuration** ให้ย้ายไป **S3 Standard-Infrequent Access** (**S3 Standard-IA**) หลัง 180 วัน"
     },
-    "answerTh": "คำตอบ C และ E: abort incomplete multipart uploads หลัง 7 วันหยุดจ่ายค่า part ที่อัปโหลดค้าง และย้ายวิดีโอเป็น Standard-IA หลังช่วงใช้งานถี่ 180 วันลด storage cost",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**, **E**\n\n**C** — **Lifecycle** ที่ลบ **incomplete multipart upload** หลัง 7 วัน ช่วยไม่ให้การอัปโหลดที่ล้มเหลวกินพื้นที่และค่าใช้จ่ายโดยไม่จำเป็น\n\n**E** — ย้ายวิดีโอไป **S3 Standard-IA** หลัง 180 วันตามรูปแบบการเข้าถึงที่เข้าถึงน้อยลงหลังช่วงนั้น ช่วยลดค่าเก็บรักษา",
     "distractorsTh": {
-      "A": "Requester Pays เปลี่ยนผู้จ่าย request/data transfer ไม่ได้ลด storage cost ของวิดีโอ และ anonymous access ใช้งานร่วมไม่ได้ตามโจทย์",
-      "B": "Transfer Acceleration อาจช่วย upload latency แต่มีค่าใช้จ่ายเพิ่ม ไม่ใช่ cost optimization โดยตรง",
-      "D": "ข้อมูลยังถูกใช้งานบ่อยช่วง 180 วันแรก; Glacier retrieval/cost model ไม่ตรง access pattern"
+      "A": "**Requester Pays** ให้ผู้เรียกข้อมูลจ่ายค่า **transfer** แทนเจ้าของ **bucket** ไม่ได้ลดค่าเก็บรักษา และไม่เหมาะกับแอปที่ผู้ใช้เข้าถึงวิดีโอของบริษัทเอง",
+      "B": "**Transfer Acceleration** ช่วยความเร็วการอัปโหลดแต่มีค่าใช้จ่ายเพิ่มขึ้น ไม่ได้ลดค่าใช้จ่าย **S3**",
+      "D": "**Glacier Instant Retrieval** เหมาะกับข้อมูลที่เข้าถึงน้อยมาก แต่ย้ายหลัง 1 วันจะทำให้วิดีโอที่ยังถูกเข้าถึงบ่อยในช่วง 180 วันแพงขึ้น"
     },
-    "shortNoteTh": "• Incomplete multipart parts มีค่า storage จน complete/abort • Lifecycle AbortIncompleteMultipartUpload ระบุจำนวนวันหลัง initiation • Standard-IA มี minimum storage duration/ retrieval fee และควรตรวจขนาด object/availability • anonymous users กับ Requester Pays มีข้อจำกัดด้าน billing/authentication",
-    "overviewTh": "ตั้ง lifecycle rule abort multipart uploads ที่ค้างหลัง 7 วัน; สร้าง transition rule สำหรับ completed objects หลัง 180 วันไป Standard-IA และตรวจอัตรา retrieval, minimum duration และขนาดไฟล์",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Standard** ชั้นเก็บมาตรฐานสำหรับข้อมูลที่เข้าถึงบ่อย\n• **S3 Standard-IA** ชั้นราคาถูกลงสำหรับข้อมูลที่เข้าถึงน้อย\n• **Multipart upload** อัปโหลดเป็นชิ้นเพื่อความทนทานของ **upload**\n• **Incomplete multipart upload** ชิ้นที่อัปโหลดค้างไม่เสร็จ ยังกินพื้นที่\n• **Lifecycle configuration** กฎย้ายหรือลบ **object** ตามอายุ\n• **Requester Pays** และ **Transfer Acceleration** เป็นตัวหลอก",
+    "overviewTh": "ดีไซน์ที่ชนะลดสองส่วนของค่าใช้จ่าย:\n1) Lifecycle ลบ multipart upload ที่ค้างหลัง 7 วัน\n2) Lifecycle ย้ายวิดีโอไป Standard-IA หลัง 180 วันเมื่อการเข้าถึงลดลง\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้อัปโหลด → S3 Standard → ชั้นราคาถูกและการล้างข้อมูล",
     "overviewFlow": [
-      "Multipart upload",
-      "Abort incomplete parts after 7 days",
-      "S3 Standard for first 180 days",
-      "Transition to Standard-IA"
+      "ผู้ใช้อัปโหลดด้วย multipart upload",
+      "Upload ที่ค้างนานเกิน 7 วันถูกลบ",
+      "วิดีโอเก็บใน Standard 180 วัน",
+      "หลัง 180 วันย้ายไป Standard-IA"
     ],
-    "memoryTipTh": "ลดค่า multipart ที่ล้มเหลวให้ abort; ลด storage หลัง access ลดลงให้ lifecycle transition",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การอัปโหลด",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Multipart upload",
+                  "detail": "อาจล้มเหลวกลางทาง",
+                  "via": "อัปโหลด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Lifecycle",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 Lifecycle rules",
+              "tag": "เพิ่มตามเฉลย C และ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ลบ incomplete upload หลัง 7 วัน",
+                  "detail": "ตามเฉลย C",
+                  "via": "ล้างข้อมูล"
+                },
+                {
+                  "title": "ย้ายไป Standard-IA หลัง 180 วัน",
+                  "detail": "ตามเฉลย E",
+                  "via": "ย้ายชั้น"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Storage",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 Standard และ S3 Standard-IA",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "วิดีโอ",
+                  "detail": "ชั้นตามอายุ",
+                  "via": "เก็บข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → S3 Standard (upload path)",
+        "Lifecycle → ย้าย object และลบ upload ค้าง (management path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = กฎ lifecycle ตามเฉลย C และ E"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างค่า minimum storage duration และค่าใช้จ่ายของ Standard-IA จากความรู้ทั่วไป ยังไม่ได้เปิด pricing ในรอบนี้",
+    "memoryTipTh": "ลดค่า S3 ของวิดีโอ: ลบ multipart ค้างด้วย lifecycle + ย้ายไป Standard-IA หลังช่วงเข้าถึงบ่อย",
     "references": [
       {
-        "label": "Abort incomplete multipart uploads",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html"
+        "label": "Amazon S3: การลบ incomplete multipart upload ด้วย lifecycle",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
       },
       {
-        "label": "S3 lifecycle transitions",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html"
+        "label": "Amazon S3: storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
       }
     ],
     "sourceTermsEn": [
+      "Amazon S3 Standard",
+      "multipart uploads",
+      "Requester Pays",
       "S3 Transfer Acceleration",
-      "Multipart upload",
-      "S3 Lifecycle",
-      "S3 Glacier",
-      "Amazon S3",
-      "S3 bucket",
-      "Glacier",
-      "Amazon",
-      "IA",
-      "MB",
-      "S3"
+      "S3 Lifecycle configuration",
+      "incomplete multipart uploads",
+      "S3 Glacier Instant Retrieval",
+      "S3 Standard-Infrequent Access (S3 Standard-IA)"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "S3 Transfer Acceleration",
-        "meaning": "เร่ง transfer ระยะไกลผ่าน AWS edge locations ไป bucket endpoint"
+        "term": "S3 Standard",
+        "meaning": "storage class มาตรฐานสำหรับข้อมูลที่เข้าถึงบ่อย"
       },
       {
         "term": "Multipart upload",
-        "meaning": "แบ่ง object ขนาดใหญ่เป็น parts อัปโหลดขนานและ retry part ได้"
+        "meaning": "การอัปโหลดไฟล์ใหญ่เป็นชิ้นย่อยพร้อมกัน"
       },
       {
-        "term": "S3 Lifecycle",
-        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+        "term": "Requester Pays",
+        "meaning": "ตั้งค่าให้ผู้ขอข้อมูลจ่ายค่า transfer"
       },
       {
-        "term": "S3 Glacier",
-        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
+        "term": "Transfer Acceleration",
+        "meaning": "การอัปโหลดผ่าน edge location เพื่อให้เร็วขึ้น มีค่าใช้จ่ายเพิ่ม"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "term": "Lifecycle configuration",
+        "meaning": "กฎย้ายหรือลบ object ตามอายุ"
       },
       {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+        "term": "Incomplete multipart upload",
+        "meaning": "การอัปโหลดแบบ multipart ที่ยังไม่เสร็จและยังกินพื้นที่"
       },
       {
-        "term": "Glacier",
-        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+        "term": "S3 Glacier Instant Retrieval",
+        "meaning": "storage class สำหรับข้อมูลเข้าถึงน้อยมากแต่ดึงได้ทันที"
       },
       {
-        "term": "IA",
-        "meaning": "Infrequent Access คือ storage class สำหรับข้อมูลที่เรียกใช้น้อยและคิดค่าจัดเก็บ/เรียกคืนตามเงื่อนไข"
-      },
-      {
-        "term": "MB",
-        "meaning": "เมกะไบต์ หน่วยวัดขนาดข้อมูล"
+        "term": "S3 Standard-IA",
+        "meaning": "storage class สำหรับข้อมูลที่เข้าถึงน้อยแต่ต้องดึงได้เร็ว"
       }
-    ]
+    ],
+    "format": 2
   },
   "500": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้งานเว็บแอปพลิเคชันอีคอมเมิร์ซบน AWS เว็บแอปพลิเคชันถูกโฮสต์เป็น\nเว็บไซต์คงที่บน Amazon S3 พร้อมด้วย Amazon CloudFront สำหรับการจัดส่งเนื้อหา Amazon API\nเกตเวย์ API เรียกใช้ฟังก์ชัน AWS Lambda เพื่อจัดการคำขอของผู้ใช้และการประมวลผลคำสั่งซื้อสำหรับ\nเว็บแอปพลิเคชัน ฟังก์ชัน Lambda เก็บข้อมูลไว้ใน Amazon ROS สำหรับคลัสเตอร์ MySQL DB\nที่ใช้ On-Demand instances การใช้งานคลัสเตอร์ DB มีความสอดคล้องกันในช่วง 12 ที่ผ่านมา\nเดือน\nเมื่อเร็วๆ นี้ เว็บไซต์ประสบปัญหาการฉีด SQL และความพยายามในการหาประโยชน์จากเว็บ ลูกค้าอีกด้วย\nรายงานว่าเวลาในการประมวลผลคำสั่งซื้อเพิ่มขึ้นในช่วงที่มีการใช้งานสูงสุด ในระหว่างนี้\nฟังก์ชัน Lambda มักจะมีการสตาร์ทขณะเครื่องเย็น เมื่อบริษัทเติบโตขึ้นบริษัท\nจำเป็นต้องรับประกันความสามารถในการปรับขนาดและการเข้าถึงที่มีความหน่วงต่ำในช่วงที่มีการรับส่งข้อมูลสูงสุด บริษัทยังต้อง\nปรับต้นทุนฐานข้อมูลให้เหมาะสมและเพิ่มการป้องกันจากการฉีด SQL และการใช้ประโยชน์จากเว็บ\nความพยายาม\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทรันแอปพลิเคชัน ecommerce บน AWS โดยโฮสต์เว็บเป็น static website บน S3 และใช้ CloudFront ส่งเนื้อหา\nAmazon API Gateway เรียก Lambda function เพื่อจัดการคำขอและการประมวลผลออเดอร์ โดย Lambda เก็บข้อมูลใน Amazon RDS for MySQL DB cluster ที่ใช้ On-Demand instance การใช้งาน DB cluster สม่ำเสมอมาตลอด 12 เดือนที่ผ่านมา\nเว็บไซต์เพิ่งเจอความพยายาม SQL injection และ web exploit ลูกค้ารายงานว่าการประมวลผลออเดอร์ช้าช่วงที่มีคนใช้มาก และช่วงนั้น Lambda มักเกิด cold start\nบริษัทต้องการ scalability และ low-latency ช่วง traffic พุ่ง ต้องการลดค่าฐานข้อมูล และเพิ่มการป้องกัน SQL injection และ web exploit\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "กำหนดค่าฟังก์ชัน Lambda เพื่อให้มีค่าการหมดเวลาเพิ่มขึ้นในช่วงที่มีการใช้งานสูงสุด\nระยะเวลา ใช้ RDS Reserved Instances สำหรับฐานข้อมูล ใช้ CloudFront และสมัครสมาชิก\nถึง AWS Shield Advanced เพื่อป้องกันการฉีด SQL และการใช้ประโยชน์จากเว็บ\nความพยายาม",
-      "B": "เพิ่มหน่วยความจำของฟังก์ชัน Lambda เปลี่ยนเป็น Amazon Redshift สำหรับ\nฐานข้อมูล รวม Amazon Inspector เข้ากับ CloudFront เพื่อป้องกัน SQL\nความพยายามในการฉีดและการใช้ประโยชน์จากเว็บ",
-      "C": "ใช้ฟังก์ชัน Lambda กับ provisioned concurrency สำหรับการคำนวณในช่วงเวลาที่มีการใช้งานสูงสุด\nเปลี่ยนเป็น Amazon Aurora Serverless สำหรับฐานข้อมูล ใช้ CloudFront และ\nสมัครสมาชิก AWS Shield Advanced เพื่อป้องกันการฉีด SQL และเว็บ\nใช้ประโยชน์จากความพยายาม",
-      "D": "ใช้ฟังก์ชัน Lambda กับ provisioned concurrency สำหรับการคำนวณ\nในช่วงพีค ใช้ RDS Reserved Instances สำหรับฐานข้อมูล\nรวม AWS WAF เข้ากับ CloudFront เพื่อป้องกัน SQL\nความพยายามในการแทรกและการใช้ประโยชน์จากเว็บ"
+      "A": "ตั้ง **timeout** ของ **Lambda** ให้สูงขึ้นช่วง **peak** ใช้ **RDS Reserved Instances** สำหรับฐานข้อมูล และใช้ **CloudFront** พร้อม **subscribe AWS Shield Advanced** เพื่อป้องกัน **SQL injection** และ **web exploit**",
+      "B": "เพิ่ม **memory** ของ **Lambda** ย้ายฐานข้อมูลไป **Amazon Redshift** และ **integrate Amazon Inspector** กับ **CloudFront** เพื่อป้องกัน **SQL injection** และ **web exploit**",
+      "C": "ใช้ **Lambda** พร้อม **provisioned concurrency** ช่วง **peak** ย้ายฐานข้อมูลไป **Amazon Aurora Serverless** และใช้ **CloudFront** พร้อม **subscribe AWS Shield Advanced** เพื่อป้องกัน **SQL injection** และ **web exploit**",
+      "D": "ใช้ **Lambda** พร้อม **provisioned concurrency** ช่วง **peak** ใช้ **RDS Reserved Instances** สำหรับฐานข้อมูล และ **integrate AWS WAF** กับ **CloudFront** เพื่อป้องกัน **SQL injection** และ **web exploit**"
     },
-    "answerTh": "คำตอบ D: Provisioned Concurrency ลด cold starts ช่วง peak; Reserved DB Instances เหมาะกับโหลดคงที่ต่อเนื่อง; AWS WAF บน CloudFront ใช้ managed/custom rules ป้องกัน SQL injection และ web exploits",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **provisioned concurrency** ทำให้ **Lambda** พร้อมรับคำขอช่วง **peak** ลด **cold start RDS Reserved Instances** ลดค่าใช้จ่ายฐานข้อมูลเมื่อการใช้งานสม่ำเสมอ และ **AWS WAF** ที่ **integrate** กับ **CloudFront** กรอง **SQL injection** และ **web exploit** ซึ่งเป็นภัยที่โจทย์ระบุ",
     "distractorsTh": {
-      "A": "timeout ไม่ลด cold start และ Shield Advanced เน้น DDoS protection ไม่ใช่ SQL injection rule engine",
-      "B": "Redshift เป็น analytics warehouse ไม่ใช่ transactional MySQL replacement และ Inspector ไม่กรอง web requests",
-      "C": "Aurora Serverless เปลี่ยน DB pricing model แต่โจทย์บอกโหลดสม่ำเสมอและ Shield ไม่แทน WAF สำหรับ SQL injection"
+      "A": "การเพิ่ม **timeout** ไม่ได้ลด **cold start** หรือ **latency** และ **Shield Advanced** เน้นการป้องกัน **DDoS** ไม่ใช่ **SQL injection**",
+      "B": "**Redshift** เป็น **data warehouse** ไม่เหมาะกับ **transactional workload** ของออเดอร์ และ **Inspector** สแกนช่องโหว่ ไม่ได้กรอง **request**",
+      "C": "**Shield Advanced** เน้น **DDoS** ไม่ใช่การกรอง **SQL injection** และ **Aurora Serverless** ไม่ได้ลดค่าใช้จ่ายเมื่อการใช้งานสม่ำเสมอเท่ากับ **Reserved Instances**"
     },
-    "shortNoteTh": "• Lambda provisioned concurrency เตรียม environments ล่วงหน้าและมีค่าใช้จ่าย • RDS Reserved Instances ลดค่าใช้จ่ายเมื่อ workload คงที่และตรง term/class/Region • WAF SQLi/XSS managed rules ช่วยกรอง exploits • Shield Advanced ป้องกัน DDoS; ใช้ร่วม WAF ได้แต่หน้าที่ต่างกัน",
-    "overviewTh": "ตั้ง provisioned concurrency ตาม peak forecast, ซื้อ RDS Reserved Instances ให้ตรง workload, และแนบ WAF web ACL ที่มี managed SQLi/common exploit rules กับ CloudFront distribution; monitor false positives และ tune rules",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Static website** บน **S3** + **CloudFront** การส่งเว็บผ่าน **CDN**\n• **SQL injection** การแทรกคำสั่ง **SQL** ผ่าน **input**\n• **Web exploit** การโจมตีช่องโหว่ของเว็บ\n• **AWS WAF firewall** ระดับ **HTTP** ที่กรอง **request** ตามกฎ\n• **Provisioned concurrency** เตรียม **Lambda** ให้พร้อมลด **cold start**\n• **Reserved Instances** ส่วนลดสำหรับการใช้งานคงที่ระยะยาว\n• ตัวหลอก: **Shield Advanced** สำหรับ **SQL injection**, **Redshift** และการเพิ่ม **timeout**",
+    "overviewTh": "ดีไซน์ที่ชนะแก้สามอาการพร้อมกัน:\n1) Provisioned concurrency ลด cold start ช่วง peak\n2) RDS Reserved Instances ลดค่าฐานข้อมูลตามการใช้งานที่สม่ำเสมอ\n3) WAF บน CloudFront กรอง SQL injection และ web exploit ก่อนถึงแอป\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ CloudFront + WAF → API และ Lambda → ฐานข้อมูล",
     "overviewFlow": [
-      "Users → CloudFront + AWS WAF",
-      "API Gateway",
-      "Provisioned Lambda concurrency",
-      "RDS MySQL Reserved Instance"
+      "ผู้ใช้เข้า CloudFront ที่มี WAF",
+      "WAF กรอง SQL injection และ exploit",
+      "API Gateway เรียก Lambda ที่ warm แล้ว",
+      "Lambda เขียนไป RDS Reserved Instances"
     ],
-    "memoryTipTh": "cold start ใช้ Provisioned Concurrency; โหลด DB คงที่ใช้ Reserved Instances; SQL injection ใช้ WAF",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudFront + S3",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Static website",
+                  "detail": "ส่งเว็บผ่าน CDN",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            },
+            {
+              "label": "AWS WAF",
+              "tag": "เพิ่มตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Web ACL บน CloudFront",
+                  "detail": "กรอง SQL injection และ exploit",
+                  "via": "กรองคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Compute",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway + Lambda",
+              "tag": "เพิ่ม provisioned concurrency ตามเฉลย D",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Function ประมวลผลออเดอร์",
+                  "detail": "warm ก่อน peak",
+                  "via": "เขียนข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon RDS for MySQL",
+              "tag": "เปลี่ยนเป็น Reserved Instances ตามเฉลย D",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DB cluster",
+                  "detail": "การใช้งานสม่ำเสมอ",
+                  "via": "ตอบ query"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → CloudFront + WAF → API Gateway (request path)",
+        "Lambda → RDS (data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือเปลี่ยนตามเฉลย D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: คำตอบนี้ตัดสินจากการที่ WAF เหมาะกับ SQL injection มากกว่า Shield Advanced ซึ่งสอดคล้องกับ docs ทั่วไป แต่ผมไม่ได้เปิดหน้า pricing ของ Reserved Instances ในรอบนี้",
+    "memoryTipTh": "SQL injection/exploit บนเว็บ → WAF บน CloudFront (ไม่ใช่ Shield Advanced) + provisioned concurrency ลด cold start + RI เมื่อใช้งานสม่ำเสมอ",
     "references": [
       {
-        "label": "Lambda provisioned concurrency",
+        "label": "AWS WAF: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works.html"
+      },
+      {
+        "label": "AWS Lambda: provisioned concurrency",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
-      },
-      {
-        "label": "RDS Reserved Instances",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
-      },
-      {
-        "label": "AWS WAF on CloudFront",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html"
       }
     ],
     "sourceTermsEn": [
-      "Provisioned Concurrency",
-      "On-Demand Instances",
-      "Reserved Instances",
-      "Amazon CloudFront",
-      "Aurora Serverless",
-      "Amazon Redshift",
-      "Amazon Aurora",
-      "AWS Lambda",
-      "CloudFront",
-      "serverless",
-      "Serverless",
+      "static website",
       "Amazon S3",
-      "Inspector",
-      "On-Demand",
-      "Redshift",
+      "Amazon CloudFront",
+      "Amazon API Gateway",
+      "AWS Lambda",
+      "Amazon RDS for MySQL",
+      "On-Demand instances",
+      "cold starts",
+      "SQL injection",
+      "web exploit",
+      "AWS Shield Advanced",
       "AWS WAF",
-      "Amazon",
-      "Aurora",
-      "Lambda",
-      "MySQL",
-      "API",
-      "AWS",
-      "aws",
-      "RDS",
-      "ROS",
-      "SQL",
-      "WAF",
-      "DB",
-      "S3"
+      "Amazon Redshift",
+      "Amazon Inspector",
+      "Amazon Aurora Serverless",
+      "RDS Reserved Instances",
+      "provisioned concurrency"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Provisioned Concurrency",
-        "meaning": "เตรียม execution environments ลด cold start ไม่ใช่ DB pool"
-      },
-      {
-        "term": "On-Demand Instances",
-        "meaning": "จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว"
-      },
-      {
-        "term": "Reserved Instances",
-        "meaning": "ทางเลือกกำหนด commitment ระยะยาวเพื่อรับส่วนลดค่าใช้จ่าย compute ที่เข้าเงื่อนไข"
+        "term": "Static website",
+        "meaning": "เว็บที่เสิร์ฟไฟล์คงที่ เช่น HTML และรูปภาพ"
       },
       {
         "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "meaning": "CDN ที่ส่งเนื้อหาจาก edge location ใกล้ผู้ใช้"
       },
       {
-        "term": "Aurora Serverless",
-        "meaning": "managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ"
+        "term": "Cold start",
+        "meaning": "ช่วงที่ Lambda ต้อง initialize ก่อนรับคำขอแรก"
       },
       {
-        "term": "Amazon Redshift",
-        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
+        "term": "SQL injection",
+        "meaning": "การโจมตีโดยแทรกคำสั่ง SQL ผ่าน input"
       },
       {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "Inspector",
-        "meaning": "vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report"
-      },
-      {
-        "term": "On-Demand",
-        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
+        "term": "Web exploit",
+        "meaning": "การโจมตีโดยใช้ช่องโหว่ของเว็บแอปพลิเคชัน"
       },
       {
         "term": "AWS WAF",
-        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+        "meaning": "firewall ระดับ HTTP ที่กรอง request ตามกฎ"
       },
       {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+        "term": "AWS Shield Advanced",
+        "meaning": "บริการป้องกัน DDoS ระดับสูง"
       },
       {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+        "term": "On-Demand instance",
+        "meaning": "instance ที่จ่ายตามการใช้งานโดยไม่มีข้อผูกมัด"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Reserved Instances",
+        "meaning": "ส่วนลดสำหรับการผูกมัดการใช้งานระยะยาว"
       },
       {
-        "term": "RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ของ AWS"
+        "term": "Amazon Aurora Serverless",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ที่ปรับ capacity อัตโนมัติ"
       },
       {
-        "term": "ROS",
-        "meaning": "Robot Operating System คือชุด middleware/libraries สำหรับพัฒนา application ด้าน robotics"
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ managed"
       },
       {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Amazon Inspector",
+        "meaning": "บริการสแกนช่องโหว่"
       }
-    ]
+    ],
+    "format": 2
   }
 }

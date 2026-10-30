@@ -1,1155 +1,1546 @@
 {
   "501": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้งานเว็บแอปพลิเคชันบนอินสแตนซ์ Amazon EC2 เดียว ผู้ใช้ปลายทางประสบกับความล่าช้า\nประสิทธิภาพของแอปพลิเคชันในช่วงเวลาที่มีการใช้งานสูงสุด เมื่อการใช้งาน CPU มีมากขึ้นอย่างต่อเนื่อง\nกว่า 95%\nสคริปต์ข้อมูลผู้ใช้จะติดตั้งแพ็คเกจแบบกำหนดเองที่จำเป็นบนอินสแตนซ์ EC2 กระบวนการของ\nการเปิดตัวอินสแตนซ์จะใช้เวลาหลายนาที\nบริษัทกำลังสร้าง Auto Scaling group ที่มีกลุ่มอินสแตนซ์ผสม CPU ที่หลากหลาย\nและขีดจำกัดความจุสูงสุด Auto Scaling group จะใช้เทมเพลตการเปิดตัวสำหรับต่างๆ\nตัวเลือกการกำหนดค่า บริษัทจำเป็นต้องลดเวลาแฝงของแอปพลิเคชันเมื่อมีอินสแตนซ์ใหม่\nเปิดตัวในช่วง auto scaling\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทรันเว็บแอปพลิเคชันบน EC2 instance เดียว ผู้ใช้เจอความช้าช่วง peak เมื่อ CPU utilization เกิน 95% อยู่เสมอ\nUser data script ติดตั้ง custom package บน instance และการเปิด instance ใช้เวลาหลายนาที\nบริษัทกำลังสร้าง Auto Scaling group ที่มี mixed instance group, CPU หลายแบบ และมี max capacity ใช้ launch template สำหรับตัวเลือกการตั้งค่า\nบริษัทต้องการลด latency ของแอปเมื่อมี instance ใหม่ถูกเปิดระหว่าง auto scaling\nโซลูชันใดตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "ใช้นโยบาย predictive scaling ใช้นโยบายการบำรุงรักษาอินสแตนซ์เพื่อเรียกใช้ผู้ใช้\nสคริปต์ข้อมูล ตั้งเวลาอุ่นเครื่องอินสแตนซ์เริ่มต้นเป็น 0 วินาที",
-      "B": "ใช้นโยบายการปรับขนาดแบบไดนามิก ใช้ hooks วงจรการใช้งานเพื่อรันสคริปต์ข้อมูลผู้ใช้ ตั้งค่า\nเวลาอุ่นเครื่องอินสแตนซ์เริ่มต้นเป็น 0 วินาที",
-      "C": "ใช้นโยบาย predictive scaling เปิดใช้งานพูลอุ่นสำหรับ Auto Scaling group ใช้อัน\nนโยบายการบำรุงรักษาอินสแตนซ์เพื่อเรียกใช้สคริปต์ข้อมูลผู้ใช้",
-      "D": "ใช้นโยบายการปรับขนาดแบบไดนามิก เปิดใช้งานพูลอุ่นสำหรับ Auto Scaling\nกลุ่ม ใช้ hooks วงจรการใช้งานเพื่อรันสคริปต์ข้อมูลผู้ใช้"
+      "A": "ใช้ **predictive scaling policy** ใช้ **instance maintenance policy** เพื่อรัน **user data script** และตั้ง **default instance warmup** เป็น 0 วินาที",
+      "B": "ใช้ **dynamic scaling policy** ใช้ **lifecycle hook** เพื่อรัน **user data script** และตั้ง **default instance warmup** เป็น 0 วินาที",
+      "C": "ใช้ **predictive scaling policy** เปิด **warm pool** สำหรับ **Auto Scaling group** และใช้ **instance maintenance policy** เพื่อรัน **user data script**",
+      "D": "ใช้ **dynamic scaling policy** เปิด **warm pool** สำหรับ **Auto Scaling group** และใช้ **lifecycle hook** เพื่อรัน **user data script**"
     },
-    "answerTh": "คำตอบ D: dynamic scaling ตอบสนอง metric/โหลดที่เพิ่มขึ้น; warm pool เก็บ instances ที่เตรียมไว้เพื่อลดเวลารอ; lifecycle hook หยุด lifecycle transition เพื่อให้ติดตั้ง/configure packages ก่อนพร้อมรับ traffic",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **dynamic scaling policy** ปรับจำนวน **instance** ตามโหลดจริงแบบเรียลไทม์ **warm pool** เตรียม **instance** ที่ผ่านการ **initialize** แล้วให้พร้อมใช้งานทันที ลดเวลาก่อนรับ **traffic** และ **lifecycle hook** ให้รัน **user data script** ระหว่างการเปิด **instance** โดยไม่ทำให้ **instance** พร้อมใช้งานช้าลง",
     "distractorsTh": {
-      "A": "predictive scaling อาศัย historical patterns ไม่เหมาะกับความต้องการตอบสนองโหลดทันที; maintenance policy คุมการแทน instance ไม่ใช่ startup hook",
-      "B": "ไม่มี warm pool จึงยังต้องรอ instance ใหม่ boot และติดตั้ง package",
-      "C": "warm pools ช่วยได้แต่ predictive scaling ไม่ตอบทันทีและ instance maintenance policy ไม่ใช่เครื่องมือรัน startup config"
+      "A": "**instance maintenance policy** ใช้จัดการการแทนที่ **instance** ไม่ได้ออกแบบให้รัน **user data script** และการตั้ง **warmup** เป็น 0 ไม่ได้ลด **latency** ของการ **initialize**",
+      "B": "การตั้ง **default instance warmup** เป็น 0 ไม่ได้ลดเวลาติดตั้ง **package** จริง และ **lifecycle hook** ทำให้ **instance** รอ แต่ไม่มี **warm pool** ที่เตรียมไว้ล่วงหน้า",
+      "C": "**predictive scaling** คาดการณ์จากรูปแบบโหลดในอดีต ไม่ได้ตอบสนองแบบทันทีตามที่โจทย์ต้องการ และ **instance maintenance policy** ไม่ใช่ตัวรัน **user data**"
     },
-    "shortNoteTh": "• ASG warm pool เก็บ instances ใน stopped/running state ตามการตั้งค่า • Lifecycle hooks ใช้ launch/terminate transition และ completion timeout • user data ยังต้องเป็น idempotent; bake packages ลง AMI ได้เร็วกว่าในระยะยาว • default instance warmup ใช้กับการประเมิน metrics ไม่ใช่การรัน user data",
-    "overviewTh": "ตั้ง dynamic target tracking/step scaling, เติม warm pool ที่ใช้ launch template เดียวกัน และใช้ launch lifecycle hook ให้ bootstrap/install เสร็จพร้อม health check ก่อน complete lifecycle action",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Mixed instance group Auto Scaling group** ที่ใช้หลายประเภท **instance**\n• **Launch template** แม่แบบการตั้งค่าตอนเปิด **instance**\n• **Dynamic scaling policy** ปรับจำนวนตามเมตริกจริงแบบเรียลไทม์\n• **Warm pool instance** ที่ **initialize** แล้วและพักไว้พร้อมใช้\n• **Lifecycle hook** หยุด **instance** ชั่วคราวระหว่าง **launch** เพื่อรันงาน\n• **User data script** สคริปต์ที่รันตอน **instance** เปิด\n• ตัวหลอก: **predictive scaling**, **instance maintenance policy** และ **warmup** 0 วินาที",
+    "overviewTh": "ดีไซน์ที่ชนะลดเวลาที่ผู้ใช้รอ instance ใหม่:\n1) Dynamic scaling ตอบสนองกับโหลด CPU ที่สูง\n2) Warm pool เตรียม instance ที่ติดตั้งแล้วไว้พร้อมใช้\n3) Lifecycle hook รันการติดตั้ง package ระหว่าง launch โดยไม่ให้ instance เข้ารับ traffic ก่อนพร้อม\nภาพด้านล่างแบ่งเป็นสามชั้น: เมตริกและ scaling → warm pool และ lifecycle → instance ที่รับ traffic",
     "overviewFlow": [
-      "ASG metric alarm",
-      "Dynamic scale-out",
-      "Warm pool instance enters service",
-      "Lifecycle hook runs configuration",
-      "Healthy target receives traffic"
+      "CPU สูงทำให้ dynamic scaling เพิ่ม instance",
+      "Instance มาจาก warm pool ที่เตรียมไว้",
+      "Lifecycle hook รัน user data และติดตั้ง package",
+      "Instance พร้อมรับ traffic"
     ],
-    "memoryTipTh": "ต้อง scale ตามโหลดทันทีและ instance ใช้เวลาบูต ให้คิด Dynamic Scaling + Warm Pool; ใช้ lifecycle hook คุม readiness",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · สัญญาณ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudWatch metric",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "CPU สูงกว่า 95%",
+                  "detail": "กระตุ้น scaling",
+                  "via": "แจ้ง scaling"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Auto Scaling",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Dynamic scaling policy",
+              "tag": "ใช้ตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตัดสินใจเพิ่ม instance",
+                  "detail": "ตามโหลดจริง",
+                  "via": "สั่งเปิด"
+                }
+              ]
+            },
+            {
+              "label": "Warm pool",
+              "tag": "เปิดตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Instance ที่เตรียมไว้",
+                  "detail": "initialize แล้วและพักไว้",
+                  "via": "ส่งเข้า group"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Instance",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 instance ใหม่",
+              "tag": "lifecycle hook ตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Lifecycle hook",
+                  "detail": "รัน user data script ระหว่าง launch",
+                  "via": "ติดตั้ง package"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudWatch → dynamic scaling (signal path)",
+        "Warm pool → Auto Scaling group → lifecycle hook (launch path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เปิดใช้ตามเฉลย D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า lifecycle hook ทำงานร่วมกับ warm pool ในการรัน user data script จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "Instance เปิดช้าเพราะติดตั้ง package → warm pool (เตรียมพร้อม) + lifecycle hook (รันงานตอน launch) + dynamic scaling",
     "references": [
       {
-        "label": "Auto Scaling warm pools",
+        "label": "EC2 Auto Scaling: warm pools",
         "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html"
       },
       {
-        "label": "ASG lifecycle hooks",
+        "label": "EC2 Auto Scaling: lifecycle hooks",
         "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
       }
     ],
     "sourceTermsEn": [
       "Auto Scaling group",
-      "predictive scaling",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EC2",
-      "Amazon",
-      "CPU",
-      "ec2",
-      "EC2"
+      "mixed instance groups",
+      "launch template",
+      "dynamic scaling policy",
+      "predictive scaling policy",
+      "warm pool",
+      "lifecycle hooks",
+      "user data script",
+      "instance maintenance policy",
+      "default instance warmup"
     ],
     "sourceGlossaryTh": [
       {
         "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "meaning": "กลุ่ม EC2 ที่เพิ่มลดจำนวนตามเงื่อนไข"
       },
       {
-        "term": "predictive scaling",
-        "meaning": "นโยบาย Auto Scaling ที่คาดการณ์โหลดจากรูปแบบย้อนหลังแล้วปรับ capacity ล่วงหน้า"
+        "term": "Mixed instance group",
+        "meaning": "Auto Scaling group ที่ใช้หลายประเภท instance"
       },
       {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
+        "term": "Launch template",
+        "meaning": "แม่แบบการตั้งค่าสำหรับเปิด instance"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "Dynamic scaling policy",
+        "meaning": "นโยบายที่ปรับจำนวน instance ตามเมตริกแบบเรียลไทม์"
       },
       {
-        "term": "CPU",
-        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
+        "term": "Predictive scaling policy",
+        "meaning": "นโยบายที่คาดการณ์โหลดจากรูปแบบในอดีต"
+      },
+      {
+        "term": "Warm pool",
+        "meaning": "กลุ่ม instance ที่เตรียมไว้พร้อมใช้งานล่วงหน้า"
+      },
+      {
+        "term": "Lifecycle hook",
+        "meaning": "จุดหยุดชั่วคราวระหว่าง launch หรือ terminate เพื่อรันงาน"
+      },
+      {
+        "term": "User data script",
+        "meaning": "สคริปต์ที่รันตอน instance เริ่มทำงาน"
+      },
+      {
+        "term": "Instance maintenance policy",
+        "meaning": "นโยบายควบคุมการแทนที่ instance ในช่วงบำรุงรักษา"
+      },
+      {
+        "term": "Default instance warmup",
+        "meaning": "เวลาที่ instance ใหม่ถูกนับว่ากำลัง warm up"
       }
-    ]
+    ],
+    "format": 2
   },
   "502": {
-    "stemTh": "บริษัทจำเป็นต้องย้ายฟลีตฐานข้อมูล on-premises ไปยัง Amazon RDS บริษัทอยู่\nขณะนี้ใช้ส่วนผสมของฐานข้อมูล Microsoft SQL Server, MySQL และ Oracle บางส่วน\nฐานข้อมูลมีสคีมาที่กำหนดเองและขั้นตอนการจัดเก็บ\nบริษัทควรใช้ขั้นตอนใดร่วมกันในการย้ายข้อมูล (เลือกสองข้อ)",
+    "stemTh": "บริษัทต้องการย้ายฐานข้อมูล on-premises ไปยัง Amazon RDS ปัจจุบันใช้ Microsoft SQL Server, MySQL และ Oracle ผสมกัน บางฐานข้อมูลมี custom schema และ stored procedure\nชุดขั้นตอนใดสองข้อที่บริษัทควรทำในการย้าย? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ใช้ Migration Evaluator Quick Insights เพื่อวิเคราะห์ฐานข้อมูลต้นทางและระบุ\nขั้นตอนการจัดเก็บที่จำเป็นต้องย้าย",
-      "B": "ใช้ AWS Application Migration Service เพื่อวิเคราะห์ฐานข้อมูลต้นทางและ\nระบุขั้นตอนการจัดเก็บที่จำเป็นต้องย้าย",
-      "C": "ใช้เครื่องมือแปลงสคีมา AWS (AWS SCT) เพื่อวิเคราะห์\nฐานข้อมูลต้นทางสำหรับการเปลี่ยนแปลงที่จำเป็น",
-      "D": "ใช้ AWS Database Migration Service (AWS DMS) เพื่อโยกย้าย\nฐานข้อมูลต้นทางไปยัง Amazon RDS.",
-      "E": "ใช้ AWS DataSync เพื่อย้ายข้อมูลจากฐานข้อมูลต้นทางไปยัง Amazon RDS"
+      "A": "ใช้ **Migration Evaluator Quick Insights** วิเคราะห์ฐานข้อมูลต้นทางและระบุ **stored procedure** ที่ต้องย้าย",
+      "B": "ใช้ **AWS Application Migration Service** วิเคราะห์ฐานข้อมูลต้นทางและระบุ **stored procedure** ที่ต้องย้าย",
+      "C": "ใช้ **AWS Schema Conversion Tool** (**AWS SCT**) วิเคราะห์ฐานข้อมูลต้นทางเพื่อหาการเปลี่ยนแปลงที่ต้องทำ",
+      "D": "ใช้ **AWS Database Migration Service** (**AWS DMS**) ย้ายฐานข้อมูลต้นทางไป **Amazon RDS**",
+      "E": "ใช้ **AWS DataSync** ย้ายข้อมูลจากฐานข้อมูลต้นทางไป **Amazon RDS**"
     },
-    "answerTh": "คำตอบ C และ D: SCT วิเคราะห์ schema/code objects และช่วย convert เมื่อ engine ต่างกัน; DMS ทำ full load/ongoing replication ของข้อมูลไปยัง target RDS",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**, **D**\n\n**C** — **AWS SCT** วิเคราะห์ **schema** และ **stored procedure** ของต้นทาง และบอกการเปลี่ยนแปลงที่ต้องทำก่อนย้ายไป **RDS**\n\n**D** — **AWS DMS** ย้ายข้อมูลจากฐานข้อมูลต้นทางไปยัง **RDS** ได้ทั้งแบบเต็มและแบบ **replicate** ต่อเนื่อง",
     "distractorsTh": {
-      "A": "Migration Evaluator วิเคราะห์ server footprint/cost ไม่ได้ประเมิน database schema conversion",
-      "B": "Application Migration Service ใช้ rehost servers ไม่ใช่ database schema analysis",
-      "E": "DataSync ย้ายไฟล์ ไม่ใช่ย้าย relational database records/schema ไป RDS"
+      "A": "**Migration Evaluator Quick Insights** ใช้ประเมินขนาดและค่าใช้จ่ายของ **server** ไม่ได้วิเคราะห์ **stored procedure** เพื่อย้ายฐานข้อมูล",
+      "B": "**Application Migration Service** ย้ายเซิร์ฟเวอร์ทั้งเครื่อง ไม่ได้วิเคราะห์ **stored procedure** ของฐานข้อมูล",
+      "E": "**DataSync** ย้ายไฟล์ระหว่าง **storage** ไม่ได้ย้าย **schema** หรือฐานข้อมูลไป **RDS** โดยตรง"
     },
-    "shortNoteTh": "• Same-engine migration อาจใช้ DMS โดยตรง • Heterogeneous conversion ใช้ SCT และตรวจ assessment report/unsupported objects • Stored procedures/functions อาจต้องแก้ด้วยมือ • ทดสอบ cutover, CDC lag, charset, extensions และ application compatibility",
-    "overviewTh": "รัน SCT assessment กับ source engines และ target RDS เพื่อค้น schema/code incompatibilities; แก้ objects ที่แปลงไม่ได้; ใช้ DMS full load + CDC ไป RDS แล้วทดสอบและวาง cutover plan",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Custom schema** โครงสร้างตารางที่บริษัทออกแบบเอง\n• **Stored procedure** โค้ด **SQL** ที่เก็บไว้ในฐานข้อมูล\n• **AWS SCT** แปลงและวิเคราะห์ **schema** และโค้ดข้ามชนิดฐานข้อมูล\n• **AWS DMS** ย้ายและ **replicate** ข้อมูลไปยัง **RDS**\n• **Amazon RDS** ฐานข้อมูลเชิงสัมพันธ์แบบ **managed**\n• ตัวหลอก: **Migration Evaluator**, **Application Migration Service** และ **DataSync**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกงานวิเคราะห์กับงานย้ายข้อมูล:\n1) SCT วิเคราะห์ schema และ stored procedure แล้วระบุสิ่งที่ต้องแก้\n2) DMS ย้ายข้อมูลไป RDS ตามการเปลี่ยนแปลงที่ทำแล้ว\nภาพด้านล่างแบ่งเป็นสามชั้น: ฐานข้อมูลต้นทาง → เครื่องมือ SCT และ DMS → Amazon RDS",
     "overviewFlow": [
-      "SQL Server/MySQL/Oracle sources",
-      "SCT schema assessment/conversion",
-      "DMS full load + CDC",
-      "Amazon RDS targets"
+      "SCT วิเคราะห์ schema และ stored procedure",
+      "ทีมแก้โค้ดตามผลที่ SCT ระบุ",
+      "DMS ย้ายข้อมูลจากต้นทาง",
+      "ข้อมูลพร้อมใช้งานใน RDS"
     ],
-    "memoryTipTh": "database schema วิเคราะห์/แปลงใช้ SCT; data replication/migration ใช้ DMS",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "On-premises databases",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SQL Server, MySQL, Oracle",
+                  "detail": "มี schema และ stored procedure",
+                  "via": "ถูกวิเคราะห์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เครื่องมือ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS SCT",
+              "tag": "วิเคราะห์ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "วิเคราะห์ schema",
+                  "detail": "ระบุสิ่งที่ต้องเปลี่ยน",
+                  "via": "รายงานผล"
+                }
+              ]
+            },
+            {
+              "label": "AWS DMS",
+              "tag": "ย้ายตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Migration task",
+                  "detail": "ย้ายหรือ replicate ข้อมูล",
+                  "via": "ส่งข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon RDS",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ฐานข้อมูลปลายทาง",
+                  "detail": "รับข้อมูลที่ย้ายแล้ว",
+                  "via": "เก็บข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ต้นทาง → SCT (analysis path)",
+        "ต้นทาง → DMS → RDS (migration path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = เครื่องมือที่ใช้ตามเฉลย C และ D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความสามารถของ SCT และ DMS จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "ย้ายฐานข้อมูลไป RDS ที่มี stored procedure → SCT วิเคราะห์ + DMS ย้ายข้อมูล (DataSync และ Application Migration Service ไม่ใช่ตัวย้าย DB)",
     "references": [
       {
-        "label": "AWS SCT",
+        "label": "AWS Schema Conversion Tool: ภาพรวม",
         "url": "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
       },
       {
-        "label": "AWS DMS",
+        "label": "AWS Database Migration Service: ภาพรวม",
         "url": "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS DataSync",
-      "on-premises",
-      "Amazon RDS",
-      "SQL Server",
-      "DataSync",
-      "AWS DMS",
-      "Amazon",
-      "Oracle",
+      "Microsoft SQL Server",
       "MySQL",
-      "AWS",
-      "aws",
-      "DMS",
-      "RDS",
-      "SCT",
-      "SQL"
+      "Oracle",
+      "custom schemas",
+      "stored procedures",
+      "Migration Evaluator Quick Insights",
+      "AWS Application Migration Service",
+      "AWS Schema Conversion Tool (AWS SCT)",
+      "AWS Database Migration Service (AWS DMS)",
+      "AWS DataSync",
+      "Amazon RDS"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS DataSync",
-        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
+        "term": "Custom schema",
+        "meaning": "โครงสร้างตารางและข้อมูลที่ออกแบบเอง"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+        "term": "Stored procedure",
+        "meaning": "โค้ด SQL ที่เก็บและเรียกซ้ำได้ในฐานข้อมูล"
       },
       {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "SQL Server",
-        "meaning": "ระบบ relational database ของ Microsoft ที่ใช้ T-SQL และรองรับบน RDS หรือ EC2"
+        "term": "AWS SCT",
+        "meaning": "เครื่องมือวิเคราะห์และแปลง schema ข้ามชนิดฐานข้อมูล"
       },
       {
         "term": "AWS DMS",
-        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
+        "meaning": "บริการย้ายและ replicate ข้อมูลระหว่างฐานข้อมูล"
       },
       {
-        "term": "Oracle",
-        "meaning": "ระบบจัดการ relational database ของ Oracle ซึ่งสามารถรันบนบริการฐานข้อมูลที่รองรับใน AWS"
+        "term": "Migration Evaluator Quick Insights",
+        "meaning": "รายงานประเมินขนาดและค่าใช้จ่ายของ server"
       },
       {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
+        "term": "AWS Application Migration Service",
+        "meaning": "บริการย้ายทั้ง server ไป AWS"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SCT",
-        "meaning": "schema/code conversion ระหว่าง database engines"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      }
-    ]
-  },
-  "503": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายแพลตฟอร์มบล็อกของตนไปยัง AWS เชื่อมต่อเซิร์ฟเวอร์ on-premises ของบริษัท\nไปยัง AWS ผ่านการเชื่อมต่อ AWS Site-to-Site VPN เนื้อหาบล็อกได้รับการอัปเดตหลายครั้ง\nต่อวันโดยผู้เขียนหลายคน และให้บริการจากการแชร์ไฟล์บนที่เก็บข้อมูลที่เชื่อมต่อกับเครือข่าย (NAS)\nเซิร์ฟเวอร์\nบริษัทจำเป็นต้องย้ายแพลตฟอร์มบล็อกโดยไม่ทำให้การอัปเดตเนื้อหาล่าช้า ที่\nบริษัทได้ปรับใช้อินสแตนซ์ Amazon EC2 ในหลาย ๆ Availability Zones เพื่อเรียกใช้บล็อก\nแพลตฟอร์มด้านหลัง Application Load Balancer บริษัทยังต้องย้าย 200 TB ของ\nข้อมูลที่เก็บถาวรจากเซิร์ฟเวอร์ on-premises ไปยัง Amazon S3 โดยเร็วที่สุด\nการหยุดรวมกันใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสอง)",
-    "optionsTh": {
-      "A": "สร้างงาน cron รายสัปดาห์ใน Amazon EventBridge ใช้งาน cron เพื่อเรียกใช้ AWS\nฟังก์ชัน Lambda เพื่ออัปเดตอินสแตนซ์ EC2 จากเซิร์ฟเวอร์ NAS",
-      "B": "กำหนดค่า Amazon Elastic Block Store (Amazon EBS) วอลุ่มการแนบหลายไฟล์สำหรับ\nอินสแตนซ์ EC2 ที่จะแชร์สำหรับการเข้าถึงเนื้อหา เขียนโค้ดเพื่อซิงโครไนซ์ EBS volume\nกับเซิร์ฟเวอร์ NAS รายสัปดาห์",
-      "C": "เมานต์ระบบไฟล์ Amazon Elastic File System (Amazon EFS) เข้ากับ\nเซิร์ฟเวอร์ on-premises เพื่อทำหน้าที่เป็นเซิร์ฟเวอร์ NAS คัดลอกข้อมูลบล็อกไปที่\nระบบไฟล์ EFS ติดตั้งระบบไฟล์ EFS กับอินสแตนซ์ C2\nให้บริการเนื้อหา",
-      "D": "สั่งซื้ออุปกรณ์ AWS Snowball Edge Storage Optimized คัดลอก\nสิ่งประดิษฐ์ข้อมูลคงที่ไปยังอุปกรณ์ จัดส่งอุปกรณ์ไปที่ AWS.",
-      "E": "สั่งซื้ออุปกรณ์ AWS Snowcons SSD คัดลอกสิ่งประดิษฐ์ข้อมูลคงที่ไปยังอุปกรณ์ เรือ\nอุปกรณ์ไปที่ AWS"
-    },
-    "answerTh": "คำตอบ C และ D: EFS เป็น shared NFS file system ที่ mount ได้จาก on-prem ผ่าน VPN และ EC2 fleet ทำให้ content updates ใช้ร่วมกัน; Snowball Edge เหมาะกับการขนย้าย 200 TB แบบ offline import เข้า S3",
-    "distractorsTh": {
-      "A": "weekly sync ทำให้เนื้อหาเก่าและอาจมี consistency conflicts",
-      "B": "EBS Multi-Attach ไม่ใช่ shared filesystem โดยตรงและการ sync weekly ไม่ทันเนื้อหา",
-      "E": "Snowcone SSD มี capacity ต่ำกว่า 200 TB มาก ไม่เหมาะกับขนาดงาน"
-    },
-    "shortNoteTh": "• EFS on-prem mount ต้องมี network reachability/NFS ports, VPN/DX และ security controls • Multiple clients ใช้ NFS semantics พร้อมตรวจ file locking/application behavior • Snowball Edge เลือก device/model/capacity และ import job ตามขนาดจริง • Snow family availability/capacity เปลี่ยนตามเวลา/Region",
-    "overviewTh": "เชื่อม on-prem ผ่าน VPN ไป EFS mount targets เพื่อให้ authors เขียน shared content; mount EFS บน EC2 app fleet; สั่ง Snowball Edge import job ส่ง archival dataset ไป S3",
-    "overviewFlow": [
-      "Authors/on-prem NAS clients",
-      "VPN → EFS shared file system",
-      "EC2 blog fleet in multiple AZs",
-      "Snowball Edge shipment → S3 archival data"
-    ],
-    "memoryTipTh": "ต้องแชร์ไฟล์เปลี่ยนทันทีทั้ง on-prem กับ EC2 ใช้ EFS; ข้อมูลหลายร้อย TB แบบ offline ใช้ Snowball",
-    "references": [
-      {
-        "label": "Mount EFS from on-premises",
-        "url": "https://docs.aws.amazon.com/efs/latest/ug/mounting-fs-mount-helper-direct.html"
-      },
-      {
-        "label": "Snowball Edge import jobs",
-        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/importjob.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "Application Load Balancer",
-      "Availability Zones",
-      "Availability Zone",
-      "AWS Snowball Edge",
-      "Site-to-Site VPN",
-      "EventBridge",
-      "on-premises",
-      "Amazon EBS",
-      "Amazon EC2",
-      "Amazon EFS",
-      "EBS volume",
-      "Amazon S3",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "EFS",
-      "NAS",
-      "SSD",
-      "VPN",
-      "S3",
-      "TB"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "AWS Snowball Edge",
-        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
-      },
-      {
-        "term": "Site-to-Site VPN",
-        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "Lambda",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "NAS",
-        "meaning": "network-attached storage ที่แชร์ไฟล์ในระบบเดิม"
-      },
-      {
-        "term": "SSD",
-        "meaning": "Solid State Drive คืออุปกรณ์จัดเก็บข้อมูลแบบ flash memory"
-      },
-      {
-        "term": "VPN",
-        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
-      },
-      {
-        "term": "TB",
-        "meaning": "เทราไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุที่ใหญ่กว่า GB"
-      }
-    ]
-  },
-  "504": {
-    "stemTh": "บริษัทวางแผนที่จะย้ายแอปพลิเคชัน on-premises รุ่นเก่าไปยัง AWS แอปพลิเคชั่นนี้เป็น Java\nเว็บแอปพลิเคชันที่ทำงานบน Apache Tomcat พร้อมฐานข้อมูล PostgreSQL\nบริษัทไม่สามารถเข้าถึงซอร์สโค้ดแต่สามารถปรับใช้แอปพลิเคชัน Java ได้\nไฟล์เก็บถาวร (JAR) แอปพลิเคชันมีปริมาณการเข้าชมเพิ่มขึ้นทุกสิ้นเดือน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
-    "optionsTh": {
-      "A": "Launch Amazon EC2 instance ในหลาย ๆ Availability Zones ปรับใช้ Tomcat และ\nPostgreSQL ไปยังอินสแตนซ์ทั้งหมดโดยใช้ Amazon Elastic File System (Amazon EFS)\nจุดเมานต์ ใช้ AWS Step Functions เพื่อปรับใช้อินสแตนซ์ EC2 เพิ่มเติมเพื่อปรับขนาด\nปริมาณการใช้ข้อมูลที่เพิ่มขึ้น",
-      "B": "Provision Amazon Elastic Kubernetes Service (Amazon EKS) ใน Auto Scaling group\nข้าม AWS หลายรายการ Regions ปรับใช้ Tomcat และ PostgreSQL ในอิมเมจคอนเทนเนอร์\nใช้ Network Load Balancer เพื่อปรับขนาดสำหรับการรับส่งข้อมูลที่เพิ่มขึ้น",
-      "C": "Refactor แอปพลิเคชัน Java ให้เป็น containers ที่ใช้ Python ใช้ AWS Lambda\nฟังก์ชั่นสำหรับตรรกะของแอปพลิเคชัน จัดเก็บข้อมูลแอปพลิเคชันไว้ใน Amazon DynamoDB ทั่วโลก\nตาราง ใช้ AWS Storage Gateway และการทำงานพร้อมกันของ Lambda เพื่อปรับขนาดเพื่อเพิ่ม\nTraffic.",
-      "D": "ใช้ AWS Elastic Beanstalk เพื่อปรับใช้เซิร์ฟเวอร์ Tomcat โดยอัตโนมัติ\nปรับขนาดในหลาย Availability Zones จัดเก็บข้อมูลแอปพลิเคชันไว้ใน\nAmazon RDS สำหรับฐานข้อมูล PostgreSQL ปรับใช้ Amazon CloudFront\nและ Application Load Balancer เพื่อปรับขนาดสำหรับการรับส่งข้อมูลที่เพิ่มขึ้น"
-    },
-    "answerTh": "คำตอบ D: Elastic Beanstalk รองรับ Java/Tomcat artifact deployment และจัดการ EC2/ALB/Auto Scaling; RDS PostgreSQL ดูแล DB operations; CloudFront/ALB รองรับ frontend traffic โดยไม่ต้องมี source code เพื่อ refactor",
-    "distractorsTh": {
-      "A": "ฐานข้อมูลหลายสำเนาบน EFS ไม่ใช่ PostgreSQL HA design และ Step Functions สร้าง instances เองเพิ่มงาน",
-      "B": "EKS multi-Region และ containerizing DB เพิ่ม ops มากและไม่มี source code สำหรับ app rewrite",
-      "C": "rewrite เป็น Python และย้าย relational data เป็น DynamoDB เป็นการเปลี่ยนระบบใหญ่เกินข้อกำหนด"
-    },
-    "shortNoteTh": "• Beanstalk Tomcat platform deploys WAR/JAR ตาม platform version • RDS Multi-AZ ใช้สำหรับ database HA; read scaling เป็นอีกกลไก • CloudFront cache static content; ALB routes dynamic requests • ข้อสอบกล่าว CloudFront/ALB ช่วย scale แต่ต้องตั้ง caching behavior ให้เหมาะ • ตรวจชนิด artifact กับ Beanstalk platform ให้ตรง: Tomcat ทั่วไป deploy WAR ส่วน Java SE platform รองรับ executable JAR; ถ้าต้นฉบับยืนยันว่าเป็น JAR ต้องเลือก platform/configuration ที่รองรับจริง",
-    "overviewTh": "สร้าง Beanstalk Tomcat environment แบบ load-balanced/multi-AZ ที่ autoscale ตาม metric; ใช้ RDS PostgreSQL แยกจาก app instances พร้อม backups/Multi-AZ; CloudFront อยู่หน้า ALB สำหรับ static/cacheable content",
-    "overviewFlow": [
-      "Users",
-      "CloudFront",
-      "ALB",
-      "Elastic Beanstalk Tomcat Auto Scaling",
-      "RDS PostgreSQL"
-    ],
-    "memoryTipTh": "มี binary deploy ได้แต่ไม่มี source code และต้องลด ops เลือก managed platform ที่ตรง runtime: Beanstalk Tomcat",
-    "references": [
-      {
-        "label": "Elastic Beanstalk Java/Tomcat",
-        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/create_deploy_Java.html"
-      },
-      {
-        "label": "RDS Multi-AZ",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "Least operational overhead",
-      "Application Load Balancer",
-      "Network Load Balancer",
-      "Operational overhead",
-      "Auto Scaling group",
-      "Availability Zones",
-      "AWS Step Functions",
-      "Amazon CloudFront",
-      "Availability Zone",
-      "Elastic Beanstalk",
-      "Amazon DynamoDB",
-      "Container image",
-      "Step Functions",
-      "Auto scaling",
-      "Auto Scaling",
-      "on-premises",
-      "Amazon EC2",
-      "Amazon EFS",
-      "Amazon EKS",
-      "Amazon RDS",
-      "AWS Lambda",
-      "CloudFront",
-      "Containers",
-      "PostgreSQL",
-      "container",
-      "DynamoDB",
-      "Regions",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "LEAST",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "EFS",
-      "EKS",
-      "JAR",
-      "RDS"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
-      },
-      {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "AWS Step Functions",
-        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
-      },
-      {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "Elastic Beanstalk",
-        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Container image",
-        "meaning": "package แอปและ dependency สำหรับรันเป็น container"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+        "term": "AWS DataSync",
+        "meaning": "บริการย้ายไฟล์และข้อมูลระหว่าง storage"
       },
       {
         "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Containers",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "JAR",
-        "meaning": "Java Archive คือไฟล์แพ็กเกจคลาสและ resource ของแอป Java"
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์แบบ managed"
       }
-    ]
-  },
-  "505": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายแพลตฟอร์ม on-premises IoT ไปยัง AWS แพลตฟอร์มประกอบด้วย\nส่วนประกอบต่อไปนี้:\nคลัสเตอร์ MongoDB เป็นที่เก็บข้อมูลสำหรับข้อมูล IoT ที่รวบรวมและประมวลผลทั้งหมด\nแอปพลิเคชันที่ใช้ Message Queuing Telemetry Transport (MQTT) เพื่อเชื่อมต่อกับ IoT\nอุปกรณ์ทุกๆ 5 นาทีเพื่อรวบรวมข้อมูล\nแอปพลิเคชันที่รันงานเป็นระยะเพื่อสร้างรายงานจากข้อมูล IoT งาน\nใช้เวลา 120-600 วินาทีในการวิ่งให้เสร็จ\nเว็บแอปพลิเคชันที่ทำงานบนเว็บเซิร์ฟเวอร์ ผู้ใช้ปลายทางใช้เว็บแอปพลิเคชันเพื่อสร้าง\nรายงานที่ประชาชนทั่วไปสามารถเข้าถึงได้\nบริษัทจำเป็นต้องย้ายแพลตฟอร์มไปที่ AWS เพื่อลด operational overhead ในขณะที่\nรักษาประสิทธิภาพ\nการผสมผสานขั้นตอนใดที่จะตรงตามข้อกำหนดเหล่านี้สำหรับ LEAST operational overhead\n(เลือกสามรายการ)",
-    "optionsTh": {
-      "A": "สร้างเครื่องสถานะ AWS Step Functions พร้อมด้วยงาน AUS Lambda เพื่อ\nเตรียมรายงานและเขียนรายงานไปที่ Amazon S3 กำหนดค่า\nAmazon CloudFront distribution ที่มี S3 origin เพื่อให้บริการ\nรายงาน",
-      "B": "สร้างฟังก์ชัน AWS Lambda ตั้งโปรแกรมฟังก์ชัน Lambda เพื่อเชื่อมต่อกับ IoT\nอุปกรณ์ ประมวลผลข้อมูลและเขียนข้อมูลไปยังที่เก็บข้อมูล กำหนดค่า Lambda\nเพื่อจัดเก็บข้อความชั่วคราวสำหรับการประมวลผล",
-      "C": "กำหนดค่าคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) ด้วย Amazon\nอินสแตนซ์ EC2 เพื่อจัดเตรียมรายงาน สร้างตัวควบคุมทางเข้าบนคลัสเตอร์ EKS\nเพื่อรองรับรายงาน",
-      "D": "เชื่อมต่ออุปกรณ์ IoT กับ AWS IoT Core เพื่อเผยแพร่ข้อความ สร้าง\nกฎ AWS IoT ที่ทำงานเมื่อได้รับข้อความ กำหนดค่า\nกฎในการเรียกใช้ฟังก์ชัน AWS Lambda ตั้งโปรแกรมฟังก์ชัน Lambda ให้\nแยกวิเคราะห์ แปลง และจัดเก็บข้อมูลข้อความของอุปกรณ์ไปยังที่เก็บข้อมูล",
-      "E": "Migrate คลัสเตอร์ MongoDB ไปยัง Amazon DocumentDB (ด้วย MongoDB\nความเข้ากันได้)",
-      "F": "ย้ายคลัสเตอร์ MongoDB ไปยังอินสแตนซ์ Amazon EC2"
-    },
-    "answerTh": "คำตอบ A, D, E: IoT Core รับ MQTT และ IoT rules ส่งข้อความให้ Lambda; Step Functions orchestrate jobs ที่ยาวกว่าการทำงานสั้นทั่วไปและ S3/CloudFront เสิร์ฟ reports; DocumentDB ลดงานจัดการ MongoDB-compatible cluster",
-    "distractorsTh": {
-      "B": "Lambda ไม่ควรเชื่อมออกไป poll devices โดยตรง และ Lambda layer ไม่ใช่ message queue/buffer",
-      "C": "EKS บน EC2 เพิ่ม cluster/node operations ทั้งที่ต้องการลดภาระ",
-      "F": "การย้าย MongoDB ไป EC2 ยังคงดูแล database servers/replication/patching เอง"
-    },
-    "shortNoteTh": "• Lambda timeout สูงสุด 15 นาที จึงรองรับงาน 120–600 วินาทีได้แต่ต้องจัดการ retries/state; Step Functions ช่วย orchestration • DocumentDB compatibility ไม่เท่ากับ MongoDB 100% ต้องทดสอบ features/query semantics • public reports ใช้ S3 private origin + CloudFront OAC • IoT rule/Lambda concurrency และ retries ต้องออกแบบกัน duplicate messages",
-    "overviewTh": "ส่ง MQTT telemetry เข้า IoT Core rules แล้วเรียก Lambda transform/store ใน DocumentDB; เมื่อขอรายงาน Step Functions เรียก processing tasks เขียน artifact ใน S3 และ CloudFront แจกจ่ายให้ public users",
-    "overviewFlow": [
-      "MQTT devices → AWS IoT Core",
-      "IoT rule → Lambda",
-      "Amazon DocumentDB",
-      "Step Functions report workflow → S3",
-      "CloudFront public report delivery"
     ],
-    "memoryTipTh": "IoT MQTT ใช้ IoT Core; periodic multi-step report ใช้ Step Functions; ลด MongoDB ops ใช้ DocumentDB หลังทดสอบ compatibility",
+    "format": 2
+  },
+  "503": {
+    "stemTh": "บริษัทกำลังย้าย blog platform ไป AWS เซิร์ฟเวอร์ on-premises เชื่อมต่อผ่าน AWS Site-to-Site VPN\nเนื้อหาบล็อกถูกอัปเดตหลายครั้งต่อวันโดยผู้เขียนหลายคน และให้บริการจาก file share บน network-attached storage (NAS)\nบริษัทต้องย้ายโดยไม่ทำให้การอัปเดตเนื้อหาช้า บริษัท deploy EC2 instance หลาย Availability Zone อยู่หลัง Application Load Balancer แล้ว\nนอกจากนี้ต้องย้ายข้อมูล archive 200 TB จาก on-premises ไป Amazon S3 โดยเร็วที่สุด\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **cron job** รายสัปดาห์ใน **EventBridge** ให้ **invoke Lambda function** เพื่ออัปเดต **EC2 instance** จาก **NAS**",
+      "B": "กำหนด **EBS Multi-Attach volume** ให้ **EC2 instance** ใช้ร่วมกัน และเขียน **code** ซิงก์ **EBS volume** กับ **NAS** รายสัปดาห์",
+      "C": "**Mount Amazon EFS file system** กับ **on-premises server** เพื่อทำหน้าที่เป็น **NAS** คัดลอกข้อมูลบล็อกไป **EFS** และ **mount EFS** กับ **EC2 instance** เพื่อให้บริการเนื้อหา",
+      "D": "สั่งซื้อ **AWS Snowball Edge Storage Optimized** คัดลอกข้อมูล **static** ลงอุปกรณ์แล้วส่งกลับ **AWS**",
+      "E": "สั่งซื้อ **AWS Snowcone SSD** คัดลอกข้อมูล **static** ลงอุปกรณ์แล้วส่งกลับ **AWS**"
+    },
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**, **D**\n\n**C** — **Amazon EFS** ทำให้เนื้อหาบล็อกถูกอัปเดตจากทั้ง **on-premises** และ **EC2** ได้ทันทีโดยไม่ต้องซิงก์เป็นช่วง ๆ\n\n**D** — **Snowball Edge Storage Optimized** รองรับการย้ายข้อมูลขนาดใหญ่อย่าง 200 **TB** ได้เร็วกว่าการส่งผ่าน **VPN** มาก",
+    "distractorsTh": {
+      "A": "การอัปเดต **EC2** แบบรายสัปดาห์ทำให้เนื้อหาใหม่ช้าและไม่ตรงกับความต้องการอัปเดตหลายครั้งต่อวัน",
+      "B": "**EBS Multi-Attach** ใช้ได้เฉพาะบาง **instance** ใน **AZ** เดียวกัน และการซิงก์รายสัปดาห์ทำให้เนื้อหาไม่ตรงกัน",
+      "E": "**Snowcone** มีความจุเล็กกว่ามาก ไม่เหมาะกับ 200 **TB** ซึ่งต้องใช้ **Snowball Edge** ที่มีความจุมากกว่า"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Site-to-Site VPN** การเชื่อมต่อเครือข่ายเข้ารหัสระหว่าง **on-premises** กับ **AWS**\n• **NAS** (**network-attached storage**) **file share** ที่ **on-premises**\n• **Amazon EFS file system** แบบ **NFS** ที่ **mount** ได้จากหลาย **instance**\n• **AWS Snowball Edge** อุปกรณ์ย้ายข้อมูลขนาดใหญ่แบบ **offline**\n• **AWS Snowcone** อุปกรณ์ขนาดเล็กกว่า ความจุน้อยกว่า\n• ตัวหลอก: **EBS Multi-Attach**, **cron job** รายสัปดาห์ และ **Snowcone**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกสองงาน:\n1) เนื้อหาบล็อกย้ายไป EFS ซึ่งใช้ร่วมกันได้ทั้ง on-premises และ EC2 เพื่อให้อัปเดตทันที\n2) ข้อมูล archive 200 TB ส่งด้วย Snowball Edge เพราะการส่งผ่าน VPN ช้าเกินไป\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → การย้ายข้อมูล → AWS",
+    "overviewFlow": [
+      "ผู้เขียนอัปเดตเนื้อหาบน EFS ผ่าน on-premises",
+      "EC2 ใน AZ หลายตัวอ่านเนื้อหาจาก EFS เดียวกัน",
+      "Archive 200 TB คัดลอกลง Snowball Edge",
+      "ส่ง Snowball Edge กลับ AWS แล้วนำเข้า S3"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "NAS และ server on-premises",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Archive 200 TB",
+                  "detail": "ย้ายด้วย Snowball Edge",
+                  "via": "คัดลอกลงอุปกรณ์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้ายและการเชื่อมต่อ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon EFS",
+              "tag": "ใช้ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "File system ที่ใช้ร่วมกัน",
+                  "detail": "mount ได้ทั้ง on-premises และ EC2",
+                  "via": "อัปเดตทันที"
+                }
+              ]
+            },
+            {
+              "label": "AWS Snowball Edge",
+              "tag": "ใช้ตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อุปกรณ์ offline",
+                  "detail": "ย้าย 200 TB",
+                  "via": "ส่งกลับ AWS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 ใน AZ หลายตัว + ALB",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Blog platform",
+                  "detail": "ให้บริการเนื้อหาจาก EFS",
+                  "via": "เสิร์ฟ"
+                }
+              ]
+            },
+            {
+              "label": "Amazon S3",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Archive",
+                  "detail": "รับข้อมูลจาก Snowball Edge",
+                  "via": "เก็บ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้เขียน → EFS (content path)",
+        "Snowball Edge → S3 (archive path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = บริการที่ใช้ตามเฉลย C และ D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า EFS mount จาก on-premises ผ่าน VPN ได้และ Snowcone ความจุน้อยกว่า จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ตัวเลือก E ใช้ 'Snowcons' ในต้นฉบับ (แก้เป็น Snowcone แล้ว)",
+    "memoryTipTh": "เนื้อหาที่อัปเดตบ่อยและต้องใช้ร่วมกันทันที → EFS · ข้อมูล archive ใหญ่ย้ายผ่าน VPN ไม่ทัน → Snowball Edge",
     "references": [
       {
-        "label": "IoT rules",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
+        "label": "Amazon EFS: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
       },
       {
-        "label": "Step Functions with Lambda",
-        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-lambda.html"
-      },
-      {
-        "label": "DocumentDB compatibility",
-        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/what-is.html"
+        "label": "AWS Snowball Edge: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
       }
     ],
     "sourceTermsEn": [
-      "Least operational overhead",
-      "CloudFront distribution",
-      "Operational overhead",
-      "AWS Step Functions",
-      "Amazon CloudFront",
-      "Step Functions",
-      "AWS IoT Core",
-      "on-premises",
-      "Amazon EC2",
-      "Amazon EKS",
-      "AWS Lambda",
-      "CloudFront",
+      "AWS Site-to-Site VPN",
+      "network-attached storage (NAS)",
+      "Application Load Balancer",
+      "Amazon EBS Multi-Attach",
+      "Amazon EFS",
+      "AWS Snowball Edge Storage Optimized",
+      "AWS Snowcone SSD",
       "Amazon S3",
-      "Amazon",
-      "Lambda",
-      "Origin",
-      "LEAST",
-      "MQTT",
-      "AUS",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "EKS",
-      "S3"
+      "Amazon EventBridge",
+      "AWS Lambda"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+        "term": "Site-to-Site VPN",
+        "meaning": "การเชื่อมต่อเครือข่ายเข้ารหัสระหว่าง on-premises กับ VPC"
       },
       {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+        "term": "NAS",
+        "meaning": "file storage ที่เชื่อมผ่านเครือข่าย"
       },
       {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
+        "term": "Amazon EFS",
+        "meaning": "file system แบบ NFS ที่ mount ได้จากหลาย instance"
       },
       {
-        "term": "AWS Step Functions",
-        "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
+        "term": "EBS Multi-Attach",
+        "meaning": "การใช้ EBS volume ร่วมกันได้หลาย instance ในข้อจำกัดบางอย่าง"
       },
       {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "term": "AWS Snowball Edge",
+        "meaning": "อุปกรณ์ย้ายข้อมูลขนาดใหญ่แบบ offline"
       },
       {
-        "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
+        "term": "AWS Snowcone",
+        "meaning": "อุปกรณ์ย้ายข้อมูลขนาดเล็กกว่าและความจุน้อยกว่า Snowball Edge"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "Amazon EventBridge",
+        "meaning": "บริการ event bus และ scheduler"
       },
       {
         "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "meaning": "บริการเก็บ object"
+      }
+    ],
+    "format": 2
+  },
+  "504": {
+    "stemTh": "บริษัทจะย้าย application Java เก่าจาก on-premises ไป AWS แอปรันบน Apache Tomcat และใช้ PostgreSQL\nบริษัทไม่มี source code แต่สามารถ deploy ไฟล์ JAR ได้ แอปมี traffic เพิ่มขึ้นทุกสิ้นเดือน\nโซลูชันใดตรงตามข้อกำหนดด้วย operational overhead น้อยที่สุด?",
+    "optionsTh": {
+      "A": "เปิด **EC2 instance** หลาย **AZ deploy Tomcat** และ **PostgreSQL** ทุก **instance** โดยใช้ **EFS mount point** ใช้ **Step Functions deploy EC2** เพิ่มเมื่อ **traffic** เพิ่ม",
+      "B": "จัดหา **Amazon EKS** ใน **Auto Scaling group** ข้ามหลาย **Region deploy Tomcat** และ **PostgreSQL** เป็น **container image** ใช้ **Network Load Balancer** ปรับตาม **traffic**",
+      "C": "**Refactor** แอป **Java** เป็น **container** ที่ใช้ **Python** ใช้ **Lambda** สำหรับ **logic** เก็บข้อมูลใน **DynamoDB global table** และใช้ **Storage Gateway** กับ **Lambda concurrency**",
+      "D": "ใช้ **AWS Elastic Beanstalk deploy Tomcat server** พร้อม **auto scaling** หลาย **AZ** เก็บข้อมูลใน **Amazon RDS for PostgreSQL** และใช้ **CloudFront** กับ **ALB** รองรับ **traffic**"
+    },
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **Elastic Beanstalk** เป็น **platform** แบบ **managed** ที่จัดการ **deploy**, **load balancing** และ **auto scaling** ของแอป **Java/Tomcat** ให้ จึงลดภาระการดูแลลงมาก ส่วน **RDS for PostgreSQL** ทำให้ฐานข้อมูลถูกดูแลโดย **AWS** และ **CloudFront** กับ **ALB** รองรับ **traffic** ที่พุ่งช่วงสิ้นเดือน",
+    "distractorsTh": {
+      "A": "การใช้ **EFS mount** เพื่อรัน **PostgreSQL** บนหลาย **instance** ไม่เหมาะกับฐานข้อมูล และ **Step Functions** ต้องจัดการ **scaling** เองจึงมีภาระสูง",
+      "B": "**EKS** ข้ามหลาย **Region** ต้องดูแล **cluster**, **container** และ **database** เองจำนวนมาก ทำให้ **operational overhead** สูง",
+      "C": "การ **refactor** เป็น **Python** และ **Lambda** ต้องเขียนแอปใหม่ทั้งหมด ขัดกับข้อจำกัดที่บริษัทไม่มี **source code**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Apache Tomcat web server** สำหรับ **Java application**\n• **JAR file** ไฟล์ **Java** ที่บริษัท **deploy** ได้\n• **AWS Elastic Beanstalk platform managed** สำหรับ **deploy** แอปเว็บ\n• **Amazon RDS for PostgreSQL** ฐานข้อมูลแบบ **managed**\n• **Operational overhead** ภาระการดูแลระบบที่ต้องทำเอง\n• ตัวหลอก: **EKS** หลาย **Region**, **EFS** กับ **Step Functions** และการ **refactor** เป็น **Lambda**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ AWS จัดการส่วนใหญ่:\n1) Elastic Beanstalk deploy Tomcat และจัด auto scaling ข้าม AZ\n2) RDS for PostgreSQL จัดการฐานข้อมูลแทนการดูแลเอง\n3) CloudFront กับ ALB จัดการ traffic ที่พุ่งสิ้นเดือน\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → CloudFront และ ALB → Beanstalk และ RDS",
+    "overviewFlow": [
+      "ผู้ใช้เข้า CloudFront",
+      "ALB กระจายไปยัง Tomcat ที่ Beanstalk จัดการ",
+      "Auto scaling เพิ่ม instance ช่วงสิ้นเดือน",
+      "Tomcat เขียนและอ่านจาก RDS for PostgreSQL"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon CloudFront",
+              "tag": "เพิ่มตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CDN",
+                  "detail": "ลด latency และรับ traffic",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Application",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Elastic Beanstalk + ALB",
+              "tag": "ใช้ตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Tomcat หลาย AZ",
+                  "detail": "auto scaling จัดการให้",
+                  "via": "ประมวลผล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon RDS for PostgreSQL",
+              "tag": "ใช้ตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ฐานข้อมูลที่ AWS ดูแล",
+                  "detail": "backup และ scaling อัตโนมัติ",
+                  "via": "เก็บข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → CloudFront → ALB → Tomcat (request path)",
+        "Tomcat → RDS for PostgreSQL (data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = บริการที่ใช้ตามเฉลย D"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่า Elastic Beanstalk รองรับ Tomcat และจัด auto scaling ได้ จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "แอป Java/Tomcat ที่ไม่มี source code และต้องการ operational overhead น้อย → Elastic Beanstalk + RDS",
+    "references": [
+      {
+        "label": "AWS Elastic Beanstalk: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Java web application",
+      "Apache Tomcat",
+      "PostgreSQL",
+      "JAR files",
+      "Amazon EC2",
+      "Amazon EFS",
+      "AWS Step Functions",
+      "Amazon EKS",
+      "Network Load Balancer",
+      "AWS Lambda",
+      "Amazon DynamoDB global tables",
+      "AWS Storage Gateway",
+      "AWS Elastic Beanstalk",
+      "Amazon RDS for PostgreSQL",
+      "Amazon CloudFront",
+      "Application Load Balancer"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Apache Tomcat",
+        "meaning": "web server และ container สำหรับแอป Java"
       },
       {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+        "term": "JAR file",
+        "meaning": "ไฟล์แพ็กเกจของ Java application"
+      },
+      {
+        "term": "AWS Elastic Beanstalk",
+        "meaning": "platform managed สำหรับ deploy และ scale แอปเว็บ"
+      },
+      {
+        "term": "Amazon RDS for PostgreSQL",
+        "meaning": "ฐานข้อมูล PostgreSQL แบบ managed"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "ภาระการดูแลระบบที่ทีมต้องทำเอง"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "Kubernetes แบบ managed ของ AWS"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ส่งเนื้อหาจาก edge location"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ระดับ application"
+      }
+    ],
+    "format": 2
+  },
+  "505": {
+    "stemTh": "บริษัทย้ายแพลตฟอร์ม IoT จาก on-premises ไป AWS แพลตฟอร์มประกอบด้วย MongoDB cluster เป็น data store, แอปที่ใช้ MQTT เชื่อมอุปกรณ์ทุก 5 นาที, แอปที่รัน job รายงาน 120–600 วินาที และเว็บแอปที่ผู้ใช้ทั่วไปสร้างรายงานเข้าถึงได้\nบริษัทต้องการลด operational overhead โดยรักษา performance\nชุดขั้นตอนใดสามข้อตรงตามข้อกำหนดด้วย operational overhead น้อยที่สุด? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **AWS Step Functions state machine** ที่ใช้ **AWS Lambda task** เตรียมรายงานและเขียนลง **S3** และตั้ง **CloudFront distribution** ที่มี **S3 origin** เพื่อเสิร์ฟรายงาน",
+      "B": "สร้าง **Lambda function** ที่เชื่อมต่อกับอุปกรณ์ **IoT** ประมวลผลข้อมูล และเขียนลง **data store** และตั้ง **Lambda layer** เพื่อเก็บข้อความชั่วคราว",
+      "C": "ตั้ง **Amazon EKS cluster** พร้อม **EC2 instance** สำหรับเตรียมรายงาน และสร้าง **ingress controller** บน **EKS** เพื่อเสิร์ฟรายงาน",
+      "D": "เชื่อมอุปกรณ์ **IoT** กับ **AWS IoT Core** เพื่อ **publish message** สร้าง **AWS IoT rule** ที่เรียก **Lambda function** และให้ **Lambda** แยกวิเคราะห์ แปลง และเก็บข้อมูลลง **data store**",
+      "E": "ย้าย **MongoDB cluster** ไป **Amazon DocumentDB** (**with MongoDB compatibility**)",
+      "F": "ย้าย **MongoDB cluster** ไป **Amazon EC2 instance**"
+    },
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**, **D**, **E**\n\n**A** — **Step Functions** กับ **Lambda** เตรียมรายงานแบบ **serverless** แล้วเขียนลง **S3** และ **CloudFront** กับ **S3 origin** เสิร์ฟรายงานให้ผู้ใช้ทั่วไป\n\n**D** — **AWS IoT Core** รับ **MQTT** จากอุปกรณ์ และ **IoT rule** เรียก **Lambda** ประมวลผลข้อมูลโดยไม่ต้องดูแลเซิร์ฟเวอร์\n\n**E** — **Amazon DocumentDB** ที่เข้ากันได้กับ **MongoDB** ลดภาระการดูแลฐานข้อมูลโดยยังใช้ **API** เดิมได้",
+    "distractorsTh": {
+      "B": "**Lambda** ไม่ได้เชื่อมต่อกับอุปกรณ์ **IoT** โดยตรงตามแนวทางที่ควรใช้ และ **Lambda layer** ไม่ได้เก็บข้อความชั่วคราวสำหรับการประมวลผล",
+      "C": "**EKS** กับ **EC2** ต้องดูแล **cluster** และ **ingress** เองจำนวนมาก ทำให้ **operational overhead** สูง",
+      "F": "การย้าย **MongoDB** ไป **EC2** เป็นการดูแลฐานข้อมูลเองเพิ่มขึ้น ขัดกับเป้าหมายลด **operational overhead**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **MQTT** โปรโตคอลส่งข้อความเบาสำหรับอุปกรณ์ **IoT**\n• **AWS IoT Core** รับและส่งข้อความจากอุปกรณ์ **IoT**\n• **IoT rule** กฎที่ทำงานเมื่อมี **message** เข้า\n• **AWS Step Functions** ประสานงาน **workflow** ของ **Lambda**\n• **Amazon DocumentDB** (**with MongoDB compatibility**) ฐานข้อมูลที่เข้ากับ **MongoDB API**\n• **Operational overhead** ภาระการดูแลที่ทีมต้องทำเอง\n• ตัวหลอก: **Lambda** ตรงกับอุปกรณ์, **EKS** และการย้าย **MongoDB** ไป **EC2**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ AWS จัดการแต่ละส่วนแบบ managed:\n1) อุปกรณ์ส่ง MQTT ไป IoT Core และ rule เรียก Lambda เก็บข้อมูล\n2) ย้าย MongoDB ไป DocumentDB เพื่อไม่ต้องดูแลฐานข้อมูลเอง\n3) Step Functions และ Lambda เตรียมรายงานลง S3 และ CloudFront เสิร์ฟให้ผู้ใช้\nภาพด้านล่างแบ่งเป็นสามชั้น: อุปกรณ์และผู้ใช้ → การประมวลผล → การเก็บข้อมูลและเสิร์ฟ",
+    "overviewFlow": [
+      "อุปกรณ์ส่ง MQTT ไป AWS IoT Core",
+      "IoT rule เรียก Lambda เก็บลง DocumentDB",
+      "Step Functions สร้างรายงานลง S3",
+      "CloudFront เสิร์ฟรายงานให้ผู้ใช้ทั่วไป"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · อุปกรณ์และผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "IoT devices และผู้ใช้",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อุปกรณ์ MQTT",
+                  "detail": "ส่งข้อมูลทุก 5 นาที",
+                  "via": "publish"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS IoT Core + IoT rule",
+              "tag": "ใช้ตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Rule เรียก Lambda",
+                  "detail": "เมื่อมี message เข้า",
+                  "via": "ส่ง event"
+                }
+              ]
+            },
+            {
+              "label": "Step Functions + Lambda",
+              "tag": "ใช้ตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เตรียมรายงาน 120–600 วินาที",
+                  "detail": "ทำงานแบบ serverless",
+                  "via": "เขียนรายงาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บและเสิร์ฟ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon DocumentDB",
+              "tag": "ย้ายตามเฉลย E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Data store ของ IoT",
+                  "detail": "เข้ากันได้กับ MongoDB",
+                  "via": "เก็บข้อมูล"
+                }
+              ]
+            },
+            {
+              "label": "S3 + CloudFront",
+              "tag": "เสิร์ฟตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รายงานที่สร้างแล้ว",
+                  "detail": "ผู้ใช้ทั่วไปเข้าถึงได้",
+                  "via": "เสิร์ฟ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "อุปกรณ์ → IoT Core → Lambda → DocumentDB (ingest path)",
+        "Step Functions → S3 → CloudFront (report path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = บริการที่ใช้ตามเฉลย A, D และ E"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความเข้ากันได้ของ DocumentDB กับ MongoDB API จากความรู้ทั่วไป ควรตรวจว่า feature ที่ใช้ตรงกันก่อนย้ายจริง ตัวเลือก B ในต้นฉบับมี 'process the data.' ที่มีจุดเกิน ซึ่งผมไม่ได้แก้เนื้อหา",
+    "memoryTipTh": "IoT ที่ใช้ MQTT → IoT Core + IoT rule เรียก Lambda · MongoDB → DocumentDB · รายงานหนัก → Step Functions + S3 + CloudFront",
+    "references": [
+      {
+        "label": "AWS IoT Core: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/what-is-aws-iot.html"
+      },
+      {
+        "label": "Amazon DocumentDB: ความเข้ากันได้กับ MongoDB",
+        "url": "https://docs.aws.amazon.com/documentdb/latest/developerguide/compatibility.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "MongoDB cluster",
+      "MQTT",
+      "AWS Step Functions",
+      "AWS Lambda",
+      "Amazon S3",
+      "Amazon CloudFront",
+      "Amazon EKS",
+      "AWS IoT Core",
+      "IoT rule",
+      "Lambda layer",
+      "Amazon DocumentDB (with MongoDB compatibility)",
+      "Amazon EC2"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "MongoDB",
+        "meaning": "ฐานข้อมูลเอกสาร (document database) ที่ต้นทางใช้อยู่"
       },
       {
         "term": "MQTT",
-        "meaning": "โปรโตคอลส่งข้อความแบบ publish/subscribe ขนาดเล็ก นิยมใช้กับ IoT"
+        "meaning": "โปรโตคอลส่งข้อความเบาสำหรับอุปกรณ์ IoT"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "AWS IoT Core",
+        "meaning": "บริการรับและจัดการข้อความจากอุปกรณ์ IoT"
+      },
+      {
+        "term": "IoT rule",
+        "meaning": "กฎที่ทำงานเมื่อมี message ตรงเงื่อนไข และส่งต่อไปยังเป้าหมาย"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการประสาน workflow ของ Lambda และบริการอื่น"
+      },
+      {
+        "term": "Amazon DocumentDB",
+        "meaning": "ฐานข้อมูลเอกสารแบบ managed ที่เข้ากับ MongoDB API"
+      },
+      {
+        "term": "Lambda layer",
+        "meaning": "ชุดไลบรารีหรือ dependency ที่แชร์ให้ Lambda function ได้"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "Kubernetes แบบ managed ของ AWS"
       }
-    ]
+    ],
+    "format": 2
   },
   "506": {
-    "stemTh": "บริษัทสร้าง Amazon API Gateway API และแบ่งปัน API กับภายนอก\nทีมพัฒนา API ใช้ฟังก์ชัน AWS Lambda และปรับใช้กับสเตจที่\nชื่อว่าโปรดักชั่น\nทีมพัฒนาภายนอกเป็นผู้บริโภค API เพียงผู้เดียว API ประสบปัญหากะทันหัน\nการใช้งานที่เพิ่มขึ้นในช่วงเวลาที่กำหนด ทำให้เกิดความกังวลเรื่องต้นทุนที่เพิ่มขึ้น บริษัท\nจำเป็นต้องจำกัดต้นทุนและการใช้งานโดยไม่ต้องแก้ไขฟังก์ชัน Lambda\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "stemTh": "บริษัทสร้าง Amazon API Gateway API และแชร์ให้ทีมพัฒนาภายนอกซึ่งเป็นผู้ใช้เพียงกลุ่มเดียว API ใช้ AWS Lambda และถูก deploy ที่ stage ชื่อ Production\nการใช้งานเพิ่มขึ้นฉับพลันในบางช่วงเวลา ทำให้ค่าใช้จ่ายเพิ่ม บริษัทต้องจำกัดค่าใช้จ่ายและการใช้งานโดยไม่ต้องแก้ Lambda function\nโซลูชันใดคุ้มค่าที่สุด?",
     "optionsTh": {
-      "A": "กำหนดค่า API เพื่อส่งคำขอไปยัง Amazon Simple Queue Service (Amazon SQS)\nคิวแทนโดยตรงไปยังฟังก์ชัน Lambda อัพเดตฟังก์ชัน Lambda เป็น\nใช้ข้อความจากคิวและประมวลผลคำขอ ตั้งค่าคิว\nเพื่อเรียกใช้ฟังก์ชัน Lambda เมื่อมีข้อความใหม่มาถึง",
-      "B": "กำหนดค่า provisioned concurrency สำหรับแต่ละฟังก์ชัน Lambda ใช้แอปพลิเคชัน AWS\nAuto Scaling เพื่อลงทะเบียนฟังก์ชัน Lambda เป็นเป้าหมาย กำหนดตารางเวลาการปรับขนาดเป็น\nเพิ่มและลดความจุเพื่อให้ตรงกับการเปลี่ยนแปลงในการใช้งาน API",
-      "C": "สร้างคีย์ API Gateway API และ AWS WAF Regional web ACL เชื่อมโยง\nACL ของเว็บพร้อมขั้นตอนการผลิต เพิ่มกฎที่อิงตามอัตราลงใน ACL ของเว็บ ในกฎ\nระบุขีดจำกัดอัตราและการรวมคำขอแบบกำหนดเองที่ใช้ X-API-Key\nส่วนหัว แบ่งปันคีย์ API กับทีมพัฒนาภายนอก",
-      "D": "สร้างคีย์ API Gateway API และแผนการใช้งาน กำหนดขีดจำกัด throttling\nและโควต้าในแผนการใช้งาน เชื่อมโยงแผนการใช้งานกับ\nขั้นตอนการผลิตและคีย์ API แชร์คีย์ API กับภายนอก\nทีมพัฒนา"
+      "A": "ให้ **API** ส่งคำขอเข้า **Amazon SQS queue** แทน **Lambda** แก้ **Lambda** ให้อ่านจาก **queue** และตั้งให้ **queue invoke Lambda**",
+      "B": "ตั้ง **provisioned concurrency** ให้แต่ละ **Lambda** ใช้ **Application Auto Scaling** ลงทะเบียน **Lambda** เป็นเป้าหมาย และตั้ง **scaling schedule**",
+      "C": "สร้าง **API key** และ **AWS WAF Regional web ACL** ผูกกับ **Production stage** เพิ่ม **rate-based rule** ที่ใช้ **X-API-Key header** และแชร์ **API key**",
+      "D": "สร้าง **API key** และ **usage plan** ของ **API Gateway** กำหนด **throttling limit** และ **quota** ใน **usage plan** ผูก **usage plan** กับ **Production stage** และ **API key** แล้วแชร์ **API key**"
     },
-    "answerTh": "คำตอบ D: API Gateway usage plan จำกัด throttling rate/burst และ quota ต่อ API key โดยไม่แก้ Lambda code; เหมาะกับ consumer เดียวที่ต้องการโควตาการใช้",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **D**\n\n**D** — **usage plan** ของ **API Gateway** กำหนด **throttling** (**requests** ต่อวินาที) และ **quota** (จำนวนรวมต่อวันหรือเดือน) ได้โดยตรง เมื่อผูกกับ **API key** ที่แชร์ให้ทีมภายนอกก็จำกัดการใช้งานและค่าใช้จ่ายได้ โดยไม่ต้องแก้ **Lambda**",
     "distractorsTh": {
-      "A": "ต้องเปลี่ยน architecture/processing semantics และปรับ Lambda ให้ consume queue",
-      "B": "เพิ่มค่า compute capacity ไม่ได้จำกัดจำนวน API calls หรือค่าใช้จ่ายโดยตรง",
-      "C": "WAF rate rule เป็นอีกทางเลือกแต่มีการตั้งค่า/คิดค่าใช้จ่ายเพิ่ม; API usage plan ตรงกับการจำกัด consumer ด้วย key มากกว่า"
+      "A": "การเปลี่ยนเป็น **SQS** ต้องแก้โค้ด **Lambda** ให้อ่านจากคิว ขัดกับโจทย์ที่ห้ามแก้ **Lambda**",
+      "B": "**provisioned concurrency** มีค่าใช้จ่ายต่อเนื่องและทำให้ค่าใช้จ่ายสูงขึ้น ไม่ได้จำกัดการใช้งาน",
+      "C": "**WAF Regional** มีค่าใช้จ่ายเพิ่ม และ **rate-based rule** ควบคุมอัตรา **request** ไม่ใช่ **quota** รายเดือนหรือ **usage plan** ของ **API Gateway**"
     },
-    "shortNoteTh": "• API keys ใช้ identify usage-plan clients ไม่ใช่ authentication/authorization secret • ใช้ IAM/Cognito/Lambda authorizer สำหรับ auth • Usage-plan throttles/quotas เป็น best-effort limits ไม่ใช่ hard cost cap; monitor billing/alarms เพิ่ม",
-    "overviewTh": "สร้าง API key ต่อ external team, ผูก key กับ usage plan ที่กำหนด allowed APIs/stage/throttle/quota; แจก key อย่างปลอดภัยและติดตาม usage/billing alarms",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **API key** ตัวระบุผู้เรียกที่ใช้คุมการเข้าถึง\n• **Usage plan** กำหนด **throttling** และ **quota** ให้ **API key**\n• **Throttling** จำกัดอัตรา **request** ต่อวินาที\n• **Quota** จำกัดจำนวน **request** ต่อช่วงเวลา\n• **Stage** เช่น **Production** ที่ **deploy API**\n• ตัวหลอก: **SQS**, **provisioned concurrency** และ **WAF rate-based**",
+    "overviewTh": "ดีไซน์ที่ชนะคุมการเรียกที่ระดับ API Gateway ก่อนถึง Lambda:\n1) สร้าง API key ให้ทีมภายนอก\n2) usage plan กำหนด throttling และ quota\n3) ผูก usage plan กับ Production stage จึงจำกัดคำขอก่อนถึง Lambda\nภาพด้านล่างแบ่งเป็นสามชั้น: ทีมภายนอก → API Gateway และ usage plan → Lambda",
     "overviewFlow": [
-      "External team with API key",
-      "API Gateway usage plan/throttle/quota",
-      "Production stage",
-      "Lambda backend"
+      "ทีมภายนอกส่งคำขอพร้อม API key",
+      "Usage plan ตรวจ throttling และ quota",
+      "คำขอที่ผ่านถูกส่งไป Lambda",
+      "คำขอเกินลิมิตถูกปฏิเสธ"
     ],
-    "memoryTipTh": "จำกัด consumer usage ของ API โดยไม่แก้ backend ใช้ API key + usage plan; key ไม่ใช่ auth mechanism",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้เรียก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ทีมพัฒนาภายนอก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้เรียก API",
+                  "detail": "ส่ง API key",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ควบคุมการใช้งาน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway usage plan",
+              "tag": "สร้างตามเฉลย D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "API key + usage plan",
+                  "detail": "throttling และ quota",
+                  "via": "ตรวจลิมิต"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Backend",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Production stage + Lambda",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda functions",
+                  "detail": "ไม่ต้องแก้โค้ด",
+                  "via": "ประมวลผล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ทีมภายนอก → usage plan (request path)",
+        "usage plan → Lambda ที่ Production stage (allowed path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างการทำงานของ usage plan กับ throttling และ quota จากความรู้ทั่วไปของ API Gateway ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "จำกัดการเรียก API ของผู้ใช้ภายนอกโดยไม่แก้ Lambda → API key + usage plan (throttling และ quota) ผูกกับ stage",
     "references": [
       {
-        "label": "API Gateway usage plans",
+        "label": "API Gateway: usage plans และ API keys",
         "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
       }
     ],
     "sourceTermsEn": [
-      "Provisioned Concurrency",
       "Amazon API Gateway",
-      "Auto scaling",
-      "Auto Scaling",
-      "API Gateway",
-      "Amazon SQS",
       "AWS Lambda",
-      "Throttling",
+      "Production stage",
+      "Amazon SQS",
+      "provisioned concurrency",
+      "AWS Application Auto Scaling",
+      "AWS WAF Regional",
+      "rate-based rule",
+      "API key",
+      "usage plan",
       "throttling",
-      "AWS WAF",
-      "web ACL",
-      "Amazon",
-      "Lambda",
-      "queue",
-      "API-",
-      "MOST",
-      "ACL",
-      "API",
-      "AWS",
-      "aws",
-      "SQS",
-      "WAF"
+      "quotas"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Provisioned Concurrency",
-        "meaning": "เตรียม execution environments ลด cold start ไม่ใช่ DB pool"
+        "term": "Stage",
+        "meaning": "สภาพแวดล้อม deploy ของ API เช่น Production"
       },
       {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+        "term": "API key",
+        "meaning": "ตัวระบุผู้เรียก API ใช้ผูกกับ usage plan"
       },
       {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "Usage plan",
+        "meaning": "กลไกกำหนด throttling และ quota ของ API Gateway"
       },
       {
         "term": "Throttling",
-        "meaning": "การจำกัดอัตราคำขอเพื่อป้องกันระบบรับ traffic เกินที่กำหนด"
+        "meaning": "การจำกัดอัตรา request ต่อวินาที"
       },
       {
-        "term": "AWS WAF",
-        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
+        "term": "Quota",
+        "meaning": "จำนวน request สูงสุดในช่วงเวลาหนึ่ง"
       },
       {
-        "term": "web ACL",
-        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
+        "term": "Rate-based rule",
+        "meaning": "กฎ WAF ที่บล็อกเมื่ออัตรา request เกินค่าที่กำหนด"
       },
       {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-      },
-      {
-        "term": "ACL",
-        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Amazon SQS",
+        "meaning": "บริการคิวข้อความแบบ managed"
       }
-    ]
+    ],
+    "format": 2
   },
   "507": {
-    "stemTh": "บริษัทบันเทิงแห่งหนึ่งโฮสต์บริการจองตั๋วบนอินสแตนซ์ Linux Amazon EC2\nที่อยู่ใน Auto Scaling group บริการจองตั๋วใช้ไฟล์ราคา ไฟล์ราคาคือ\nเก็บไว้ในที่เก็บข้อมูล Amazon S3 ที่มีที่เก็บข้อมูลมาตรฐาน S3 โซลูชันการกำหนดราคากลางนั่นคือ\nโฮสต์โดยบุคคลที่สามจะอัปเดตไฟล์การกำหนดราคา\nไฟล์ราคาจะอัปเดตทุกๆ 1-15 นาทีและมีรายการโฆษณาหลายพันรายการ การกำหนดราคา\nไฟล์จะถูกดาวน์โหลดไปยังแต่ละอินสแตนซ์ EC2 เมื่ออินสแตนซ์เปิดใช้งาน\nอินสแตนซ์ EC2 บางครั้งใช้ข้อมูลการกำหนดราคาที่ล้าสมัยซึ่งอาจส่งผลให้มีข้อผิดพลาดได้\nค่าใช้จ่ายสำหรับลูกค้า\nวิธีแก้ไขปัญหาใดที่จะแก้ไขปัญหานี้ได้คุ้มค่าที่สุด?",
+    "stemTh": "บริษัทบันเทิงมี ticketing service บน EC2 instance Linux ใน Auto Scaling group ซึ่งใช้ pricing file ที่เก็บใน S3 bucket (S3 Standard)\nผู้ให้บริการภายนอกอัปเดต pricing file ทุก 1–15 นาที ไฟล์มีหลายพันรายการ และแต่ละ EC2 instance ดาวน์โหลดไฟล์ตอนเปิดเครื่อง\nบางครั้ง instance ใช้ข้อมูลราคาที่เก่า ทำให้คิดเงินลูกค้าผิด\nโซลูชันใดแก้ปัญหานี้อย่างคุ้มค่าที่สุด?",
     "optionsTh": {
-      "A": "สร้าง AWS Lambda function เพื่ออัปเดต Amazon DynamoDB table ด้วยราคาใหม่ทุกครั้งที่ไฟล์ราคาถูกแก้ไข แล้วปรับ ticketing service ให้ค้นหาราคาจาก DynamoDB",
-      "B": "สร้างฟังก์ชัน AWS Lambda เพื่ออัปเดต Amazon Elastic File System (Amazon\nEFS) แชร์ไฟล์กับไฟล์ราคาทุกครั้งที่อัปเดตไฟล์ อัพเดทการออกตั๋วครับ\nบริการเพื่อใช้ Amazon EFS เพื่อเข้าถึงไฟล์ราคา",
-      "C": "Load Mountpoint สำหรับ Amazon S3 ไปยัง AMI ของอินสแตนซ์ EC2\nกำหนดค่า Mountpoint สำหรับ Amazon S3 เพื่อติดตั้ง S3 bucket ที่\nมีไฟล์ราคา อัพเดทบริการจองตั๋วให้ชี้ไปที่\nจุดเมานต์และเส้นทางเพื่อเข้าถึงวัตถุ $3",
-      "D": "สร้างโวลุ่ม Amazon Elastic Block Store (Amazon EBS) ใช้ EBS Multi-Attach เพื่อ\nแนบวอลุ่มกับทุกอินสแตนซ์ EC2 เมื่ออินสแตนซ์ EC2 ใหม่เปิดใช้งาน\nกำหนดค่าอินสแตนซ์ใหม่เพื่ออัปเดตไฟล์ราคาบน EBS volume อัพเดต\nบริการจองตั๋วเพื่อชี้ไปยังแหล่งข้อมูลท้องถิ่นใหม่"
+      "A": "สร้าง **Lambda** อัปเดต **DynamoDB table** ทุกครั้งที่ **pricing file** เปลี่ยน และให้ **ticketing service** ค้นราคาจาก **DynamoDB**",
+      "B": "สร้าง **Lambda** อัปเดต **Amazon EFS file share** ด้วย **pricing file** ทุกครั้งที่เปลี่ยน และให้ **ticketing service** อ่านจาก **EFS**",
+      "C": "ติดตั้ง **Mountpoint for Amazon S3** บน **AMI** ของ **EC2** ตั้งให้ **mount S3 bucket** ที่มี **pricing file** แล้วให้ **ticketing service** ชี้ไปยัง **mount point** และ **path** ของ **S3 object**",
+      "D": "สร้าง **EBS volume** ใช้ **EBS Multi-Attach** ผูกกับทุก **instance** เมื่อ **instance** ใหม่เปิดให้อัปเดต **pricing file** บน **EBS** แล้วชี้ **service** ไปยัง **local source**"
     },
-    "answerTh": "คำตอบ C ตามข้อสอบ: Mountpoint for Amazon S3 ให้ instances อ่าน S3 object โดยตรงผ่าน filesystem interface จึงไม่ต้องใช้ local snapshot ตอน launch และหลีกเลี่ยงการ sync หลายสำเนา",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **C**\n\n**C** — **Mountpoint for Amazon S3** ทำให้ทุก **instance** เห็น **S3 bucket** เป็น **file system** ท้องถิ่น จึงอ่านไฟล์ล่าสุดได้เสมอโดยไม่ต้องดาวน์โหลดตอนเปิดเครื่องซ้ำ ลดค่าใช้จ่ายและความเสี่ยงการใช้ราคาเก่า และไม่ต้องมี **data store** หรือระบบซิงก์เพิ่ม",
     "distractorsTh": {
-      "A": "ต้องปรับ data model และแอปใหม่ รวมถึง pipeline update ราคา",
-      "B": "เพิ่ม filesystem/replication layer และต้องดูแล synchronization",
-      "D": "EBS Multi-Attach ไม่ได้ให้ shared filesystem/locking semantics และการเขียนพร้อมกันเสี่ยงข้อมูลเสีย"
+      "A": "**DynamoDB** ต้องเขียนโค้ดใหม่ให้ **service** ค้นราคาและเพิ่มค่าใช้จ่าย ขัดกับเป้าหมายคุ้มค่า",
+      "B": "**EFS** มีค่าใช้จ่ายสูงกว่า **S3** และต้องให้ **Lambda** คอยอัปเดต จึงซับซ้อนกว่า",
+      "D": "**EBS Multi-Attach** ใช้ได้เฉพาะบางประเภท **volume** และ **instance** ใน **AZ** เดียวกัน ไม่เหมาะกับ **fleet** ใน **Auto Scaling** และการอัปเดตด้วยมือเพิ่มภาระ"
     },
-    "shortNoteTh": "• Mountpoint ทำให้เข้าถึง S3 objects ผ่าน file interface แต่ไม่ใช่ POSIX filesystem เต็มรูปแบบ • ตรวจว่ารูปแบบ read/seek/list/rename และ consistency ที่ application ต้องการรองรับ • การเขียนทับ object ที่มีหลาย instances cache/visibility behavior ต้องทดสอบ • S3 มี strong read-after-write consistency แต่ client-side caches/configuration ยังมีผล",
-    "overviewTh": "ติดตั้ง/configure Mountpoint ใน AMI ให้ทุก EC2 อ่าน pricing object จาก S3; third party update object เดิมหรือ publish version/path ตาม deployment policy; ทดสอบ freshness/atomic update semantics ก่อน production",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Pricing file** ไฟล์ราคาที่อัปเดตบ่อย\n• **Mountpoint for Amazon S3 client** ที่ **mount S3 bucket** เป็น **file system** บน **Linux**\n• **Auto Scaling group** กลุ่ม **instance** ที่เปิดเพิ่มได้ตามโหลด\n• **EBS Multi-Attach** การผูก **EBS volume** กับหลาย **instance** ที่มีข้อจำกัด\n• ตัวหลอก: **DynamoDB**, **EFS** และ **EBS Multi-Attach**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ทุก instance อ่านไฟล์ล่าสุดจาก S3 โดยตรง:\n1) ผู้ให้บริการอัปเดต pricing file ใน S3 bucket เดิม\n2) ทุก EC2 mount bucket ด้วย Mountpoint for S3\n3) ticketing service อ่านไฟล์จาก path ที่ mount ไม่ต้องดาวน์โหลดซ้ำตอนเปิดเครื่อง\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ให้บริการราคา → S3 → fleet EC2",
     "overviewFlow": [
-      "Third party updates pricing object in S3",
-      "EC2 instances mount S3 bucket with Mountpoint",
-      "Ticket service reads current pricing object"
+      "ผู้ให้บริการอัปเดต pricing file ใน S3",
+      "EC2 mount bucket ด้วย Mountpoint",
+      "Ticketing service อ่าน path ที่ mount",
+      "ราคาที่ใช้เป็นข้อมูลล่าสุดเสมอ"
     ],
-    "memoryTipTh": "ต้องเลิกกระจายสำเนาไฟล์ S3 ไปทุก EC2 ให้พิจารณา Mountpoint แต่ตรวจ filesystem semantics ของแอป",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ต้นทางราคา",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ให้บริการราคาภายนอก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Central pricing solution",
+                  "detail": "อัปเดตไฟล์ทุก 1–15 นาที",
+                  "via": "อัปโหลด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเข้าถึงไฟล์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Mountpoint for Amazon S3",
+              "tag": "ติดตั้งบน AMI ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Mount point บน EC2",
+                  "detail": "อ่านไฟล์ล่าสุดจาก S3",
+                  "via": "อ่านไฟล์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูลและบริการ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 + EC2 fleet",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket (Standard)",
+                  "detail": "เก็บ pricing file"
+                },
+                {
+                  "title": "Ticketing service",
+                  "detail": "ใช้ราคาจาก mount path",
+                  "via": "คิดค่าบริการ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ให้บริการ → S3 (update path)",
+        "S3 → Mountpoint บน EC2 → ticketing (read path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้าง Mountpoint for Amazon S3 และข้อจำกัดของ EBS Multi-Attach จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจว่า Mountpoint รองรับการอ่านไฟล์ที่เปลี่ยนอย่างไร",
+    "memoryTipTh": "ไฟล์ที่ fleet ต้องอ่านล่าสุดจาก S3 โดยไม่ดาวน์โหลดซ้ำ → Mountpoint for Amazon S3 บน AMI",
     "references": [
       {
-        "label": "Mountpoint for Amazon S3",
+        "label": "Mountpoint for Amazon S3: ภาพรวม",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mountpoint.html"
       }
     ],
     "sourceTermsEn": [
+      "Linux Amazon EC2 instances",
       "Auto Scaling group",
-      "EBS Multi-Attach",
-      "Amazon DynamoDB",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EBS",
-      "Amazon EC2",
-      "Amazon EFS",
-      "AWS Lambda",
-      "EBS volume",
-      "Amazon S3",
-      "S3 bucket",
-      "DynamoDB",
-      "Amazon",
-      "Lambda",
-      "Linux",
-      "Item",
-      "MOST",
+      "Amazon S3 bucket",
+      "S3 Standard",
+      "pricing file",
+      "Mountpoint for Amazon S3",
       "AMI",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "EFS",
-      "S3"
+      "Amazon DynamoDB",
+      "Amazon EFS",
+      "Amazon EBS Multi-Attach",
+      "S3 object"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "term": "Pricing file",
+        "meaning": "ไฟล์ที่เก็บราคาสินค้าหรือตั๋ว"
       },
       {
-        "term": "EBS Multi-Attach",
-        "meaning": "attach volume บางชนิดให้หลาย EC2 ใน AZ เดียว แต่แอปต้องจัดการ concurrency/filesystem semantics"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Linux",
-        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
-      },
-      {
-        "term": "Item",
-        "meaning": "record ใน DynamoDB; design partition key เพื่อกระจาย traffic และหลีกเลี่ยง hot partitions"
+        "term": "Mountpoint for Amazon S3",
+        "meaning": "client ที่ mount S3 bucket เป็นโฟลเดอร์บน Linux"
       },
       {
         "term": "AMI",
-        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+        "meaning": "image ที่ใช้เปิด EC2 instance"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Amazon EFS",
+        "meaning": "file system แบบ NFS ที่ใช้ร่วมกันได้"
+      },
+      {
+        "term": "Amazon EBS Multi-Attach",
+        "meaning": "การผูก EBS volume กับหลาย instance ตามข้อจำกัด"
+      },
+      {
+        "term": "S3 Standard",
+        "meaning": "storage class มาตรฐานของ S3"
+      },
+      {
+        "term": "S3 object",
+        "meaning": "ไฟล์ที่เก็บใน S3 bucket"
       }
-    ]
+    ],
+    "format": 2
   },
   "508": {
-    "stemTh": "บริษัทมีแอปพลิเคชันที่ใช้อินสแตนซ์ Amazon EC2 ใน Auto Scaling group ที่\nแผนกประกันคุณภาพ (QA) จำเป็นต้องเปิดตัวสภาพแวดล้อมที่มีอายุสั้นจำนวนมาก\nเพื่อทดสอบแอปพลิเคชัน สภาพแวดล้อมของแอปพลิเคชันกำลังเปิดตัวโดยผู้จัดการของ\nแผนกโดยใช้เทมเพลต AWS CloudFormation ในการเปิดใช้สแต็ก ผู้จัดการจะใช้\nบทบาทที่ได้รับอนุญาตให้ใช้ CloudFormation, EC2 และ Auto Scaling APIs ผู้จัดการต้องการ\nเพื่อให้ผู้ทดสอบเปิดสภาพแวดล้อมของตนเองได้ แต่ไม่ต้องการให้สิทธิ์แบบกว้างๆ\nให้กับผู้ใช้แต่ละคน\nการตั้งค่าใดที่จะบรรลุเป้าหมายเหล่านี้?",
+    "stemTh": "บริษัทมี application บน EC2 ใน Auto Scaling group ทีม QA ต้องเปิดสภาพแวดล้อมทดสอบจำนวนมากแบบอายุสั้น\nปัจจุบันผู้จัดการแผนกเปิดด้วย CloudFormation template โดยใช้ role ที่มีสิทธิ์ CloudFormation, EC2 และ Auto Scaling\nผู้จัดการต้องการให้ tester เปิดสภาพแวดล้อมของตัวเองได้ แต่ไม่ต้องการให้สิทธิ์กว้างกับผู้ใช้แต่ละคน\nการตั้งค่าใดบรรลุเป้าหมายนี้?",
     "optionsTh": {
-      "A": "อัปโหลดเทมเพลต AWS CloudFormation ไปยัง Amazon S3 ให้ผู้ใช้ใน QA\nการอนุญาตให้แผนกรับบทบาทผู้จัดการและเพิ่มนโยบายที่จำกัด\nสิทธิ์ในเทมเพลตและทรัพยากรที่สร้างขึ้น ฝึกอบรมผู้ใช้ให้เปิดตัว\nเทมเพลตจากคอนโซล CloudFormation",
-      "B": "สร้างผลิตภัณฑ์แคตตาล็อกบริการ AWS จากสภาพแวดล้อม\nแม่แบบ เพิ่มข้อจำกัดการเปิดตัวให้กับผลิตภัณฑ์ที่มีบทบาทที่มีอยู่\nให้สิทธิ์ผู้ใช้ในแผนก QA ใช้บริการ AWS\nแค็ตตาล็อก APIs เท่านั้น ฝึกอบรมผู้ใช้ให้เปิดใช้เทมเพลตจาก AWS\nคอนโซลแค็ตตาล็อกบริการ",
-      "C": "อัปโหลดเทมเพลต AWS CloudFormation ไปยัง Amazon S3 ให้ผู้ใช้ใน QA\nการอนุญาตจากแผนกให้ใช้ CloudFormation และ S3 APIs โดยมีเงื่อนไขว่า\nจำกัดสิทธิ์ให้กับเทมเพลตและทรัพยากรที่สร้าง ฝึกอบรมผู้ใช้ให้\nเรียกใช้เทมเพลตจากคอนโซล CloudFormation",
-      "D": "สร้างแอปพลิเคชัน AWS Elastic Beanstalk จากเทมเพลตสภาพแวดล้อม ให้\nผู้ใช้ในแผนก QA อนุญาตให้ใช้สิทธิ์ Elastic Beanstalk เท่านั้น รถไฟ\nผู้ใช้เพื่อเปิดสภาพแวดล้อม Elastic Beanstalk ด้วย Elastic Beanstalk CLI โดยผ่าน\nบทบาทที่มีอยู่ต่อสิ่งแวดล้อมในฐานะบทบาทการบริการ"
+      "A": "อัปโหลด **template** ไป **S3** ให้ผู้ใช้ **QA assume role** ของผู้จัดการ พร้อม **policy** จำกัดสิทธิ์เฉพาะ **template** และ **resource** ที่สร้าง แล้วฝึกให้เปิดจาก **CloudFormation console**",
+      "B": "สร้าง **AWS Service Catalog product** จาก **environment template** เพิ่ม **launch constraint** ด้วย **role** ที่มีอยู่ ให้ผู้ใช้ **QA** ใช้เฉพาะ **Service Catalog API** และฝึกให้เปิดจาก **Service Catalog console**",
+      "C": "อัปโหลด **template** ไป **S3** ให้ผู้ใช้ **QA** ใช้สิทธิ์ **CloudFormation** และ **S3 API** พร้อม **condition** จำกัดเฉพาะ **template** และ **resource** ที่สร้าง",
+      "D": "สร้าง **Elastic Beanstalk application** จาก **environment template** ให้ผู้ใช้ **QA** ใช้สิทธิ์ **Elastic Beanstalk** และเปิด **environment** ด้วย **EB CLI** โดยส่ง **role** ที่มีอยู่เป็น **service role**"
     },
-    "answerTh": "คำตอบ B: Service Catalog launch constraint ใช้ provisioning role ของ admin แทนการให้ผู้ใช้มีสิทธิ์สร้าง EC2/ASG โดยตรง; testers ได้สิทธิ์ launch เฉพาะ product ที่อนุมัติ",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **B**\n\n**B** — **Service Catalog** ทำให้ผู้ดูแลเผยแพร่ **template** เป็น **product** และใช้ **launch constraint** ให้ **product** ทำงานด้วย **role** ที่มีสิทธิ์ ผู้ใช้จึงใช้เพียง **Service Catalog** และเปิดได้เฉพาะ **template** ที่อนุมัติโดยไม่ต้องได้สิทธิ์กว้าง",
     "distractorsTh": {
-      "A": "ผู้ใช้ยัง assume role ที่มีสิทธิ์กว้าง และการจำกัดทุก resource ผ่าน policy ซับซ้อน",
-      "C": "การจำกัด CloudFormation และทรัพยากรที่สร้างได้ด้วย IAM conditions ยากและมีโอกาสให้สิทธิ์กว้าง",
-      "D": "Elastic Beanstalk ไม่ได้ให้ catalog governance สำหรับ template นี้และยังเสี่ยงส่ง role ที่กว้าง"
+      "A": "การให้ผู้ใช้ **assume role** ของผู้จัดการทำให้มีสิทธิ์เต็มของ **role** นั้น และ **policy** จำกัดในภายหลังทำได้ยากและเสี่ยงสูง",
+      "C": "การให้สิทธิ์ **CloudFormation** และ **S3** ยังกว้างและเสี่ยงต่อการสร้าง **resource** ที่ไม่ได้ตั้งใจ",
+      "D": "**Elastic Beanstalk** ไม่ได้ใช้ **CloudFormation template** โดยตรงตามโจทย์ และยังต้องให้สิทธิ์แบบกว้างกับผู้ใช้"
     },
-    "shortNoteTh": "• Service Catalog product เป็น approved template/package • Launch constraint กำหนด role ที่ใช้ provision • End users ต้องมี launch permissions เท่านั้น • ใช้ constraints/portfolio sharing และ tag-based access เพื่อแยกทีม",
-    "overviewTh": "ลงทะเบียน CloudFormation template เป็น Service Catalog product, กำหนด launch constraint ให้ role provisioning ที่จัดการโดย platform team, แชร์ portfolio กับ QA และให้สิทธิ์ launch/terminate product เท่านั้น",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFormation template** แม่แบบโครงสร้างพื้นฐาน\n• **AWS Service Catalog** แคตาล็อกที่แจกจ่าย **product** ที่อนุมัติแล้ว\n• **Launch constraint role** ที่ใช้เปิด **product** แทนผู้ใช้\n• **Assume role** การรับสิทธิ์ชั่วคราวของ **role** อื่น\n• **Elastic Beanstalk** บริการ **deploy** แอป\n• ตัวหลอก: **assume role** ของผู้จัดการ, สิทธิ์ **CloudFormation** และ **S3** กว้าง และ **Elastic Beanstalk**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกสิทธิ์ผู้ใช้ออกจากสิทธิ์การสร้าง resource:\n1) ผู้จัดการเผยแพร่ template เป็น Service Catalog product\n2) launch constraint ให้ product รันด้วย role ที่มีสิทธิ์\n3) tester มีสิทธิ์ใช้ Service Catalog เท่านั้น\nภาพด้านล่างแบ่งเป็นสามชั้น: tester → Service Catalog → CloudFormation และ resource",
     "overviewFlow": [
-      "CloudFormation template",
-      "Service Catalog product + launch role",
-      "QA user launches product",
-      "Resources provisioned under controlled role"
+      "ผู้จัดการสร้าง product จาก template",
+      "Launch constraint กำหนด role ที่ใช้เปิด",
+      "Tester เลือก product ใน Service Catalog",
+      "CloudFormation สร้าง resource ตาม role ที่กำหนด"
     ],
-    "memoryTipTh": "ให้ผู้ใช้ launch environment โดยไม่ให้ EC2/IAM permissions ตรง ใช้ Service Catalog launch constraint",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ทีม QA (testers)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Tester",
+                  "detail": "เปิด environment ได้เอง",
+                  "via": "เลือก product"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การควบคุม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Service Catalog",
+              "tag": "สร้างตามเฉลย B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Product จาก template",
+                  "detail": "launch constraint ระบุ role",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การสร้าง resource",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudFormation + EC2/ASG",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Stack สภาพแวดล้อมทดสอบ",
+                  "detail": "อายุสั้น",
+                  "via": "สร้าง resource"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Tester → Service Catalog (request path)",
+        "Service Catalog ใช้ launch constraint → CloudFormation (launch path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างความหมายของ launch constraint จากความรู้ทั่วไปของ Service Catalog ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "ให้ทีมเปิด stack เองโดยไม่ให้สิทธิ์กว้าง → Service Catalog product + launch constraint",
     "references": [
       {
-        "label": "Service Catalog launch constraints",
+        "label": "AWS Service Catalog: launch constraints",
         "url": "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/constraints-launch.html"
       }
     ],
     "sourceTermsEn": [
-      "Elastic Beanstalk environment",
+      "Amazon EC2",
       "Auto Scaling group",
       "AWS CloudFormation",
+      "IAM role",
+      "CloudFormation template",
+      "AWS Service Catalog",
+      "launch constraint",
       "Elastic Beanstalk",
-      "CloudFormation",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EC2",
-      "Amazon S3",
-      "Amazon",
-      "APIs",
-      "API",
-      "AWS",
-      "aws",
-      "CLI",
-      "ec2",
-      "EC2",
-      "QA",
-      "S3"
+      "Elastic Beanstalk CLI"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Elastic Beanstalk environment",
-        "meaning": "managed application environment ที่มี URL แยกกัน"
+        "term": "CloudFormation template",
+        "meaning": "ไฟล์นิยามทรัพยากร AWS เป็น infrastructure as code"
       },
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "term": "AWS Service Catalog",
+        "meaning": "บริการเผยแพร่และควบคุมการใช้ product ของ IaC"
       },
       {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+        "term": "Product (Service Catalog)",
+        "meaning": "template ที่ผ่านการอนุมัติและพร้อมให้ผู้ใช้เปิดได้"
+      },
+      {
+        "term": "Launch constraint",
+        "meaning": "กำหนด role ที่ใช้เปิด product แทนผู้ใช้"
+      },
+      {
+        "term": "Assume role",
+        "meaning": "การรับสิทธิ์ชั่วคราวของ role อื่น"
       },
       {
         "term": "Elastic Beanstalk",
-        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "APIs",
-        "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CLI",
-        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
-      },
-      {
-        "term": "QA",
-        "meaning": "Quality Assurance คือกระบวนการตรวจคุณภาพซอฟต์แวร์และความสอดคล้องกับข้อกำหนด"
+        "meaning": "บริการ deploy และจัดการแอปเว็บแบบ managed"
       }
-    ]
+    ],
+    "format": 2
   },
   "509": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS Region เดียวสำหรับเว็บไซต์อีคอมเมิร์ซ เว็บไซต์ประกอบด้วยเว็บ\nแอปพลิเคชันที่ทำงานบนอินสแตนซ์ Amazon EC2 หลายตัวที่อยู่ด้านหลัง Application Load Balancer\n(ALB) เว็บไซต์นี้ยังมีตาราง Amazon DynamoDB อีกด้วย ชื่อโดเมนที่กำหนดเองใน\nAmazon Route 53 เชื่อมโยงกับ ALB บริษัทสร้างใบรับรอง SSL/TLS ใน AWS\nตัวจัดการใบรับรอง (ACM) และแนบใบรับรองกับ ALB บริษัทไม่ได้ใช้ก\nเครือข่ายการจัดส่งเนื้อหาซึ่งเป็นส่วนหนึ่งของการออกแบบ\nบริษัทต้องการจำลองสแต็กแอปพลิเคชันทั้งหมดใน Region ที่สองเพื่อจัดเตรียม\nการกู้คืนความเสียหาย วางแผนสำหรับการเติบโตในอนาคต และมอบเวลาการเข้าถึงที่ดีขึ้นให้กับผู้ใช้ ก\nสถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันที่บรรลุเป้าหมายเหล่านี้และลดขนาดลง\nค่าใช้จ่ายในการบริหาร\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสามข้อ)",
+    "stemTh": "บริษัทขายของออนไลน์ใช้ Region เดียว มี web application บน EC2 หลายตัวอยู่หลัง ALB และมี DynamoDB table โดเมนเชื่อม Route 53 ไปยัง ALB ใช้ใบรับรอง ACM ที่ติดกับ ALB และไม่ใช้ CDN\nบริษัทต้องการ replicate ทั้ง stack ไป Region ที่สอง เพื่อ disaster recovery เติบโต และให้ผู้ใช้เข้าถึงได้เร็วขึ้น โดยให้ overhead การดูแลน้อยที่สุด\nชุดขั้นตอนใดสามข้อตรงตามข้อกำหนด? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "สร้างเทมเพลต AWS CloudFormation สำหรับโครงสร้างพื้นฐานปัจจุบัน\nการออกแบบ ใช้พารามิเตอร์สำหรับค่ากำหนดของระบบที่สำคัญ รวมถึง Region\nใช้เทมเพลต CloudFormation เพื่อสร้างโครงสร้างพื้นฐานใหม่\nRegion.",
-      "B": "ตัวที่สองใช้ AWS Management Console เพื่อจัดทำเอกสารการออกแบบโครงสร้างพื้นฐานที่มีอยู่ใน\nRegion ตัวแรกและเพื่อสร้างโครงสร้างพื้นฐานใหม่ใน Region.",
-      "C": "ที่สองอัปเดตบันทึกโซนที่โฮสต์ Route 53 สำหรับแอปพลิเคชันเพื่อใช้ weighted routing\nส่ง 50% ของการรับส่งข้อมูลไปยัง ALB ในแต่ละ Region.",
-      "D": "อัปเดตบันทึกโซนที่โฮสต์ Route 53 สำหรับแอปพลิเคชันที่จะใช้\nlatency-based routing. ส่งการรับส่งข้อมูลไปยัง ALB ในแต่ละ Region.",
-      "E": "อัปเดตการกำหนดค่าของตาราง DynamoDB ที่มีอยู่โดยเปิดใช้งาน\nสตรีม DynamoDB เพิ่ม Region ตัวที่สองเพื่อสร้างตารางสากล",
-      "F": "สร้างตาราง DynamoDB ใหม่ เปิดใช้งานสตรีม DynamoDB สำหรับตารางใหม่ เพิ่ม\nRegion ที่สองเพื่อสร้างตารางสากล คัดลอกข้อมูลจาก DynamoDB ที่มีอยู่\nตารางไปยังตารางใหม่เป็นการดำเนินการครั้งเดียว"
+      "A": "สร้าง **CloudFormation template** สำหรับโครงสร้างปัจจุบัน ใช้ **parameter** สำหรับค่าสำคัญรวมถึง **Region** แล้วใช้ **template** สร้างโครงสร้างใน **Region** ที่สอง",
+      "B": "ใช้ **AWS Management Console** บันทึกโครงสร้างปัจจุบันใน **Region** แรกและสร้างโครงสร้างใหม่ใน **Region** ที่สองด้วยมือ",
+      "C": "อัปเดต **Route** 53 **hosted zone** ให้ใช้ **weighted routing** ส่ง 50% ของ **traffic** ไปยัง **ALB** แต่ละ **Region**",
+      "D": "อัปเดต **Route** 53 **hosted zone** ให้ใช้ **latency-based routing** ส่ง **traffic** ไปยัง **ALB** แต่ละ **Region**",
+      "E": "อัปเดต **DynamoDB table** ที่มีอยู่โดยเปิด **DynamoDB Streams** แล้วเพิ่ม **Region** ที่สองเพื่อสร้าง **global table**",
+      "F": "สร้าง **DynamoDB table** ใหม่ เปิด **DynamoDB Streams** เพิ่ม **Region** ที่สองเป็น **global table** และคัดลอกข้อมูลจาก **table** เดิมแบบครั้งเดียว"
     },
-    "answerTh": "คำตอบ A, D, E: CloudFormation ทำ stack ซ้ำ, Route 53 latency routing ช่วยพาผู้ใช้ไป Region ที่ตอบสนองเร็ว, DynamoDB global tables replicate ตารางเดิมแบบ multi-Region",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**, **D**, **E**\n\n**A** — **CloudFormation template** ที่มี **parameter** สำหรับ **Region** ทำให้ **replicate** โครงสร้างไป **Region** ที่สองได้ซ้ำ ๆ โดยไม่ต้องทำด้วยมือ\n\n**D** — **latency-based routing** ส่งผู้ใช้ไปยัง **ALB** ที่ **latency** ต่ำสุด ทำให้เข้าถึงเร็วขึ้นและกระจาย **traffic** ตาม **Region**\n\n**E** — เปิด **DynamoDB Streams** บน **table** เดิมแล้วเพิ่ม **Region** เพื่อสร้าง **global table** ทำให้ข้อมูลซิงก์ข้าม **Region** โดยไม่ต้องย้ายข้อมูลใหม่",
     "distractorsTh": {
-      "B": "manual reconstruction มีความผิดพลาดและ operational overhead สูง",
-      "C": "weighted routing แบ่งสัดส่วนคงที่ ไม่เลือก Region ที่ latency ต่ำและอาจไม่เหมาะกับ DR traffic",
-      "F": "สร้างตารางใหม่และ one-time copy เพิ่มขั้นตอนย้ายข้อมูล ทั้งที่แปลงตารางเดิมเป็น global table ได้ตามเงื่อนไข service/version"
+      "B": "การสร้างด้วยมือเพิ่มความเสี่ยงและ **overhead** การดูแลสูง ขัดกับโจทย์",
+      "C": "**weighted routing** แบ่ง **traffic** ตามน้ำหนักโดยไม่ได้เลือก **Region** ที่ใกล้สุด และไม่ได้ให้ **latency** ดีขึ้นโดยตรง",
+      "F": "การสร้าง **table** ใหม่และคัดลอกข้อมูลเพิ่มงานและความเสี่ยง ทั้งที่เปิด **Streams** บน **table** เดิมได้โดยตรง"
     },
-    "shortNoteTh": "• CloudFormation parameters ช่วย reuse template แต่ต้องจัดการ Region-specific resources/certificates • Route 53 latency routing เน้น latency ไม่ใช่ failover guarantee; เพิ่ม health checks หากต้องถอน unhealthy Region • DynamoDB global tables มี multi-Region replication/conflict semantics และต้องตรวจ consistency mode/stream requirements รุ่นปัจจุบัน",
-    "overviewTh": "เก็บ infrastructure เป็น CloudFormation แล้ว deploy stack ใน Region สำรอง; เปิด global table replication ให้ข้อมูลพร้อมทั้งสอง Region; สร้าง Route 53 latency records สำหรับ ALB และเพิ่ม health checks/DR runbook",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFormation parameter** ค่าที่ปรับได้ต่อ **Region**\n• **Latency-based routing** เลือก **endpoint** ที่ **latency** ต่ำสุดให้ผู้ใช้\n• **Weighted routing** แบ่ง **traffic** ตามน้ำหนัก\n• **DynamoDB Streams** บันทึกการเปลี่ยนแปลงข้อมูลของ **table**\n• **DynamoDB global table** ฐานข้อมูลที่ซิงก์ข้ามหลาย **Region**\n• ตัวหลอก: **Console** ทำด้วยมือ, **weighted routing** และ **table** ใหม่",
+    "overviewTh": "ดีไซน์ที่ชนะให้ replicate ทั้ง stack ด้วยโค้ดและให้ผู้ใช้เลือก Region ที่ใกล้ที่สุด:\n1) CloudFormation template สร้าง stack เดียวกันใน Region ที่สอง\n2) Route 53 latency-based routing ส่งผู้ใช้ไป ALB ที่ latency ต่ำ\n3) DynamoDB Streams ทำให้ table เดิมเป็น global table ที่ซิงก์ข้อมูล\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ Route 53 → ALB และ EC2 สองภูมิภาค → DynamoDB global table",
     "overviewFlow": [
-      "CloudFormation stack in Region A + B",
-      "DynamoDB global table replication",
-      "Route 53 latency routing",
-      "Regional ALB and EC2 stacks"
+      "ผู้ใช้ resolve โดเมนผ่าน Route 53",
+      "Latency-based routing เลือก ALB ที่เร็วที่สุด",
+      "EC2 ใน Region ที่เลือกประมวลผล",
+      "DynamoDB global table ซิงก์ข้อมูลข้าม Region"
     ],
-    "memoryTipTh": "ทำ stack ซ้ำใช้ CloudFormation, ข้อมูล DynamoDB ข้าม Region ใช้ global tables, เลือกใกล้ผู้ใช้ใช้ latency routing",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และ DNS",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon Route 53",
+              "tag": "ใช้ latency-based ตามเฉลย D",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Latency-based routing",
+                  "detail": "เลือก ALB ที่ latency ต่ำ",
+                  "via": "ตอบ DNS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Application สองภูมิภาค",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ALB + EC2 ใน Region หลัก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Stack เดิม",
+                  "detail": "ใช้ CloudFormation template"
+                }
+              ]
+            },
+            {
+              "label": "ALB + EC2 ใน Region ที่สอง",
+              "tag": "สร้างตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stack ที่ replicate",
+                  "detail": "สร้างจาก template",
+                  "via": "ให้บริการ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูลข้าม Region",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB global table",
+              "tag": "เปิด Streams และเพิ่ม Region ตามเฉลย E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Table ที่ซิงก์",
+                  "detail": "ข้อมูลเหมือนกันทั้งสอง Region",
+                  "via": "ซิงก์ข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → Route 53 (DNS path)",
+        "Route 53 → ALB ของ Region ที่ latency ต่ำ (routing path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างว่าการเปิด DynamoDB Streams บน table เดิมแล้วเพิ่ม Region ทำเป็น global table ได้ จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้",
+    "memoryTipTh": "ขยาย stack ไป Region ที่สอง → CloudFormation + latency routing ของ Route 53 + เปิด Streams แล้วเพิ่ม Region เป็น DynamoDB global table",
     "references": [
       {
-        "label": "DynamoDB global tables",
-        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+        "label": "Route 53: latency-based routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
       },
       {
-        "label": "Route 53 latency routing",
-        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
+        "label": "DynamoDB: global tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
       }
     ],
     "sourceTermsEn": [
       "Application Load Balancer",
-      "Latency-based routing",
-      "AWS CloudFormation",
-      "Weighted routing",
-      "Amazon DynamoDB",
-      "Amazon Route 53",
-      "CloudFormation",
       "Amazon EC2",
-      "DynamoDB",
-      "Route 53",
-      "Amazon",
+      "Auto Scaling group",
+      "Amazon Route 53",
+      "AWS Certificate Manager (ACM)",
+      "Amazon DynamoDB",
+      "CloudFormation template",
       "Region",
-      "ACM",
-      "ALB",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "SSL",
-      "TLS"
+      "disaster recovery",
+      "latency-based routing",
+      "weighted routing",
+      "DynamoDB Streams",
+      "global table"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "term": "Disaster recovery",
+        "meaning": "ความสามารถกู้คืนบริการเมื่อ Region หลักล้มเหลว"
       },
       {
         "term": "Latency-based routing",
-        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
-      },
-      {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+        "meaning": "นโยบาย DNS ที่เลือกปลายทางที่มี latency ต่ำสุด"
       },
       {
         "term": "Weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
+        "meaning": "นโยบาย DNS ที่แบ่ง traffic ตามน้ำหนัก"
       },
       {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+        "term": "DynamoDB Streams",
+        "meaning": "บันทึกการเปลี่ยนแปลงข้อมูลในตาราง DynamoDB"
       },
       {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+        "term": "DynamoDB global table",
+        "meaning": "ตาราง DynamoDB ที่ซิงก์ข้อมูลข้ามหลาย Region"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "ACM",
-        "meaning": "จัดการ TLS certificates; Subject Alternative Name (SAN) เพิ่ม domain names ที่ certificate ครอบคลุม"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SSL",
-        "meaning": "ชื่อโปรโตคอลรุ่นเก่าที่ถูกแทนที่ด้วย TLS; เอกสารบางแห่งยังใช้เรียก TLS แบบไม่เป็นทางการ"
-      },
-      {
-        "term": "TLS",
-        "meaning": "โปรโตคอลเข้ารหัสและตรวจสอบตัวตนของการสื่อสารผ่านเครือข่าย"
+        "term": "CloudFormation parameter",
+        "meaning": "ค่าที่ส่งเข้า template เพื่อใช้ซ้ำได้ใน Region ต่าง ๆ"
       }
-    ]
+    ],
+    "format": 2
   },
   "510": {
-    "stemTh": "บริษัทแห่งหนึ่งต้องการสร้างที่เก็บข้อมูล Amazon S3 เดียวสำหรับนักวิทยาศาสตร์ข้อมูลเพื่อจัดเก็บงาน\nเอกสารที่เกี่ยวข้อง บริษัทใช้ AWS IAM Identity Center ในการตรวจสอบผู้ใช้ทั้งหมด กลุ่ม\nสำหรับนักวิทยาศาสตร์ข้อมูลได้ถูกสร้างขึ้น\nบริษัทต้องการให้นักวิทยาศาสตร์ข้อมูลเข้าถึงเฉพาะงานของตนเองเท่านั้น บริษัทอีกด้วย\nต้องการสร้างรายงานรายเดือนที่แสดงเอกสารที่ผู้ใช้แต่ละรายเข้าถึง\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสอง)",
+    "stemTh": "บริษัทต้องการสร้าง S3 bucket เดียวให้นักวิทยาศาสตร์ข้อมูลเก็บเอกสารงาน โดยยืนยันตัวตนผ่าน AWS IAM Identity Center และมีกลุ่มของ data scientist อยู่แล้ว\nบริษัทต้องการให้เข้าถึงได้เฉพาะงานของตัวเอง และต้องการรายงานรายเดือนที่แสดงว่าผู้ใช้แต่ละคนเปิดเอกสารใดบ้าง\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "สร้าง IAM Identity Center permission set ที่กำหนดเองเพื่อให้ข้อมูล\nนักวิทยาศาสตร์สามารถเข้าถึงคำนำหน้า S3 bucket ที่ตรงกับชื่อผู้ใช้ของพวกเขา\nแท็ก ใช้นโยบายเพื่อจำกัดการเข้าถึงเส้นทางด้วย\n${aws:PrincipalTag/userName}/* เงื่อนไข",
-      "B": "สร้าง IAM Identity Center role ให้กลุ่ม data scientists โดยกำหนดสิทธิ์อ่านและเขียน Amazon S3 แล้วเพิ่ม S3 bucket policy ที่อนุญาต role นี้ให้เข้าถึง bucket",
-      "C": "กำหนดค่า AWS CloudTrail เพื่อบันทึกเหตุการณ์ข้อมูล S3 และส่งบันทึกไปยัง\nS3 bucket ใช้ Amazon Athena เพื่อรันเคียวรีบน CloudTrail\nบันทึกใน Amazon S3 และสร้างรายงาน",
-      "D": "กำหนดค่า AWS CloudTrail เพื่อบันทึกเหตุการณ์การจัดการ S3 ไปที่ CloudWatch ใช้ Amazon\nตัวเชื่อมต่อ Athenaของ CloudWatch เพื่อสืบค้นบันทึกและสร้างรายงาน",
-      "E": "เปิดใช้งานการบันทึกการเข้าถึง S3 ไปยัง EMR File System (EMRFS) ใช้ Amazon S3 เลือกเป็น\nบันทึกการค้นหาและสร้างรายงาน"
+      "A": "สร้าง **permission set** แบบกำหนดเองใน **IAM Identity Center** ให้เข้าถึง **S3 prefix** ที่ตรงกับ **username tag** ของผู้ใช้ และใช้ **policy** จำกัดเส้นทางด้วยเงื่อนไข ${**aws:PrincipalTag/userName**}/*",
+      "B": "สร้าง **role** ของ **IAM Identity Center** ให้กลุ่ม **data scientist** ที่มีสิทธิ์อ่านและเขียน **S3** และเพิ่ม **S3 bucket policy** ที่อนุญาต **role** นั้น",
+      "C": "เปิด **AWS CloudTrail** บันทึก **S3 data events** ส่ง **log** ไป **S3 bucket** แล้วใช้ **Amazon Athena query log** เพื่อสร้างรายงาน",
+      "D": "ตั้ง **CloudTrail** บันทึก **S3 management events** ไป **CloudWatch** แล้วใช้ **Athena CloudWatch connector query log** เพื่อสร้างรายงาน",
+      "E": "เปิด **S3 access logging** ไป **EMR File System** (**EMRFS**) แล้วใช้ **S3 Select query log** เพื่อสร้างรายงาน"
     },
-    "answerTh": "คำตอบ A และ C: permission set ใช้ principal tag ทำ prefix-level access isolation; CloudTrail S3 data events บันทึก object-level GetObject/PutObject activity แล้ว Athena query เพื่อทำรายงานผู้ใช้รายเดือน",
+    "answerTh": "ตามเฉลยที่ระบุไว้ในชุดข้อสอบ คำตอบคือ **A**, **C**\n\n**A** — **permission set** ที่ผูกกับ **prefix** ตาม **username tag** จำกัดให้ผู้ใช้เข้าถึงเฉพาะงานของตัวเอง\n\n**C** — **CloudTrail** บันทึก **S3 data events** ซึ่งระบุได้ว่าใครเปิดอ็อบเจกต์ใด ส่งไป **S3** แล้วใช้ **Athena query** และสร้างรายงานรายเดือน",
     "distractorsTh": {
-      "B": "ทั้ง group อ่านเขียนทุก object จึงไม่แยกพื้นที่รายผู้ใช้",
-      "D": "การอ่าน/เขียน object เป็น S3 data event ไม่ใช่ management event; log delivery/query workflow ที่ให้มาไม่ตรง",
-      "E": "EMRFS เป็น connector สำหรับ Hadoop/S3 ไม่ใช่ปลายทาง server access logging และ S3 Select ไม่ได้ query audit logs แบบนี้"
+      "B": "**role** ที่ให้สิทธิ์อ่านและเขียนทั้งกลุ่มไม่จำกัดเฉพาะงานของตัวเอง ทำให้เข้าถึงข้ามกันได้",
+      "D": "**management events** ไม่บันทึกการเข้าถึงอ็อบเจกต์ใน **S3** และ **Athena CloudWatch connector** ไม่ใช่วิธีตามโจทย์",
+      "E": "**EMRFS** และ **S3 Select** ไม่ใช่ทางเลือกสำหรับบันทึกการเข้าถึงอ็อบเจกต์ และ **S3 Select** ไม่ได้สร้าง **log**"
     },
-    "shortNoteTh": "• IAM Identity Center permission set สร้าง role session ใน target account • ตรวจว่า userName principal tag ถูกส่งผ่านและ case/path ปลอดภัย • CloudTrail data events มีค่าใช้จ่ายและต้องเลือก bucket/prefix • Athena query CloudTrail logs ใน S3; เปิด log file validation/retention controls",
-    "overviewTh": "กำหนด permission set ให้ prefix ที่สร้างจาก principal tag และจำกัด list access ด้วย prefix; เปิด CloudTrail data events สำหรับ bucket, ส่ง logs ไป audit S3 bucket และสร้าง Athena table/query สำหรับ monthly report",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **IAM Identity Center** ระบบยืนยันตัวตนและ **permission set**\n• **Permission set** ชุดสิทธิ์ที่ใช้กับผู้ใช้หรือกลุ่ม\n• **Principal tag** (**username**) แท็กของผู้ใช้ที่ใช้เป็นเงื่อนไข **policy**\n• **CloudTrail data events** บันทึกการเข้าถึงอ็อบเจกต์ใน **S3**\n• **Amazon Athena query** ข้อมูลใน **S3** ด้วย **SQL**\n• ตัวหลอก: **role** กว้าง, **management events**, **EMRFS** และ **S3 Select**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกการควบคุมสิทธิ์กับการบันทึกการเข้าถึง:\n1) permission set ที่ผูกกับ prefix ตาม username จำกัดงานของแต่ละคน\n2) CloudTrail บันทึก S3 data events ลง bucket ของ log\n3) Athena query log เป็นรายงานรายเดือน\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ผ่าน IAM Identity Center → S3 bucket → CloudTrail และ Athena",
     "overviewFlow": [
-      "Identity Center user principal tag",
-      "Permission set restricts S3/userName prefix",
-      "S3 object access",
-      "CloudTrail data events → S3 → Athena report"
+      "Data scientist ยืนยันตัวตนผ่าน IAM Identity Center",
+      "Permission set จำกัด prefix ตาม username",
+      "CloudTrail บันทึก S3 data events",
+      "Athena query รายงานรายเดือน"
     ],
-    "memoryTipTh": "แยก S3 prefix ตามผู้ใช้ใช้ principal tags; audit ใครเรียก GetObject ต้องเปิด CloudTrail data events",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data scientists",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ใช้ผ่าน IAM Identity Center",
+                  "detail": "ยืนยันตัวตน",
+                  "via": "เข้าถึง S3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · สิทธิ์และการบันทึก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "IAM Identity Center permission set",
+              "tag": "สร้างตามเฉลย A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Prefix ตาม username tag",
+                  "detail": "จำกัดงานของตัวเอง",
+                  "via": "อนุญาต"
+                }
+              ]
+            },
+            {
+              "label": "AWS CloudTrail",
+              "tag": "บันทึกตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 data events",
+                  "detail": "บันทึกการเปิดอ็อบเจกต์",
+                  "via": "ส่ง log"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เก็บและรายงาน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket + Athena",
+              "tag": "ตามเฉลย C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket เอกสาร",
+                  "detail": "เก็บงาน"
+                },
+                {
+                  "title": "Athena",
+                  "detail": "query log และสร้างรายงาน",
+                  "via": "รายงานรายเดือน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ → permission set → S3 (access path)",
+        "S3 data events → CloudTrail → S3 log → Athena (audit path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: ผมอ้างการใช้ principal tag กับ IAM Identity Center จากความรู้ทั่วไป ยังไม่ได้เปิด docs ในรอบนี้ ควรตรวจว่า attribute username ถูกส่งเป็น principal tag จริง",
+    "memoryTipTh": "สิทธิ์แยกผู้ใช้ตาม prefix → permission set + policy ตาม username tag · รายงานใครเปิดอะไร → CloudTrail S3 data events + Athena",
     "references": [
       {
-        "label": "IAM policy principal tags",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html"
+        "label": "AWS CloudTrail: S3 data events",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html"
       },
       {
-        "label": "CloudTrail S3 data events",
-        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html"
+        "label": "IAM Identity Center: permission sets",
+        "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html"
       }
     ],
     "sourceTermsEn": [
+      "Amazon S3 bucket",
       "AWS IAM Identity Center",
-      "IAM Identity Center",
-      "S3 bucket policy",
+      "data scientists group",
+      "username tag",
+      "permission set",
+      "S3 bucket prefix",
       "AWS CloudTrail",
-      "Monthly report",
-      "Permission set",
+      "S3 data events",
       "Amazon Athena",
-      "Bucket policy",
-      "PrincipalTag",
-      "CloudTrail",
-      "CloudWatch",
-      "Amazon S3",
-      "S3 bucket",
+      "EMR File System (EMRFS)",
       "S3 Select",
-      "AWS IAM",
-      "Amazon",
-      "Athena",
-      "EMRFS",
-      "AWS",
-      "aws",
-      "EMR",
-      "IAM",
-      "iam",
-      "S3"
+      "CloudWatch"
     ],
     "sourceGlossaryTh": [
       {
         "term": "AWS IAM Identity Center",
-        "meaning": "จัดการ sign-in และมอบหมายสิทธิ์ให้ AWS accounts หลายบัญชีจากศูนย์กลาง"
-      },
-      {
-        "term": "S3 bucket policy",
-        "meaning": "resource-based policy ที่ระบุ Principal"
-      },
-      {
-        "term": "AWS CloudTrail",
-        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
-      },
-      {
-        "term": "Monthly report",
-        "meaning": "Cost Explorer filters/grouping ใช้สร้าง views แยก business units"
+        "meaning": "บริการยืนยันตัวตนและจัดการสิทธิ์ผู้ใช้ข้ามบัญชี"
       },
       {
         "term": "Permission set",
-        "meaning": "ชุดกำหนดสิทธิ์ที่ Identity Center ใช้สร้าง role ใน account เป้าหมาย"
+        "meaning": "ชุดสิทธิ์ที่กำหนดให้ผู้ใช้หรือกลุ่มใน IAM Identity Center"
+      },
+      {
+        "term": "Principal tag",
+        "meaning": "แท็กของผู้ใช้ที่ใช้เป็นเงื่อนไขในนโยบาย"
+      },
+      {
+        "term": "S3 bucket prefix",
+        "meaning": "ส่วนนำหน้าของชื่อ object ที่ใช้จัดกลุ่มไฟล์"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการบันทึกการเรียก API และกิจกรรมใน AWS"
+      },
+      {
+        "term": "S3 data events",
+        "meaning": "log การเข้าถึงและการเปลี่ยนแปลงอ็อบเจกต์ใน S3"
       },
       {
         "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
-      },
-      {
-        "term": "Bucket policy",
-        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
-      },
-      {
-        "term": "PrincipalTag",
-        "meaning": "IAM condition key ที่อ้างถึง tag ของ principal ปัจจุบัน เพื่อทำ attribute-based access control"
-      },
-      {
-        "term": "CloudWatch",
-        "meaning": "บริการติดตาม metrics/logs และสร้าง alarm สำหรับทรัพยากรและแอปพลิเคชัน"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "S3 Select",
-        "meaning": "ดึงบางส่วนจาก object เดี่ยว ไม่ใช่ query engine สำหรับ discovery dataset ทั้งชุด"
-      },
-      {
-        "term": "AWS IAM",
-        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
+        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL"
       },
       {
         "term": "EMRFS",
-        "meaning": "ตัวเชื่อมของ Amazon EMR ที่ให้ Hadoop workloads อ่าน/เขียนข้อมูลใน Amazon S3"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "EMR",
-        "meaning": "บริการ managed cluster สำหรับ big data frameworks เช่น Apache Spark"
+        "meaning": "ระบบไฟล์ของ EMR ที่เชื่อมกับ S3"
       }
-    ]
+    ],
+    "format": 2
   }
 }
