@@ -1,5 +1,20 @@
 import { createAuth, loadAuthConfig } from "./auth.js";
 
+const themeButton = document.getElementById("theme-toggle");
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeButton.textContent = dark ? "☀️ ธีมสว่าง" : "🌙 ธีมมืด";
+  themeButton.setAttribute("aria-pressed", String(dark));
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#101722" : "#f5f6f8";
+}
+applyTheme(document.documentElement.dataset.theme);
+themeButton.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem("sap-theme", next); } catch (_) {}
+});
+
 const SESSION_KEY = "sap-c02-practice-session-v1";
 const response = await fetch("/data/questions.json");
 if (!response.ok) throw new Error("โหลดคลังข้อสอบไม่สำเร็จ");
