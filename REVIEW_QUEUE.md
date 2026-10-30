@@ -481,6 +481,12 @@
 |---:|---|---|---|
 | 407 | โจทย์ | `10% higher the average` | `10% higher than the average` |
 
+### B35. typo รอบ 420–424 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 421 | โจทย์ | `API Gateway. AWS Lambda, and` | `API Gateway, AWS Lambda, and` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

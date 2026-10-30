@@ -16722,7 +16722,7 @@ requirement for ongoing, automated transfers of new software images.
 
 ### Question 421
 
-A company has a web application that uses Amazon API Gateway. AWS Lambda, and Amazon
+A company has a web application that uses Amazon API Gateway, AWS Lambda, and Amazon
 DynamoDB. A recent marketing campaign has increased demand. Monitoring software reports
 that many requests have significantly longer response times than before the marketing
 campaign.

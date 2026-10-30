@@ -1044,112 +1044,119 @@
     "format": 2
   },
   "420": {
-    "stemTh": "บริษัทที่พัฒนาอุปกรณ์อิเล็กทรอนิกส์สำหรับผู้บริโภคโดยมีสำนักงานในยุโรปและเอเชียมี 60 TB จาก\nอิมเมจซอฟต์แวร์ที่จัดเก็บไว้ในสถานที่ในยุโรป ทางบริษัทต้องการโอนภาพไปที่\nที่เก็บข้อมูล Amazon S3 ใน ap-northeast-1 Region อิมเมจซอฟต์แวร์ใหม่ถูกสร้างขึ้นทุกวันและ\nจะต้องได้รับการเข้ารหัสระหว่างทาง บริษัทต้องการโซลูชั่นที่ไม่จำเป็นต้องมีการปรับแต่ง\nการพัฒนาเพื่อถ่ายโอนอิมเมจซอฟต์แวร์ที่มีอยู่และใหม่ทั้งหมดไปยัง Amazon S3 โดยอัตโนมัติ\nขั้นตอนต่อไปในกระบวนการถ่ายโอนคืออะไร?",
+    "stemTh": "บริษัทพัฒนาอิเล็กทรอนิกส์ผู้บริโภค มีสำนักงานในยุโรปและเอเชีย มี software image ขนาด **60 TB** เก็บบน on-premises ในยุโรป บริษัทต้องการย้ายไปยัง **Amazon S3 bucket** ใน **ap-northeast-1** software image ใหม่ถูกสร้างทุกวันและต้องเข้ารหัสระหว่างส่ง (in transit)\nบริษัทต้องการโซลูชันที่**ไม่ต้องพัฒนาเอง** เพื่อย้าย image เดิมและใหม่ทั้งหมดไป S3 โดยอัตโนมัติ\nขั้นตอนถัดไปในกระบวนการย้ายคืออะไร?",
     "optionsTh": {
-      "A": "ปรับใช้เอเจนต์ AWS DataSync และกำหนดค่างานเพื่อถ่ายโอน\nภาพไปยัง S3 bucket.",
-      "B": "กำหนดค่า Amazon Kinesis Data Firehose เพื่อถ่ายโอนภาพโดยใช้ S3 Transfer\nการเร่งความเร็ว",
-      "C": "ใช้ AWS Snowball device เพื่อถ่ายโอนภาพโดยมี S3 bucket เป็นเป้าหมาย",
-      "D": "ถ่ายโอนภาพผ่านการเชื่อมต่อ Site-to-Site VPN โดยใช้ S3 API ด้วย\nmultipart upload."
+      "A": "**deploy AWS DataSync agent** และตั้ง **task** เพื่อย้าย **image** ไปยัง **S3 bucket**",
+      "B": "ตั้งค่า **Amazon Kinesis Data Firehose** ให้ย้าย **image** โดยใช้ **S3 Transfer Acceleration**",
+      "C": "ใช้อุปกรณ์ **AWS Snowball** ย้าย **image** โดยมี **S3 bucket** เป็นปลายทาง",
+      "D": "ย้าย **image** ผ่าน **Site-to-Site VPN** โดยใช้ **S3 API** พร้อม **multipart upload**"
     },
-    "answerTh": "คำตอบ A ใช้ AWS DataSync agent/task คัดลอก dataset เดิมและตั้ง schedule สำหรับไฟล์ใหม่ พร้อม encryption in transit และตรวจสอบการถ่ายโอนโดยไม่ต้องพัฒนา sync pipeline เอง",
+    "answerTh": "คำตอบ **A** — **DataSync agent** บน **on-premises** และ **task** ที่กำหนดตามเวลาย้ายไฟล์เดิมและไฟล์ใหม่ไป **S3** โดยเข้ารหัส **TLS** ระหว่างส่ง ไม่ต้องเขียนโค้ดเอง",
     "distractorsTh": {
-      "B": "Firehose รับ streaming records ไม่ใช่เครื่องมือ sync directory/fileset จาก on-premises และไม่รองรับการเลือกไฟล์ตามการเปลี่ยนแปลงแบบ DataSync",
-      "C": "Snowball เหมาะกับ initial offline bulk transfer แต่ไม่ได้ตั้ง recurring daily transfers ของไฟล์ใหม่อัตโนมัติด้วยตัวเอง",
-      "D": "ต้องเขียน custom multipart, retry, metadata และ daily sync logic เอง; VPN ไม่จำเป็นหากใช้ Direct Connect/เส้นทางที่มีอยู่"
+      "B": "**Firehose** ออกแบบสำหรับสตรีมข้อมูล ไม่ใช่การย้ายไฟล์ **image** จาก **on-premises** และ **Transfer Acceleration** ไม่ได้ทำให้เกิดการย้ายอัตโนมัติ",
+      "C": "**Snowball** เป็นการย้ายแบบครั้งเดียวด้วยอุปกรณ์กายภาพ ไม่เหมาะกับ **image** ที่สร้างใหม่ทุกวันและต้องซิงก์อัตโนมัติ",
+      "D": "การใช้ **S3 API** กับ **multipart upload** ต้องเขียนสคริปต์เอง ซึ่งขัดกับข้อกำหนดที่ไม่ต้องพัฒนาเอง"
     },
-    "shortNoteTh": "• DataSync agent อ่านข้อมูลจาก NFS/SMB/object/local storage ตาม location type และส่งเข้า S3\n• Task รองรับ scheduled/incremental transfers, include/exclude filters, verification และ TLS in transit\n• 60 TB ต้องประเมิน bandwidth, transfer window, Direct Connect/private routing และค่า request/storage\n• ใช้ S3 encryption at rest, versioning/lifecycle และ bucket policy ตาม governance",
-    "overviewTh": "deploy DataSync agent บน on-prem host ที่อ่าน images ได้ ตั้ง source location, S3 destination ใน ap-northeast-1 และ daily scheduled task; เริ่ม full transfer แล้ว task รอบถัดไปส่งเฉพาะไฟล์ใหม่/เปลี่ยนแปลง",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **DataSync agent** ย้ายไฟล์จาก **on-premises** ไป **AWS** ตามกำหนดเวลา\n• **TLS** เข้ารหัสระหว่างส่งข้อมูล\n• **Snowball** เป็นการย้ายครั้งเดียวด้วยอุปกรณ์\n• ตัวหลอก: **Firehose**, **Snowball**, **S3 API** ด้วยตนเอง",
+    "overviewTh": "ดีไซน์ที่ชนะให้ DataSync ย้ายข้อมูลอัตโนมัติ:\n1) ติดตั้ง DataSync agent บน on-premises ในยุโรป\n2) ตั้ง task ไปยัง S3 bucket ใน ap-northeast-1\n3) task ย้ายทั้งไฟล์เดิมและไฟล์ใหม่ตามกำหนดเวลาโดยเข้ารหัสระหว่างส่ง\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → DataSync agent (TLS) → S3 ใน ap-northeast-1",
     "overviewFlow": [
-      "On-prem image repository",
-      "DataSync agent",
-      "Encrypted transfer",
-      "S3 bucket in ap-northeast-1",
-      "Daily incremental task"
+      "DataSync agent อ่านไฟล์ image จาก on-premises",
+      "ข้อมูลถูกเข้ารหัส TLS ระหว่างส่ง",
+      "task ย้าย image เดิมและใหม่ไป S3",
+      "S3 bucket ใน ap-northeast-1 รับไฟล์ทั้งหมด"
     ],
-    "memoryTipTh": "ไฟล์จำนวนมาก on-prem ไป S3 แบบ initial + daily changes โดยไม่เขียนโค้ด ใช้ DataSync",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises (ยุโรป)",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Software images 60 TB + image ใหม่ทุกวัน",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องย้ายอัตโนมัติ",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS DataSync agent + task (TLS)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่ต้องเขียนโค้ดเอง",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket (ap-northeast-1)",
+              "tag": "ตามโจทย์",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับ image เดิมและใหม่",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DataSync agent ย้ายข้อมูลเข้ารหัส TLS ไป S3",
+        "task ทำงานตามกำหนดเวลาเพื่อรับ image ใหม่ทุกวัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ย้ายไฟล์จำนวนมากจาก on-premises ไป S3 อัตโนมัติ เข้ารหัสระหว่างส่ง ไม่ต้องเขียนโค้ด → DataSync agent + task (ไม่ใช่ Firehose, Snowball หรือ S3 API เอง)",
     "references": [
       {
-        "label": "AWS DataSync overview",
-        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+        "label": "AWS DataSync: how it works (agents and tasks)",
+        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/how-datasync-works.html"
       },
       {
-        "label": "DataSync transfer security",
-        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/security.html"
+        "label": "AWS DataSync: data encryption in transit",
+        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/encryption-in-transit.html"
       }
     ],
     "sourceTermsEn": [
-      "Multipart upload",
-      "Site-to-Site VPN",
-      "Snowball device",
-      "Amazon Kinesis",
-      "AWS DataSync",
+      "AWS DataSync agent",
       "Amazon S3",
-      "S3 bucket",
-      "DataSync",
-      "Firehose",
-      "Kinesis",
-      "Amazon",
-      "Region",
-      "API",
-      "AWS",
-      "aws",
-      "VPN",
-      "S3",
-      "TB"
+      "ap-northeast-1",
+      "encrypted in transit",
+      "custom development",
+      "AWS Snowball",
+      "Amazon Kinesis Data Firehose",
+      "S3 Transfer Acceleration",
+      "multipart upload"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Multipart upload",
-        "meaning": "แบ่ง object ขนาดใหญ่เป็น parts อัปโหลดขนานและ retry part ได้"
+        "term": "AWS DataSync agent",
+        "meaning": "software ที่ติดตั้งบน on-premises เพื่ออ่านไฟล์และส่งไป AWS ตาม task ที่ตั้งไว้"
       },
       {
-        "term": "Site-to-Site VPN",
-        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
-      },
-      {
-        "term": "Snowball device",
-        "meaning": "data ถูกเข้ารหัสขณะเก็บบนเครื่อง; ใช้ client/manifest และกำหนด S3 destination"
-      },
-      {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-      },
-      {
-        "term": "AWS DataSync",
-        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Firehose",
-        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPN",
-        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
-      },
-      {
-        "term": "TB",
-        "meaning": "เทราไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุที่ใหญ่กว่า GB"
+        "term": "Encrypted in transit",
+        "meaning": "ข้อมูลถูกเข้ารหัสระหว่างเดินทางผ่านเครือข่าย เช่น ด้วย TLS"
       }
-    ]
+    ],
+    "format": 2
   }
 }
