@@ -433,6 +433,19 @@
 
 หมายเหตุ: ข้อ 311–320 ทบทวนเฉลยแล้ว ข้อ 317 ข้ามไว้ (ดู A2) ข้อ 321–330 ยังไม่ได้เขียน note (ข้อ 327 ข้ามไว้ ดู A2)
 
+### B30. typo รอบ 340–359 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 346 | โจทย์ | `multiple NET Framework components` | `multiple .NET Framework components` |
+| 346 | ตัวเลือก A | `INET Core components` | `.NET Core components` |
+| 346 | ตัวเลือก A | `EventBiridge` | `EventBridge` |
+| 346 | ตัวเลือก B | `DynamoDUse` | `DynamoDB. Use` |
+| 346 | ตัวเลือก D | `NET Core components` | `.NET Core components` |
+| 351 | ตัวเลือก D | `IAM policy than allows` | `IAM policy that allows` |
+| 352 | ตัวเลือก A | `itis in the TRANSFERRING` | `it is in the TRANSFERRING` |
+| 359 | โจทย์ | `1 million.csv files` | `1 million .csv files` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

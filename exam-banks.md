@@ -13809,7 +13809,7 @@ active-passive configuration.
 
 ### Question 346
 
-A company has a legacy application that runs on multiple NET Framework components. The
+A company has a legacy application that runs on multiple .NET Framework components. The
 components share the same Microsoft SQL Server database and communicate with each other
 asynchronously by using Microsoft Message Queueing (MSMQ).
 The company is starting a migration to containerized .NET Core components and wants to
@@ -13817,15 +13817,15 @@ refactor the application to run on AWS. The .NET Core components require complex
 orchestration. The company must have full control over networking and host configuration. The
 application's database model is strongly relational.
 Which solution will meet these requirements?
-A Host the INET Core components on AWS App Runner. Host the database on Amazon
-RDS for SQL Server. Use Amazon EventBiridge for asynchronous messaging.
+A Host the .NET Core components on AWS App Runner. Host the database on Amazon
+RDS for SQL Server. Use Amazon EventBridge for asynchronous messaging.
 B Host the .NET Core components on Amazon Elastic Container Service (Amazon ECS)
-with the AWS Fargate launch type. Host the database on Amazon DynamoDUse
+with the AWS Fargate launch type. Host the database on Amazon DynamoDB. Use
 Amazon Simple Notification Service (Amazon SNS) for asynchronous messaging.
 C Host the .NET Core components on AWS Elastic Beanstalk. Host the database on
 Amazon Aurora PostgreSQL Serverless v2. Use Amazon Managed Streaming for
 Apache Kafka (Amazon MSK) for asynchronous messaging.
-D Host the NET Core components on Amazon Elastic Container Service
+D Host the .NET Core components on Amazon Elastic Container Service
 (Amazon ECS) with the Amazon EC2 launch type. Host the database
 on Amazon Aurora MySQL Serverless v2. Use Amazon Simple Queue
 Service (Amazon SQS) for asynchronous messaging.
@@ -13996,7 +13996,7 @@ B Create an SCP that denies the launch of all EC2 instances except t3.small EC2
 instances in us-east-2. Attach the SCP to the project's account.
 C Create and purchase a t3.small EC2 Reserved Instance for each developer in us-east-
 2. Assign each developer a specific EC2 instance with their name as the tag.
-D Create an IAM policy than allows the launch of only t3.small EC2
+D Create an IAM policy that allows the launch of only t3.small EC2
 instances in us-east-2. Attach the policy to the roles and groups that
 the developers use in the project's account.
 
@@ -14029,7 +14029,7 @@ uploads the objects to the source S3 bucket.
 What should a solutions architect do to meet these requirements?
 A Setup an AWS DataSync agent to replicate the prefixed data from the source S3
 bucket to the destination S3 bucket. Select to use all available bandwidth on the task,
-and monitor the task to ensure that itis in the TRANSFERRING status. Create an
+and monitor the task to ensure that it is in the TRANSFERRING status. Create an
 Amazon EventBridge rule to initiate an alert if this status changes.
 B In the second account, create another S3 bucket to receive data from the radar station
 with the most accurate data. Set up a new replication rule for this new S3 bucket to
@@ -14297,7 +14297,7 @@ communication time between nodes.
 
 ### Question 359
 
-A company maintains information on premises in approximately 1 million.csv files that are hosted
+A company maintains information on premises in approximately 1 million .csv files that are hosted
 on a VM. The data initially is 10 TB in size and grows at a rate of 1 TB each week. The company
 needs to automate backups of the data to the AWS Cloud.
 Backups of the data must occur daily. The company needs a solution that applies custom filters

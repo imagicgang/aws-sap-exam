@@ -1059,115 +1059,118 @@
     "format": 2
   },
   "350": {
-    "stemTh": "สถาปนิกโซลูชันทำงานให้กับหน่วยงานรัฐบาลที่มีการกู้คืนข้อมูลหลังภัยพิบัติอย่างเข้มงวด\nข้อกำหนด จำเป็นต้องบันทึกสแนปช็อต Amazon Elastic Block Store (Amazon EBS) ทั้งหมด\nใน AWS Regions เพิ่มเติมอย่างน้อยสองตัว หน่วยงานยังต้องรักษาระดับต่ำสุดไว้\nเป็นไปได้ operational overhead\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "หน่วยงานภาครัฐมีข้อกำหนด disaster recovery ที่เข้มงวด **Amazon Elastic Block Store (Amazon EBS)** snapshots ทั้งหมดต้องถูกบันทึกไปอย่างน้อยอีกสอง **AWS Regions** และต้องรักษา **lowest possible operational overhead** ไว้\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "กำหนดค่านโยบายใน Amazon Data Lifecycle Manager (Amazon DLM)\nเพื่อรันวันละครั้งเพื่อคัดลอกสแน็ปช็อต EBS ไปยัง Regions.",
-      "B": "ใช้ Amazon EventBridge เพื่อกำหนดเวลาฟังก์ชัน AWS Lambda เพื่อคัดลอก EBS\nสแนปช็อตไปยัง Regions.",
-      "C": "ตั้งค่าการสำรองข้อมูล AWS เพิ่มเติมเพื่อสร้างสแน็ปช็อต EBS กำหนดค่า Amazon S3 Cross-Region\nการจำลองแบบเพื่อคัดลอกสแน็ปช็อต EBS ไปยัง Regions.",
-      "D": "Schedule Amazon EC2 Image Builder เพิ่มเติมให้รันวันละครั้งเพื่อสร้าง AMI และคัดลอก\nAMI ไปยัง Regions เพิ่มเติม"
+      "A": "ตั้ง **policy** ใน **Amazon Data Lifecycle Manager** (**Amazon DLM**) ให้ทำงานวันละครั้งเพื่อคัดลอก **EBS snapshots** ไป **Region** เพิ่มเติม",
+      "B": "ใช้ **Amazon EventBridge** เรียก **AWS Lambda function** ให้คัดลอก **EBS snapshots** ไป **Region** เพิ่มเติม",
+      "C": "ตั้ง **AWS Backup** สร้าง **EBS snapshots** แล้วตั้ง **S3 Cross-Region Replication** ให้คัดลอก **EBS snapshots** ไป **Region** เพิ่มเติม",
+      "D": "ตั้ง **Amazon EC2 Image Builder** ให้สร้าง **AMI** วันละครั้งและคัดลอก **AMI** ไป **Region** เพิ่มเติม"
     },
-    "answerTh": "คำตอบ A ใช้ Data Lifecycle Manager policy สร้างและจัดการ EBS snapshots พร้อมตั้ง cross-Region copy rules ไปยังสอง Regions เพิ่มเติมใน policy เดียว จึงลดการเขียนและดูแล automation เอง",
+    "answerTh": "คำตอบ **A** — **DLM** มี **cross-Region copy rule** ในตัว จัดการทั้งการสร้างและคัดลอก **EBS snapshots** ตามตารางเวลาได้โดยไม่ต้องเขียนหรือดูแลโค้ดเอง จึงมี **operational overhead** ต่ำสุด",
     "distractorsTh": {
-      "B": "EventBridge + Lambda ต้องเขียน retry, permission, retention และ monitoring เอง",
-      "C": "S3 CRR ทำงานกับ S3 objects ไม่ได้ copy EBS snapshots ซึ่งเป็น EBS resources",
-      "D": "Image Builder สร้าง AMIs สำหรับ machine images ไม่ใช่การสำรอง EBS snapshots ทุกชุดอย่างตรงโจทย์"
+      "B": "**Lambda** ต้องเขียน ดูแล และจัดการ **error/retry** เองทั้งหมด จึงมี **operational overhead** สูงกว่า **DLM**",
+      "C": "**EBS snapshots** ไม่ได้เก็บเป็น **S3 objects** จึงใช้ **S3 Cross-Region Replication** คัดลอกโดยตรงไม่ได้",
+      "D": "**AMI** ไม่ใช่ **EBS snapshot** โดยตรง และ **EC2 Image Builder** ไม่ได้ตอบข้อกำหนดการคัดลอก **snapshot** ที่บันทึกไว้"
     },
-    "shortNoteTh": "• DLM snapshot policies กำหนด schedule, retention และ cross-Region copy rules\n• policy หนึ่งชุดกำหนด copy destinations ได้สูงสุดสาม Regions/Outposts ตามเอกสารปัจจุบัน\n• encrypted snapshots ต้องใช้ KMS keys/permissions ที่เหมาะสมใน destination Regions\n• ตรวจ quota, copy completion, retention และ compliance evidence",
-    "overviewTh": "กำหนด DLM policy ให้ target volumes/instances ตาม tags หรือ resource criteria สร้าง snapshot รายวันและเพิ่ม cross-Region copy rule แยกสำหรับแต่ละ Region ปลายทาง ตั้ง retention และ KMS key ต่อปลายทาง แล้ว monitor policy execution",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **DLM** จัดการ **snapshot** ตามนโยบายและคัดลอกข้าม **Region** ได้ในตัว\n• **Operational overhead** ต่ำสุด = ใช้ฟีเจอร์ที่บริการรองรับโดยตรง\n• ตัวหลอก: **Lambda** เขียนเอง, **S3 replication** กับ **snapshot**, **AMI**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ DLM จัดการทั้งหมด:\n1) สร้าง lifecycle policy ใน DLM\n2) ตั้งตารางรันวันละครั้ง\n3) เพิ่ม cross-Region copy ไปอย่างน้อยสอง Region\nภาพด้านล่างแบ่งเป็นสามชั้น: EBS volumes → DLM policy → snapshot ในหลาย Region",
     "overviewFlow": [
-      "EBS volumes/instances",
-      "DLM daily snapshot policy",
-      "Cross-Region copy rule 1",
-      "Cross-Region copy rule 2",
-      "Retention in each destination Region"
+      "DLM policy สร้าง EBS snapshots วันละครั้ง",
+      "cross-Region copy คัดลอก snapshot ไป Region ที่หนึ่ง",
+      "cross-Region copy คัดลอกไป Region ที่สอง",
+      "ไม่ต้องดูแลโค้ดหรือ hosting เอง"
     ],
-    "memoryTipTh": "EBS snapshot หลาย Region และต้องดูแลง่าย: Data Lifecycle Manager พร้อม cross-Region copy rules",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EBS volumes ใน Region หลัก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "สร้าง snapshot",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · นโยบาย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon DLM policy (รันวันละครั้ง)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "cross-Region copy ในตัว",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Snapshot ใน Region เพิ่มเติมอย่างน้อยสอง Region",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สำรองข้าม Region",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DLM สร้างและคัดลอก snapshot ตามตารางเวลา",
+        "snapshot อยู่ในอย่างน้อยสอง Region เพิ่มเติม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ข้อกำหนด EBS snapshot ข้าม Region แบบ overhead ต่ำ → Amazon DLM cross-Region copy (ไม่ใช่ Lambda เขียนเอง, S3 replication หรือ AMI)",
     "references": [
       {
-        "label": "DLM snapshot policy with cross-Region copy",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-ami-policy.html"
+        "label": "Amazon DLM: EBS snapshot policies",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html"
       },
       {
-        "label": "How DLM works",
-        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/dlm-elements.html"
+        "label": "EBS snapshots: copying across Regions",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-copy-snapshot.html"
       }
     ],
     "sourceTermsEn": [
-      "Operational overhead",
-      "cross-Region",
-      "EBS snapshot",
-      "EventBridge",
-      "Amazon EBS",
-      "Amazon EC2",
-      "AWS Lambda",
-      "Amazon S3",
-      "Snapshot",
-      "Regions",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "AMI",
-      "AWS",
-      "aws",
-      "DLM",
-      "EBS",
-      "ec2",
-      "EC2",
-      "S3"
+      "Amazon Elastic Block Store (Amazon EBS)",
+      "AWS Regions",
+      "lowest possible operational overhead",
+      "Amazon Data Lifecycle Manager (Amazon DLM)",
+      "AWS Lambda function",
+      "AWS Backup",
+      "Amazon EC2 Image Builder",
+      "AMI"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
+        "term": "Amazon DLM",
+        "meaning": "บริการอัตโนมัติสำหรับสร้าง คัดลอก และลบ EBS snapshot ตามนโยบาย"
       },
       {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-      },
-      {
-        "term": "EBS snapshot",
-        "meaning": "block-level point-in-time backup ของ volume ไม่ใช่ file copy เข้า S3 customer bucket"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AMI",
-        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DLM",
-        "meaning": "Data Lifecycle Manager ใช้ automate lifecycle ของ EBS snapshots และ AMIs ตาม policy"
+        "term": "Cross-Region copy",
+        "meaning": "การคัดลอก snapshot ไปยัง Region อื่นเพื่อ disaster recovery"
       }
-    ]
+    ],
+    "format": 2
   }
 }
