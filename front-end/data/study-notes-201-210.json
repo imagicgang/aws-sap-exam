@@ -1,1031 +1,1088 @@
 {
   "201": {
-    "stemTh": "สถาปนิกโซลูชันจำเป็นต้องปรับปรุงแอปพลิเคชันที่โฮสต์อยู่ใน AWS Cloud ที่\nแอปพลิเคชันใช้อินสแตนซ์ Amazon Aurora MySQL DB ที่กำลังประสบปัญหาโอเวอร์โหลด\nการเชื่อมต่อ การดำเนินการของแอปพลิเคชันส่วนใหญ่จะแทรกบันทึกลงในฐานข้อมูล ที่\nปัจจุบันแอปพลิเคชันเก็บข้อมูลรับรองในไฟล์กำหนดค่าตามข้อความ\nสถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันเพื่อให้แอปพลิเคชันสามารถจัดการได้\nโหลดการเชื่อมต่อปัจจุบัน โซลูชันจะต้องรักษาข้อมูลประจำตัวให้ปลอดภัยและต้องจัดเตรียม\nความสามารถในการหมุนข้อมูลประจำตัวโดยอัตโนมัติเป็นประจำ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "แอปเขียนข้อมูลลง **Amazon Aurora MySQL DB instance** เป็นหลัก (insert) และ connection เกินกำลังของ DB\nข้อมูล credentials เก็บในไฟล์ config แบบข้อความธรรมดา\nต้องรับ connection load ได้ เก็บ credentials อย่างปลอดภัย และ**หมุน credentials อัตโนมัติ**เป็นระยะ\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "ปรับใช้เลเยอร์พร็อกซี Amazon RDS ด้านหน้าอินสแตนซ์ DB ร้านค้า\nข้อมูลรับรองการเชื่อมต่อเป็น secret ใน AWS Secrets Manager.",
-      "B": "ติดตั้ง Amazon RDS Proxy layer ไว้หน้า DB instance แล้วเก็บ connection credentials ใน AWS Systems Manager Parameter Store",
-      "C": "สร้าง Aurora Replica จัดเก็บข้อมูลรับรองการเชื่อมต่อเป็น secret ใน AWS Secrets\nผู้จัดการ",
-      "D": "สร้าง Aurora Replica จัดเก็บข้อมูลรับรองการเชื่อมต่อไว้ใน AWS Systems Manager\nที่เก็บพารามิเตอร์"
+      "A": "**Deploy RDS Proxy** หน้า **DB instance** และเก็บ **connection credentials** เป็น **secret** ใน **Secrets Manager**",
+      "B": "**Deploy RDS Proxy** หน้า **DB instance** และเก็บ **credentials** ใน **Systems Manager Parameter Store**",
+      "C": "สร้าง **Aurora Replica** และเก็บ **credentials** เป็น **secret** ใน **Secrets Manager**",
+      "D": "สร้าง **Aurora Replica** และเก็บ **credentials** ใน **Parameter Store**"
     },
-    "answerTh": "คำตอบ A ใช้ RDS Proxy pool/multiplex database connections ลด connection storms และเก็บ DB secret ใน AWS Secrets Manager ซึ่งรองรับ managed rotation integration สำหรับ RDS/Aurora",
+    "answerTh": "คำตอบ **A** — **RDS Proxy pool** และนำ **connection** กลับมาใช้ซ้ำ ลดภาระการเปิด **connection** ใหม่บน **DB** และ **Secrets Manager** เก็บ **credentials** เข้ารหัสพร้อม **rotation** อัตโนมัติ",
     "distractorsTh": {
-      "B": "Parameter Store เก็บ SecureString ได้ แต่ Secrets Manager เป็นบริการที่เหมาะกับ credential lifecycle/rotation โดยตรง",
-      "C": "Aurora Replica ช่วย read scaling ไม่ได้แก้ connection overload จาก write-heavy workload",
-      "D": "replica ไม่แก้ write connection pressure และ Parameter Store ไม่ใช่ทางเลือกตรงสำหรับ managed DB secret rotation"
+      "B": "**RDS Proxy** ถูกต้อง แต่ **Parameter Store** ไม่มีการหมุน **credentials** อัตโนมัติแบบในตัว",
+      "C": "**Aurora Replica** กระจายงานอ่าน (**read**) ไม่ได้ช่วยงาน **insert** ซึ่งเป็นงานเขียนหลัก",
+      "D": "**Replica** ไม่แก้ปัญหา **connection overload** ของงานเขียน และ **Parameter Store** ไม่มี **rotation** แบบในตัว"
     },
-    "shortNoteTh": "• RDS Proxy pools/reuses connections และ integrate กับ Secrets Manager\n• Aurora inserts/write traffic ยังเข้า writer; read replicas ไม่เพิ่ม write capacity\n• เปิด secret rotation และตรวจ Lambda/network access\n• RDS Proxy ไม่ได้ทำให้ unlimited connections; ปรับ pool/DB capacity และ application behavior ด้วย",
-    "overviewTh": "ย้าย plaintext credentials ไป Secrets Manager → เปิด rotation → สร้าง RDS Proxy เชื่อม secret/Aurora → ปรับแอปใช้ proxy endpoint → monitor client/database connections",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **RDS Proxy pool** ของ **connection** ลดการเปิด **connection** เข้า **DB**\n• **Secrets Manager** เก็บ **secret** เข้ารหัสและหมุนเวียนอัตโนมัติ\n• **Aurora Replica** รับงานอ่านได้ แต่ **insert** ยังไป **writer**\n• ตัวหลอก: **Parameter Store** และ **Aurora Replica**",
+    "overviewTh": "ดีไซน์ที่ชนะรวม connection และ secret:\n1) RDS Proxy รับ connection จากแอปแล้ว pool ไปยัง DB\n2) แอปดึง credentials จาก Secrets Manager แทนไฟล์ข้อความ\n3) Secrets Manager หมุน credentials ตามกำหนด\nภาพด้านล่างแบ่งเป็นสามชั้น: แอป → RDS Proxy → Aurora MySQL writer และ Secrets Manager",
     "overviewFlow": [
-      "Application",
-      "RDS Proxy connection pooling",
-      "Aurora MySQL writer",
-      "Secrets Manager rotated credentials"
+      "แอปเปิด connection ไป RDS Proxy",
+      "RDS Proxy pool connection ไป Aurora writer",
+      "แอปดึง credentials จาก Secrets Manager",
+      "Secrets Manager หมุน credentials อัตโนมัติ"
     ],
-    "memoryTipTh": "DB connections ล้น + credential rotation = RDS Proxy + Secrets Manager",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปที่เขียนข้อมูล (insert)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Credentials ในไฟล์ config เดิม",
+                  "detail": "ย้ายออก"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเชื่อมต่อและความลับ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon RDS Proxy",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Pool connection",
+                  "detail": "ลดภาระ DB"
+                }
+              ]
+            },
+            {
+              "label": "AWS Secrets Manager",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บ credentials เข้ารหัส",
+                  "detail": "หมุนอัตโนมัติ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora MySQL writer",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รับ insert",
+                  "detail": "ผ่าน proxy"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเชื่อมผ่าน RDS Proxy ไป Aurora writer",
+        "แอปดึง credentials จาก Secrets Manager ที่หมุนได้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "connection overload + credentials ปลอดภัยและหมุนอัตโนมัติ → RDS Proxy + Secrets Manager (ไม่ใช่ Aurora Replica หรือ Parameter Store)",
     "references": [
       {
-        "label": "RDS Proxy with Aurora",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.html"
+        "label": "Amazon RDS Proxy",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
       },
       {
-        "label": "Secrets Manager rotation for Aurora",
-        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_turn-on-for-db.html"
+        "label": "Rotating Secrets Manager secrets",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
       }
     ],
     "sourceTermsEn": [
+      "Amazon Aurora MySQL DB instance",
+      "overloaded connections",
+      "insert records",
+      "text-based configuration file",
+      "keep the credentials secure",
+      "rotate the credentials automatically",
+      "Amazon RDS Proxy",
       "AWS Secrets Manager",
-      "AWS Systems Manager",
-      "Systems Manager",
       "Aurora Replica",
-      "Amazon Aurora",
-      "Aurora MySQL",
-      "Amazon RDS",
-      "RDS Proxy",
-      "Amazon",
-      "Aurora",
-      "Secret",
-      "MySQL",
-      "AWS",
-      "aws",
-      "RDS",
-      "DB"
+      "AWS Systems Manager Parameter Store"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Secrets Manager",
-        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
-      },
-      {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "Aurora Replica",
-        "meaning": "สำเนาสำหรับอ่าน; Aurora Auto Scaling ปรับจำนวน replica ตามภาระอ่าน"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "managed MySQL-compatible relational database"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
         "term": "RDS Proxy",
-        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+        "meaning": "proxy ที่ pool และนำ connection กลับมาใช้ซ้ำ ลดการเปิด connection ใหม่บน DB"
       },
       {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Secret rotation",
+        "meaning": "การเปลี่ยน credentials เป็นระยะโดยอัตโนมัติ"
       }
-    ]
+    ],
+    "format": 2
   },
   "202": {
-    "stemTh": "บริษัทจำเป็นต้องสร้างโซลูชันการกู้คืนระบบ (DR) สำหรับเว็บไซต์อีคอมเมิร์ซ เว็บ\nแอปพลิเคชันโฮสต์อยู่บนฟลีตของอินสแตนซ์ t3.large Amazon EC2 และใช้ Amazon RDS สำหรับ\nอินสแตนซ์ฐานข้อมูล MySQL อินสแตนซ์ EC2 อยู่ใน Auto Scaling group ที่ขยายไปทั่ว\nAvailability Zones หลายรายการ\nในกรณีที่เกิดความเสียหาย เว็บแอปพลิเคชันต้องเฟลโอเวอร์ไปยังสภาพแวดล้อมรองด้วย\nRPO เป็นเวลา 30 วินาที และ RTO เป็นเวลา 10 นาที\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "stemTh": "เว็บอีคอมเมิร์ซรันบน EC2 **t3.large** ใน Auto Scaling group หลาย AZ และใช้ **RDS for MySQL**\nต้อง fail over ไป secondary environment เมื่อเกิดภัย โดยมี **RPO 30 วินาที** และ **RTO 10 นาที**\nโซลูชันใดตรงตามข้อกำหนดนี้โดย**คุ้มค่าที่สุด**?",
     "optionsTh": {
-      "A": "ใช้ infrastructure as code (IaC) เพื่อจัดเตรียมโครงสร้างพื้นฐานใหม่ใน DR Region\nสร้าง cross-Region read replica สำหรับอินสแตนซ์ DB ตั้งค่าแผนสำรองข้อมูลใน AWS\nสำรองข้อมูลเพื่อสร้างการสำรองข้อมูล cross-Region สำหรับอินสแตนซ์ EC2 และอินสแตนซ์ DB\nสร้างนิพจน์ cron เพื่อสำรองข้อมูลอินสแตนซ์ EC2 และอินสแตนซ์ DB ทุก ๆ 30\nวินาทีถึง DR Region กู้คืนอินสแตนซ์ EC2 จากการสำรองข้อมูล EC2 ล่าสุด\nใช้นโยบาย Amazon Route 53 geolocation routing เพื่อเฟลโอเวอร์ไปยัง\nDR Region ในกรณีที่เกิดภัยพิบัติ",
-      "B": "ใช้ infrastructure as code (IaC) เพื่อจัดเตรียมโครงสร้างพื้นฐานใหม่ใน\nDR Region สร้าง cross-Region read replica สำหรับอินสแตนซ์ DB\nตั้งค่า AWS Elastic Disaster Recovery เพื่อจำลองแบบอย่างต่อเนื่อง\nอินสแตนซ์ EC2 ไปยัง DR Region รันอินสแตนซ์ EC2 ที่\nความจุขั้นต่ำใน DR Region ใช้ Amazon Route 53 failover\nนโยบายการกำหนดเส้นทางที่จะเฟลโอเวอร์ไปยัง DR Region โดยอัตโนมัติในเหตุการณ์\nของภัยพิบัติ เพิ่มความจุที่ต้องการของ Auto Scaling group.",
-      "C": "ตั้งค่าแผนการสำรองข้อมูลในการสำรองข้อมูล AWS เพื่อสร้างการสำรองข้อมูล cross-Region สำหรับ EC2\nอินสแตนซ์และอินสแตนซ์ DB สร้างนิพจน์ cron เพื่อสำรองข้อมูลอินสแตนซ์ EC2\nและอินสแตนซ์ DB ทุกๆ 30 วินาทีไปยัง DR Region ใช้ infrastructure as code\n(IaC) เพื่อจัดเตรียมโครงสร้างพื้นฐานใหม่ใน DR Region คืนค่าด้วยตนเอง\nข้อมูลที่สำรองไว้บนอินสแตนซ์ใหม่ ใช้นโยบายการกำหนดเส้นทางแบบง่าย Amazon Route 53 เพื่อ\nเฟลโอเวอร์ไปยัง DR Region โดยอัตโนมัติในกรณีที่เกิดความเสียหาย",
-      "D": "ใช้ infrastructure as code (IaC) เพื่อจัดเตรียมโครงสร้างพื้นฐานใหม่ใน DR Region\nสร้างฐานข้อมูลโกลบอล Amazon Aurora ตั้งค่า AWS Elastic Disaster Recovery เป็น\nจำลองอินสแตนซ์ EC2 ไปยัง DR Region อย่างต่อเนื่อง รัน Auto Scaling group\nของอินสแตนซ์ EC2 ที่ความจุเต็มใน DR Region ใช้ Amazon Route 53 failover\nนโยบายการกำหนดเส้นทางเพื่อเฟลโอเวอร์ไปยัง DR Region โดยอัตโนมัติในกรณีที่เกิดภัยพิบัติ"
+      "A": "**IaC** ใน **DR Region**, **cross-Region read replica**, **AWS Backup** ข้าม **Region** ที่สั่ง **cron** ทุก 30 วินาที, **recover EC2** จาก **backup** และใช้ **Route** 53 **geolocation**",
+      "B": "**IaC** ใน **DR Region**, **cross-Region read replica**, **AWS Elastic Disaster Recovery replicate EC2** ต่อเนื่อง รันขั้นต่ำ, **Route** 53 **failover routing** และเพิ่ม **desired capacity** ของ **ASG** เมื่อเกิดเหตุ",
+      "C": "**AWS Backup** ข้าม **Region** ทุก 30 วินาที, **IaC**, **restore** ข้อมูลด้วยมือบน **instance** ใหม่ และ **Route** 53 **simple routing**",
+      "D": "**IaC**, **Aurora global database**, **Elastic Disaster Recovery**, **ASG** เต็มกำลังใน **DR Region** และ **Route** 53 **failover**"
     },
-    "answerTh": "คำตอบ B ใช้ IaC เตรียม environment สำรอง, cross-Region RDS read replica สำหรับฐานข้อมูล, Elastic Disaster Recovery สำหรับ continuous replication ของ EC2 และเปิด capacity ขั้นต่ำใน Region สำรองเพื่อให้ RTO ต่ำ โดย Route 53 health-based failover ส่ง traffic ไปปลายทางสำรอง",
+    "answerTh": "คำตอบ **B** — **cross-Region read replica** ให้ **RPO** เป็นวินาที, **Elastic Disaster Recovery replicate EC2** ต่อเนื่องและรัน **instance** ขั้นต่ำเพื่อประหยัด, **Route** 53 **failover** สลับเมื่อ **primary** ล้มเหลว และขยาย **ASG** ทันทีเมื่อเกิดเหตุ จึงได้ **RTO** 10 นาที",
     "distractorsTh": {
-      "A": "AWS Backup ไม่สามารถสร้าง snapshot ทุก 30 วินาทีได้ และ backup restore ไม่ทัน RTO 10 นาที; geolocation ไม่ใช่ health failover",
-      "C": "backup cadence/restore ทำให้ RPO/RTO เกินเป้าหมาย",
-      "D": "เปิด ASG เต็ม capacity ที่ DR มีค่าใช้จ่ายสูงกว่า minimum warm capacity และ Aurora Global DB ไม่ตรงกับ RDS MySQL source โดยตรง"
+      "A": "**AWS Backup** ไม่รองรับความถี่ทุก 30 วินาที และการ **recover** จาก **backup** ใช้เวลานานเกิน **RTO** 10 นาที ส่วน **geolocation** ไม่ใช่การ **failover**",
+      "C": "**backup** แล้ว **restore** ด้วยมือใช้เวลานานเกิน **RTO** 10 นาที และ **simple routing** ไม่มีการ **failover** อัตโนมัติ",
+      "D": "**Aurora global database** ใช้กับ **Aurora** ไม่ใช่ **RDS for MySQL** และการรัน **ASG** เต็มกำลังใน **DR Region** เพิ่มต้นทุนโดยไม่จำเป็น"
     },
-    "shortNoteTh": "• Elastic Disaster Recovery ทำ continuous block replication สำหรับ EC2/server workloads\n• RDS cross-Region replica lag ต้อง monitor เพื่อบรรลุ RPO\n• Warm standby/minimum DR capacity เป็น trade-off cost vs RTO\n• Failover automation ต้องทดสอบ data promotion, DNS/health checks, dependencies และ scaling",
-    "overviewTh": "Provision DR network/app ด้วย IaC → เปิด RDS cross-region replica และ DRS agent → รัน ASG minimum capacity → ตั้ง Route 53 failover/health check → ทดสอบ promote และ scale-up ให้ทัน RTO",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **RPO** / **RTO** ข้อมูลที่ยอมสูญเสียเทียบกับเวลาที่ยอมให้หยุด\n• **Cross-Region read replica replicate DB** ข้าม **Region**\n• **Elastic Disaster Recovery replicate EC2** ต่อเนื่อง\n• **Route** 53 **failover** สลับไป **DR** เมื่อ **primary** ไม่ผ่าน **health check**\n• ตัวหลอก: **cron backup**, **restore** ด้วยมือ และ **Aurora global database**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ DR แบบ pilot light ที่ขยายได้:\n1) DB replicate ไป DR Region ด้วย cross-Region read replica\n2) EC2 replicate ต่อเนื่องด้วย Elastic Disaster Recovery รันขั้นต่ำ\n3) Route 53 failover ไป DR และขยาย ASG เมื่อเกิดเหตุ\nภาพด้านล่างแบ่งเป็นสามชั้น: Region หลัก → การ replicate → Region DR และ Route 53 สลับ",
     "overviewFlow": [
-      "Primary EC2 + RDS MySQL",
-      "Continuous DRS replication",
-      "Cross-Region RDS replica + warm capacity",
-      "Route 53 failover within RTO"
+      "DB replicate ไป DR Region ด้วย read replica",
+      "EC2 replicate ต่อเนื่องด้วย Elastic Disaster Recovery",
+      "เมื่อเกิดเหตุ Route 53 failover ไป DR",
+      "เพิ่ม desired capacity ของ ASG ใน DR"
     ],
-    "memoryTipTh": "RPO วินาที/RTO นาทีโดยไม่จ่าย full scale ตลอด = continuous replication + warm standby",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region หลัก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ASG ของ EC2 + RDS for MySQL",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ใช้เข้าผ่าน Route 53",
+                  "detail": "primary"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การ replicate",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Elastic Disaster Recovery + cross-Region read replica",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Replicate EC2 ต่อเนื่อง",
+                  "detail": "RPO ต่ำ"
+                },
+                {
+                  "title": "DB replica ข้าม Region",
+                  "detail": "RPO วินาที"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region DR",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DR: EC2 ขั้นต่ำ + ASG + DB replica",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ขยาย ASG เมื่อเกิดเหตุ",
+                  "detail": "RTO 10 นาที"
+                },
+                {
+                  "title": "Route 53 failover",
+                  "detail": "สลับไป DR"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DB และ EC2 replicate ไป DR ต่อเนื่อง",
+        "เมื่อเกิดเหตุ Route 53 สลับ และ ASG ขยาย"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "DR ด้วย RPO วินาที, RTO 10 นาที และคุ้มค่า → cross-Region read replica + Elastic Disaster Recovery + Route 53 failover (ไม่ใช่ cron backup, restore ด้วยมือ หรือ Aurora global database)",
     "references": [
       {
         "label": "AWS Elastic Disaster Recovery",
         "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
       },
       {
-        "label": "RDS cross-Region read replicas",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html"
+        "label": "Amazon RDS read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
       }
     ],
     "sourceTermsEn": [
-      "Cross-Region read replica",
-      "Infrastructure as Code",
-      "Geolocation routing",
+      "disaster recovery (DR)",
+      "ecommerce website",
+      "t3.large Amazon EC2 instances",
+      "Amazon RDS for MySQL DB instance",
       "Auto Scaling group",
-      "Availability Zones",
-      "Availability Zone",
-      "Route 53 failover",
-      "Amazon Route 53",
-      "Amazon Aurora",
-      "Auto scaling",
-      "Auto Scaling",
-      "cross-Region",
-      "Read replica",
-      "Amazon EC2",
-      "Amazon RDS",
-      "Route 53",
-      "Amazon",
-      "Aurora",
-      "Region",
-      "build",
-      "MySQL",
-      "MOST",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "RDS",
-      "RPO",
-      "RTO",
-      "DB",
-      "DR"
+      "RPO of 30 seconds",
+      "RTO of 10 minutes",
+      "MOST cost-effectively",
+      "infrastructure as code (IaC)",
+      "cross-Region read replica",
+      "AWS Elastic Disaster Recovery",
+      "Amazon Route 53 failover routing policy",
+      "Aurora global database"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Cross-Region read replica",
-        "meaning": "สำเนาใน Region แยก ช่วย recovery เมื่อ primary Region ล่ม"
-      },
-      {
-        "term": "Infrastructure as Code",
-        "meaning": "ประกาศ infrastructure ใน version-controlled templates"
-      },
-      {
-        "term": "Geolocation routing",
-        "meaning": "นโยบาย Route 53 ที่เลือก DNS response ตามตำแหน่งทางภูมิศาสตร์ของผู้ใช้"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "Route 53 failover",
-        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-      },
-      {
-        "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "build",
-        "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
         "term": "RPO",
-        "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
+        "meaning": "ระยะเวลาข้อมูลที่สูญเสียได้มากที่สุดเมื่อเกิดเหตุ วัดย้อนกลับไปถึงจุดข้อมูลล่าสุด"
       },
       {
         "term": "RTO",
-        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
-      },
-      {
-        "term": "DR",
-        "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+        "meaning": "เวลาสูงสุดที่ยอมให้ระบบกลับมาใช้งานได้หลังเกิดเหตุ"
       }
-    ]
+    ],
+    "format": 2
   },
   "203": {
-    "stemTh": "บริษัทกำลังวางแผนการย้ายฐานข้อมูล on-premises MySQL ไปยัง Amazon เพียงครั้งเดียว\nAurora MySQL ใน us-east-1 Region การเชื่อมต่ออินเทอร์เน็ตของบริษัทในปัจจุบันมีจำกัด\nแบนด์วิธ ฐานข้อมูล on-premises MySQL มีขนาด 60 TB บริษัทประมาณการณ์ไว้ว่า\nจะใช้เวลาหนึ่งเดือนในการถ่ายโอนข้อมูลไปยัง AWS ผ่านการเชื่อมต่ออินเทอร์เน็ตปัจจุบัน บริษัท\nต้องการโซลูชันการย้ายข้อมูลที่จะย้ายฐานข้อมูลได้รวดเร็วยิ่งขึ้น\nโซลูชันใดที่จะย้ายฐานข้อมูลในระยะเวลาน้อยที่สุด?",
+    "stemTh": "บริษัทจะย้ายฐานข้อมูล MySQL on-premises ขนาด **60 TB** ไป **Amazon Aurora MySQL** ใน us-east-1 แบบครั้งเดียว\nการเชื่อมต่อ internet มี bandwidth จำกัด และคาดว่าใช้เวลาหนึ่งเดือน\nต้องการโซลูชันที่ย้ายได้**เร็วที่สุด**\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "ขอการเชื่อมต่อ 1 Gbps AWS Direct Connect ระหว่างข้อมูล on-premises\nกลางและ AWS ใช้ AWS Database Migration Service (AWS DMS) เพื่อย้าย on-\nสถานที่ ฐานข้อมูล MySQL ไปยัง Aurora MySQL.",
-      "B": "ใช้ AWS DataSync กับการเชื่อมต่ออินเทอร์เน็ตปัจจุบันเพื่อเร่งข้อมูล\nถ่ายโอนระหว่างศูนย์ข้อมูล on-premises และ AWS ใช้แอปพลิเคชัน AWS\nMigration Service เพื่อย้ายฐานข้อมูล on-premises MySQL ไปยัง Aurora MySQL.",
-      "C": "สั่งซื้ออุปกรณ์ AWS Snowball Edge โหลดข้อมูลลงใน Amazon\nS3 bucket โดยใช้อินเทอร์เฟซ S3 ใช้การย้ายฐานข้อมูล AWS\nบริการ (AWS DMS) เพื่อย้ายข้อมูลจาก Amazon S3 ไปยัง Aurora\nMySQL.",
-      "D": "สั่งซื้อ AWS Snowball device โหลดข้อมูลลงในบัคเก็ต Amazon S3 โดยใช้\nS3 อแดปเตอร์สำหรับสโนว์บอล ใช้ AWS Application Migration Service เพื่อย้ายข้อมูล\nจาก Amazon S3 ถึง Aurora MySQL"
+      "A": "ขอ **Direct Connect** 1 **Gbps** และใช้ **AWS DMS** ย้าย **MySQL** ไป **Aurora MySQL**",
+      "B": "ใช้ **DataSync** ผ่าน **internet** เดิมเพื่อเร่งการส่งข้อมูล และใช้ **Application Migration Service** ย้าย **MySQL** ไป **Aurora MySQL**",
+      "C": "สั่ง **Snowball Edge** โหลดข้อมูลเข้า **S3 bucket** ผ่าน **S3 interface** แล้วใช้ **DMS** ย้ายจาก **S3** ไป **Aurora MySQL**",
+      "D": "สั่ง **Snowball** โหลดข้อมูลเข้า **S3 bucket** ด้วย **S3 Adapter for Snowball** แล้วใช้ **Application Migration Service** ย้ายจาก **S3** ไป **Aurora MySQL**"
     },
-    "answerTh": "คำตอบ C ใช้ Snowball Edge ขนข้อมูล bulk จำนวน 60 TB เข้า AWS/S3 โดยไม่ติด bottleneck internet จากนั้นใช้ AWS DMS อ่านไฟล์ dump จาก S3 และโหลดเข้า Aurora MySQL",
+    "answerTh": "คำตอบ **C** — **Snowball Edge** ขนส่งข้อมูลจำนวนมากทางกายภาพ เร็วกว่าการส่งผ่าน **internet** ที่จำกัดมาก และ **DMS** ย้ายข้อมูลจาก **S3** เข้า **Aurora MySQL** ได้",
     "distractorsTh": {
-      "A": "การขอและ provision Direct Connect ใช้เวลา และ 1 Gbps อาจยังช้ากว่าวิธี offline transfer สำหรับ data size นี้",
-      "B": "DataSync ใช้ internet เดิมที่จำกัด และ Application Migration Service ใช้ย้าย server disks ไม่ใช่ database schema/data migration",
-      "D": "Snowball Adapter/บริการ legacy ไม่ใช่แนวทางปัจจุบัน และ Application Migration Service ไม่ทำ database engine migration"
+      "A": "**Direct Connect** 1 **Gbps** ยังใช้เวลาหลายวันที่ความเร็วเต็มสำหรับ 60 **TB** และต้องใช้เวลาจัดหาการเชื่อมต่อ",
+      "B": "**DataSync** และ **Application Migration Service** ไม่ได้ออกแบบมาย้ายฐานข้อมูลแบบ **MySQL** ไป **Aurora** และยังใช้ **internet** เดิมที่จำกัด",
+      "D": "**Application Migration Service** ไม่ใช่เครื่องมือย้ายฐานข้อมูลที่ถูกต้องในกรณีนี้ ขั้นตอนหลังจาก **S3** ต้องใช้ **DMS**"
     },
-    "shortNoteTh": "• Snowball Edge ช่วย offline bulk data transfer เมื่อ bandwidth จำกัด\n• DMS ใช้กับ database migration; อาจทำ initial load และ CDC หากต้องลด downtime\n• S3 data dump ต้องสร้างใน format/source path ที่ DMS รองรับ\n• วาง data validation, schema conversion และ cutover plan",
-    "overviewTh": "Export MySQL database เป็นไฟล์ที่รองรับ → โหลดลง Snowball Edge/S3 → ใช้ SCT หาก schema ต้องแปลง → ตั้ง DMS จาก S3 endpoint ไป Aurora → validate/cutover",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Snowball Edge** อุปกรณ์ขนส่งข้อมูลจำนวนมากทางกายภาพ\n• **AWS DMS** ย้ายฐานข้อมูล รวมทั้งอ่านจาก **S3** ได้\n• **Application Migration Service** ย้ายเซิร์ฟเวอร์ ไม่ใช่ฐานข้อมูล\n• ตัวหลอก: **Direct Connect** ความเร็วจำกัด, **DataSync** ผ่าน **internet** และ **S3 Adapter** + **MGN**",
+    "overviewTh": "ดีไซน์ที่ชนะส่งข้อมูลทางกายภาพ:\n1) สั่ง Snowball Edge แล้วโหลดข้อมูล MySQL 60 TB\n2) ส่งอุปกรณ์ให้ AWS นำข้อมูลเข้า S3 ใน us-east-1\n3) DMS ย้ายจาก S3 ไป Aurora MySQL\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → Snowball Edge → S3 → DMS → Aurora MySQL",
     "overviewFlow": [
-      "Export 60 TB database",
-      "Snowball Edge transfer to S3",
-      "DMS loads data to Aurora MySQL",
-      "Validate and cut over"
+      "Snowball Edge โหลดข้อมูล 60 TB ที่ on-premises",
+      "อุปกรณ์ถูกส่งเข้า S3 ใน us-east-1",
+      "DMS อ่านข้อมูลจาก S3",
+      "ย้ายเข้า Aurora MySQL"
     ],
-    "memoryTipTh": "ข้อมูลหลายสิบ TB แต่ network ช้า = offline Snowball transfer; database engine migration ใช้ DMS",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · on-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "MySQL on-premises 60 TB",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bandwidth internet จำกัด",
+                  "detail": "ใช้ไม่ได้"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การขนส่งข้อมูล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Snowball Edge",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ขนส่งข้อมูลทางกายภาพ",
+                  "detail": "เร็วกว่า internet"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง (us-east-1)",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 → DMS → Aurora MySQL",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "DMS ย้ายจาก S3",
+                  "detail": "เข้า Aurora"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ข้อมูลถูกขนส่งทางกายภาพแทนการส่งผ่าน internet",
+        "DMS ย้ายจาก S3 เข้า Aurora MySQL"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ย้ายฐานข้อมูลขนาดใหญ่มากโดย bandwidth จำกัด → Snowball Edge + S3 + DMS (ไม่ใช่ Direct Connect 1 Gbps, DataSync หรือ Application Migration Service)",
     "references": [
       {
-        "label": "DMS S3 source endpoint",
-        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.S3.html"
+        "label": "AWS Snowball Edge",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
       },
       {
-        "label": "Snowball Edge overview",
-        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatis.html"
+        "label": "AWS DMS: using Amazon S3 as a source",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Source.S3.html"
       }
     ],
     "sourceTermsEn": [
+      "one-time migration",
+      "on-premises MySQL database",
+      "Amazon Aurora MySQL",
+      "us-east-1 Region",
+      "limited bandwidth",
+      "60 TB",
+      "LEAST amount of time",
       "AWS Direct Connect",
-      "AWS Snowball Edge",
-      "Snowball device",
-      "Direct Connect",
-      "Aurora MySQL",
+      "AWS Database Migration Service (AWS DMS)",
       "AWS DataSync",
-      "on-premises",
-      "Amazon S3",
-      "S3 bucket",
-      "DataSync",
-      "AWS DMS",
-      "Amazon",
-      "Aurora",
-      "Region",
-      "LEAST",
-      "MySQL",
-      "GBps",
-      "AWS",
-      "aws",
-      "DMS",
-      "S3",
-      "TB"
+      "AWS Application Migration Service",
+      "AWS Snowball Edge",
+      "S3 Adapter for Snowball"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
-      },
-      {
-        "term": "AWS Snowball Edge",
-        "meaning": "physical appliance สำหรับย้ายข้อมูลจำนวนมากแบบ offline ไป AWS"
-      },
-      {
-        "term": "Snowball device",
-        "meaning": "data ถูกเข้ารหัสขณะเก็บบนเครื่อง; ใช้ client/manifest และกำหนด S3 destination"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "managed MySQL-compatible relational database"
-      },
-      {
-        "term": "AWS DataSync",
-        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+        "term": "Snowball Edge",
+        "meaning": "อุปกรณ์ทางกายภาพของ AWS สำหรับขนส่งข้อมูลจำนวนมากเข้า S3"
       },
       {
         "term": "AWS DMS",
-        "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
-      },
-      {
-        "term": "Aurora",
-        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ที่ AWS ออกแบบให้ทำงานร่วมกับ MySQL หรือ PostgreSQL ได้"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "GBps",
-        "meaning": "กิกะไบต์ต่อวินาที เป็นหน่วยอัตราการรับส่งข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "TB",
-        "meaning": "เทราไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุที่ใหญ่กว่า GB"
+        "meaning": "บริการย้ายฐานข้อมูลจากแหล่งไปยังปลายทาง รวมถึงอ่านข้อมูลจาก S3 ได้"
       }
-    ]
+    ],
+    "format": 2
   },
   "204": {
-    "stemTh": "บริษัทมีแอปพลิเคชันอยู่ใน AWS Cloud แอปพลิเคชันทำงานบนฟลีต 20 Amazon\nอินสแตนซ์ EC2 อินสแตนซ์ EC2 เป็นแบบถาวรและจัดเก็บข้อมูลไว้ใน Amazon ที่เชื่อมต่อหลายตัว\nวอลุ่ม Elastic Block Store (Amazon EBS)\nบริษัทจะต้องเก็บรักษาการสำรองข้อมูลไว้ใน AWS Region แยกต่างหาก บริษัทจะต้องสามารถ\nกู้คืนอินสแตนซ์ EC2 และการกำหนดค่าภายใน 1 วันทำการ โดยไม่สูญเสียอีกต่อไป\nข้อมูลมูลค่ามากกว่า 1 วัน บริษัทมีพนักงานจำนวนจำกัดและต้องการโซลูชันสำรองดังกล่าว\nเพิ่มประสิทธิภาพการดำเนินงานและต้นทุนให้เหมาะสม บริษัทได้สร้าง AWS แล้ว\nเทมเพลต CloudFormation ที่สามารถปรับใช้การกำหนดค่าเครือข่ายที่จำเป็นในเครือข่ายสำรอง\nRegion.\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "แอปรันบน EC2 **20 เครื่อง** ที่เก็บข้อมูลลง EBS หลาย volume (persistent)\nต้องเก็บ backup ใน Region อื่น และกู้ EC2 พร้อม configuration ได้ภายใน **1 วันทำการ** โดยสูญเสียข้อมูลได้ไม่เกิน **1 วัน**\nทีมมีคนน้อย ต้องการ backup ที่คุ้มค่าและดูแลน้อย และมี CloudFormation template สำหรับ network ใน Region รองแล้ว\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "สร้างเทมเพลต CloudFormation ที่สองที่สามารถสร้างอินสแตนซ์ EC2 ขึ้นมาใหม่ได้ใน\nRegion รอง เรียกใช้สแนปช็อตหลายวอลุ่มรายวันโดยใช้ AWS Systems Manager\nRunbooks ระบบอัตโนมัติ คัดลอกสแน็ปช็อตไปยัง Region รอง ในกรณีที่ก\nความล้มเหลวในการเปิดเทมเพลต CloudFormation กู้คืนโวลุ่ม EBS จาก\nสแน็ปช็อตและถ่ายโอนการใช้งานไปยัง Region.",
-      "B": "ใช้ Amazon Data Lifecycle Manager (Amazon DLM) รองเพื่อสร้าง multivolume รายวัน\nสแน็ปช็อตของวอลุ่ม EBS ในกรณีที่เกิดความล้มเหลว ให้เปิด CloudFormation\nเทมเพลตและใช้ Amazon DLM เพื่อกู้คืนโวลุ่ม EBS และถ่ายโอนการใช้งานไปยัง\nRegion.",
-      "C": "สำรองใช้การสำรองข้อมูล AWS เพื่อสร้างแผนการสำรองข้อมูลรายวันตามกำหนดเวลาสำหรับ EC2\nอินสแตนซ์ กำหนดค่างานสำรองข้อมูลเพื่อคัดลอกข้อมูลสำรองไปยังห้องนิรภัย\nRegion รอง ในกรณีที่เกิดความล้มเหลว ให้เปิดใช้งาน\nเทมเพลต CloudFormation กู้คืนวอลุ่มอินสแตนซ์และ\nการกำหนดค่าจากห้องนิรภัยสำรอง และถ่ายโอนการใช้งานไปยัง\nRegion.",
-      "D": "รองปรับใช้อินสแตนซ์ EC2 ที่มีขนาดและการกำหนดค่าเดียวกันกับ Region รอง\nกำหนดค่า AWS DataSync ทุกวันเพื่อคัดลอกข้อมูลจาก Region หลักไปยังข้อมูลรอง\nRegion. ในกรณีที่เกิดความล้มเหลว ให้เรียกใช้เทมเพลต CloudFormation และถ่ายโอน\nการใช้งานกับ Region รอง"
+      "A": "สร้าง **CloudFormation template** ที่สร้าง **EC2** ใหม่ใน **Region** รอง, ทำ **multivolume snapshot** รายวันด้วย **Systems Manager Automation runbook** แล้ว **copy** ไป **Region** รอง และเมื่อเกิดเหตุ **restore EBS** จาก **snapshot**",
+      "B": "ใช้ **Amazon DLM** สร้าง **multivolume snapshot** รายวันของ **EBS** และเมื่อเกิดเหตุ **launch CloudFormation template** แล้วใช้ **DLM restore EBS volume**",
+      "C": "ใช้ **AWS Backup** สร้าง **backup plan** รายวันสำหรับ **EC2** ให้ **copy backup** ไป **vault** ใน **Region** รอง และเมื่อเกิดเหตุ **launch CloudFormation template** แล้ว **restore** จาก **backup vault**",
+      "D": "**Deploy EC2** ขนาดเดียวกันใน **Region** รอง, ตั้ง **AWS DataSync** คัดลอกข้อมูลรายวัน และเมื่อเกิดเหตุ **launch CloudFormation template**"
     },
-    "answerTh": "คำตอบ C ใช้ AWS Backup จัดตาราง backup EC2 instance พร้อม EBS volumes และ copy recovery points ไป backup vault ใน Region สำรอง; เมื่อเกิดเหตุสร้าง network ด้วย CloudFormation แล้ว restore instance configuration จาก vault",
+    "answerTh": "คำตอบ **C** — **AWS Backup** จัดการ **backup** รายวันและ **copy** ไป **vault** ใน **Region** รองให้อัตโนมัติ ทีมไม่ต้องดูแลสคริปต์หรือ **snapshot** เอง และกู้ **EC2** พร้อม **configuration** ได้ภายใน 1 วันทำการ",
     "distractorsTh": {
-      "A": "SSM runbooks ต้องสร้าง/ดูแล automation และ copy/retention เองมากกว่า AWS Backup",
-      "B": "DLM จัด lifecycle snapshots ได้ แต่ workflow restore instance/configuration ข้าม Region ซับซ้อนกว่า",
-      "D": "รัน duplicate fleet ตลอดมีค่าใช้จ่ายสูงและ DataSync ไม่ใช่วิธี backup EBS volume snapshots"
+      "A": "ต้องเขียนและดูแล **runbook** และ **copy snapshot** เอง จึงใช้ภาระมากกว่า **AWS Backup**",
+      "B": "**DLM** จัดการ **snapshot** ได้ แต่ไม่ได้กู้ **EC2** พร้อม **configuration** ของ **instance** และการ **restore** ไม่ได้ทำผ่าน **DLM**",
+      "D": "**DataSync** ไม่ได้ออกแบบมาสำรอง **EBS** และการเปิด **EC2** ขนาดเดียวกันไว้ใน **Region** รองทำให้เสียต้นทุนตลอดเวลา"
     },
-    "shortNoteTh": "• AWS Backup centralizes schedules, retention, vaults, cross-Region copies และ restore\n• Daily backup = RPO สูงสุดประมาณหนึ่งวันตามเวลารอบและ copy completion\n• EC2 restore อาจสร้าง instance ใหม่ ต้องเตรียม networking, AMI, key pairs, IAM, quotas และ DNS\n• ทดสอบ restore จริงเพื่อยืนยัน RTO ภายในหนึ่งวัน",
-    "overviewTh": "สร้าง daily AWS Backup plan → copy recovery points ไป vault Region สำรอง → ตั้ง retention/permissions → CloudFormation สร้าง network → ซ้อม restore EC2/EBS และเปลี่ยน traffic",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Backup** จัดการ **backup plan** และ **copy** ข้าม **Region** ได้\n• **Backup vault** ที่เก็บ **recovery point**\n• **Amazon DLM** จัดการ **snapshot** แต่ไม่ได้ **restore instance**\n• ตัวหลอก: **Automation runbook**, **DLM** และ **DataSync**",
+    "overviewTh": "ดีไซน์ที่ชนะ backup แบบจัดการโดย AWS:\n1) AWS Backup plan รายวันสำหรับ EC2\n2) copy recovery point ไป vault ใน Region รอง\n3) เมื่อเกิดเหตุ launch CloudFormation แล้ว restore จาก vault\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2 Region หลัก → AWS Backup → vault Region รอง",
     "overviewFlow": [
-      "Daily EC2/EBS backup",
-      "Cross-Region backup vault copy",
-      "IaC restores network",
-      "AWS Backup restore and cutover"
+      "AWS Backup สำรอง EC2 ทุกวัน",
+      "copy recovery point ไป vault ใน Region รอง",
+      "เมื่อเกิดเหตุ launch CloudFormation template",
+      "restore volume และ configuration จาก vault"
     ],
-    "memoryTipTh": "ยอมเสียข้อมูลได้หนึ่งวันและกู้ในวันเดียวโดยทีมเล็ก = AWS Backup daily + cross-region vault copy",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · EC2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 20 เครื่องพร้อม EBS",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลและ configuration",
+                  "detail": "ต้องสำรอง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · backup",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Backup plan รายวัน + copy ข้าม Region",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Backup ทุกวัน",
+                  "detail": "ดูแลน้อย"
+                },
+                {
+                  "title": "Copy ไป Region รอง",
+                  "detail": "ข้าม Region"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region รอง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Backup vault + CloudFormation",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Restore จาก vault",
+                  "detail": "เมื่อเกิดเหตุ"
+                },
+                {
+                  "title": "Network จาก template เดิม",
+                  "detail": "มีอยู่แล้ว"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "AWS Backup สำรองและ copy ไป Region รอง",
+        "เมื่อเกิดเหตุ CloudFormation สร้าง network แล้ว restore จาก vault"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "backup EC2 + EBS ข้าม Region ที่ดูแลน้อย → AWS Backup plan รายวันที่ copy ไป vault รอง (ไม่ใช่ runbook เอง, DLM หรือ DataSync)",
     "references": [
       {
-        "label": "AWS Backup cross-Region copy",
+        "label": "AWS Backup: cross-Region backup",
         "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html"
       },
       {
-        "label": "AWS Backup EC2 restore",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-ec2.html"
+        "label": "AWS Backup: creating a backup plan",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Systems Manager",
-      "Systems Manager",
-      "CloudFormation",
+      "20 Amazon EC2 instances",
+      "persistent",
+      "Amazon Elastic Block Store (Amazon EBS) volumes",
+      "backups in a separate AWS Region",
+      "within 1 business day",
+      "no more than 1 day's worth of data",
+      "limited staff",
+      "AWS CloudFormation template",
+      "Amazon Data Lifecycle Manager (Amazon DLM)",
+      "AWS Backup",
       "AWS DataSync",
-      "Amazon EBS",
-      "EBS volume",
-      "DataSync",
-      "Snapshot",
-      "Amazon",
-      "Region",
-      "AWS",
-      "aws",
-      "DLM",
-      "EBS",
-      "ec2",
-      "EC2"
+      "multivolume snapshots"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+        "term": "Backup vault",
+        "meaning": "ที่จัดเก็บ recovery point ของ AWS Backup ซึ่งอยู่ต่าง Region ได้"
       },
       {
-        "term": "CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "AWS DataSync",
-        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DLM",
-        "meaning": "Data Lifecycle Manager ใช้ automate lifecycle ของ EBS snapshots และ AMIs ตาม policy"
-      },
-      {
-        "term": "ec2",
-        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
+        "term": "Multivolume snapshot",
+        "meaning": "snapshot ของ EBS หลาย volume ที่ถ่ายพร้อมกันให้สอดคล้องกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "205": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังออกแบบเว็บไซต์ใหม่ที่โฮสต์เนื้อหาแบบคงที่ ทางเว็บไซต์จะให้ผู้ใช้งาน\nความสามารถในการอัพโหลดและดาวน์โหลดไฟล์ขนาดใหญ่ ตามข้อกำหนดของบริษัทข้อมูลทั้งหมดจะต้องเป็น\nเข้ารหัสระหว่างทางและที่ rest สถาปนิกโซลูชันกำลังสร้างโซลูชันโดยใช้ Amazon\nS3 และ Amazon CloudFront\nขั้นตอนใดที่รวมกันจะเป็นไปตามข้อกำหนดการเข้ารหัส (เลือกสามข้อ)",
+    "stemTh": "เว็บใหม่โฮสต์ **static content** และให้ผู้ใช้อัปโหลดและดาวน์โหลดไฟล์ขนาดใหญ่ ข้อกำหนดคือข้อมูลต้องถูกเข้ารหัส**ทั้ง in transit และ at rest**\nสถาปนิกใช้ Amazon S3 และ Amazon CloudFront\nชุดขั้นตอนใดสามข้อที่ตรงตามข้อกำหนดการเข้ารหัสนี้? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "เปิดการเข้ารหัสฝั่งเซิร์ฟเวอร์ S3 สำหรับ S3 bucket ที่เว็บ\nแอปพลิเคชันใช้",
-      "B": "เพิ่มแอตทริบิวต์นโยบายของ \"aws:SecureTransport\": \"true\" สำหรับการดำเนินการอ่านและเขียน\nใน S3 ACLs.",
-      "C": "สร้าง bucket policy ที่ปฏิเสธ operations ที่ไม่เข้ารหัสทั้งหมดบน S3 bucket ที่เว็บแอปพลิเคชันใช้",
-      "D": "กำหนดค่าการเข้ารหัสที่ rest บน CloudFront โดยใช้การเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วย AWS\nคีย์ KMS (SSE-KMS).",
-      "E": "กำหนดค่าการเปลี่ยนเส้นทางของคำขอ HTTP ไปยังคำขอ HTTPS ใน\nCloudFront.",
-      "F": "ใช้ตัวเลือก RequireSSL ในการสร้าง URL ที่กำหนดไว้สำหรับ S3 bucket ที่\nการใช้งานเว็บแอปพลิเคชัน"
+      "A": "เปิด **S3 server-side encryption** ให้ **bucket**",
+      "B": "เพิ่ม **policy attribute** \"**aws:SecureTransport**\": \"**true**\" ใน **S3 ACL** สำหรับ **read** และ **write**",
+      "C": "สร้าง **bucket policy** ที่ปฏิเสธการทำงานที่ไม่ได้เข้ารหัสทั้งหมดในบัคเก็ต",
+      "D": "เปิด **encryption at rest** ของ **CloudFront** ด้วย **SSE-KMS**",
+      "E": "ตั้ง **CloudFront** ให้ **redirect HTTP requests** ไป **HTTPS requests**",
+      "F": "ใช้ **option RequireSSL** ตอนสร้าง **presigned URL** ของ **bucket**"
     },
-    "answerTh": "คำตอบ A, C, E เปิด server-side encryption ที่ S3 สำหรับ encryption at rest, ตั้ง bucket policy deny requests ที่ไม่ใช้ HTTPS/หรือไม่มี encryption headers ตาม requirement, และตั้ง CloudFront redirect-to-HTTPS สำหรับ viewer traffic",
+    "answerTh": "คำตอบ **A**, **C**, **E** — **SSE** ของ **S3** เข้ารหัส **at rest**, **bucket policy** ปฏิเสธคำขอที่ไม่เข้ารหัส และ **CloudFront redirect HTTP**→**HTTPS** ให้การส่งข้อมูลเป็น **in transit**",
     "distractorsTh": {
-      "B": "ACL ไม่รองรับ policy conditions แบบ aws:SecureTransport; ต้องใช้ bucket policy",
-      "D": "CloudFront ไม่เข้ารหัส origin data at rest ด้วย SSE-KMS; encryption at rest áp dụngกับ S3 objects",
-      "F": "presigned URLs ไม่ได้มี RequireSSL option ตามตัวเลือก; ใช้ bucket policy ปฏิเสธ non-TLS"
+      "B": "**aws:SecureTransport** เป็นเงื่อนไขใน **bucket policy** ไม่ใช่ใน **S3 ACL**",
+      "D": "**CloudFront** เป็นชั้น **cache** ไม่มีการตั้งค่า **SSE-KMS** ให้เลือกเอง การเข้ารหัส **at rest** ทำที่ **S3 origin**",
+      "F": "**RequireSSL** ไม่ใช่ **option** ของการสร้าง **presigned URL**"
     },
-    "shortNoteTh": "• S3 default encryption ครอบคลุม objects ใหม่; เลือก SSE-S3 หรือ SSE-KMS ตาม key control\n• Deny aws:SecureTransport=false บังคับ TLS สำหรับ S3 API ทั้ง upload/download\n• CloudFront viewer protocol policy redirect HTTP→HTTPS\n• หากต้อง enforce SSE-KMS เฉพาะ uploads ตรวจ x-amz-server-side-encryption headers/policy; ACL ไม่ใช่ที่ใส่ condition",
-    "overviewTh": "เปิด S3 default encryption → bucket policy deny non-TLS และ validate encryption on PUT → ตั้ง CloudFront viewer protocol redirect HTTPS → ทดสอบ direct S3 และ CloudFront upload/download paths",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SSE** (**S3**) เข้ารหัสข้อมูลขณะเก็บ\n• **Bucket policy** ปฏิเสธคำขอที่ไม่ปลอดภัย\n• **Redirect HTTP** → **HTTPS** บังคับ **HTTPS** ที่ **CloudFront**\n• ตัวหลอก: **aws:SecureTransport** ใน **ACL**, **SSE-KMS** บน **CloudFront** และ **RequireSSL**",
+    "overviewTh": "ดีไซน์ที่ชนะเข้ารหัสทั้งสองช่วง:\n1) S3 เข้ารหัสข้อมูลขณะเก็บด้วย SSE\n2) bucket policy ปฏิเสธคำขอที่ไม่เข้ารหัส\n3) CloudFront redirect HTTP ไป HTTPS\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → CloudFront (HTTPS) → S3 bucket (SSE)",
     "overviewFlow": [
-      "Viewer HTTPS to CloudFront",
-      "CloudFront forwards securely",
-      "S3 policy denies non-TLS",
-      "S3 SSE encrypts objects at rest"
+      "ผู้ใช้เข้า CloudFront ผ่าน HTTPS (HTTP ถูก redirect)",
+      "CloudFront ดึงออบเจกต์จาก S3 origin",
+      "S3 เก็บออบเจกต์ด้วย SSE",
+      "bucket policy ปฏิเสธคำขอที่ไม่เข้ารหัส"
     ],
-    "memoryTipTh": "TLS ระหว่างทาง: bucket policy SecureTransport + CloudFront HTTPS; at rest: S3 SSE",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้อัปโหลดและดาวน์โหลดไฟล์ใหญ่",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ขอผ่าน HTTP หรือ HTTPS",
+                  "detail": "HTTP ถูก redirect"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การส่งข้อมูล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront (redirect HTTP → HTTPS)",
+              "tag": "ตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "In transit ผ่าน HTTPS",
+                  "detail": "ตามคำตอบ E"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket + SSE + bucket policy",
+              "tag": "ตามคำตอบ A และ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "At rest ด้วย SSE",
+                  "detail": "ตามคำตอบ A"
+                },
+                {
+                  "title": "ปฏิเสธคำขอไม่เข้ารหัส",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เข้า CloudFront ผ่าน HTTPS",
+        "S3 เก็บข้อมูลเข้ารหัสและ bucket policy บังคับการเข้ารหัส"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "เข้ารหัสทั้ง in transit และ at rest บน S3 + CloudFront → SSE ของ S3 + bucket policy ปฏิเสธคำขอไม่เข้ารหัส + CloudFront redirect HTTPS (ไม่ใช่ ACL, SSE-KMS บน CloudFront หรือ RequireSSL)",
     "references": [
       {
-        "label": "S3 default encryption",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-encryption.html"
+        "label": "S3: server-side encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html"
       },
       {
-        "label": "Require HTTPS in S3 bucket policy",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-https.html"
-      },
-      {
-        "label": "CloudFront viewer protocol policy",
+        "label": "CloudFront: require HTTPS between viewers and CloudFront",
         "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-viewers-to-cloudfront.html"
       }
     ],
     "sourceTermsEn": [
+      "static content",
+      "upload and download large files",
+      "encrypted in transit and at rest",
+      "Amazon S3",
       "Amazon CloudFront",
-      "SecureTransport",
-      "Bucket policy",
-      "Presigned URL",
-      "CloudFront",
-      "S3 bucket",
-      "KMS key",
+      "aws:SecureTransport",
+      "S3 ACLs",
+      "server-side encryption",
       "SSE-KMS",
-      "Amazon",
-      "HTTPS",
-      "HTTP",
-      "REST",
-      "ACL",
-      "AWS",
-      "aws",
-      "KMS",
-      "SSE",
-      "URL",
-      "S3"
+      "RequireSSL",
+      "presigned URLs",
+      "HTTP requests to HTTPS requests"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "term": "SSE (server-side encryption)",
+        "meaning": "การเข้ารหัสที่ S3 ทำให้ข้อมูลถูกเข้ารหัสเมื่อเก็บลงดิสก์"
       },
       {
-        "term": "SecureTransport",
-        "meaning": "IAM/S3 condition key ที่ตรวจว่าคำขอใช้ HTTPS/TLS หรือไม่"
-      },
-      {
-        "term": "Bucket policy",
-        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
-      },
-      {
-        "term": "Presigned URL",
-        "meaning": "URL ชั่วคราวที่ให้ client upload/download object ได้ตาม permissions"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "KMS key",
-        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
-      },
-      {
-        "term": "SSE-KMS",
-        "meaning": "การเข้ารหัส S3 ฝั่ง server โดยใช้ AWS KMS key จัดการกุญแจ"
-      },
-      {
-        "term": "HTTPS",
-        "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
-      },
-      {
-        "term": "REST",
-        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
-      },
-      {
-        "term": "ACL",
-        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "KMS",
-        "meaning": "บริการจัดการกุญแจเข้ารหัสของ AWS (Key Management Service)"
-      },
-      {
-        "term": "SSE",
-        "meaning": "Server-Side Encryption คือการเข้ารหัสข้อมูลโดยบริการปลายทาง เช่น S3"
-      },
-      {
-        "term": "URL",
-        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
-      },
-      {
-        "term": "S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object ของ AWS; bucket เป็นภาชนะสำหรับจัดกลุ่ม object"
+        "term": "aws:SecureTransport",
+        "meaning": "เงื่อนไขใน bucket policy ที่บังคับให้ใช้ TLS ระหว่างส่งข้อมูล"
       }
-    ]
+    ],
+    "format": 2
   },
   "206": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้สถาปัตยกรรม serverless โดยใช้ฟังก์ชัน AWS Lambda ที่ต้องการ\nเพื่อเข้าถึงอินสแตนซ์ Microsoft SQL Server DB บน Amazon RDS ทางบริษัทได้แยก\nสภาพแวดล้อมสำหรับการพัฒนาและการผลิต รวมถึงโคลนของระบบฐานข้อมูล\nนักพัฒนาของบริษัทได้รับอนุญาตให้เข้าถึงข้อมูลรับรองสำหรับฐานข้อมูลการพัฒนา\nอย่างไรก็ตาม ข้อมูลประจำตัวสำหรับฐานข้อมูลการผลิตจะต้องถูกเข้ารหัสด้วยคีย์เท่านั้น\nสมาชิกของกลุ่มผู้ใช้ IAM ของทีมรักษาความปลอดภัยด้านไอทีสามารถเข้าถึงได้ คีย์นี้จะต้องหมุนบน\nเป็นประจำ\nสถาปนิกโซลูชันควรทำอะไรในสภาพแวดล้อมการผลิตเพื่อให้เป็นไปตามสิ่งเหล่านี้\nข้อกำหนด?",
+    "stemTh": "Lambda หลายตัวต้องเข้าถึง **Microsoft SQL Server DB instance บน Amazon RDS** โดยมี environment สำหรับ development และ production\nนักพัฒนาเข้าถึง credentials ของ dev ได้ แต่ credentials ของ prod ต้องเข้ารหัสด้วยคีย์ที่มีเพียงสมาชิก IAM user group ของทีม IT security เข้าถึงได้ และคีย์ต้อง**หมุนเวียนเป็นระยะ**\nใน production สถาปนิกควรทำอย่างไร?",
     "optionsTh": {
-      "A": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลในที่เก็บพารามิเตอร์ AWS Systems Manager โดยใช้\nพารามิเตอร์ SecureString ที่เข้ารหัสโดย AWS Key Management Service (AWS\nKMS) คีย์ที่ลูกค้าจัดการ แนบบทบาทกับแต่ละฟังก์ชัน Lambda ที่จะจัดเตรียม\nเข้าถึงพารามิเตอร์ SecureString จำกัดการเข้าถึงพารามิเตอร์ SecureString\nและคีย์ที่ลูกค้าจัดการเพื่อให้เฉพาะทีมรักษาความปลอดภัยด้านไอทีเท่านั้นที่สามารถเข้าถึงได้\nและคีย์",
-      "B": "เข้ารหัสข้อมูลรับรองฐานข้อมูลโดยใช้ AWS Key Management Service (AWS\nKMS) คีย์เริ่มต้น Lambda จัดเก็บข้อมูลประจำตัวในตัวแปรสภาพแวดล้อมของแต่ละรายการ\nฟังก์ชัน Lambda โหลดข้อมูลรับรองจากตัวแปรสภาพแวดล้อมใน Lambda\nรหัส จำกัดการเข้าถึงคีย์ KMS เพื่อให้เฉพาะทีมรักษาความปลอดภัยด้านไอทีเท่านั้นที่สามารถเข้าถึงได้\nkey.",
-      "C": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลในตัวแปรสภาพแวดล้อมของแต่ละฟังก์ชัน Lambda\nเข้ารหัสตัวแปรสภาพแวดล้อมโดยใช้บริการการจัดการคีย์ AWS (AWS\nKMS) คีย์ที่ลูกค้าจัดการ จำกัดการเข้าถึงคีย์ที่ลูกค้าจัดการเช่นนั้น\nเฉพาะทีมรักษาความปลอดภัยไอทีเท่านั้นที่สามารถเข้าถึงคีย์ได้",
-      "D": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลใน AWS Secrets Manager เป็น secret\nที่เกี่ยวข้องกับ AWS Key Management Service (AWS KMS)\nคีย์ที่จัดการโดยลูกค้า แนบบทบาทกับแต่ละฟังก์ชัน Lambda\nให้การเข้าถึง secret จำกัดการเข้าถึง secret และ\nรหัสที่จัดการโดยลูกค้าเพื่อให้มีเพียงทีมรักษาความปลอดภัยด้านไอทีเท่านั้นที่สามารถเข้าถึงได้\nsecret และคีย์"
+      "A": "เก็บ **credentials** ใน **Systems Manager Parameter Store** เป็น **SecureString** เข้ารหัสด้วย **KMS customer managed key**, **attach role** ให้ **Lambda** และจำกัดเฉพาะทีม **IT security**",
+      "B": "เข้ารหัส **credentials** ด้วย **KMS default Lambda key** เก็บใน **environment variables** ของ **Lambda** และจำกัดคีย์เฉพาะทีม **IT security**",
+      "C": "เก็บ **credentials** ใน **environment variables** ของ **Lambda** เข้ารหัส **environment variables** ด้วย **KMS customer managed key** และจำกัดคีย์เฉพาะทีม **IT security**",
+      "D": "เก็บ **credentials** ใน **Secrets Manager** เป็น **secret** ที่เชื่อมกับ **KMS customer managed key**, **attach role** ให้ **Lambda** และจำกัดการเข้าถึง **secret** กับคีย์เฉพาะทีม **IT security**"
     },
-    "answerTh": "คำตอบ D ใช้ Secrets Manager เก็บ production credentials โดย encrypt ด้วย customer-managed KMS key ที่ IT security ควบคุมและหมุนเวียนได้; ให้ Lambda execution role อ่าน secret เฉพาะที่จำเป็น และจำกัด key administration/decrypt access",
+    "answerTh": "คำตอบ **D** — **Secrets Manager** เก็บ **credentials** ของ **SQL Server** บน **RDS** ได้โดยตรง รองรับการหมุนเวียนอัตโนมัติ และใช้ **KMS customer managed key** ที่กำหนดสิทธิ์ให้เฉพาะทีม **IT security** ได้",
     "distractorsTh": {
-      "A": "Parameter Store SecureString ทำได้ แต่โจทย์ต้องการ credential rotation; Secrets Manager มี rotation lifecycle integration ตรงกว่า",
-      "B": "environment variables ทำให้ credential อยู่ใน Lambda configuration และไม่ได้ใช้ security-owned customer key ตามต้องการ",
-      "C": "Lambda environment variable encryption ช่วยป้องกัน at rest แต่ secret management/rotation และ access separation ด้อยกว่า Secrets Manager"
+      "A": "**Parameter Store** ไม่มี **rotation** อัตโนมัติแบบในตัวสำหรับ **credentials** ของ **RDS**",
+      "B": "**KMS default Lambda key** ควบคุมสิทธิ์ตามต้องการไม่ได้ และ **environment variables** ไม่มีการหมุนเวียน **credentials**",
+      "C": "**environment variables** ไม่รองรับการหมุนเวียน **credentials** อัตโนมัติและไม่แยกการเข้าถึงอย่างเป็นระบบ"
     },
-    "shortNoteTh": "• Secrets Manager จัดการ secret versions/rotation ได้\n• Customer-managed KMS key แยก key administration/access control\n• Lambda role ใช้ secretsmanager:GetSecretValue; KMS decrypt ผ่าน service context ตาม policy\n• แยก permission ของ IT security (key/secret admin) จาก application runtime ที่อ่านเฉพาะ secret",
-    "overviewTh": "สร้าง CMK ใน security boundary → เก็บ RDS credentials ใน Secrets Manager → ตั้ง rotation → ให้ Lambda role อ่าน secret → จำกัด key policy/secret policy และ audit CloudTrail",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Secrets Manager** เก็บ **credentials** และหมุนเวียนได้\n• **Customer managed KMS key** กำหนดสิทธิ์การใช้คีย์เองได้\n• **Role** ของ **Lambda** ให้สิทธิ์อ่าน **secret**\n• ตัวหลอก: **Parameter Store**, **KMS default key** และ **environment variables**",
+    "overviewTh": "ดีไซน์ที่ชนะจัดการ credentials ของ prod:\n1) เก็บ credentials เป็น secret ใน Secrets Manager\n2) เข้ารหัสด้วย customer managed KMS key ที่จำกัดให้ทีม IT security\n3) Lambda ใช้ role ดึง secret และ rotation ทำให้หมุนเวียนได้\nภาพด้านล่างแบ่งเป็นสามชั้น: Lambda (role) → Secrets Manager → KMS customer managed key",
     "overviewFlow": [
-      "Production RDS credentials",
-      "Secrets Manager secret",
-      "Customer-managed KMS encryption + rotation",
-      "Lambda role retrieves at runtime"
+      "Lambda ใช้ role ของตน",
+      "อ่าน secret จาก Secrets Manager",
+      "secret เข้ารหัสด้วย KMS customer managed key",
+      "ทีม IT security จัดการคีย์และ secret"
     ],
-    "memoryTipTh": "production DB credential ต้อง rotate และใช้ key security team คุม = Secrets Manager + CMK",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Lambda",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Lambda functions (production)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องเข้าถึง SQL Server บน RDS",
+                  "detail": "ผ่าน role"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ความลับ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Secrets Manager secret",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บ credentials ของ prod",
+                  "detail": "หมุนเวียนได้"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · คีย์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "KMS customer managed key",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "จำกัดสิทธิ์เฉพาะ IT security",
+                  "detail": "ตามคำตอบ D"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda อ่าน secret ด้วย role",
+        "secret ถูกเข้ารหัสด้วย KMS customer managed key ที่จำกัดสิทธิ์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "credentials prod ที่หมุนได้และเข้ารหัสด้วย KMS ที่จำกัดสิทธิ์ → Secrets Manager + customer managed KMS key + role ของ Lambda (ไม่ใช่ Parameter Store, KMS default key หรือ environment variables)",
     "references": [
       {
-        "label": "Secrets Manager rotation",
+        "label": "Secrets Manager: rotating secrets",
         "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
       },
       {
-        "label": "Secrets Manager KMS encryption",
+        "label": "Secrets Manager: encryption and KMS keys",
         "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/security-encryption.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Secrets Manager",
-      "AWS Systems Manager",
-      "Systems Manager",
-      "SecureString",
-      "Amazon RDS",
-      "AWS Lambda",
-      "serverless",
-      "Serverless",
-      "SQL Server",
-      "AWS KMS",
-      "KMS key",
-      "Amazon",
-      "Lambda",
-      "Secret",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "KMS",
-      "RDS",
-      "SQL",
-      "DB",
-      "IT"
+      "serverless architecture",
+      "AWS Lambda functions",
+      "Microsoft SQL Server DB instance on Amazon RDS",
+      "development and production",
+      "encrypted with a key",
+      "IT security team's IAM user group",
+      "rotated on a regular basis",
+      "AWS Systems Manager Parameter Store",
+      "AWS Key Management Service (AWS KMS)",
+      "AWS Secrets Manager"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Secrets Manager",
-        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
+        "term": "Customer managed KMS key",
+        "meaning": "คีย์ KMS ที่ลูกค้าสร้างและกำหนดนโยบายสิทธิ์การใช้เองได้"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "SecureString",
-        "meaning": "parameter เข้ารหัส เหมาะเก็บ configuration/secret แต่ rotation ต้องประกอบระบบเอง"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "SQL Server",
-        "meaning": "ระบบ relational database ของ Microsoft ที่ใช้ T-SQL และรองรับบน RDS หรือ EC2"
-      },
-      {
-        "term": "AWS KMS",
-        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
-      },
-      {
-        "term": "KMS key",
-        "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
-      },
-      {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Environment variables (Lambda)",
+        "meaning": "ค่าตั้งค่าของฟังก์ชัน Lambda ซึ่งไม่มีการหมุนเวียน credentials ให้อัตโนมัติ"
       }
-    ]
+    ],
+    "format": 2
   },
   "207": {
-    "stemTh": "บริษัทค้าปลีกออนไลน์แห่งหนึ่งกำลังย้ายแอปพลิเคชัน on-premises .NET รุ่นเก่าไปยัง AWS ที่\nแอปพลิเคชันทำงานบนเว็บเซิร์ฟเวอร์ส่วนหน้าที่สมดุลโหลด เซิร์ฟเวอร์แอปพลิเคชันที่สมดุลโหลด และ\nฐานข้อมูล Microsoft SQL Server\nบริษัทต้องการใช้บริการที่ได้รับการจัดการ AWS เมื่อเป็นไปได้ และไม่ต้องการเขียนใหม่\nใบสมัคร สถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันเพื่อแก้ไขปัญหาการปรับขนาด\nและลดต้นทุนค่าลิขสิทธิ์ตามขนาดแอปพลิเคชัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "stemTh": "บริษัทค้าปลีกออนไลน์จะย้ายแอป .NET on-premises ที่เก่าแก่ขึ้น AWS แอปมี web tier และ app tier ที่ load-balanced และฐานข้อมูล **Microsoft SQL Server**\nบริษัทต้องการใช้บริการ managed เท่าที่ทำได้ **ไม่ต้องเขียนแอปใหม่** แก้ปัญหา scaling และ**ลดค่า license** เมื่อแอปขยาย\nโซลูชันใดตรงตามข้อกำหนดนี้โดย**คุ้มค่าที่สุด**?",
     "optionsTh": {
-      "A": "ปรับใช้อินสแตนซ์ Amazon EC2 ใน Auto Scaling group ที่อยู่ด้านหลัง\nApplication Load Balancer สำหรับระดับเว็บและระดับแอปพลิเคชัน\nใช้ Amazon Aurora PostgreSQL โดยเปิด Babelfish\nจำลองฐานข้อมูล SQL Server",
-      "B": "สร้างอิมเมจของเซิร์ฟเวอร์ทั้งหมดโดยใช้ AWS Database Migration Service (AWS\nDMS) ปรับใช้อินสแตนซ์ Amazon EC2 ที่ยึดตามการนำเข้า on-premises\nปรับใช้อินสแตนซ์ใน Auto Scaling group หลัง Network Load Balancer สำหรับ\nระดับเว็บและสำหรับระดับแอปพลิเคชัน ใช้ Amazon DynamoDB เป็นระดับฐานข้อมูล",
-      "C": "เก็บระดับส่วนหน้าของเว็บและระดับแอปพลิเคชัน จัดเตรียม Amazon\nคลัสเตอร์ Elastic Kubernetes Service (Amazon EKS) สร้าง Auto Scaling group\nเบื้องหลัง Network Load Balancer สำหรับระดับเว็บและระดับแอปพลิเคชัน ใช้\nAmazon RDS สำหรับ SQL Server เพื่อโฮสต์ฐานข้อมูล",
-      "D": "แยกฟังก์ชันแอปพลิเคชันออกเป็นฟังก์ชัน AWS Lambda ใช้ Amazon API\nเกตเวย์สำหรับระดับส่วนหน้าของเว็บและระดับแอปพลิเคชัน ย้ายข้อมูลไปที่ Amazon\nS3. ใช้ Amazon Athena เพื่อสืบค้นข้อมูล"
+      "A": "**Deploy EC2** ใน **Auto Scaling group** หลัง **ALB** ทั้ง **web tier** และ **app tier** และใช้ **Aurora PostgreSQL** ที่เปิด **Babelfish** เพื่อ **replatform** ฐานข้อมูล **SQL Server**",
+      "B": "สร้าง **image** ของเซิร์ฟเวอร์ทั้งหมดด้วย **DMS**, **deploy EC2** บน **image** ใน **ASG** หลัง **NLB** และใช้ **DynamoDB** เป็นฐานข้อมูล",
+      "C": "**Containerize web tier** และ **app tier**, **provision EKS cluster**, สร้าง **ASG** หลัง **NLB** และใช้ **RDS for SQL Server** เป็นฐานข้อมูล",
+      "D": "แยกฟังก์ชันเป็น **Lambda**, ใช้ **API Gateway**, ย้ายข้อมูลไป **S3** และใช้ **Athena** ค้นหาข้อมูล"
     },
-    "answerTh": "คำตอบ A คง .NET code บน EC2 Auto Scaling/ALB โดยไม่ rewrite และย้าย SQL Server ไป Aurora PostgreSQL with Babelfish ซึ่งรองรับ T-SQL compatibility ลดการพึ่ง SQL Server licensing เมื่อเทียบกับ RDS SQL Server",
+    "answerTh": "คำตอบ **A** — **EC2** + **ALB** แก้ปัญหา **scaling** โดยไม่ต้องเขียนแอปใหม่ และ **Aurora PostgreSQL** ที่เปิด **Babelfish** รับคำสั่ง **T-SQL** ของ **SQL Server** ได้ จึงลดค่า **license** ของ **SQL Server**",
     "distractorsTh": {
-      "B": "DMS ไม่ใช่เครื่องมือสร้าง server images และ DynamoDB ต้องเปลี่ยน data model/application code",
-      "C": "EKS เพิ่ม operational overhead และ RDS SQL Server ยังคง SQL Server licensing costs",
-      "D": "serverless decomposition และ S3/Athena ต้อง rewrite architecture/data access อย่างมาก"
+      "B": "**DMS** ไม่ได้สร้าง **image** ของ **server** และ **DynamoDB** ไม่ใช่ฐานข้อมูลเชิงสัมพันธ์ที่รองรับแอปเดิมโดยไม่แก้ไข",
+      "C": "ต้อง **containerize** แอปซึ่งเป็นการเปลี่ยนแอป และ **RDS for SQL Server** ยังมีค่า **license**",
+      "D": "แยกเป็น **Lambda** และย้ายข้อมูลไป **S3** ต้องเขียนแอปใหม่ทั้งหมด ซึ่งขัดกับข้อกำหนด"
     },
-    "shortNoteTh": "• Babelfish for Aurora PostgreSQL รองรับ T-SQL compatibility subset; ทดสอบ features/queries ก่อน migration\n• EC2 Auto Scaling + ALB แก้ tier scaling โดยไม่ต้อง rewrite app\n• License savings ต้องเทียบ SQL Server dependencies, CAL/features และ migration effort\n• Babelfish migration may require SCT/assessment and application validation",
-    "overviewTh": "Assessment SQL Server compatibility → pilot Babelfish conversion → migrate schema/data → deploy .NET web/app EC2 tiers in ASGs behind ALBs → validate performance/licensing",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Babelfish for Aurora PostgreSQL** รับ **T-SQL** ของ **SQL Server**\n• **Replatform** ย้ายโดยไม่เขียนแอปใหม่ทั้งหมด\n• ค่า **license SQL Server** ลดได้เมื่อไม่ใช้ **SQL Server**\n• ตัวหลอก: **DMS image** + **DynamoDB**, **EKS** + **RDS for SQL Server** และ **Lambda/S3/Athena**",
+    "overviewTh": "ดีไซน์ที่ชนะ lift-and-replatform:\n1) web และ app tier บน EC2 ใน ASG หลัง ALB\n2) ฐานข้อมูลย้ายไป Aurora PostgreSQL ที่เปิด Babelfish\n3) แอป .NET ยังทำงานเหมือนเดิม และลดค่า license SQL Server\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → ALB → ASG (web + app) → Aurora PostgreSQL + Babelfish",
     "overviewFlow": [
-      ".NET web/app tiers",
-      "ALB + EC2 Auto Scaling",
-      "Aurora PostgreSQL with Babelfish",
-      "Validate T-SQL compatibility"
+      "ผู้ใช้เข้า ALB",
+      "ASG ของ web และ app tier ขยายตามโหลด",
+      "แอป .NET เรียกฐานข้อมูลด้วย T-SQL ผ่าน Babelfish",
+      "Aurora PostgreSQL ไม่มีค่า license SQL Server"
     ],
-    "memoryTipTh": "ไม่ rewrite .NET แต่ลด SQL Server license = replatform DB ไป Aurora PostgreSQL + Babelfish",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และแอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้และแอป .NET เดิม",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "T-SQL จาก .NET",
+                  "detail": "ไม่เขียนใหม่"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · web และ app tier",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ALB + ASG ของ EC2 (web และ app tier)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ขยายตามโหลด",
+                  "detail": "แก้ปัญหา scaling"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora PostgreSQL + Babelfish",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับ T-SQL",
+                  "detail": "แทน SQL Server"
+                },
+                {
+                  "title": "ลดค่า license",
+                  "detail": "คุ้มค่า"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ALB กระจายงานไป web และ app tier บน EC2",
+        "ฐานข้อมูลเป็น Aurora PostgreSQL ที่รับ T-SQL ผ่าน Babelfish"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ย้าย .NET + SQL Server โดยไม่เขียนใหม่และลด license → EC2 ASG + ALB + Aurora PostgreSQL with Babelfish (ไม่ใช่ DynamoDB, EKS + RDS for SQL Server หรือ Lambda/S3)",
     "references": [
       {
         "label": "Babelfish for Aurora PostgreSQL",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish.html"
       },
       {
-        "label": "Babelfish migration considerations",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-compatibility.html"
+        "label": "Application Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
       }
     ],
     "sourceTermsEn": [
-      "Application Load Balancer",
-      "Network Load Balancer",
-      "Auto Scaling group",
-      "Aurora PostgreSQL",
+      "legacy on-premises .NET application",
+      "load-balanced frontend web servers",
+      "load-balanced application servers",
+      "Microsoft SQL Server database",
+      "AWS managed services",
+      "does not want to rewrite the application",
+      "scaling issues",
+      "minimize licensing costs",
+      "MOST cost-effectively",
+      "Babelfish",
+      "Amazon Aurora PostgreSQL",
       "Amazon DynamoDB",
-      "Amazon Athena",
-      "Amazon Aurora",
-      "Auto scaling",
-      "Auto Scaling",
-      "on-premises",
-      "Amazon EC2",
-      "Amazon EKS",
-      "Amazon RDS",
-      "AWS Lambda",
-      "PostgreSQL",
-      "SQL Server",
-      "DynamoDB",
-      "Amazon",
-      "Athena",
-      "Aurora",
-      "Lambda",
-      "MOST",
-      "API",
-      "AWS",
-      "aws",
-      "DMS",
-      "ec2",
-      "EC2",
-      "EKS",
-      "NET",
-      "RDS",
-      "SQL",
-      "S3"
+      "Amazon RDS for SQL Server"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "term": "Babelfish for Aurora PostgreSQL",
+        "meaning": "ส่วนเสริมที่ทำให้ Aurora PostgreSQL รับ T-SQL และ protocol ของ SQL Server ได้"
       },
       {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Aurora PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
-        "term": "SQL Server",
-        "meaning": "ระบบ relational database ของ Microsoft ที่ใช้ T-SQL และรองรับบน RDS หรือ EC2"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DMS",
-        "meaning": "บริการ Database Migration Service สำหรับย้ายหรือ replicate ข้อมูลฐานข้อมูล"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object ของ AWS; bucket เป็นภาชนะสำหรับจัดกลุ่ม object"
+        "term": "Replatform",
+        "meaning": "ย้ายแอปขึ้นคลาวด์โดยปรับบางส่วน แต่ไม่เขียนโค้ดแอปใหม่ทั้งหมด"
       }
-    ]
+    ],
+    "format": 2
   },
   "208": {
-    "stemTh": "ผู้ให้บริการซอฟต์แวร์ในฐานะบริการ (SaaS) เปิดเผย APIs ผ่าน Application Load Balancer\n(ALB). ALB เชื่อมต่อกับคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) ที่เป็น\nใช้งานใน us-east-1 Region APIs ที่ถูกเปิดเผยมีการใช้งาน REST ที่ไม่ได้มาตรฐานจำนวนหนึ่ง\nวิธีการ: LINK, UNLINK, LOCK และ UNLOCK\nผู้ใช้นอกสหรัฐอเมริการายงานเวลาตอบกลับที่ยาวนานและไม่สอดคล้องกันสำหรับสิ่งเหล่านี้\nAPIs. สถาปนิกโซลูชันจำเป็นต้องแก้ไขปัญหานี้ด้วยโซลูชันที่ย่อให้เล็กสุด\noperational overhead.\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "ผู้ให้บริการ SaaS เปิด API ผ่าน ALB ไปยัง EKS cluster ใน us-east-1 และ API ใช้ HTTP method ที่ไม่มาตรฐานได้แก่ **LINK, UNLINK, LOCK, UNLOCK**\nผู้ใช้นอกสหรัฐอเมริการายงานว่า response time นานและไม่สม่ำเสมอ สถาปนิกต้องแก้ด้วย**การดำเนินงานน้อยที่สุด**\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "เพิ่ม Amazon CloudFront distribution กำหนดค่า ALB เป็น origin.",
-      "B": "เพิ่ม Amazon API Gateway edge-optimized API endpoint เพื่อแสดง APIs\nกำหนดค่า ALB เป็นเป้าหมาย",
-      "C": "เพิ่มตัวเร่งความเร็วใน AWS Global Accelerator กำหนดค่า ALB เป็น\norigin.",
-      "D": "ปรับใช้ APIs กับ AWS Regions เพิ่มเติมอีกสองตัว: eu-west-1 และ ap-southeast-2 เพิ่ม\nบันทึก latency-based routing ใน Amazon Route 53"
+      "A": "เพิ่ม **Amazon CloudFront distribution** โดยตั้ง **ALB** เป็น **origin**",
+      "B": "เพิ่ม **Amazon API Gateway edge-optimized endpoint** และตั้ง **ALB** เป็น **target**",
+      "C": "เพิ่ม **accelerator** ใน **AWS Global Accelerator** โดยตั้ง **ALB** เป็น **origin**",
+      "D": "**Deploy API** ไปอีกสอง **Region** คือ **eu-west-1** และ **ap-southeast-2** และเพิ่ม **latency-based routing records** ใน **Amazon Route** 53"
     },
-    "answerTh": "คำตอบ C Global Accelerator ใช้ AWS global network และ anycast IPs พา clients ต่างประเทศไปยัง ALB Region ที่เหมาะสม ลด latency/jitter โดยไม่ต้องเปลี่ยน API methods หรือ deploy stack หลาย Regions",
+    "answerTh": "คำตอบ **C** — **Global Accelerator** ส่งทราฟฟิกผ่าน **edge network** ของ **AWS** เข้าหา **ALB** ทำให้ **latency** ต่ำและสม่ำเสมอ และรองรับ **HTTP method** ใดก็ได้ โดยไม่ต้องดูแลแอปเพิ่ม",
     "distractorsTh": {
-      "A": "CloudFront รองรับเฉพาะ HTTP methods ที่กำหนดและมีข้อจำกัดกับ non-standard methods เช่น LINK/UNLINK/LOCK/UNLOCK ตามโจทย์",
-      "B": "API Gateway integration เพิ่ม hop/operational configuration และมี method support constraints",
-      "D": "การ deploy และ synchronize app/state หลาย Region เพิ่ม operations มากกว่า accelerator หน้า Region เดียว"
+      "A": "**CloudFront** รองรับเฉพาะ **HTTP method** มาตรฐาน (เช่น **GET**, **POST**, **PUT**) จึงไม่รองรับ **LINK/UNLINK/LOCK/UNLOCK**",
+      "B": "**API Gateway** รองรับเฉพาะ **method** มาตรฐานเช่นกัน และเพิ่ม **layer** ที่ต้องดูแล",
+      "D": "ต้อง **deploy** และดูแล **API** ใน **Region** เพิ่มสองแห่ง ภาระสูงกว่ามาก"
     },
-    "shortNoteTh": "• Global Accelerator รองรับ TCP/UDP traffic ไป ALB endpoints และใช้ AWS backbone\n• CloudFront เหมาะกับ cacheable HTTP(S); ต้องตรวจ allowed methods ก่อนใช้กับ custom verbs\n• GA ไม่ cache response; ลด network path latency และช่วย health-based routing\n• วัด latency จาก client geographies หลังเปิดใช้งาน",
-    "overviewTh": "สร้าง Global Accelerator standard accelerator → listener ตาม ports/protocol → endpoint group us-east-1 ที่ชี้ ALB → client ใช้ static anycast IP/DNS name",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Global Accelerator** ส่งทราฟฟิก **TCP/UDP** ผ่าน **network** ของ **AWS**\n• **HTTP method** ที่ไม่มาตรฐาน **CloudFront** และ **API Gateway** รองรับเฉพาะ **method** มาตรฐาน\n• **Latency-based routing** เลือกปลายทาง **latency** ต่ำสุดแต่ต้องดูแลหลาย **Region**\n• ตัวหลอก: **CloudFront**, **API Gateway** และ **multi-Region**",
+    "overviewTh": "ดีไซน์ที่ชนะเร่งทราฟฟิกผ่าน edge ของ AWS:\n1) Global Accelerator รับผู้ใช้ที่ edge ใกล้ที่สุด\n2) ส่งทราฟฟิกผ่าน network ของ AWS ไป ALB ใน us-east-1\n3) ALB และ EKS เดิมไม่ต้องเปลี่ยน\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้นอก US → Global Accelerator edge → ALB → EKS",
     "overviewFlow": [
-      "Global clients",
-      "Global Accelerator edge entry",
-      "AWS global network",
-      "ALB → EKS API"
+      "ผู้ใช้เข้า edge ของ Global Accelerator ที่ใกล้ที่สุด",
+      "ทราฟฟิกวิ่งผ่าน network ของ AWS",
+      "ALB ส่งต่อไป EKS เหมือนเดิม",
+      "method ที่ไม่มาตรฐานผ่านได้"
     ],
-    "memoryTipTh": "API ใช้ HTTP verbs พิเศษและผู้ใช้อยู่ทั่วโลก = Global Accelerator หน้า ALB; ไม่เพิ่ม CloudFront method constraints",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้นอกสหรัฐอเมริกา",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Response time นาน",
+                  "detail": "ไม่สม่ำเสมอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · edge และ network",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Global Accelerator",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Edge ใกล้ผู้ใช้",
+                  "detail": "เส้นทางใน AWS"
+                },
+                {
+                  "title": "ผ่าน method ใดก็ได้",
+                  "detail": "ไม่จำกัด HTTP มาตรฐาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บริการ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ALB + EKS (us-east-1)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไม่เปลี่ยนแอป",
+                  "detail": "ดูแลน้อย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เข้า edge ใกล้ตัว แล้ววิ่งผ่าน network ของ AWS",
+        "ALB และ EKS เดิมรับทราฟฟิกต่อ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "API ที่ใช้ HTTP method ไม่มาตรฐานและ latency ไกลผู้ใช้ → Global Accelerator หน้า ALB (ไม่ใช่ CloudFront, API Gateway หรือ multi-Region)",
     "references": [
       {
-        "label": "Global Accelerator overview",
+        "label": "AWS Global Accelerator",
         "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
       },
       {
-        "label": "CloudFront allowed HTTP methods",
-        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html#DownloadDistValuesAllowedHTTPMethods"
+        "label": "CloudFront: supported HTTP methods",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehavior.html"
       }
     ],
     "sourceTermsEn": [
-      "Edge-optimized API endpoint",
-      "API Gateway edge-optimized",
+      "SaaS provider",
       "Application Load Balancer",
-      "CloudFront distribution",
-      "Latency-based routing",
-      "Operational overhead",
-      "Amazon API Gateway",
-      "Global Accelerator",
+      "Amazon Elastic Kubernetes Service",
+      "us-east-1 Region",
+      "non-standard REST methods",
+      "LINK, UNLINK, LOCK, and UNLOCK",
+      "outside the United States",
+      "long and inconsistent response times",
+      "minimizes operational overhead",
       "Amazon CloudFront",
-      "Amazon Route 53",
-      "API Gateway",
-      "Amazon EKS",
-      "CloudFront",
-      "Route 53",
-      "Regions",
-      "Amazon",
-      "Origin",
-      "Region",
-      "UNLINK",
-      "UNLOCK",
-      "APIs",
-      "LINK",
-      "LOCK",
-      "REST",
-      "SaaS",
-      "ALB",
-      "API",
-      "AWS",
-      "aws",
-      "EKS"
+      "Amazon API Gateway",
+      "AWS Global Accelerator",
+      "Amazon Route 53"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Edge-optimized API endpoint",
-        "meaning": "CloudFront distribution ที่ API Gateway จัดการให้สำหรับ clients ทั่วโลก"
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการที่ส่งทราฟฟิกผ่าน network ของ AWS จาก edge ใกล้ผู้ใช้ไปยัง endpoint"
       },
       {
-        "term": "API Gateway edge-optimized",
-        "meaning": "เส้นทางผ่าน CloudFront edge เหมาะผู้ใช้กระจายไกลจาก Region"
-      },
-      {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
-      },
-      {
-        "term": "Latency-based routing",
-        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
-      },
-      {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "Global Accelerator",
-        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
-      },
-      {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
-      },
-      {
-        "term": "APIs",
-        "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
-      },
-      {
-        "term": "REST",
-        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
-      },
-      {
-        "term": "SaaS",
-        "meaning": "software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Non-standard HTTP method",
+        "meaning": "method นอกชุดมาตรฐาน เช่น GET หรือ POST เช่น LINK หรือ LOCK"
       }
-    ]
+    ],
+    "format": 2
   },
   "209": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้งานแอปพลิเคชัน IoT ใน AWS Cloud บริษัทมีเซ็นเซอร์นับล้านตัว\nรวบรวมข้อมูลจากบ้านในสหรัฐอเมริกา เซ็นเซอร์ใช้โปรโตคอล MQTT ในการเชื่อมต่อ\nและส่งข้อมูลไปยังโบรกเกอร์ MQTT ที่กำหนดเอง นายหน้า MQTT เก็บข้อมูลไว้ใน Amazon เดียว\nอินสแตนซ์ EC2 เซ็นเซอร์เชื่อมต่อกับนายหน้าผ่านโดเมนชื่อ iot.example.com\nบริษัทใช้ Amazon Route 53 เป็นบริการ DNS บริษัทเก็บข้อมูลไว้\nAmazon DynamoDB.\nหลายครั้ง ปริมาณข้อมูลโอเวอร์โหลดโบรกเกอร์ MQTT และส่งผลให้\nข้อมูลเซ็นเซอร์หายไป บริษัทจะต้องปรับปรุง reliability ของโซลูชั่น\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัท IoT มี **เซนเซอร์นับล้าน** ในบ้านหลายหลังในสหรัฐอเมริกา ส่งข้อมูลผ่าน **MQTT** ไป custom broker ที่รันบน EC2 เครื่องเดียว\nเซนเซอร์เชื่อมผ่านโดเมน iot.example.com ซึ่ง Route 53 จัดการ และข้อมูลเก็บใน DynamoDB\nหลายครั้งที่ปริมาณข้อมูลทำให้ broker ล้นและข้อมูลสูญหาย บริษัทต้อง**เพิ่มความน่าเชื่อถือ**\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "สร้าง Application Load Balancer (ALB) และ Auto Scaling group สำหรับ MQTT\nนายหน้า ใช้ Auto Scaling group เป็นเป้าหมายสำหรับ ALB อัพเดตเร็กคอร์ด DNS\nใน Route 53 ไปยังบันทึกนามแฝง ชี้บันทึกนามแฝงไปที่ ALB ใช้โบรกเกอร์ MQTT\nเพื่อเก็บข้อมูล",
-      "B": "ตั้งค่า AWS IoT Core เพื่อรับข้อมูลเซ็นเซอร์ สร้างและกำหนดค่า\nโดเมนที่กำหนดเองเพื่อเชื่อมต่อกับ AWS IoT Core อัพเดตเร็กคอร์ด DNS\nใน Route 53 เพื่อชี้ไปที่ตำแหน่งข้อมูล AWS IoT Core Data-ATS\nกำหนดค่ากฎ AWS IoT เพื่อจัดเก็บข้อมูล",
-      "C": "สร้าง Network Load Balancer (NLB) ตั้งค่าโบรกเกอร์ MQTT เป็นเป้าหมาย สร้าง\nAWS ตัวเร่ง Global Accelerator ตั้งค่า NLB เป็นจุดสิ้นสุดสำหรับตัวเร่งความเร็ว\nอัปเดตระเบียน DNS ใน Route 53 เป็นระเบียน multivalue answer ตั้งค่าทั่วโลก\nAccelerator IP ระบุเป็นค่า ใช้นายหน้า MQTT เพื่อจัดเก็บข้อมูล",
-      "D": "ตั้งค่า AWS IoT Greengrass เพื่อรับข้อมูลเซ็นเซอร์ อัพเดตเร็กคอร์ด DNS ใน\nRoute 53 ชี้ไปที่จุดสิ้นสุด AWS IoT Greengrass กำหนดค่ากฎ AWS IoT เป็น\nเรียกใช้ฟังก์ชัน AWS Lambda เพื่อจัดเก็บข้อมูล"
+      "A": "สร้าง **ALB** และ **Auto Scaling group** ให้ **MQTT broker** โดยใช้ **ASG** เป็น **target** ของ **ALB**, ตั้ง **Route** 53 เป็น **alias** ชี้ไป **ALB** และให้ **broker** เก็บข้อมูล",
+      "B": "ตั้ง **AWS IoT Core** รับข้อมูลเซนเซอร์, สร้าง **custom domain** เชื่อม **IoT Core**, ตั้ง **DNS** ใน **Route** 53 ชี้ไป **Data-ATS endpoint** และตั้ง **IoT rule** เก็บข้อมูล",
+      "C": "สร้าง **NLB** โดยมี **MQTT broker** เป็น **target**, สร้าง **Global Accelerator**, ตั้ง **Route** 53 เป็น **multivalue answer** ชี้ไป **IP** ของ **accelerator** และให้ **broker** เก็บข้อมูล",
+      "D": "ตั้ง **AWS IoT Greengrass** รับข้อมูลเซนเซอร์ ชี้ **DNS** ไป **Greengrass endpoint** และตั้ง **IoT rule** เรียก **Lambda** เก็บข้อมูล"
     },
-    "answerTh": "คำตอบ B ใช้ AWS IoT Core managed MQTT broker รองรับ device connections scale ได้, ตั้ง custom domain configuration และ DNS ให้ชี้ Data-ATS endpoint แล้วใช้ IoT rule route telemetry ไป DynamoDB",
+    "answerTh": "คำตอบ **B** — **IoT Core** รองรับการเชื่อมต่อ **MQTT** ของเซนเซอร์จำนวนมากแบบ **managed** และ **scale** ได้เอง ใช้ **custom domain** กับ **Data-ATS endpoint** ได้ และ **IoT rule** ส่งข้อมูลเข้า **DynamoDB** ได้โดยตรง",
     "distractorsTh": {
-      "A": "ALB ไม่รองรับ MQTT protocol ตามรูปแบบนี้ และ broker/DB on one instance ยังเป็นจุดเสี่ยง",
-      "C": "NLB ช่วย network entry แต่ broker เดี่ยวและ custom data handling ยังเป็น bottleneck",
-      "D": "Greengrass เป็น edge runtime สำหรับ local processing ไม่ใช่ managed cloud MQTT ingestion endpoint"
+      "A": "**ALB** รองรับ **HTTP/HTTPS** เท่านั้น ไม่รองรับ **MQTT** และ **broker** ตัวเดียวยังต้องดูแลเอง",
+      "C": "**NLB** รองรับ **TCP** ได้ แต่ **broker** ยังเป็นเครื่องเดียวที่ดูแลเอง และ **Global Accelerator** ไม่ได้แก้ความจุของ **broker**",
+      "D": "**Greengrass** ออกแบบให้รันบน **edge device** ในพื้นที่ ไม่ใช่รับเซนเซอร์นับล้านที่ **cloud** โดยตรง"
     },
-    "shortNoteTh": "• IoT Core managed broker ใช้ MQTT over TLS และ certificate-based device auth ได้\n• IoT rules route/transform telemetry ไป DynamoDB, Timestream, S3 และ targets อื่น\n• ตั้ง quotas, throttling, retry/error actions, message size and fleet provisioning\n• Custom domain + ATS endpoint requires certificates/domain config and correct DNS",
-    "overviewTh": "Provision IoT Core custom domain/certificate → update Route 53 CNAME → register/provision device certificates → IoT rule writes normalized telemetry to DynamoDB → monitor rejected/throttled messages",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS IoT Core** รับข้อความ **MQTT** แบบ **managed** และ **scale** ได้\n• **Custom domain** + **Data-ATS endpoint** ใช้ **DNS** ของบริษัทชี้ไป **IoT Core**\n• **IoT rule** ส่งข้อมูลไปบริการอื่นเช่น **DynamoDB**\n• ตัวหลอก: **ALB** (ไม่รองรับ **MQTT**), **NLB** + **broker** เดิม และ **Greengrass**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ IoT Core รับเซนเซอร์แทน broker เดิม:\n1) custom domain ชี้ไปที่ Data-ATS endpoint ของ IoT Core\n2) เซนเซอร์เชื่อม MQTT ไป IoT Core ที่ scale ได้\n3) IoT rule ส่งข้อมูลเข้า DynamoDB\nภาพด้านล่างแบ่งเป็นสามชั้น: เซนเซอร์ → Route 53 → IoT Core (Data-ATS) → IoT rule → DynamoDB",
     "overviewFlow": [
-      "Sensors → MQTT/TLS",
-      "AWS IoT Core Data-ATS custom domain",
-      "IoT rule",
-      "DynamoDB storage"
+      "เซนเซอร์เชื่อม iot.example.com",
+      "Route 53 ชี้ไป IoT Core Data-ATS endpoint",
+      "IoT Core รับข้อความ MQTT",
+      "IoT rule เก็บข้อมูลลง DynamoDB"
     ],
-    "memoryTipTh": "ล้านอุปกรณ์ MQTT + EC2 broker overload = AWS IoT Core managed endpoint + IoT rule",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · เซนเซอร์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เซนเซอร์นับล้านในบ้าน",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่งผ่าน MQTT",
+                  "detail": "ไป iot.example.com"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การรับข้อมูล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS IoT Core + custom domain",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับ MQTT ที่ scale ได้",
+                  "detail": "managed"
+                },
+                {
+                  "title": "Data-ATS endpoint",
+                  "detail": "DNS ชี้มา"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "IoT rule → Amazon DynamoDB",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บข้อมูลเซนเซอร์",
+                  "detail": "ผ่าน rule"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "เซนเซอร์ส่ง MQTT ไป IoT Core ผ่าน DNS ของบริษัท",
+        "IoT rule ส่งข้อมูลเข้า DynamoDB"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "เซนเซอร์ MQTT นับล้านที่ broker ล้น → IoT Core + custom domain (Data-ATS) + IoT rule (ไม่ใช่ ALB, NLB + broker เดิม หรือ Greengrass)",
     "references": [
       {
-        "label": "AWS IoT Core custom domain",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-custom-endpoints.html"
+        "label": "AWS IoT Core: custom domains and endpoints",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-custom-endpoints-configurations.html"
       },
       {
         "label": "AWS IoT rules",
@@ -1033,201 +1090,155 @@
       }
     ],
     "sourceTermsEn": [
+      "millions of sensors",
+      "houses in the United States",
+      "MQTT protocol",
+      "custom MQTT broker",
+      "single Amazon EC2 instance",
+      "iot.example.com",
+      "Amazon DynamoDB",
+      "improve the reliability",
       "Application Load Balancer",
       "Network Load Balancer",
-      "Auto Scaling group",
-      "Global Accelerator",
-      "Multivalue answer",
-      "Amazon DynamoDB",
-      "Amazon Route 53",
-      "Auto scaling",
-      "Auto Scaling",
+      "AWS Global Accelerator",
       "AWS IoT Core",
-      "Reliability",
-      "AWS Lambda",
-      "DynamoDB",
-      "Route 53",
-      "Amazon",
-      "Lambda",
-      "MQTT",
-      "ALB",
-      "ATS",
-      "AWS",
-      "aws",
-      "DNS",
-      "ec2",
-      "EC2",
-      "NLB",
-      "IP"
+      "Data-ATS endpoint",
+      "AWS IoT Greengrass"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Global Accelerator",
-        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
-      },
-      {
-        "term": "Multivalue answer",
-        "meaning": "ส่งหลายค่าที่ผ่าน health check กลับให้ resolver ไม่ได้ทำหน้าที่เป็น primary/standby โดยตรง"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
-      },
-      {
-        "term": "Reliability",
-        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
         "term": "MQTT",
-        "meaning": "โปรโตคอลส่งข้อความแบบ publish/subscribe ขนาดเล็ก นิยมใช้กับ IoT"
+        "meaning": "โปรโตคอลข้อความเบาสำหรับ IoT แบบ publish/subscribe"
       },
       {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-      },
-      {
-        "term": "ec2",
-        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
-      },
-      {
-        "term": "NLB",
-        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "Data-ATS endpoint",
+        "meaning": "endpoint ของ IoT Core สำหรับส่งข้อมูลผ่าน TLS โดยใช้ใบรับรอง Amazon Trust Services"
       }
-    ]
+    ],
+    "format": 2
   },
   "210": {
-    "stemTh": "บริษัทมีอินสแตนซ์ Linux ที่ใช้ Amazon EC2 ผู้ใช้จะต้องเข้าถึงอินสแตนซ์โดยใช้\nSSH พร้อมคู่คีย์ EC2 SSH แต่ละเครื่องต้องการคู่คีย์ EC2 ที่ไม่ซ้ำกัน\nบริษัทต้องการใช้นโยบายการหมุนเวียนคีย์ที่จะดำเนินการโดยอัตโนมัติเมื่อมีการร้องขอ\nหมุนคู่คีย์ EC2 ทั้งหมดและเก็บคีย์ไว้ในตำแหน่งที่เข้ารหัสอย่างปลอดภัย บริษัทจะ\nยอมรับการหยุดทำงานน้อยกว่า 1 นาทีระหว่างการหมุนปุ่ม\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทมี **Linux-based Amazon EC2 instances** ที่ผู้ใช้เข้าด้วย SSH ผ่าน **EC2 key pair** โดยแต่ละเครื่องมี key pair ของตนเอง\nบริษัทต้องการนโยบายการหมุนคีย์ที่หมุน EC2 key pair ทั้งหมดอัตโนมัติ **เมื่อร้องขอ** และเก็บคีย์ไว้ในที่เข้ารหัสอย่างปลอดภัย\nยอมให้ downtime ระหว่างการหมุนได้**น้อยกว่า 1 นาที**\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "จัดเก็บคีย์ทั้งหมดใน AWS Secrets Manager กำหนดผู้จัดการข้อมูลลับ\nตารางการหมุนเวียนเพื่อเรียกใช้ฟังก์ชัน AWS Lambda เพื่อสร้างใหม่\nคู่คีย์ แทนที่คีย์สาธารณะบนอินสแตนซ์ EC2 อัพเดทความเป็นส่วนตัว\nคีย์ใน Secrets Manager",
-      "B": "จัดเก็บคีย์ทั้งหมดในที่จัดเก็บพารามิเตอร์ ซึ่งเป็นความสามารถของ AWS Systems Manager เป็น\nเชือก กำหนดหน้าต่างการบำรุงรักษา Systems Manager เพื่อเรียกใช้ AWS Lambda\nฟังก์ชั่นเพื่อสร้างคู่คีย์ใหม่ แทนที่คีย์สาธารณะบนอินสแตนซ์ EC2 อัพเดต\nคีย์ส่วนตัวในที่เก็บพารามิเตอร์",
-      "C": "นำเข้าคู่คีย์ EC2 ลงใน AWS Key Management Service (AWS KMS) กำหนดค่า\nการหมุนเวียนคีย์อัตโนมัติสำหรับคู่คีย์เหล่านี้ สร้างกำหนดการ Amazon EventBridge\nกฎเพื่อเรียกใช้ฟังก์ชัน AWS Lambda เพื่อเริ่มต้นการหมุนเวียนคีย์ใน AWS KMS.",
-      "D": "เพิ่มอินสแตนซ์ EC2 ทั้งหมดลงใน Fleet Manager ซึ่งเป็นความสามารถของ AWS Systems Manager\nกำหนดหน้าต่างการบำรุงรักษา Systems Manager เพื่อเรียกใช้ Systems Manager\nเอกสารคำสั่งเพื่อสร้างคู่คีย์ใหม่และเพื่อหมุนเวียนคีย์สาธารณะทั้งหมด\nอินสแตนซ์ใน Fleet Manager"
+      "A": "เก็บคีย์ทั้งหมดใน **Secrets Manager**, ตั้ง **rotation schedule** ให้เรียก **Lambda** สร้าง **key pair** ใหม่, เปลี่ยน **public key** บน **EC2** และอัปเดต **private key** ใน **Secrets Manager**",
+      "B": "เก็บคีย์ใน **Parameter Store** เป็น **string**, ตั้ง **maintenance window** ให้เรียก **Lambda** สร้าง **key pair**, เปลี่ยน **public key** บน **EC2** และอัปเดต **private key** ใน **Parameter Store**",
+      "C": "**Import EC2 key pair** เข้า **AWS KMS**, เปิด **automatic key rotation** และตั้ง **EventBridge scheduled rule** ให้เรียก **Lambda** เริ่มการหมุนใน **KMS**",
+      "D": "เพิ่ม **EC2** ทั้งหมดใน **Fleet Manager**, ตั้ง **maintenance window** ให้ **Run Command** สร้าง **key pair** ใหม่และ **rotate public key** บนทุกเครื่อง"
     },
-    "answerTh": "คำตอบ A ใช้ Secrets Manager เก็บ private keys แบบเข้ารหัสและ rotation schedule เรียก Lambda สร้าง key pair ใหม่ต่อ instance, อัปเดต authorized_keys บน host แล้วบันทึก private key ใหม่ใน secret; ทำได้แบบ rolling เพื่อจำกัด downtime",
+    "answerTh": "คำตอบ **A** — **Secrets Manager** เก็บ **private key** อย่างเข้ารหัสและหมุนได้ด้วย **Lambda** สามารถสั่งหมุนทันทีตามคำขอ และการเปลี่ยน **public key** บนแต่ละเครื่องใช้เวลาสั้นมาก จึงอยู่ใต้ 1 นาที",
     "distractorsTh": {
-      "B": "เก็บ plain String ไม่เข้ารหัส และ maintenance window ไม่ใช่ secret rotation lifecycle ที่เหมาะ",
-      "C": "EC2 SSH key pairs ไม่ใช่ KMS keys ที่ import แล้วเปิด automatic rotation ได้",
-      "D": "สร้าง keys บน host โดยไม่จัดเก็บ/แจก private key อย่างปลอดภัยและควบคุม rotation centrally"
+      "B": "**Parameter Store** ไม่มีการหมุนเวียนในตัว และ **maintenance window** เป็นการกำหนดเวลาไม่ใช่ตามคำขอแบบทันที",
+      "C": "**KMS** ไม่ได้จัดการ **EC2 key pair** สำหรับ **SSH** และ **automatic rotation** ของ **KMS** ใช้กับคีย์ของ **KMS** เอง",
+      "D": "**maintenance window** เป็นการกำหนดเวลาไม่ใช่ตามคำขอ และการ **push** คีย์ไปทั้งฟลีตผ่าน **Run Command** ควบคุม **downtime** ได้ยากกว่า"
     },
-    "shortNoteTh": "• Secrets Manager custom rotation ใช้ Lambda rotation function สำหรับ secret ที่ไม่ใช่ AWS-native credentials\n• EC2 key pair private key แสดงให้เห็นตอนสร้าง; ต้องจัดเก็บอย่างปลอดภัย\n• Rotate host public key ใน authorized_keys ด้วย SSM/SSH automation แล้วทดสอบ login ด้วย key ใหม่ก่อนลบเก่า\n• ทำ staged/rolling rotation, rollback path และ audit; ห้ามล็อกตัวเองออก",
-    "overviewTh": "สร้าง per-instance secret → rotation Lambda generate key pair → ใช้ SSM Run Command เปลี่ยน authorized_keys แบบ rolling → validate connection → commit private key ใหม่ใน Secrets Manager และ revoke key เก่า",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **EC2 key pair** คีย์ **SSH** ที่ผูกกับ **instance** ตอนสร้าง\n• **Secrets Manager rotation** หมุน **secret** ด้วย **Lambda** ได้\n• **Fleet Manager** / **Run Command** สั่งงานบน **instance** ผ่าน **Systems Manager**\n• ตัวหลอก: **Parameter Store**, **KMS rotation** และ **Fleet Manager maintenance window**",
+    "overviewTh": "ดีไซน์ที่ชนะจัดการคีย์ใน Secrets Manager:\n1) เก็บ private key ของแต่ละ instance ใน Secrets Manager\n2) เมื่อร้องขอ Lambda สร้าง key pair ใหม่\n3) เปลี่ยน public key บน EC2 และอัปเดต private key ที่เข้ารหัส\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ดูแล → rotation + Lambda → EC2 และ Secrets Manager",
     "overviewFlow": [
-      "Secrets Manager encrypted private key",
-      "Rotation Lambda generates replacement",
-      "SSM updates authorized_keys per host",
-      "Verify then retire old key"
+      "ผู้ดูแลขอให้หมุนคีย์",
+      "Secrets Manager เรียก Lambda",
+      "Lambda สร้าง key pair ใหม่และเปลี่ยน public key บน EC2",
+      "อัปเดต private key ที่เข้ารหัสใน Secrets Manager"
     ],
-    "memoryTipTh": "SSH private keys ไม่ใช่ KMS rotation: เก็บ Secrets Manager แล้วใช้ custom Lambda/SSM หมุน public key บน host",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และ EC2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ SSH ไป EC2 แต่ละเครื่อง",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Key pair ต่อเครื่อง",
+                  "detail": "เดิม"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การหมุน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Secrets Manager rotation + Lambda",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สร้าง key pair ใหม่",
+                  "detail": "ตามคำขอ"
+                },
+                {
+                  "title": "เปลี่ยน public key บน EC2",
+                  "detail": "ดาวน์ไทม์สั้น"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บคีย์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Secrets Manager (private key เข้ารหัส)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อัปเดต private key",
+                  "detail": "ปลอดภัย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ดูแลสั่งหมุน และ Secrets Manager เรียก Lambda",
+        "Lambda เปลี่ยน public key บน EC2 และอัปเดต private key ที่เข้ารหัส"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "หมุน EC2 key pair ตามคำขอพร้อมเก็บคีย์เข้ารหัส → Secrets Manager + rotation Lambda (ไม่ใช่ Parameter Store, KMS rotation หรือ Fleet Manager maintenance window)",
     "references": [
       {
-        "label": "Secrets Manager Lambda rotation functions",
-        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets-lambda-function-overview.html"
+        "label": "Secrets Manager: rotating secrets",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
       },
       {
-        "label": "EC2 key pairs",
+        "label": "Amazon EC2 key pairs",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-key-pairs.html"
       }
     ],
     "sourceTermsEn": [
+      "Linux-based Amazon EC2 instances",
+      "SSH with EC2 SSH key pairs",
+      "unique EC2 key pair",
+      "key rotation policy",
+      "upon request",
+      "rotate all the EC2 key pairs",
+      "securely encrypted place",
+      "less than 1 minute of downtime",
       "AWS Secrets Manager",
-      "AWS Systems Manager",
-      "Systems Manager",
-      "EventBridge",
-      "Amazon EC2",
-      "AWS Lambda",
-      "AWS KMS",
-      "Amazon",
-      "Lambda",
-      "Secret",
-      "Linux",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "KMS",
-      "SSH"
+      "Parameter Store",
+      "AWS Key Management Service",
+      "Fleet Manager",
+      "Systems Manager"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Secrets Manager",
-        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
+        "term": "EC2 key pair",
+        "meaning": "คู่คีย์ SSH ที่ EC2 ใช้ตรวจสอบการเข้าถึงอินสแตนซ์ โดยระบบเก็บ public key ไว้บนเครื่อง"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "AWS KMS",
-        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
-      },
-      {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
-      },
-      {
-        "term": "Linux",
-        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SSH",
-        "meaning": "โปรโตคอลเชื่อมต่อและบริหารเครื่องระยะไกลแบบเข้ารหัส"
+        "term": "Fleet Manager",
+        "meaning": "ฟีเจอร์ของ Systems Manager สำหรับจัดการเครื่องจำนวนมาก รวมถึงสั่งงานผ่าน Run Command"
       }
-    ]
+    ],
+    "format": 2
   }
 }

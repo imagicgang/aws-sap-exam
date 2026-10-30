@@ -8346,7 +8346,7 @@ Application Load Balancer for the web tier and for the application tier.
 Use Amazon Aurora PostgreSQL with Babelfish turned on to
 replatform the SQL Server database.
 B Create images of all the servers by using AWS Database Migration Service (AWS
-DMS). Deploy Amazon EC2 instances that are based on the on-premises imports.
+DMS). Deploy Amazon EC2 instances that are based on the on-premises images.
 Deploy the instances in an Auto Scaling group behind a Network Load Balancer for the
 web tier and for the application tier. Use Amazon DynamoDB as the database tier.
 C Containerize the web frontend tier and the application tier. Provision an Amazon
