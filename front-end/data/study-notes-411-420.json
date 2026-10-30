@@ -463,643 +463,585 @@
     "format": 2
   },
   "415": {
-    "stemTh": "บริษัทสตาร์ทอัพเพิ่งย้ายเว็บไซต์อีคอมเมิร์ซขนาดใหญ่ไปยัง AWS และยอดขายเพิ่มขึ้น 70% วิศวกรใช้ private GitHub repository จัดการ source code ส่วนทีม DevOps ใช้ Jenkins ทำ build และ unit testing วิศวกรต้องการรับการแจ้งเตือนเมื่อ build ล้มเหลว และต้องการ deploy โดยไม่มี downtime ผู้ใช้ควรเปลี่ยนไปใช้เวอร์ชันใหม่ได้อย่างราบรื่น และต้อง rollback ได้หากพบปัญหาร้ายแรง ทีมเลือกใช้ AWS CodePipeline จัดการกระบวนการ build และ deploy ควรออกแบบอย่างไร?",
+    "stemTh": "สตาร์ทอัพย้ายเว็บอีคอมเมิร์ซขนาดใหญ่ขึ้น AWS ยอดขายเพิ่มขึ้น 70% วิศวกรใช้ **private GitHub repository** จัดการโค้ด ทีม DevOps ใช้ **Jenkins** สำหรับ build และ unit test\nวิศวกรต้องได้รับการแจ้งเตือนเมื่อ build ไม่ผ่าน และ deploy โดย**ไม่มี downtime** การเปลี่ยนแปลงบน production ต้องราบรื่นต่อผู้ใช้ และ**ย้อนกลับได้**เมื่อเกิดปัญหาใหญ่\nวิศวกรตัดสินใจใช้ **AWS CodePipeline** จัดการ build และ deploy\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "ใช้ GitHub WebSocket เพื่อเริ่ม CodePipeline ใช้ Jenkins plugin สำหรับ AWS CodeBuild ทำ unit testing ส่งการแจ้งเตือนเมื่อ build ล้มเหลวไปยัง Amazon SNS topic และ deploy แบบ in-place, all-at-once ด้วย AWS CodeDeploy",
-      "B": "ใช้ GitHub webhook เพื่อเริ่ม CodePipeline ใช้ Jenkins plugin สำหรับ AWS CodeBuild ทำ unit testing ส่งการแจ้งเตือนเมื่อ build ล้มเหลวไปยัง Amazon SNS topic และ deploy แบบ blue/green ด้วย AWS CodeDeploy",
-      "C": "ใช้ GitHub WebSocket เพื่อเริ่ม CodePipeline ใช้ AWS X-Ray ทำ unit testing และ static code analysis ส่งการแจ้งเตือนเมื่อ build ล้มเหลวไปยัง Amazon SNS topic และ deploy แบบ blue/green ด้วย AWS CodeDeploy",
-      "D": "ใช้ GitHub webhook เพื่อเริ่ม CodePipeline ใช้ AWS X-Ray ทำ unit testing และ static code analysis ส่งการแจ้งเตือนเมื่อ build ล้มเหลวไปยัง Amazon SNS topic และ deploy แบบ in-place, all-at-once ด้วย AWS CodeDeploy"
+      "A": "ใช้ **GitHub websockets** เรียก **CodePipeline** ใช้ **Jenkins plugin** ของ **AWS CodeBuild** ทำ **unit test** ส่ง **alert** ไป **SNS** เมื่อ **build** ไม่ผ่าน และ **deploy** แบบ **in-place all-at-once** ด้วย **CodeDeploy**",
+      "B": "ใช้ **GitHub webhooks** เรียก **CodePipeline** ใช้ **Jenkins plugin** ของ **AWS CodeBuild** ทำ **unit test** ส่ง **alert** ไป **Amazon SNS** เมื่อ **build** ไม่ผ่าน และ **deploy** แบบ **blue/green** ด้วย **CodeDeploy**",
+      "C": "ใช้ **GitHub websockets** เรียก **CodePipeline** ใช้ **AWS X-Ray** ทำ **unit test** และ **static code analysis** ส่ง **alert** ไป **SNS** และ **deploy** แบบ **blue/green** ด้วย **CodeDeploy**",
+      "D": "ใช้ **GitHub webhooks** เรียก **CodePipeline** ใช้ **AWS X-Ray** ทำ **unit test** และ **static code analysis** ส่ง **alert** ไป **SNS** และ **deploy** แบบ **in-place all-at-once** ด้วย **CodeDeploy**"
     },
-    "answerTh": "คำตอบ B ใช้ GitHub webhook เริ่ม pipeline, Jenkins/CodeBuild ทำ build/test, SNS แจ้ง failures และ CodeDeploy blue/green สลับ traffic ไป environment ใหม่โดยไม่หยุดบริการพร้อม rollback ได้",
+    "answerTh": "คำตอบ **B** — **webhook** เป็นวิธีเรียก **CodePipeline** จาก **GitHub**, **CodeBuild** ทำ **unit test** ได้ผ่าน **Jenkins plugin**, **SNS** แจ้งเตือน และ **blue/green deployment** ให้ไม่มี **downtime** และย้อนกลับได้โดยสลับกลับไปยังสภาพแวดล้อมเดิม",
     "distractorsTh": {
-      "A": "in-place all-at-once อัปเดต instances เดิมและอาจทำ downtime; websockets ไม่ใช่ GitHub trigger มาตรฐานของ CodePipeline",
-      "C": "X-Ray เป็น distributed tracing tool ไม่ใช่ build/unit test/static analysis system",
-      "D": "X-Ray ไม่ทำ testing และ in-place all-at-once ไม่ได้ให้ zero downtime/fast rollback"
+      "A": "**GitHub websockets** ไม่ใช่วิธีเรียก **CodePipeline** และ **in-place all-at-once** ทำให้เกิด **downtime** และย้อนกลับยาก",
+      "C": "**X-Ray** ใช้ **trace** คำขอ ไม่ใช่เครื่องมือ **unit test** หรือ **static code analysis** และ **websockets** ไม่ใช่วิธีเรียก **pipeline**",
+      "D": "**X-Ray** ไม่ได้ทำ **unit test** และ **in-place all-at-once** ทำให้เกิด **downtime** ระหว่าง **deploy** จึงขัดกับโจทย์"
     },
-    "shortNoteTh": "• GitHub webhook/connection source trigger CodePipeline เมื่อ commit เข้ามา\n• CodeBuild หรือ Jenkins ทำ compile/unit/integration tests; X-Ray ใช้ trace runtime requests\n• CodeDeploy blue/green สร้าง replacement environment และ shift traffic หลัง validation\n• SNS ส่ง build/deployment notifications; ตั้ง CloudWatch alarms/automatic rollback",
-    "overviewTh": "GitHub commit เริ่ม CodePipeline ผ่าน webhook → Jenkins/CodeBuild สร้างและทดสอบ → SNS ส่ง notification เมื่อ build ล้มเหลว → CodeDeploy blue/green deploy ให้ target group ใหม่และ shift traffic หลัง health checks โดย rollback ไป fleet เดิมได้",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **GitHub webhook** เรียก **CodePipeline** เมื่อมี **commit**\n• **Blue/green deployment** ไม่มี **downtime** และย้อนกลับได้\n• **CodeBuild** + **Jenkins plugin** รัน **build** และ **test**\n• ตัวหลอก: **websockets**, **X-Ray**, **in-place all-at-once**",
+    "overviewTh": "ดีไซน์ที่ชนะ pipeline ที่แจ้งเตือนได้และ deploy ไม่มี downtime:\n1) GitHub webhook เรียก CodePipeline\n2) CodeBuild รัน unit test ผ่าน Jenkins plugin และส่ง alert ไป SNS เมื่อล้มเหลว\n3) CodeDeploy deploy แบบ blue/green เพื่อให้สลับและย้อนกลับได้\nภาพด้านล่างแบ่งเป็นสามชั้น: GitHub → CodePipeline + CodeBuild → CodeDeploy blue/green",
     "overviewFlow": [
-      "GitHub webhook",
-      "CodePipeline",
-      "Jenkins/CodeBuild tests",
-      "SNS build notifications",
-      "CodeDeploy blue/green",
-      "ALB traffic shift or rollback"
+      "GitHub webhook เรียก CodePipeline เมื่อมี commit",
+      "CodeBuild รัน unit test และส่ง alert ไป SNS ถ้าไม่ผ่าน",
+      "CodeDeploy deploy ไปยังสภาพแวดล้อม green",
+      "สลับ traffic ไป green และย้อนกลับไป blue ได้เมื่อมีปัญหา"
     ],
-    "memoryTipTh": "zero downtime + rollback บน EC2 ใช้ CodeDeploy blue/green; tests/build ไม่ใช่หน้าที่ X-Ray",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ซอร์สโค้ด",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "GitHub private repository",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "commit ทำให้ webhook ส่งสัญญาณ",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Build และแจ้งเตือน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CodePipeline + CodeBuild (Jenkins plugin) + SNS",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "unit test และแจ้งเตือนเมื่อ build ล้มเหลว",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Deploy",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CodeDeploy blue/green (EC2 หรือ ECS)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่มี downtime และย้อนกลับได้",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "GitHub webhook เรียก CodePipeline",
+        "CodeDeploy สลับ blue/green และย้อนกลับได้เมื่อมีปัญหา"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "pipeline จาก GitHub ที่แจ้ง build ล้มเหลว deploy ไม่มี downtime และย้อนกลับได้ → webhook + CodeBuild/Jenkins + SNS + CodeDeploy blue/green (ไม่ใช่ websockets, X-Ray หรือ in-place all-at-once)",
     "references": [
       {
-        "label": "CodePipeline GitHub source",
-        "url": "https://docs.aws.amazon.com/codepipeline/latest/userguide/connections-github.html"
+        "label": "AWS CodeDeploy: blue/green deployments",
+        "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html#welcome-deployment-overview-blue-green"
       },
       {
-        "label": "CodeDeploy blue/green",
-        "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html"
+        "label": "AWS CodePipeline: GitHub source with webhooks",
+        "url": "https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-GitHub.html"
       }
     ],
     "sourceTermsEn": [
-      "Jenkins plugin for AWS CodeBuild",
-      "private GitHub repository",
-      "all-at-once deployment",
-      "Blue/green deployment",
-      "blue/green deployment",
-      "static code analysis",
-      "GitHub repository",
       "AWS CodePipeline",
-      "AWS CodeDeploy",
-      "GitHub webhook",
-      "AWS CodeBuild",
-      "zero downtime",
-      "CodePipeline",
-      "unit testing",
-      "Amazon SNS",
-      "CodeDeploy",
-      "deployment",
-      "repository",
-      "WebSockets",
-      "AWS X-Ray",
-      "CodeBuild",
-      "SNS topic",
-      "in-place",
-      "pipeline",
-      "Jenkins",
-      "webhook",
-      "Webhook",
-      "Amazon",
-      "DevOps",
       "GitHub",
-      "build",
-      "X-Ray",
-      "AWS",
-      "aws",
-      "SNS"
+      "webhooks",
+      "Jenkins",
+      "AWS CodeBuild",
+      "Amazon SNS",
+      "blue/green deployment",
+      "CodeDeploy",
+      "in-place, all-at-once deployment",
+      "AWS X-Ray"
     ],
     "sourceGlossaryTh": [
-      {
-        "term": "Jenkins plugin for AWS CodeBuild",
-        "meaning": "ส่วนเสริมที่ให้ Jenkins เรียก build jobs บน AWS CodeBuild แทนการรันบน Jenkins agent เอง"
-      },
-      {
-        "term": "private GitHub repository",
-        "meaning": "พื้นที่ Git repository ที่จำกัดผู้มีสิทธิ์อ่านหรือแก้ source code"
-      },
-      {
-        "term": "all-at-once deployment",
-        "meaning": "รูปแบบ rollout ที่อัปเดต targets ทั้งหมดในคราวเดียว จึงกระทบวงกว้างหาก deployment ล้มเหลว"
-      },
       {
         "term": "Blue/green deployment",
-        "meaning": "วิธี deploy ที่มี environment เดิมและ environment ใหม่แยกกัน แล้วค่อยย้าย traffic หลังตรวจสอบ"
+        "meaning": "การ deploy ไปยังสภาพแวดล้อมใหม่ (green) ควบคู่กับของเดิม (blue) แล้วสลับ traffic เพื่อไม่มี downtime และย้อนกลับได้"
       },
       {
-        "term": "static code analysis",
-        "meaning": "การตรวจ source code โดยไม่รันโปรแกรม เพื่อค้นหาปัญหา style หรือช่องโหว่ตามกฎที่กำหนด"
-      },
-      {
-        "term": "GitHub repository",
-        "meaning": "พื้นที่เก็บ source code และประวัติการเปลี่ยนแปลงที่จัดการด้วย Git บน GitHub"
-      },
-      {
-        "term": "AWS CodePipeline",
-        "meaning": "บริการจัดลำดับและประสานขั้นตอน source, build, test, approval และ deployment"
-      },
-      {
-        "term": "AWS CodeDeploy",
-        "meaning": "บริการ automate การ deploy application ไปยัง compute targets และกำหนด traffic shifting/rollback ได้"
-      },
-      {
-        "term": "GitHub webhook",
-        "meaning": "การตั้งค่า HTTP event callback จาก GitHub ไปยัง endpoint ของระบบปลายทาง"
-      },
-      {
-        "term": "AWS CodeBuild",
-        "meaning": "บริการ build และทดสอบโค้ดโดย AWS จัดการ build environment ให้"
-      },
-      {
-        "term": "zero downtime",
-        "meaning": "การอัปเดตระบบโดยยังให้ผู้ใช้เรียกใช้งานได้ต่อเนื่อง ไม่มีช่วงหยุดบริการตามข้อกำหนด"
-      },
-      {
-        "term": "unit testing",
-        "meaning": "การทดสอบฟังก์ชันหรือส่วนย่อยของโปรแกรมแยกจากส่วนอื่น เพื่อเช็กผลลัพธ์ตามที่คาด"
-      },
-      {
-        "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "repository",
-        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
-      },
-      {
-        "term": "WebSockets",
-        "meaning": "โปรโตคอลการเชื่อมต่อสองทางที่เปิดค้างไว้เพื่อส่งข้อมูล real-time ระหว่าง client/server"
-      },
-      {
-        "term": "AWS X-Ray",
-        "meaning": "บริการ trace คำขอผ่าน application components เพื่อช่วยวิเคราะห์ latency และข้อผิดพลาด"
-      },
-      {
-        "term": "SNS topic",
-        "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
-      },
-      {
-        "term": "in-place",
-        "meaning": "การอัปเดต application บน compute instances เดิม โดยติดตั้งเวอร์ชันใหม่ทับลงไป"
-      },
-      {
-        "term": "pipeline",
-        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
-      },
-      {
-        "term": "Jenkins",
-        "meaning": "ระบบ automation ที่นิยมใช้ทำ CI/CD เช่น build, test และเรียก deployment steps"
-      },
-      {
-        "term": "webhook",
-        "meaning": "HTTP callback ที่ส่ง event เช่น push commit ไปยัง URL ของระบบปลายทาง"
-      },
-      {
-        "term": "DevOps",
-        "meaning": "แนวปฏิบัติที่รวมการพัฒนาและปฏิบัติการเข้าด้วยกัน เพื่อส่งมอบและดูแลซอฟต์แวร์อย่างต่อเนื่อง"
-      },
-      {
-        "term": "GitHub",
-        "meaning": "บริการจัดเก็บ source code ด้วย Git และทำงานร่วมกันผ่าน repository และ event integrations"
-      },
-      {
-        "term": "build",
-        "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "In-place, all-at-once",
+        "meaning": "การ deploy ทับเวอร์ชันเดิมทั้งหมดพร้อมกัน ซึ่งอาจทำให้ระบบหยุดชั่วคราว"
       }
-    ]
+    ],
+    "format": 2
   },
   "416": {
-    "stemTh": "บริษัทซอฟต์แวร์ที่ให้บริการ (SaaS) ได้พัฒนาสภาพแวดล้อม multi-tenant ที่\nบริษัทใช้ตาราง Amazon DynamoDB ที่ผู้เช่าแชร์สำหรับเลเยอร์การจัดเก็บข้อมูล ที่\nบริษัทใช้ฟังก์ชัน AWS Lambda สำหรับบริการแอปพลิเคชัน\nบริษัทต้องการเสนอรูปแบบการสมัครสมาชิกแบบแบ่งชั้นตามการใช้ทรัพยากร\nโดยผู้เช่าแต่ละราย ผู้เช่าแต่ละรายจะถูกระบุด้วยรหัสผู้เช่าที่ไม่ซ้ำกันซึ่งจะถูกส่งไปเป็นส่วนหนึ่งของผู้เช่าแต่ละราย\nคำร้องขอฟังก์ชัน Lambda บริษัทได้สร้าง AWS Cost and Usage Report\n(AWS CUR) ในบัญชี AWS บริษัทต้องการจัดสรรต้นทุน DynamoDB ให้กับแต่ละรายการ\nผู้เช่าเพื่อให้ตรงกับปริมาณการใช้ทรัพยากรของผู้เช่านั้น\nโซลูชันใดจะให้มุมมองแบบละเอียดของต้นทุน DynamoDB สำหรับผู้เช่าแต่ละรายด้วย\nความพยายามในการดำเนินงานน้อยที่สุดหรือไม่",
+    "stemTh": "บริษัท SaaS พัฒนาสภาพแวดล้อม multi-tenant ใช้ **Amazon DynamoDB** tables ที่ tenant ใช้ร่วมกัน และใช้ **AWS Lambda** สำหรับบริการแอป\nบริษัทต้องการเสนอ subscription แบบ tiered ตามการใช้ทรัพยากรของแต่ละ tenant แต่ละ tenant มี tenant ID ที่ส่งมากับทุกคำขอไปยัง Lambda บริษัทสร้าง **AWS Cost and Usage Report (AWS CUR)** แล้ว และต้องการจัดสรรค่าใช้จ่าย DynamoDB ให้ตรงกับการใช้ของแต่ละ tenant\nโซลูชันใดให้มุมมองค่าใช้จ่าย DynamoDB ของแต่ละ tenant อย่างละเอียดด้วย**ความพยายามในการดูแลน้อยที่สุด**?",
     "optionsTh": {
-      "A": "เชื่อมโยงแท็กใหม่ที่มีชื่อว่า ID ผู้เช่ากับแต่ละตารางใน DynamoDB เปิดใช้งาน\nแท็กเป็น cost allocation tag ในคอนโซลการจัดการการเรียกเก็บเงินและต้นทุน AWS\nปรับใช้โค้ดฟังก์ชัน Lambda ใหม่เพื่อบันทึก ID ผู้เช่าใน Amazon CloudWatch Logs\nใช้ AWS CUR เพื่อแยกต้นทุนการใช้ DynamoDB สำหรับ ID ผู้เช่าแต่ละราย",
-      "B": "กำหนดค่าฟังก์ชัน Lambda เพื่อบันทึก ID ผู้เช่าและหมายเลข\nของ RCU และ WCU ที่ใช้จาก DynamoDB สำหรับแต่ละธุรกรรมถึง\nAmazon CloudWatch Logs. ปรับใช้ฟังก์ชัน Lambda อื่นเพื่อ\nคำนวณต้นทุนผู้เช่าโดยใช้หน่วยความจุที่บันทึกไว้และ\nต้นทุนโดยรวมของ DynamoDB จาก AWS Cost Explorer API สร้าง\nกฎ Amazon EventBridge เพื่อเรียกใช้ฟังก์ชันการคำนวณ Lambda\nกำหนดการ",
-      "C": "สร้างคีย์พาร์ติชันใหม่ที่เชื่อมโยงรายการ DynamoDB กับผู้เช่าแต่ละราย\nปรับใช้ฟังก์ชัน Lambda เพื่อเติมคอลัมน์ใหม่โดยเป็นส่วนหนึ่งของแต่ละธุรกรรม\nปรับใช้ฟังก์ชัน Lambda อื่นเพื่อคำนวณต้นทุนผู้เช่าโดยใช้ Amazon\nAthena เพื่อคำนวณจำนวนรายการผู้เช่าจาก DynamoDB และผลรวม\nต้นทุน DynamoDB จาก AWS CUR สร้างกฎ Amazon EventBridge เพื่อเรียกใช้\nการคำนวณฟังก์ชัน Lambda ตามกำหนดเวลา",
-      "D": "ปรับใช้ฟังก์ชัน Lambda เพื่อบันทึก ID ผู้เช่า ขนาดของแต่ละการตอบสนอง และ\nระยะเวลาของการเรียกธุรกรรมเป็นตัวชี้วัดที่กำหนดเองไปยัง Amazon CloudWatch Logs ใช้\nCloudWatch Logs Insights เพื่อเคียวรีเมทริกแบบกำหนดเองสำหรับผู้เช่าแต่ละราย ใช้ AWS\nเครื่องคำนวณราคาเพื่อรับต้นทุนโดยรวมของ DynamoDB และคำนวณผู้เช่า\nค่าใช้จ่าย"
+      "A": "ติด **tag** ชื่อ **tenant ID** บนแต่ละ **DynamoDB table** เปิดใช้เป็น **cost allocation tag** ใน **Billing console** ส่งโค้ด **Lambda** ที่บันทึก **tenant ID** ไป **CloudWatch Logs** และใช้ **AWS CUR** แยกค่าใช้จ่าย **DynamoDB** ของแต่ละ **tenant**",
+      "B": "ตั้งให้ **Lambda** บันทึก **tenant ID** และจำนวน **RCU** กับ **WCU** ที่ใช้ต่อคำขอไป **CloudWatch Logs** สร้าง **Lambda** อีกตัวคำนวณค่าใช้จ่ายของ **tenant** จาก **capacity unit** ที่บันทึกและค่าใช้จ่ายรวม **DynamoDB** จาก **Cost Explorer API** และสร้าง **EventBridge rule** เรียกตามกำหนดเวลา",
+      "C": "สร้าง **partition key** ใหม่ที่เชื่อม **DynamoDB item** กับ **tenant** แต่ละราย ให้ **Lambda** เติมคอลัมน์ในทุกทรานแซกชัน และให้ **Lambda** อีกตัวใช้ **Athena** นับจำนวน **item** ของ **tenant** และค่าใช้จ่ายรวมจาก **CUR**",
+      "D": "ให้ **Lambda** บันทึก **tenant ID** ขนาดของ **response** และระยะเวลาเป็น **custom metric** ไป **CloudWatch Logs** ใช้ **CloudWatch Logs Insights** สืบค้น และใช้ **AWS Pricing Calculator** คำนวณค่าใช้จ่าย **DynamoDB**"
     },
-    "answerTh": "คำตอบ B บันทึก tenant ID พร้อม ConsumedCapacity/RCU/WCU ที่แต่ละ transaction ใช้ แล้วรวม usage ต่อ tenant และ allocate ค่าใช้จ่าย DynamoDB ตามสัดส่วนจาก Cost Explorer/CUR ได้ละเอียดกว่าการ tag ตารางที่ทุก tenant ใช้ร่วมกัน",
+    "answerTh": "คำตอบ **B** — การบันทึก **RCU/WCU** ต่อ **tenant** ทำให้รู้การใช้ทรัพยากรจริงของแต่ละ **tenant** และ **Lambda** ที่คำนวณตามกำหนดเวลาจะแบ่งค่าใช้จ่ายรวมตามสัดส่วนนั้น แม้จะต้องเขียนโค้ดเพิ่มบ้าง แต่เป็นวิธีที่ให้ข้อมูลตรงกับการใช้จริงที่สุด",
     "distractorsTh": {
-      "A": "tag ที่ table แยก tenant ไม่ได้เมื่อทุก tenant ใช้ table เดียว; CUR จัด cost ตาม resource/tag ไม่ได้แยก item/request โดยธรรมชาติ",
-      "C": "จำนวน items ไม่สะท้อน read/write request consumption, item size, consistency หรือ indexes; เพิ่ม partition key ไม่ใช่ cost metering",
-      "D": "ขนาด response/duration ไม่เท่ากับ consumed capacity และ Pricing Calculator ไม่คำนวณ actual historical tenant chargeback"
+      "A": "ตาราง **DynamoDB** ใช้ร่วมกันระหว่าง **tenant** จึงติด **tag** รายตารางไม่ได้แยกตาม **tenant** และ **CUR** ไม่มีข้อมูลการใช้ **capacity** ของแต่ละ **tenant**",
+      "C": "การเพิ่ม **partition key** ต่อ **tenant** เปลี่ยนโมเดลข้อมูลทั้งหมด และจำนวน **item** ไม่ได้สะท้อนการใช้ **capacity** จริง",
+      "D": "**Pricing Calculator** ให้ประมาณการราคาล่วงหน้า ไม่ได้วัดค่าใช้จ่ายจริง และ **response size** กับ **duration** ไม่ได้วัดการใช้ **DynamoDB capacity** โดยตรง"
     },
-    "shortNoteTh": "• DynamoDB SDK return consumed capacity when requested (ReturnConsumedCapacity) สำหรับ table/index operations\n• Log tenant ID, operation, key usage, consumed capacity units และ request timestamp โดยไม่บันทึก sensitive payload\n• Allocate pooled table costs proportionally to measured RCU/WCU/On-Demand request units plus storage if tenant-level attribution needed\n• CUR/Cost Explorer provide total account/service spend; chargeback calculation ต้องกำหนด model/rate/rounding",
-    "overviewTh": "ปรับ Lambda calls ให้ขอ consumed capacity และเขียน structured usage events ที่มี tenant ID ลง CloudWatch Logs; scheduled Lambda aggregate usage ต่อ tenant, ดึง DynamoDB actual cost จาก Cost Explorer/CUR แล้วคำนวณสัดส่วนค่าใช้จ่ายและ export report",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RCU/WCU** หน่วยความจุที่ **DynamoDB** คิดค่าใช้จ่ายและวัดการใช้งาน\n• **Tenant ID** ต่อคำขอ ใช้ระบุการใช้งานของแต่ละราย\n• **Cost allocation tag** แยกค่าใช้จ่ายตาม **tag** ของ **resource**\n• ตัวหลอก: **tag** ตารางที่ใช้ร่วม, **partition key** ต่อ **tenant**, **Pricing Calculator**",
+    "overviewTh": "ดีไซน์ที่ชนะวัดการใช้ capacity ต่อ tenant แล้วแบ่งค่าใช้จ่าย:\n1) Lambda บันทึก tenant ID และ RCU/WCU ของแต่ละทรานแซกชัน\n2) Lambda คำนวณตามกำหนดเวลาแบ่งค่าใช้จ่าย DynamoDB ตามสัดส่วน\n3) ได้ค่าใช้จ่ายรายละเอียดต่อ tenant สำหรับการแบ่งระดับ subscription\nภาพด้านล่างแบ่งเป็นสามชั้น: Lambda บันทึกการใช้ → CloudWatch Logs → Lambda คำนวณค่าใช้จ่ายต่อ tenant",
     "overviewFlow": [
-      "Tenant request",
-      "Lambda records tenant ID + consumed RCUs/WCUs",
-      "CloudWatch Logs usage events",
-      "Scheduled aggregation Lambda",
-      "Cost Explorer/CUR total allocated to tenants"
+      "ทุกคำขอมี tenant ID และ Lambda บันทึก RCU/WCU ที่ใช้",
+      "CloudWatch Logs เก็บข้อมูลการใช้ของแต่ละ tenant",
+      "EventBridge เรียก Lambda คำนวณตามกำหนดเวลา",
+      "ค่าใช้จ่าย DynamoDB ถูกแบ่งให้แต่ละ tenant ตามการใช้จริง"
     ],
-    "memoryTipTh": "shared DynamoDB table คิด chargeback ราย tenant ต้องวัด consumed capacity ต่อ request; table tags แยกผู้ใช้ร่วมกันไม่ได้",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · คำขอ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Lambda + DynamoDB ที่ tenant ใช้ร่วมกัน",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "tenant ID ในทุกคำขอ",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การวัด",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Lambda บันทึก tenant ID + RCU/WCU ไป CloudWatch Logs",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "วัดการใช้ต่อ tenant",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การแบ่งค่าใช้จ่าย",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Lambda คำนวณ (EventBridge ตามเวลา) + Cost Explorer API",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ค่าใช้จ่ายรายละเอียดต่อ tenant",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda บันทึกการใช้ capacity ของแต่ละ tenant",
+        "Lambda คำนวณแบ่งค่าใช้จ่ายรวมตามสัดส่วนที่ใช้จริง"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "แบ่งค่าใช้จ่าย DynamoDB ที่ใช้ร่วมกันให้แต่ละ tenant ตามการใช้จริง → บันทึก RCU/WCU ต่อ tenant + Lambda คำนวณตามเวลา (ไม่ใช่ tag ตาราง, partition key ต่อ tenant หรือ Pricing Calculator)",
     "references": [
       {
-        "label": "DynamoDB consumed capacity",
-        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CapacityUnitCalculations.html"
+        "label": "DynamoDB: read/write capacity mode and pricing",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
       },
       {
-        "label": "Cost Explorer API",
-        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-api.html"
+        "label": "AWS Cost Explorer API",
+        "url": "https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Cost and Usage Report",
-      "CloudWatch Logs Insights",
-      "Cost allocation tag",
-      "Amazon CloudWatch",
-      "Amazon DynamoDB",
-      "CloudWatch Logs",
-      "Cost Explorer",
       "multi-tenant",
-      "EventBridge",
+      "Amazon DynamoDB",
+      "tenant ID",
       "AWS Lambda",
-      "CloudWatch",
-      "DynamoDB",
-      "Amazon",
-      "Athena",
-      "Lambda",
-      "LEAST",
-      "Item",
-      "SaaS",
-      "API",
-      "AWS",
-      "aws",
-      "CUR",
-      "ID"
+      "AWS Cost and Usage Report (AWS CUR)",
+      "tiered subscription model",
+      "cost allocation tag",
+      "RCUs and WCUs",
+      "AWS Pricing Calculator",
+      "Amazon Athena"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Cost and Usage Report",
-        "meaning": "รายละเอียดการใช้งานและค่าใช้จ่ายระดับ line item ส่งออกไป S3"
-      },
-      {
-        "term": "CloudWatch Logs Insights",
-        "meaning": "query/filter/aggregate log fields เช่น srcAddr, dstAddr, bytes, action"
+        "term": "RCU / WCU",
+        "meaning": "หน่วยความจุการอ่านและเขียนของ DynamoDB ที่ใช้วัดการใช้งานและกำหนดค่าใช้จ่าย"
       },
       {
         "term": "Cost allocation tag",
-        "meaning": "user-defined tag ที่เปิดใช้งานเพื่อจัดกลุ่มค่าใช้จ่าย"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "CloudWatch Logs",
-        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
-      },
-      {
-        "term": "Cost Explorer",
-        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
-      },
-      {
-        "term": "multi-tenant",
-        "meaning": "สถาปัตยกรรมที่ระบบรองรับลูกค้าหลายราย โดยแยกข้อมูลและสิทธิ์ตาม tenant"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Athena",
-        "meaning": "บริการวิเคราะห์ข้อมูลใน S3 ด้วย SQL แบบ serverless"
-      },
-      {
-        "term": "Item",
-        "meaning": "record ใน DynamoDB; design partition key เพื่อกระจาย traffic และหลีกเลี่ยง hot partitions"
-      },
-      {
-        "term": "SaaS",
-        "meaning": "software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CUR",
-        "meaning": "billing line items; เชื่อมค่าใช้จ่ายกับ account/service/tag แต่ไม่ใช่ object-level access history"
+        "meaning": "tag ของ resource ที่เปิดใช้ใน Billing เพื่อแยกค่าใช้จ่ายตามกลุ่มหรือผู้ใช้"
       }
-    ]
+    ],
+    "format": 2
   },
   "417": {
-    "stemTh": "บริษัทมีแอปพลิเคชันที่จัดเก็บข้อมูลไว้ในที่เก็บข้อมูล Amazon S3 เดียว บริษัท\nต้องเก็บข้อมูลทั้งหมดเป็นเวลา 1 ปี ทีมรักษาความปลอดภัยของบริษัทกังวลว่าผู้โจมตีอาจทำได้\nเข้าถึงบัญชี AWS ผ่านข้อมูลรับรองระยะยาวที่รั่วไหลออกมา\nโซลูชันใดที่จะทำให้แน่ใจว่าออบเจ็กต์ที่มีอยู่และในอนาคตใน S3 bucket ได้รับการปกป้อง?",
+    "stemTh": "บริษัทมีแอปที่เก็บข้อมูลใน **S3 bucket** เดียว บริษัทต้องเก็บข้อมูลทั้งหมดไว้ **1 ปี** ทีมความปลอดภัยกังวลว่าผู้โจมตีอาจเข้าถึง AWS account ได้ผ่าน **long-term credentials ที่รั่วไหล**\nโซลูชันใดช่วยให้ **object ที่มีอยู่และที่จะสร้างใหม่** ใน S3 bucket ได้รับการป้องกัน?",
     "optionsTh": {
-      "A": "สร้างบัญชี AWS ใหม่ที่สามารถเข้าถึงได้โดยทีมรักษาความปลอดภัยเท่านั้น\nผ่านบทบาทสมมติ สร้าง S3 bucket ในบัญชีใหม่\nเปิดใช้งานการกำหนดเวอร์ชัน S3 และการล็อก S3 Object กำหนดค่าเริ่มต้น\nระยะเวลาการเก็บรักษา 1 ปี ตั้งค่าการจำลองจาก S3 ที่มีอยู่\nที่เก็บข้อมูลไปยัง S3 bucket ใหม่ สร้างงาน S3 Batch Replication ไปที่\nคัดลอกข้อมูลที่มีอยู่ทั้งหมด",
-      "B": "ใช้ s3-bucket-versioning-enabled AWS Config managed rule กำหนดค่า\nการดำเนินการแก้ไขอัตโนมัติที่ใช้ฟังก์ชัน AWS Lambda เพื่อเปิดใช้งาน S3\nการกำหนดเวอร์ชันและการลบ MFA บนทรัพยากรที่ไม่สอดคล้องกัน เพิ่มกฎ S3 Lifecycle ลงใน\nลบออบเจ็กต์หลังจากผ่านไป 1 ปี",
-      "C": "ปฏิเสธการสร้างบัคเก็ตจากผู้ใช้และบทบาททั้งหมดอย่างชัดเจน ยกเว้นบริการ AWS\nบทบาทข้อจำกัดในการเปิดใช้แค็ตตาล็อก กำหนดผลิตภัณฑ์แคตตาล็อกบริการสำหรับการสร้าง\nS3 bucket เพื่อบังคับให้ S3 Versioning และ MFA Delete ถูกเปิดใช้งาน อนุญาตให้ผู้ใช้\nเปิดตัวผลิตภัณฑ์เมื่อต้องการสร้าง S3 bucket.",
-      "D": "เปิด Amazon GuardDuty พร้อม S3 protection feature สำหรับ account และ AWS Region นั้น แล้วเพิ่ม S3 Lifecycle rule เพื่อลบ objects หลังครบหนึ่งปี"
+      "A": "สร้าง **AWS account** ใหม่ที่เข้าได้เฉพาะทีมความปลอดภัยผ่าน **assumed role** สร้าง **S3 bucket** ในบัญชีใหม่ เปิด **S3 Versioning** และ **S3 Object Lock** ตั้ง **default retention** 1 ปี ตั้ง **replication** จาก **bucket** เดิมไปยัง **bucket** ใหม่ และสร้าง **S3 Batch Replication job** คัดลอกข้อมูลเดิมทั้งหมด",
+      "B": "ใช้ **Config managed rule s3-bucket-versioning-enabled** ตั้ง **automatic remediation** ด้วย **Lambda** ให้เปิด **Versioning** และ **MFA Delete** บน **resource** ที่ไม่เป็นไปตามกฎ และเพิ่ม **S3 Lifecycle rule** ลบ **object** หลัง 1 ปี",
+      "C": "ปฏิเสธการสร้าง **bucket** จากผู้ใช้และ **role** ทั้งหมด ยกเว้น **Service Catalog launch constraint role** กำหนด **Service Catalog product** สำหรับสร้าง **bucket** ที่บังคับเปิด **Versioning** และ **MFA Delete** และให้ผู้ใช้เปิด **product** เมื่อต้องการ **bucket**",
+      "D": "เปิด **Amazon GuardDuty** พร้อม **S3 protection** ทั้ง **account** และ **Region** และเพิ่ม **S3 Lifecycle rule** ลบ **object** หลัง 1 ปี"
     },
-    "answerTh": "คำตอบ A คัดลอกข้อมูลไปอีก account ที่ attacker จาก production ไม่เข้าถึง เปิด Versioning และ S3 Object Lock retention 1 ปี เพื่อให้ object versions ลบ/แก้ไม่ได้ และทำ replication สำหรับ objects ใหม่พร้อม Batch Replication สำหรับของเดิม",
+    "answerTh": "คำตอบ **A** — **S3 Object Lock** ในโหมด **retention** ที่ตั้ง **default** ไว้ป้องกันการลบหรือแก้ไข **object** ไม่ว่าผู้มีสิทธิ์จะมีข้อมูลประจำตัวรั่วหรือไม่ และการอยู่ในบัญชีแยกที่เข้าได้ผ่าน **assumed role** ลดโอกาสที่ผู้โจมตีจะเข้าถึงทั้งสอง **bucket** ส่วน **Batch Replication** คัดลอก **object** ที่มีอยู่แล้วไปยัง **bucket** ที่ป้องกันไว้",
     "distractorsTh": {
-      "B": "MFA Delete/versioning ยังอาจถูกควบคุมโดย compromised account/root และ lifecycle expiration ลบข้อมูลเมื่อครบปี แทนการปกป้องตลอด retention",
-      "C": "Service Catalog ควบคุมการสร้าง bucket แต่ไม่ได้แยก security boundary หรือป้องกัน existing objects จาก credential compromise",
-      "D": "GuardDuty ตรวจหา suspicious access ไม่ได้ทำ immutable retention และ lifecycle จะลบข้อมูลที่ครบกำหนด"
+      "B": "**Versioning** และ **MFA Delete** ไม่ป้องกันผู้โจมตีที่มีสิทธิ์เต็มและข้อมูลประจำตัวรั่วจากการลบ **object** เดิม และ **Config remediation** ทำงานหลังเกิดเหตุ",
+      "C": "**Service Catalog** ควบคุมเฉพาะการสร้าง **bucket** ใหม่ ไม่ได้ป้องกัน **object** ที่มีอยู่แล้วหรือการใช้ **credential** ที่รั่ว",
+      "D": "**GuardDuty** ตรวจจับภัยคุกคามแต่ไม่ได้ป้องกัน **object** จากการลบหรือแก้ไข และ **Lifecycle rule** ไม่ได้ป้องกันการลบด้วยตนเอง"
     },
-    "shortNoteTh": "• S3 Object Lock compliance mode ให้ WORM retention ป้องกัน delete/overwrite แม้ root ตามเงื่อนไข\n• Versioning เก็บ object versions; replicate existing objects ด้วย S3 Batch Replication และตั้ง live replication สำหรับอนาคต\n• Destination account/bucket policy/KMS keys ต้องจำกัด production write/delete access\n• Object Lock retention 1 ปี เริ่มตาม object version creation; validate default retention and replication metadata",
-    "overviewTh": "สร้าง bucket ใน security account แยก credentials, เปิด Versioning/Object Lock และ default retention 1 year; กำหนด cross-account replication สำหรับ uploads ใหม่และ Batch Replication สำหรับ existing objects, จำกัด bucket/key access และตรวจ replication status",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **S3 Object Lock** ป้องกันการลบหรือแก้ไข **object** ตามช่วงเวลา **retention**\n• **Batch Replication** คัดลอก **object** ที่มีอยู่แล้ว\n• **Assumed role** + บัญชีแยก ลดผลกระทบของ **credential** ที่รั่ว\n• ตัวหลอก: **Config** + **MFA Delete**, **Service Catalog**, **GuardDuty**",
+    "overviewTh": "ดีไซน์ที่ชนะเก็บสำเนาที่ป้องกันด้วย Object Lock ในบัญชีแยก:\n1) สร้าง bucket ในบัญชีใหม่ที่เข้าได้เฉพาะทีมความปลอดภัย\n2) เปิด Versioning และ Object Lock ตั้ง retention 1 ปี\n3) replication และ Batch Replication คัดลอกข้อมูลเดิมและข้อมูลใหม่\nภาพด้านล่างแบ่งเป็นสามชั้น: bucket เดิม → replication + Batch Replication → bucket ที่ Object Lock",
     "overviewFlow": [
-      "Source S3 bucket",
-      "Cross-account replication for new objects",
-      "S3 Batch Replication for existing objects",
-      "Security account bucket with Object Lock retention",
-      "Restricted security-team access"
+      "object ใหม่ถูก replicate ไปยังบัญชีที่แยกไว้",
+      "Batch Replication คัดลอก object ที่มีอยู่แล้ว",
+      "Object Lock ตั้ง retention 1 ปี ป้องกันการลบ",
+      "เข้าถึงบัญชีได้เฉพาะทีมความปลอดภัยผ่าน assumed role"
     ],
-    "memoryTipTh": "ป้องกัน ransomware/long-term credential compromise: isolated account + Object Lock + replicate ของเดิมและของใหม่",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ข้อมูลเดิม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3 bucket เดิม (ข้อมูลทั้งหมด)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องเก็บ 1 ปี",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คัดลอก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Replication + S3 Batch Replication (ข้อมูลเดิม)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "คัดลอกทั้ง object เดิมและใหม่",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บที่ป้องกัน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ในบัญชีแยก + Object Lock (retention 1 ปี)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ป้องกันการลบและแก้ไข",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "object เดิมและใหม่ถูกคัดลอกไปยังบัญชีที่แยกไว้",
+        "Object Lock ป้องกันการลบภายใน retention แม้ credential รั่ว"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ป้องกัน object ทั้งเดิมและใหม่จากผู้โจมตีที่มี credential รั่ว → Object Lock + replication ไปบัญชีแยกและ Batch Replication (ไม่ใช่ Config + MFA Delete, Service Catalog หรือ GuardDuty)",
     "references": [
       {
-        "label": "S3 Object Lock",
+        "label": "Amazon S3 Object Lock",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
       },
       {
-        "label": "S3 Batch Replication",
+        "label": "Amazon S3 Batch Replication",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html"
-      },
-      {
-        "label": "Cross-account S3 replication",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-walkthrough-2.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Config managed rule",
-      "S3 Lifecycle",
-      "AWS Config",
-      "AWS Lambda",
       "Amazon S3",
-      "GuardDuty",
-      "S3 bucket",
-      "S3 object",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "AWS",
-      "aws",
-      "MFA",
-      "S3"
+      "AWS account",
+      "long-term credentials",
+      "S3 Versioning",
+      "S3 Object Lock",
+      "S3 Batch Replication",
+      "MFA Delete",
+      "Amazon GuardDuty"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Config managed rule",
-        "meaning": "ประเมิน configuration/compliance หลัง resource เปลี่ยน"
+        "term": "S3 Object Lock",
+        "meaning": "ฟีเจอร์ที่ป้องกันการลบหรือแก้ไข object ตลอดช่วง retention ที่กำหนด แม้ผู้มีสิทธิ์จะพยายาม"
       },
       {
-        "term": "S3 Lifecycle",
-        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "GuardDuty",
-        "meaning": "บริการตรวจจับภัยคุกคามจาก logs และ signals ของบัญชี เครือข่าย และ workloads"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "S3 object",
-        "meaning": "ข้อมูลหนึ่งรายการใน S3 ประกอบด้วยเนื้อหาและ object key ภายใน bucket"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "MFA",
-        "meaning": "การยืนยันตัวตนหลายปัจจัย โดยใช้หลักฐานมากกว่าหนึ่งประเภท"
+        "term": "S3 Batch Replication",
+        "meaning": "การคัดลอก object ที่มีอยู่แล้วใน bucket ต้นทางไปยัง bucket ปลายทางที่ตั้ง replication ไว้"
       }
-    ]
+    ],
+    "format": 2
   },
   "418": {
-    "stemTh": "บริษัทจำเป็นต้องปรับปรุงการรักษาความปลอดภัยของแอปพลิเคชันบนเว็บบน AWS ใบสมัคร\nใช้ Amazon CloudFront กับต้นกำเนิดที่กำหนดเองสองรายการ เส้นทาง origin แบบกำหนดเองแรกร้องขอไปยัง\nAmazon API Gateway HTTP API. origin แบบกำหนดเองที่สองกำหนดเส้นทางการรับส่งข้อมูลไปยัง Application Load\nบาลานเซอร์ (ALB) แอปพลิเคชันทำงานร่วมกับผู้ให้บริการข้อมูลระบุตัวตน OpenID Connect (OIDC)\n(IdP) สำหรับการจัดการผู้ใช้\nการตรวจสอบความปลอดภัยแสดงให้เห็นว่าผู้อนุญาต JSON Web Token (JWT) ให้การเข้าถึง API\nการตรวจสอบความปลอดภัยยังแสดงให้เห็นว่า ALB ยอมรับคำขอจากผู้ใช้ที่ไม่ได้รับการรับรองความถูกต้อง\nสถาปนิกโซลูชันจะต้องออกแบบโซลูชันเพื่อให้แน่ใจว่าบริการแบ็กเอนด์ทั้งหมดตอบสนองเท่านั้น\nผู้ใช้ที่ได้รับการรับรองความถูกต้อง\nโซลูชันใดจะตรงตามข้อกำหนดนี้?",
+    "stemTh": "บริษัทปรับปรุงความปลอดภัยของเว็บแอป ใช้ **Amazon CloudFront** ที่มี custom origin สองตัว ตัวแรกส่งไป **API Gateway HTTP API** ตัวที่สองส่งไป **Application Load Balancer (ALB)** แอปใช้ **OpenID Connect (OIDC)** identity provider (IdP) สำหรับจัดการผู้ใช้\nการตรวจสอบความปลอดภัยพบว่า API ป้องกันด้วย **JWT authorizer** แล้ว แต่ ALB ยอมรับคำขอจากผู้ใช้ที่ยังไม่ได้ยืนยันตัวตน\nสถาปนิกต้องออกแบบให้ backend ทุกบริการตอบสนองเฉพาะผู้ใช้ที่ยืนยันตัวตนแล้ว\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "กำหนดค่า ALB เพื่อบังคับใช้การรับรองความถูกต้องและการอนุญาตโดย\nการรวม ALB เข้ากับ IdP อนุญาตเฉพาะผู้ใช้ที่ได้รับการรับรองความถูกต้องเท่านั้น\nเข้าถึงบริการแบ็กเอนด์",
-      "B": "แก้ไขการกำหนดค่า CloudFront เพื่อใช้ URL ที่ลงนาม ดำเนินการอนุญาต\nนโยบายการลงนามที่อนุญาตให้มีการร้องขอใด ๆ เพื่อเข้าถึงบริการแบ็กเอนด์",
-      "C": "สร้าง AWS WAF web ACL ที่กรองคำขอที่ไม่ผ่านการรับรองความถูกต้องออกที่ ALB\nระดับ อนุญาตเฉพาะการรับส่งข้อมูลที่ได้รับการรับรองความถูกต้องเพื่อเข้าถึงบริการแบ็กเอนด์",
-      "D": "เปิดใช้งาน AWS CloudTrail เพื่อบันทึกคำขอทั้งหมดที่มาที่ ALB สร้าง AWS\nฟังก์ชัน Lambda เพื่อวิเคราะห์บันทึกและบล็อกคำขอใดๆ ที่มาจาก\nผู้ใช้ที่ไม่ได้รับการรับรองความถูกต้อง"
+      "A": "ตั้งค่า **ALB** ให้บังคับการยืนยันตัวตนและการอนุญาตโดยผสาน **ALB** กับ **IdP** อนุญาตเฉพาะผู้ใช้ที่ยืนยันตัวตนแล้วเข้าถึง **backend**",
+      "B": "แก้ **CloudFront** ให้ใช้ **signed URL** และใช้ **signing policy** แบบ **permissive** ที่อนุญาตทุกคำขอเข้าถึง **backend**",
+      "C": "สร้าง **AWS WAF web ACL** ที่กรองคำขอที่ไม่ได้ยืนยันตัวตนที่ระดับ **ALB** และอนุญาตเฉพาะทราฟฟิกที่ยืนยันแล้ว",
+      "D": "เปิด **AWS CloudTrail** บันทึกทุกคำขอที่เข้า **ALB** สร้าง **Lambda function** วิเคราะห์ **log** และบล็อกคำขอจากผู้ใช้ที่ไม่ได้ยืนยันตัวตน"
     },
-    "answerTh": "คำตอบ A ตั้ง ALB authenticate-oidc listener action ให้ validate login กับ IdP ก่อนส่ง request ไป targets เพื่อให้ ALB origin ไม่รับ unauthenticated requests",
+    "answerTh": "คำตอบ **A** — **ALB** รองรับการยืนยันตัวตนด้วย **OIDC** ผ่าน **listener rule** โดยตรง เมื่อผสานกับ **IdP** เดิม **ALB** จะส่งผู้ใช้ไปยืนยันตัวตนก่อนส่งทราฟฟิกไป **backend** ทำให้ทั้งสองบริการตรงตามข้อกำหนด",
     "distractorsTh": {
-      "B": "signed URLs ควบคุมการเข้าถึง CloudFront objects ไม่ได้ทำ authentication ของ origin/API หรือ JWT validation",
-      "C": "WAF ตรวจ rule-based request properties แต่ไม่ได้ validate OIDC user tokens/session โดยตรง",
-      "D": "CloudTrail เป็น audit log หลัง API calls ไม่ใช่ inline authentication control และ block ได้ช้าเกินไป"
+      "B": "**signed URL** ควบคุมการเข้าถึงไฟล์ด้วยสิทธิ์ชั่วคราว ไม่ได้ยืนยันตัวตนผู้ใช้ และ **permissive policy** ไม่ได้ป้องกันอะไร",
+      "C": "**WAF** กรองตามกฎและรูปแบบคำขอ ไม่ได้ตรวจสอบ **token** ของ **OIDC IdP** และไม่ได้บังคับให้ผู้ใช้ยืนยันตัวตน",
+      "D": "**CloudTrail** บันทึก **API call** ไม่ใช่คำขอ **HTTP** ที่เข้า **ALB** และการวิเคราะห์ **log** เป็นการตรวจหลังเกิดเหตุ ไม่ใช่การบังคับยืนยันตัวตน"
     },
-    "shortNoteTh": "• ALB authenticate-oidc ใช้ OIDC authorization code flow กับ IdP และ token/session cookies\n• ตั้ง ALB listener auth action ก่อน forward ให้ backend; restrict direct ALB access ให้ผ่าน CloudFront และ controls ที่กำหนด\n• API Gateway JWT authorizer ยังคงคุม API origin แยกจาก ALB origin\n• ตรวจ token issuer/client ID/callback URL/secret rotation และ forwarded claims",
-    "overviewTh": "คง JWT authorizer สำหรับ API Gateway HTTP API แล้วเพิ่ม authenticate-oidc action บน ALB listener ที่รับ CloudFront traffic; ตั้ง security group/origin controls ให้ ALB รับจาก CloudFront ที่เชื่อถือและส่งต่อ targets หลัง OIDC auth สำเร็จ",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **ALB authenticate-oidc** บังคับยืนยันตัวตนผ่าน **IdP** ก่อนส่งทราฟฟิก\n• **JWT authorizer** ป้องกัน **API Gateway** แต่ไม่ได้ครอบคลุม **ALB**\n• **Defense in depth** ให้ทุก **backend** ตรวจสอบตัวตนเอง\n• ตัวหลอก: **signed URL**, **WAF**, **CloudTrail**",
+    "overviewTh": "ดีไซน์ที่ชนะบังคับยืนยันตัวตนที่ ALB ด้วย IdP เดิม:\n1) เพิ่ม authenticate-oidc action ใน ALB listener rule\n2) ผู้ใช้ที่ไม่ได้ยืนยันตัวตนถูกส่งไปยัง IdP\n3) เมื่อผ่านแล้ว ALB ส่งทราฟฟิกไป backend ทำให้ backend ทั้งหมดรับเฉพาะผู้ใช้ที่ยืนยันแล้ว\nภาพด้านล่างแบ่งเป็นสามชั้น: CloudFront → ALB (OIDC) ↔ IdP → backend",
     "overviewFlow": [
-      "User authenticates with OIDC IdP",
-      "CloudFront",
-      "API Gateway JWT authorizer or ALB OIDC listener",
-      "Authenticated request reaches backend service"
+      "CloudFront ส่งคำขอไปยัง ALB",
+      "ALB ตรวจว่าผู้ใช้ยืนยันตัวตนผ่าน OIDC IdP หรือยัง",
+      "ผู้ใช้ที่ยังไม่ยืนยันถูกส่งไปยัง IdP",
+      "ผู้ใช้ที่ยืนยันแล้วถูกส่งต่อไป backend"
     ],
-    "memoryTipTh": "มี API Gateway JWT auth แล้วแต่ ALB origin เปิดโล่ง ต้องเพิ่ม auth ที่ ALB ด้วย OIDC listener action",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ผ่าน CloudFront",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องยืนยันตัวตนก่อน",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ตรวจสิทธิ์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ALB authenticate-oidc (ผสาน OIDC IdP เดิม)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "บังคับ login ก่อนส่งต่อ",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Backend",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ALB backend + API Gateway (JWT authorizer)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ตอบเฉพาะผู้ใช้ที่ยืนยันแล้ว",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ALB ตรวจการยืนยันตัวตนผ่าน OIDC ก่อนส่งต่อ",
+        "backend รับเฉพาะคำขอของผู้ใช้ที่ยืนยันแล้ว"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ALB รับคำขอจากผู้ใช้ที่ยังไม่ยืนยันตัวตนและมี OIDC IdP อยู่แล้ว → ALB authenticate-oidc listener rule (ไม่ใช่ signed URL, WAF หรือ CloudTrail + Lambda)",
     "references": [
       {
-        "label": "ALB OIDC authentication",
+        "label": "Elastic Load Balancing: authenticate users through an ALB (OIDC)",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
       },
       {
-        "label": "API Gateway HTTP API JWT authorizer",
+        "label": "Amazon API Gateway: JWT authorizers",
         "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html"
       }
     ],
     "sourceTermsEn": [
-      "API Gateway HTTP API",
-      "Amazon API Gateway",
       "Amazon CloudFront",
-      "AWS WAF web ACL",
-      "AWS CloudTrail",
-      "API Gateway",
-      "CloudFront",
-      "CloudTrail",
+      "Amazon API Gateway HTTP API",
+      "Application Load Balancer (ALB)",
+      "OpenID Connect (OIDC)",
+      "identity provider (IdP)",
+      "JSON Web Token (JWT) authorizer",
       "AWS WAF",
-      "web ACL",
-      "Amazon",
-      "Lambda",
-      "Origin",
-      "HTTP",
-      "JSON",
-      "OIDC",
-      "ACL",
-      "ALB",
-      "API",
-      "AWS",
-      "aws",
-      "IdP",
-      "JWT",
-      "URL",
-      "WAF"
+      "AWS CloudTrail"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "API Gateway HTTP API",
-        "meaning": "ชนิด API Gateway ที่เน้น HTTP proxy/integration และมี feature set เรียบง่ายกว่า REST API"
+        "term": "OpenID Connect (OIDC)",
+        "meaning": "มาตรฐานการยืนยันตัวตนบนพื้นฐาน OAuth 2.0 ที่ IdP ใช้ออก token ยืนยันผู้ใช้"
       },
       {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "AWS WAF web ACL",
-        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
-      },
-      {
-        "term": "AWS CloudTrail",
-        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
-      },
-      {
-        "term": "AWS WAF",
-        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
-      },
-      {
-        "term": "web ACL",
-        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
-      },
-      {
-        "term": "Lambda",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
-      },
-      {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
-      },
-      {
-        "term": "HTTP",
-        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
-      },
-      {
-        "term": "JSON",
-        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
-      },
-      {
-        "term": "OIDC",
-        "meaning": "OpenID Connect; ชั้นยืนยันตัวตนบน OAuth 2.0 ที่ใช้ token และ identity claims"
-      },
-      {
-        "term": "ACL",
-        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IdP",
-        "meaning": "Identity Provider คือระบบต้นทางที่ยืนยันตัวตนและออก assertion/token ให้บริการอื่น"
-      },
-      {
-        "term": "JWT",
-        "meaning": "JSON Web Token คือ token รูปแบบมาตรฐานที่บรรจุ claims และอาจมีลายเซ็นตรวจสอบความถูกต้อง"
-      },
-      {
-        "term": "URL",
-        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+        "term": "JWT authorizer",
+        "meaning": "ตัวตรวจ token (JSON Web Token) ของ API Gateway ก่อนอนุญาตให้คำขอเข้า API"
       }
-    ]
+    ],
+    "format": 2
   },
   "419": {
-    "stemTh": "บริษัทสร้างโซนเชื่อมโยงไปถึง AWS Control Tower เพื่อจัดการและควบคุมบัญชีหลายบัญชี\nสภาพแวดล้อม AWS ทีมรักษาความปลอดภัยของบริษัทจะปรับใช้การควบคุมเชิงป้องกันและนักสืบ\nควบคุมเพื่อตรวจสอบบริการ AWS ในทุกบัญชี ทีมรักษาความปลอดภัยจำเป็นต้องมีการรวมศูนย์\nมุมมองสถานะความปลอดภัยของบัญชีทั้งหมด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทสร้าง **AWS Control Tower** landing zone เพื่อจัดการและกำกับหลาย account ทีมความปลอดภัยจะ deploy preventive และ detective controls เพื่อมอนิเตอร์บริการ AWS ทั่วทุก account ทีมต้องการ**มุมมองรวมศูนย์**ของสถานะความปลอดภัยของทุก account\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "จาก AWS Control Tower management account ให้ใช้ AWS CloudFormation\nStackSets เพื่อปรับใช้ชุดความสอดคล้องของ AWS Config กับบัญชีทั้งหมดใน\nOrganization.",
-      "B": "เปิด Amazon Detective ให้กับองค์กรใน AWS Organizations แล้วกำหนด AWS account หนึ่งบัญชีเป็น delegated administrator ของ Detective",
-      "C": "จาก AWS Control Tower management account ปรับใช้ AWS CloudFormation\nชุดสแต็กที่ใช้ตัวเลือก automatic deployment เพื่อเปิดใช้งาน Amazon Detective สำหรับ\nองค์กร",
-      "D": "เปิด AWS Security Hub ให้กับองค์กรใน AWS Organizations แล้วกำหนด AWS account หนึ่งบัญชีเป็น delegated administrator ของ Security Hub"
+      "A": "จาก **management account** ของ **Control Tower** ใช้ **CloudFormation StackSets deploy AWS Config conformance pack** ไปยังทุก **account** ใน **organization**",
+      "B": "เปิด **Amazon Detective** สำหรับ **organization** ใน **AWS Organizations** และกำหนดให้ **account** หนึ่งเป็น **delegated administrator** ของ **Detective**",
+      "C": "จาก **management account** ของ **Control Tower** ใช้ **CloudFormation stack set** ที่เปิด **automatic deployment** เพื่อเปิด **Detective** สำหรับ **organization**",
+      "D": "เปิด **AWS Security Hub** สำหรับ **organization** ใน **AWS Organizations** และกำหนดให้ **account** หนึ่งเป็น **delegated administrator** ของ **Security Hub**"
     },
-    "answerTh": "คำตอบ D เปิด AWS Security Hub organization integration และกำหนด delegated administrator เพื่อรวม security findings/compliance posture จาก accounts และ Regions ในมุมมองส่วนกลาง",
+    "answerTh": "คำตอบ **D** — **Security Hub** รวบรวมผลการตรวจความปลอดภัยและสถานะการปฏิบัติตามมาตรฐานจากทุก **account** ไว้ที่ **delegated administrator** ให้มุมมองรวมศูนย์ได้ จึงตรงกับความต้องการ",
     "distractorsTh": {
-      "A": "Conformance packs ประเมิน AWS Config compliance แต่ไม่ได้รวม security findings/service integrations ได้กว้างเท่า Security Hub",
-      "B": "Detective ช่วยสืบสวน security findings/relationships ไม่ใช่ central security posture dashboard สำหรับหลาย services",
-      "C": "การ enable Detective ไม่ได้รวม preventive/detective compliance state และเพิ่มเครื่องมือ investigation ที่ไม่ตรงโจทย์"
+      "A": "**conformance pack** เป็นชุดของ **Config rule** ที่ **deploy** ได้ แต่ไม่ได้ให้มุมมองรวมศูนย์ของสถานะความปลอดภัยทั้ง **organization**",
+      "B": "**Detective** ใช้สืบสวนเหตุการณ์และ **finding** เชิงลึก ไม่ใช่มุมมองสถานะความปลอดภัยรวมของทุก **account**",
+      "C": "เช่นเดียวกับ **B** ค่า **Detective** ไม่ได้ให้มุมมองสถานะการปฏิบัติตามและ **posture** รวมศูนย์ตามที่โจทย์ต้องการ"
     },
-    "shortNoteTh": "• Security Hub centralizes findings from integrated AWS security services and standards\n• Organizations integration auto-enables accounts/Regions; delegated admin manages member accounts centrally\n• Control Tower controls, Config rules, GuardDuty and other findings can feed governance/security views\n• Detective เป็นเครื่องมือ investigation/graph analysis แยกหน้าที่จาก Security Hub",
-    "overviewTh": "เปิด Security Hub integration ใน Organization, ตั้ง delegated administrator security account, enable member accounts/Regions และ standards/integrations ที่ต้องการ แล้วตรวจ findings/compliance ผ่าน central dashboard",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Security Hub** รวม **finding** และ **posture** จากทุก **account**\n• **Delegated administrator** ให้ **account** หนึ่งจัดการ **Security Hub** ทั้ง **organization**\n• **Detective** เน้นการสืบสวนเหตุการณ์\n• ตัวหลอก: **conformance pack**, **Detective**",
+    "overviewTh": "ดีไซน์ที่ชนะให้มุมมองความปลอดภัยรวมศูนย์:\n1) เปิด Security Hub สำหรับ organization\n2) กำหนด delegated administrator ที่ดูแลทั้ง organization\n3) สถานะความปลอดภัยของทุก account ถูกรวมไว้ที่เดียว\nภาพด้านล่างแบ่งเป็นสามชั้น: บัญชีสมาชิก → Security Hub (delegated admin) → ทีมความปลอดภัย",
     "overviewFlow": [
-      "Control Tower member accounts",
-      "Security Hub organization integration",
-      "Delegated administrator account",
-      "Central security findings/posture dashboard"
+      "Security Hub ถูกเปิดให้ทั้ง organization",
+      "account หนึ่งเป็น delegated administrator",
+      "finding และ posture จากทุก account รวมมาที่ admin",
+      "ทีมความปลอดภัยเห็นสถานะรวมศูนย์"
     ],
-    "memoryTipTh": "รวม security posture/findings หลาย account ใช้ Security Hub delegated administrator; Detective ใช้สืบสวน",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Account",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "บัญชีทั้งหมดใน Control Tower landing zone",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "มี control และ finding แยกกัน",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · รวมศูนย์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Security Hub (organization) + delegated administrator",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รวม finding ทุก account",
+                  "detail": "ตามคำตอบ D"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ทีมความปลอดภัย",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "มุมมองรวมของสถานะความปลอดภัย",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เห็นทุก account ในที่เดียว",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "account ทั้งหมดส่ง finding มายัง Security Hub",
+        "delegated administrator เห็นสถานะความปลอดภัยรวมศูนย์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "มุมมองสถานะความปลอดภัยรวมศูนย์ของทุก account ใน organization → Security Hub + delegated administrator (ไม่ใช่ Detective ซึ่งเน้นการสืบสวน หรือ conformance pack ซึ่งเป็นชุด rule)",
     "references": [
       {
-        "label": "Security Hub organization setup",
+        "label": "AWS Security Hub: integrating with AWS Organizations",
         "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/designate-orgs-admin-account.html"
       },
       {
-        "label": "Security Hub central configuration",
-        "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/central-configuration-intro.html"
+        "label": "AWS Control Tower: controls",
+        "url": "https://docs.aws.amazon.com/controltower/latest/userguide/controls.html"
       }
     ],
     "sourceTermsEn": [
-      "Automatic deployment",
-      "AWS CloudFormation",
-      "Management account",
       "AWS Control Tower",
+      "landing zone",
+      "preventive controls",
+      "detective controls",
       "AWS Organizations",
-      "CloudFormation",
-      "Control Tower",
-      "Organizations",
-      "Security Hub",
-      "AWS Config",
-      "deployment",
-      "StackSets",
-      "Amazon",
-      "AWS",
-      "aws"
+      "AWS CloudFormation StackSets",
+      "AWS Config conformance pack",
+      "Amazon Detective",
+      "AWS Security Hub",
+      "delegated administrator"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Automatic deployment",
-        "meaning": "deploy StackSet ไป account ใหม่ที่เข้า target organization/OU"
+        "term": "Delegated administrator",
+        "meaning": "account สมาชิกที่ได้รับมอบหมายให้จัดการบริการความปลอดภัยทั้ง organization แทน management account"
       },
       {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-      },
-      {
-        "term": "AWS Control Tower",
-        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Security Hub",
-        "meaning": "Security Hub เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "StackSets",
-        "meaning": "deploy stacks หลาย accounts/Regions จาก administrator account"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Landing zone",
+        "meaning": "สภาพแวดล้อมหลาย account ที่ตั้งค่าไว้ล่วงหน้าด้วย Control Tower พร้อม guardrail และการจัดการ account"
       }
-    ]
+    ],
+    "format": 2
   },
   "420": {
     "stemTh": "บริษัทที่พัฒนาอุปกรณ์อิเล็กทรอนิกส์สำหรับผู้บริโภคโดยมีสำนักงานในยุโรปและเอเชียมี 60 TB จาก\nอิมเมจซอฟต์แวร์ที่จัดเก็บไว้ในสถานที่ในยุโรป ทางบริษัทต้องการโอนภาพไปที่\nที่เก็บข้อมูล Amazon S3 ใน ap-northeast-1 Region อิมเมจซอฟต์แวร์ใหม่ถูกสร้างขึ้นทุกวันและ\nจะต้องได้รับการเข้ารหัสระหว่างทาง บริษัทต้องการโซลูชั่นที่ไม่จำเป็นต้องมีการปรับแต่ง\nการพัฒนาเพื่อถ่ายโอนอิมเมจซอฟต์แวร์ที่มีอยู่และใหม่ทั้งหมดไปยัง Amazon S3 โดยอัตโนมัติ\nขั้นตอนต่อไปในกระบวนการถ่ายโอนคืออะไร?",
