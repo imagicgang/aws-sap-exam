@@ -16962,7 +16962,7 @@ C Store a random string in AWS Systems Manager Parameter Store. Configure Parame
 Store automatic rotation for the string. Configure CloudFront to inject the random
 string as a custom HTTP header for the origin request. Inspect the value of the custom
 HTTP header, and block access in the ALB.
-D Configure AWS Shield Advanced Create a security group policy to allow connections
+D Configure AWS Shield Advanced. Create a security group policy to allow connections
 from CloudFront service IP address ranges. Add the policy to AWS Shield Advanced,
 and attach the policy to the ALB.
 

@@ -487,6 +487,12 @@
 |---:|---|---|---|
 | 421 | โจทย์ | `API Gateway. AWS Lambda, and` | `API Gateway, AWS Lambda, and` |
 
+### B36. typo รอบ 425–429 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 427 | ตัวเลือก 3 | `Shield Advanced Create` | `Shield Advanced. Create` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
