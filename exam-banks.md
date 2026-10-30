@@ -10933,7 +10933,7 @@ B Review the AWS Trusted Advisor bucket permissions check and implement the
 recommended actions.
 C Run a script that puts a private ACL on all of the objects in the bucket.
 D Use the Block Public Access feature in Amazon S3 to set the
-IgnorePublicAcIs option to TRUE on the bucket.
+IgnorePublicAcls option to TRUE on the bucket.
 
 **Suggested answer: D**
 
@@ -11051,7 +11051,7 @@ with a subscription of type "Email" that targets the team's mailing list.
 B Create a task named "Email" that forwards the input arguments to the
 SNS topic.
 C Add a Catch field to all Task, Map, and Parallel states that have a
-statement of "ErrorEquals": [ "States.ALL" ] and "Next”: "Email".
+statement of "ErrorEquals": [ "States.ALL" ] and "Next": "Email".
 D Add a new email address to Amazon Simple Email Service (Amazon SES). Verify the
 email address.
 E Create a task named "Email" that forwards the input arguments to the SES email
@@ -11096,7 +11096,7 @@ endpoint with Amazon Route 53 Resolver. Create a Resolver rule to
 forward requests for company.example to the on-premises name
 servers.
 C Turn on DNS hostnames for the VPC. Configure a new inbound resolver endpoint with
-Amazon Route 53 Resolver. Configur&the on-premises DNS server to forward
+Amazon Route 53 Resolver. Configure the on-premises DNS server to forward
 requests for company.example to the new resolver.
 D Use AWS Systems Manager to configure a run document that will install a hosts file
 that contains any required hostnames. Use an Amazon EventBridge rule to run the
