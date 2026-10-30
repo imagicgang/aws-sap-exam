@@ -189,6 +189,24 @@
 | 108 | ตัวเลือก C `management account 10 turn off` และ `HR departments production` | `management account to turn off` และ `HR department's production` |
 | 109 | ตัวเลือก C `marked an unhealthy` | `marked as unhealthy` |
 
+### B11. typo รอบ 111–120 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 111 | โจทย์ `security setup or an AWS Lambda` | `security setup of an AWS Lambda` |
+| 111 | โจทย์ `retrieves, the latest changes` | `retrieves the latest changes` |
+| 113 | โจทย์ `should a solutions architect lake` | `should a solutions architect take` |
+| 115 | โจทย์ `with ... and in internet gateway` | `and an internet gateway` |
+| 115 | โจทย์ `The solution architect needs` | `The solutions architect needs` |
+| 116 | ตัวเลือก B `from the DX-8 connection` | `from the DX-B connection` |
+| 118 | โจทย์ `take 10 meet these requirements` | `take to meet these requirements` |
+| 118 | ตัวเลือก F `Amazon Cognoto user pools` | `Amazon Cognito user pools` |
+| 119 | ตัวเลือก A `starts or slops instances based on me tag` | `starts or stops instances based on the tag` |
+| 119 | ตัวเลือก A `based on the tag. day, and time` (ทำให้เป็น ตัวเลือก D) | `based on the tag, day, and time` |
+| 119 | ตัวเลือก B `rule lo invoke` (2 จุด) | `rule to invoke` |
+| 119 | ตัวเลือก C `evening, Configure` / `terminates, instances based on the lag` | `evening. Configure` / `terminates instances based on the tag` |
+| 120 | ตัวเลือก B `function its Region limit` | `function reached its Region limit` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

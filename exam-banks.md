@@ -4557,8 +4557,8 @@ accounts efficiently.
 
 ### Question 111
 
-A solutions architect is auditing the security setup or an AWS Lambda function for a company.
-The Lambda function retrieves, the latest changes from an Amazon Aurora database. The
+A solutions architect is auditing the security setup of an AWS Lambda function for a company.
+The Lambda function retrieves the latest changes from an Amazon Aurora database. The
 Lambda function and the database run in the same VPC. Lambda environment variables are
 providing the database credentials to the Lambda function.
 The Lambda function aggregates data and makes the data available in an Amazon S3 bucket
@@ -4643,7 +4643,7 @@ developed across multiple AWS accounts under the same organization in AWS Organi
 The company requires the cost for cloud infrastructure to be allocated to the owning project.
 The team responsible for all of the AWS accounts has discovered that several Amazon EC2
 instances are lacking the Project tag used for cost allocation.
-Which actions should a solutions architect lake to resolve the problem and prevent it from
+Which actions should a solutions architect take to resolve the problem and prevent it from
 happening in the future? (Choose three.)
 A Create an AWS Config rule in each account to find resources with
 missing tags.
@@ -4718,10 +4718,10 @@ complexity while supporting JSON data and providing robust visualization capabil
 ### Question 115
 
 A team collects and routes behavioral data for an entire company. The company runs a Multi-AZ
-VPC environment with public subnets, private subnets, and in internet gateway. Each public
+VPC environment with public subnets, private subnets, and an internet gateway. Each public
 subnet also contains a NAT gateway. Most of the companyʼs applications read from and write to
 Amazon Kinesis Data Streams. Most of the workloads run in private subnets.
-A solutions architect must review the infrastructure. The solution architect needs to reduce
+A solutions architect must review the infrastructure. The solutions architect needs to reduce
 costs and maintain the function of the applications. The solutions architect uses Cost Explorer
 and notices that the cost in the EC2-Other category is consistently high. A further review shows
 that NatGateway-Bytes charges are increasing the cost in the EC2-Other category.
@@ -4771,7 +4771,7 @@ Direct Connect gateway. Peer the transit gateways with each other to support cro
 Region routing.
 B Create a transit VIF from the DX-A connection into a Direct Connect gateway.
 Associate the eu-west-1 transit gateway with this Direct Connect gateway. Create a
-transit VIF from the DX-8 connection into a separate Direct Connect gateway.
+transit VIF from the DX-B connection into a separate Direct Connect gateway.
 Associate the us-east-1 transit gateway with this separate Direct Connect gateway.
 Peer the Direct Connect gateways with each other to support high availability and
 cross-Region routing.
@@ -4848,11 +4848,11 @@ A company wants to migrate to AWS. The company wants to use a multi-account stru
 centrally managed access to all accounts and applications. The company also wants to keep the
 traffic on a private network. Multi-factor authentication (MFA) is required at login, and specific
 roles are assigned to user groups.
-The company must create separate accounts for development. staging, production, and shared
+The company must create separate accounts for development, staging, production, and shared
 network. The production account and the shared network account must have connectivity to all
 accounts. The development account and the staging account must have access only to each
 other.
-Which combination of steps should a solutions architect take 10 meet these requirements?
+Which combination of steps should a solutions architect take to meet these requirements?
 (Choose three.)
 A Deploy a landing zone environment by using AWS Control Tower. Enroll
 accounts and invite existing accounts into the resulting organization in
@@ -4866,7 +4866,7 @@ Create appropriate permission sets with required MFA for existing
 accounts.
 E Enable AWS Control Tower in all accounts to manage routing between accounts.
 Collect findings through AWS CloudTrail to force MFA login.
-F Create IAM users and groups. Configure MFA for all users. Set up Amazon Cognoto
+F Create IAM users and groups. Configure MFA for all users. Set up Amazon Cognito
 user pools and Identity pools to manage access to accounts and between accounts.
 
 **Suggested answer: A, C, D**
@@ -4896,22 +4896,20 @@ costs. All resources are tagged with an environment tag with either development,
 production as the key.
 What should a solutions architect do to reduce costs with the LEAST operational effort?
 A Create an Amazon EventBridge rule that runs once every day. Configure the rule to
-invoke one AWS Lambda function that starts or slops instances based on me tag, day,
+invoke one AWS Lambda function that starts or stops instances based on the tag, day,
 and time.
 B Create an Amazon EventBridge rule that runs every business day in
 the evening. Configure the rule to invoke an AWS Lambda function
 that stops instances based on the tag. Create a second EventBridge
 rule that runs every business day in the morning. Configure the
-second rule lo invoke another Lambda function that starts instances
+second rule to invoke another Lambda function that starts instances
 based on the tag.
-C Create an Amazon EventBridge rule that runs every business day in the evening,
-Configure the rule to invoke an AWS Lambda function that terminates, instances
-based on the lag. Create a second EventBridge rule that runs every business day in
-the morning. Configure the second rule lo invoke another Lambda function that
+C Create an Amazon EventBridge rule that runs every business day in the evening. Configure the rule to invoke an AWS Lambda function that terminates instances based on the tag. Create a second EventBridge rule that runs every business day in
+the morning. Configure the second rule to invoke another Lambda function that
 restores the instances from their last backup based on the tag.
 D Create an Amazon EventBridge rule that runs every hour. Configure the rule to invoke
 one AWS Lambda function that terminates or restores instances from their last backup
-based on the tag. day, and time.
+based on the tag, day, and time.
 
 **Suggested answer: B**
 
@@ -4946,7 +4944,7 @@ multiple API methods during peak usage hours. Logs indicate that the Lambda func
 invoked.
 What could be the cause of the error messages for these customers?
 A The Lambda function reached its concurrency limit.
-B The Lambda function its Region limit for concurrency.
+B The Lambda function reached its Region limit for concurrency.
 C The company reached its API Gateway account limit for calls per
 second.
 D The company reached its API Gateway default per-method limit for calls per second.
