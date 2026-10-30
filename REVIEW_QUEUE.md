@@ -465,6 +465,14 @@
 | 374 | ตัวเลือก 2 | `MultiAZ DB` | `Multi-AZ DB` |
 | 378 | ตัวเลือก 3 | `OAI user 3: PutObject` | `OAI user s3:PutObject` |
 
+### B33. typo รอบ 390–394 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 391 | ตัวเลือก 2 | `Sign in in by using` | `Sign in by using` |
+| 391 | ตัวเลือก 2 | `finance 1@example.com` | `finance1@example.com` |
+| 394 | โจทย์ | `Accompany is deploying` | `A company is deploying` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

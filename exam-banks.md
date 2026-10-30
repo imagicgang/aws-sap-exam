@@ -15566,7 +15566,7 @@ B From the management account, switch roles to assume the
 OrganizationAccountAccessRole role with the account ID of the new
 member account. Set up the IAM users as required.
 C Go to the AWS Management Console sign-in page. Choose “Sign in using root account
-credentials.” Sign in in by using the email address finance 1@example.com and the
+credentials.” Sign in by using the email address finance1@example.com and the
 management account's root password. Set up the IAM users as required.
 D Go to the AWS Management Console sign-in page. Sign in by using the account ID of
 the new member account and the Support1 IAM credentials. Set up the IAM users as
@@ -15669,7 +15669,7 @@ KMS) default key can be used, while TLS can be used for encryption in transit.
 
 ### Question 394
 
-Accompany is deploying a new cluster for big data analytics on AWS. The cluster will run across
+A company is deploying a new cluster for big data analytics on AWS. The cluster will run across
 many Linux Amazon EC2 instances that are spread across multiple Availability Zones.
 All of the nodes in the cluster must have read and write access to common underlying file
 storage. The file storage must be highly available, must be resilient, must be compatible with
