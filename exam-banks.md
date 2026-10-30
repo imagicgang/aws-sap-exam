@@ -12516,8 +12516,7 @@ B Create a new Network Load Balancer in the shared services VPC. Create a new ta
 group, and attach it to the new Network Load Balancer. Add each of the firewall
 appliance instances to the target group.
 C Create a new Gateway Load Balancer in the shared services VPC. Create
-a new target group, and attach it to the new Gateway Load Balancer
-Add each of the firewall appliance instances to the target group.
+a new target group, and attach it to the new Gateway Load Balancer. Add each of the firewall appliance instances to the target group.
 D Create a VPC interface endpoint. Add a route to the route table in the shared services
 VPC. Designate the new endpoint as the next hop for traffic that enters the shared
 services VPC from other VPCs.
@@ -12546,7 +12545,7 @@ minimized and reliability is prioritized.
 
 A solutions architect needs to migrate an on-premises legacy application to AWS. The
 application runs on two servers behind a load balancer. The application requires a license file
-that is associated with the MAC address of the server's network adapter It takes the software
+that is associated with the MAC address of the server's network adapter. It takes the software
 vendor 12 hours to send new license files. The application also uses configuration files with a
 static IP address to access a database server, host names are not supported.
 Given these requirements, which combination of steps should be taken to implement highly
@@ -12558,13 +12557,12 @@ corresponding ENI to an Amazon EC2 instance.
 B Create a pool of ENIs. Request license files from the vendor for the pool, store the
 license files on an Amazon EC2 instance. Create an AMI from the instance and use this
 AMI for all future EC2 instances.
-C Create a bootstrap automation script to request a new license file from the vendor
-.When the response is received, apply the license file to an Amazon EC2 instance.
+C Create a bootstrap automation script to request a new license file from the vendor. When the response is received, apply the license file to an Amazon EC2 instance.
 D Edit the bootstrap automation script to read the database server IP
 address from the AWS Systems Manager Parameter Store, and inject
 the value into the local configuration files.
 E Edit an Amazon EC2 instance to include the database server IP address in the
-configuration files and re-create the AMI to use for all future EC2 stances.
+configuration files and re-create the AMI to use for all future EC2 instances.
 
 **Suggested answer: A, D**
 
@@ -12644,7 +12642,7 @@ the account. Deploy a new VPC for each test environment.
 B Create a single VPC for the test environments. Include a transit
 gateway attachment and related routing configurations. Use AWS
 CloudFormation to deploy all test environments into the VPC.
-C Create a new OU in AWS Organizations for testing. Create an AWS CioudFormation
+C Create a new OU in AWS Organizations for testing. Create an AWS CloudFormation
 template that contains a VPC, necessary networking resources, a transit gateway
 attachment, and related routing configurations. Create a CloudFormation stack set
 that includes this template. Use CloudFormation StackSets for deployments into each
@@ -12676,7 +12674,7 @@ environments.
 A company is deploying a new API to AWS. The API uses Amazon API Gateway with a Regional
 API endpoint and an AWS Lambda function for hosting. The API retrieves data from an external
 vendor API, stores data in an Amazon DynamoDB global table, and retrieves data from the
-DynamoDB global table The API key for the vendor's API is stored in AWS Secrets Manager and
+DynamoDB global table. The API key for the vendor's API is stored in AWS Secrets Manager and
 is encrypted with a customer managed key in AWS Key Management Service (AWS KMS). The
 company has deployed its own API into a single AWS Region.
 A solutions architect needs to change the API components of the companyʼs API to ensure that
@@ -12691,7 +12689,7 @@ KMS customer managed replica key in each in-scope Region.
 C Replicate the existing Secrets Manager secret to other Regions. For each in-scope
 Region's replicated secret, select the appropriate KMS key.
 D Create a new AWS managed KMS key in each in-scope Region. Convert an existing
-key to a multiRegion key. Use the multi-Region key in other Regions.
+key to a multi-Region key. Use the multi-Region key in other Regions.
 E Create a new Secrets Manager secret in each in-scope Region. Copy the secret value
 from the existing Region to the new secret in each in-scope Region.
 F Modify the deployment process for the Lambda function to repeat the
@@ -12732,8 +12730,7 @@ application in an Auto Scaling group on Amazon EC2 instances behind
 an Application Load Balancer. Store sessions in an Amazon
 ElastiCache for Redis replication group.
 C Migrate the database to Amazon DocumentDB (with MongoDB compatibility). Deploy
-the application in an Auto Scaling group on Amazon EC2 instances behind a Network
-Load Balancer Store sessions in Amazon Kinesis Data Firehose.
+the application in an Auto Scaling group on Amazon EC2 instances behind a Network Load Balancer. Store sessions in Amazon Kinesis Data Firehose.
 D Migrate the database to an Amazon RDS MariaDB Multi-AZ DB instance. Deploy the
 application in an Auto Scaling group on Amazon EC2 instances behind an Application
 Load Balancer. Store sessions in Amazon ElastiCache for Memcached.
@@ -13129,7 +13126,7 @@ B Modify the CloudFormation template to provision an Amazon Elastic File System
 (Amazon EFS) file system to store the temporary files there instead of in Amazon S3.
 Configure the Lambda functions to run in the same VPC as the file system. Mount the
 file system to the EC2 instances and Lambda functions.
-C Modify the CloudF ormation stack to create an S3 Lifecycle rule that expires all objects
+C Modify the CloudFormation stack to create an S3 Lifecycle rule that expires all objects
 45 minutes after creation. Add a DependsOn attribute that points to the S3 bucketʼs
 resource.
 D Modify the CloudFormation stack to attach a DeletionPolicy attribute with a value of
