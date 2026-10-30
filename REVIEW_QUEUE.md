@@ -228,6 +228,21 @@
 
 หมายเหตุ: ข้อ 131–140 เฉลยทั้งหมดตรงกับ key ที่ตรวจแล้ว ไม่มีข้อที่ต้องข้าม
 
+### B14. typo รอบ 141–150 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 141 | โจทย์ `It takes 30 minutes to process a video Several` | `... a video. Several` |
+| 141 | โจทย์ `Several times during the day. the development team` | `day. The development team` |
+| 141 | โจทย์ `no errors m the application logs` | `no errors in the application logs` |
+| 141 | ตัวเลือก A `termination protection tor the EC2 Instances` | `termination protection for the EC2 instances` |
+| 142 | โจทย์ `inside the VPC Provision an EC2 instance` (ตัวเลือก D) | `inside the VPC. Provision an EC2 instance` |
+| 144 | โจทย์ `has reached Its maximum capacity` | `has reached its maximum capacity` |
+| 145 | โจทย์ `memory issues in response to these problems` | `memory issues. In response to these problems` |
+| 146 | โจทย์ `containers m an Amazon Elastic Container Service` | `containers in an Amazon Elastic Container Service` |
+
+หมายเหตุ: ข้อ 141–150 ทบทวนเฉลยแล้วไม่มีข้อที่น่าสงสัย ข้อ 147 ตัวเลือก C เป็นเฉลยเดียวแม้โจทย์ใช้คำว่า "solutions"
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

@@ -5782,17 +5782,17 @@ maintenance.
 ### Question 141
 
 A company is processing videos in the AWS Cloud by Using Amazon EC2 instances in an Auto
-Scaling group. It takes 30 minutes to process a video Several EC2 instances scale in and out
+Scaling group. It takes 30 minutes to process a video. Several EC2 instances scale in and out
 depending on the number of videos in an Amazon Simple Queue Service (Amazon SQS) queue.
 The company has configured the SQS queue with a redrive policy that specifies a target dead-
 letter queue and a maxReceiveCount of 1. The company has set the visibility timeout for the
 SQS queue to 1 hour. The company has set up an Amazon CloudWatch alarm to notify the
 development team when there are messages in the dead-letter queue.
-Several times during the day. the development team receives notification that messages are in
+Several times during the day. The development team receives notification that messages are in
 the dead-letter queue and that videos have not been processed property. An investigation finds
-no errors m the application logs.
+no errors in the application logs.
 How can the company solve this problem?
-A Turn on termination protection tor the EC2 Instances
+A Turn on termination protection for the EC2 instances
 B Update the visibility timeout for the SQS queue to 3 hours
 C Configure scale-in protection for the instances during processing
 D Update the redrive policy and set maxReceiveCount to 0.
@@ -5830,7 +5830,7 @@ C Update the API endpoint from Regional to private in API Gateway.
 Create an interface VPC endpoint in the VPC. Create a resource policy,
 and attach it to the API. Use the VPC endpoint to call the API from the
 VPC.
-D Deploy the Lambda functions inside the VPC Provision an EC2 instance, and install an
+D Deploy the Lambda functions inside the VPC. Provision an EC2 instance, and install an
 Apache server. From the Apache server, call the Lambda functions. Use the internal
 CNAME record of the EC2 instance to call the API from the VPC.
 
@@ -5889,7 +5889,7 @@ in Amazon Workspaces. An initial analysis indicates that the issue involves user
 Amazon Workspaces environment is configured to use Amazon FSx for Windows File Server as
 the profile share storage. The FSx for Windows File Server file system is configured with 10 TB
 of storage.
-The solutions architect discovers that the file system has reached Its maximum capacity. The
+The solutions architect discovers that the file system has reached its maximum capacity. The
 solutions architect must ensure that users can regain access. The solution also must prevent
 the problem from occurring again.
 Which solution will meet these requirements?
@@ -5930,8 +5930,7 @@ directory based on the signed-in user, and the file name matches the delivery nu
 instance then adds metadata to the file after querying a central database to pull delivery
 information. The file is then placed in Amazon S3 for archiving.
 As the company expands, drivers report that the system is rejecting connections. The FTP
-server is having problems because of dropped connections and memory issues in response to
-these problems, a system engineer schedules a cron task to reboot the EC2 instance every 30
+server is having problems because of dropped connections and memory issues. In response to these problems, a system engineer schedules a cron task to reboot the EC2 instance every 30
 minutes. The billing team reports that files are not always in the archive and that the central
 system is not always updated.
 A solutions architect needs to design a solution that maximizes scalability to ensure that the
@@ -5970,7 +5969,7 @@ without modifying the handheld devices or relying on a single point of failure.
 
 ### Question 146
 
-A company is running an application in the AWS Cloud. The application runs on containers m an
+A company is running an application in the AWS Cloud. The application runs on containers in an
 Amazon Elastic Container Service (Amazon ECS) cluster. The ECS tasks use the Fargate launch
 type. The application's data is relational and is stored in Amazon Aurora MySQL. To meet
 regulatory requirements, the application must be able to recover to a separate AWS Region in
