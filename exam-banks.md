@@ -18074,11 +18074,11 @@ for accessing S3.
 ### Question 455
 
 A company needs to migrate 60 on-premises legacy applications to AWS. The applications are
-based on the NET Framework and run on Windows.
+based on the .NET Framework and run on Windows.
 The company needs a solution that minimizes migration time and requires no application code
 changes. The company also does not want to manage the infrastructure.
 Which solution will meet these requirements?
-A Refactor the applications and containerize them by using AWS Toolkit for NET
+A Refactor the applications and containerize them by using AWS Toolkit for .NET
 Refactoring. Use Amazon Elastic Container Service (Amazon ECS) with the Fargate
 launch type to host the containerized applications.
 B Use the Windows Web Application Migration Assistant to migrate the
@@ -18086,7 +18086,7 @@ applications to AWS Elastic Beanstalk. Use Elastic Beanstalk to deploy
 and manage the applications.
 C Use the Windows Web Application Migration Assistant to migrate the applications to
 Amazon EC2 instances. Use the EC2 instances to deploy and manage the applications.
-D Refactor the applications and containerize them by using AWS Toolkit for NET
+D Refactor the applications and containerize them by using AWS Toolkit for .NET
 Refactoring. Use Amazon Elastic Kubernetes Service (Amazon EKS) with the Fargate
 launch type to host the containerized applications.
 

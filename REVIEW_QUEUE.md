@@ -512,6 +512,13 @@
 |---:|---|---|---|
 | 441 | ตัวเลือก 2 | `each LOB. as appropriate` | `each LOB, as appropriate` |
 
+### B39. typo รอบ 455 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 455 | stem | `based on the NET Framework` | `based on the .NET Framework` |
+| 455 | ตัวเลือก A และ D | `AWS Toolkit for NET` | `AWS Toolkit for .NET` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
