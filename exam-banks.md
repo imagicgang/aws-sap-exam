@@ -3135,7 +3135,7 @@ requiring a full migration or more complex solutions.
 
 ### Question 73
 
-A company is building a solution in the AWS Cloud. Thousands or devices will connect to the
+A company is building a solution in the AWS Cloud. Thousands of devices will connect to the
 solution and send data. Each device needs to be able to send and receive data in real time over
 the MQTT protocol. Each device must authenticate by using a unique X.509 certificate.
 Which solution will meet these requirements with the LEAST operational overhead?
@@ -3289,8 +3289,7 @@ networks. Example Corp. has peered VPC A and VPC B.
 Example Corp. wants to connect from its on-premise servers to VPC B. Example Corp. has
 properly set up the network ACL and security groups.
 Which solution will meet this requirement with the LEAST operational effort?
-A Create a transit gateway. Attach the Site-to-Site VPN, VPC A, and VPC
-B to the transit gateway. Update the transit gateway route tables for all
+A Create a transit gateway. Attach the Site-to-Site VPN, VPC A, and VPC B to the transit gateway. Update the transit gateway route tables for all
 networks to add IP range routes for all other networks.
 B Create a transit gateway. Create a Site-to-Site VPN connection between the on-
 premises network and VPC B, and connect the VPN connection to the transit gateway.
@@ -3300,7 +3299,7 @@ C Update the route tables for the Site-to-Site VPN and both VPCs for all three n
 Configure BGP propagation for all three networks. Wait for up to 5 minutes for BGP
 propagation to finish.
 D Modify the Site-to-Site VPNʼs virtual private gateway definition to include VPC A and
-VPC B. Split the two routers of the virtual private getaway between the two VPCs.
+VPC B. Split the two routers of the virtual private gateway between the two VPCs.
 
 **Suggested answer: A**
 

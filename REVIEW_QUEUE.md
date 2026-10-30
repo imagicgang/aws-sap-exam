@@ -128,6 +128,14 @@
 | 67 | ตัวเลือก B `{AWS RAM)` | `(AWS RAM)` |
 | 68 | โจทย์ `process each file The script` | `process each file. The script` |
 
+### B7. typo รอบ 71–80 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 73 | โจทย์ `Thousands or devices` | `Thousands of devices` |
+| 77 | โจทย์ `VPC` ขึ้นบรรทัดใหม่แล้วตัดคำ `B to the transit gateway` (ทำให้ parser อ่าน `B` เป็นป้ายตัวเลือก) | รวมเป็นบรรทัดเดียว `VPC B to the transit gateway` |
+| 77 | ตัวเลือก D `virtual private getaway` | `virtual private gateway` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
