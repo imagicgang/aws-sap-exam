@@ -33,6 +33,7 @@
 | 317 | A, B, F | A, B, C (ตัวเลือก C: replicate Secrets Manager secret และเลือก KMS key) | ตัวเลือก F อ้างถึง `multi-Region option` ของ API ที่ตั้งให้ Lambda backend ทำงานหลาย Region ซึ่งไม่มีใน API Gateway จริง ส่วนตัวเลือก C เป็นขั้นตอนที่จำเป็นกับ active-active (secret เป็น regional) และสอดคล้องกับตัวเลือก B | รอตรวจ (ข้ามไม่มี note) |
 | 327 | B | D (RDS สำหรับ product และ DynamoDB global table สำหรับ session) | ตัวเลือก B ใช้ `global datastore` กับ ElastiCache for Memcached แต่ global datastore รองรับเฉพาะ Redis ถ้าต้นฉบับหมายถึง Redis ตัวเลือก B ถูก แต่ถ้าเป็น Memcached ตัวเลือก D ที่ใช้ DynamoDB global table เหมาะกับ performance สูงสุดกว่า ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 | 333 | D | B (RDS snapshot ทุก 8 ชั่วโมงคัดลอกข้าม Region + ECR สองภูมิภาค + CloudFormation ตอนล้ม) | โจทย์ถามทางเลือกที่ถูกที่สุด (cost-effective) และ RPO 8 ชั่วโมง/RTO 24 ชั่วโมง ตัวเลือก B ตอบข้อกำหนดนี้โดยไม่ต้องรัน ALB, EC2 และ RDS ค้างไว้ในภูมิภาครอง ขณะที่ตัวเลือก D (pilot light) รัน ALB/EC2/RDS replica ตลอดเวลาและมีค่าใช้จ่ายสูงกว่า ต้องตรวจเฉลยกับ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
+| 364 | C | C (ยืนยันไม่ได้) | ตัวเลือก C และ D ในต้นฉบับถูกตัดข้อความ statement ของ SCP ทำให้ไม่รู้ว่า statement ระบุอะไร เฉลย C (SCP ที่ root) จึงตรวจไม่ได้ ต้องดู PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -446,6 +447,14 @@
 | 352 | ตัวเลือก A | `itis in the TRANSFERRING` | `it is in the TRANSFERRING` |
 | 359 | โจทย์ | `1 million.csv files` | `1 million .csv files` |
 
+### B31. typo รอบ 360–369 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 360 | ตัวเลือก 3 | `Create an AWS. Config rule` | `Create an AWS Config rule` |
+| 362 | ตัวเลือก 0 | `Create a new 3 Storage Lens dashboard` | `Create a new Amazon S3 Storage Lens dashboard` |
+| 365 | โจทย์ | `public internet.What` (ขึ้นบรรทัดใหม่ `should`) | `public internet. What should` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
@@ -460,6 +469,7 @@
 | 239 | โจทย์ ประโยค `push 8 KB of genomic data` | ไม่แน่ใจว่า PDF ต้นฉบับเขียนว่า `push of genomic data` หรือ `push 8 KB of genomic data` | ลบบรรทัด `8 KB` ที่หลุดออกแล้ว และเติมกลับเข้าประโยค | ตรวจกับ PDF ต้นฉบับอีกครั้ง |
 
 ## D. ข้อที่ถูกข้ามเพราะรอตรวจเฉลย
+- ข้อ 364: ข้าม เพราะข้อความ statement ของ SCP ในตัวเลือก C/D ถูกตัด ตรวจเฉลยไม่ได้ (ดู A2)
 
 ไม่มีข้อที่ข้ามแล้ว — 479, 487, 514, 520, 527 ตัดสินใจแล้วและมี note format 2 ครบ (ดูหัวข้อ A1)
 

@@ -14354,7 +14354,7 @@ C Use AWS Service Catalog to control the Amazon EMR versions
 available for deployment, the cluster configuration, and the
 permissions for each user persona.
 D Launch the EMR cluster by using AWS CloudFormation, Attach resource-based
-policies to the EMR cluster during cluster creation. Create an AWS. Config rule to
+policies to the EMR cluster during cluster creation. Create an AWS Config rule to
 check for noncompliant clusters and noncompliant Amazon S3 buckets. Configure the
 rule to notify the administrator to remediate the noncompliant resources.
 
@@ -14423,7 +14423,7 @@ Regions. The company also needs to track the percentage of objects that are encr
 Amazon S3. The company needs a dashboard to display this information for internal compliance
 teams.
 Which solution will meet these requirements with the LEAST operational overhead?
-A Create a new 3 Storage Lens dashboard in each Region to track bucket and encryption
+A Create a new Amazon S3 Storage Lens dashboard in each Region to track bucket and encryption
 metrics. Aggregate data from both Region dashboards into a single dashboard in
 Amazon QuickSight for the compliance teams.
 B Deploy an AWS Lambda function in each Region to list the number of buckets and the
@@ -14539,8 +14539,7 @@ workload is running in a VPC that contains several public subnets and private su
 public subnets have a route for 0.0.0.0/0 to an existing internet gateway. The private subnets
 have a route for 0.0.0.0/0 to an existing NAT gateway.
 A solutions architect needs to migrate the entire fleet of EC2 instances to use IPv6. The EC2
-instances that are in private subnets must not be accessible from the public internet.What
-should the solutions architect do to meet these requirements?
+instances that are in private subnets must not be accessible from the public internet. What should the solutions architect do to meet these requirements?
 A Update the existing VPC, and associate a custom IPv6 CIDR block with the VPC and all
 subnets. Update all the VPC route tables, and add a route for ::/0 to the internet
 gateway.
