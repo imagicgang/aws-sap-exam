@@ -6559,9 +6559,9 @@ static IP addresses in multiple Availability Zones. Create an ALB-type
 target group for the NLB and add the existing ALB. Add the NLB IP
 addresses to the firewall appliance. Update the clients to connect to
 the NLB.
-C Create a Network Load Balancer (NLB). Associate the LNB with one static IP
+C Create a Network Load Balancer (NLB). Associate the NLB with one static IP
 addresses in multiple Availability Zones. Add the existing target groups to the NLB.
-Update the clients to connect to the NLB. Delete the ALB Add the NLB IP addresses to
+Update the clients to connect to the NLB. Delete the ALB. Add the NLB IP addresses to
 the firewall appliance.
 D Create a Gateway Load Balancer (GWLB). Assign static IP addresses to the GWLB in
 multiple Availability Zones. Create an ALB-type target group for the GWLB and add the
@@ -6811,7 +6811,7 @@ AWS WAF, making the other options less suitable.
 
 A company has a few AWS accounts for development and wants to move its production
 application to AWS. The company needs to enforce Amazon Elastic Block Store (Amazon EBS)
-encryption at rest current production accounts and future production accounts only. The
+encryption at rest for current production accounts and future production accounts only. The
 company needs a solution that includes built-in blueprints and guardrails.
 Which combination of steps will meet these requirements? (Choose three.)
 A Use AWS CloudFormation StackSets to deploy AWS Config rules on production
@@ -6821,7 +6821,7 @@ Create OUs for accounts. Add production and development accounts to production
 and development OUs, respectively.
 C Create a new AWS Control Tower landing zone in the companyʼs
 management account. Add production and development accounts to
-production and development OUs. respectively.
+production and development OUs, respectively.
 D Invite existing accounts to join the organization in AWS Organizations.
 Create SCPs to ensure compliance.
 E Create a guardrail from the management account to detect EBS encryption.

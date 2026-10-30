@@ -247,6 +247,17 @@
 
 ไม่พบ typo ที่ต้องแก้ใน 151–160 (exam-banks.md ไม่มีการเปลี่ยนแปลงในรอบนี้) ข้อ 151–160 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม
 
+### B16. typo รอบ 161–170 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 161 | ตัวเลือก C `Associate the LNB with one static IP` | `Associate the NLB with one static IP` |
+| 161 | ตัวเลือก C `Delete the ALB Add the NLB IP addresses` | `Delete the ALB. Add the NLB IP addresses` |
+| 168 | โจทย์ `encryption at rest current production accounts` | `encryption at rest for current production accounts` |
+| 168 | ตัวเลือก C `production and development OUs. respectively.` | `production and development OUs, respectively.` |
+
+หมายเหตุ: ข้อ 161–170 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 170 เฉลยสองข้อ (C, D) ตรงตามการใช้ CloudWatch agent กับ Compute Optimizer
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
