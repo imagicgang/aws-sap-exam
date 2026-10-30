@@ -312,6 +312,16 @@
 
 หมายเหตุ: ข้อ 211–220 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 217 ตัวเลือก D (และ C) ระบุ `AWS Managed Rules in AWS Marketplace` ซึ่งอาจไม่ตรงกับการใช้งานจริงของ WAF (AWS Managed Rule groups มักเปิดใช้จากคอนโซล WAF) คำตอบ D ยังเป็นตัวที่ดีที่สุดในรายการ ควรตรวจถ้อยคำอีกครั้งเมื่อกลับบ้าน
 
+### B22. typo รอบ 221–230 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 225 | โจทย์ `hosted on Amazon EC2. AWS Fargate. and AWS Lambda.` | `hosted on Amazon EC2, AWS Fargate, and AWS Lambda.` |
+| 227 | โจทย์ `large-size. high-resolution image files` | `large-size, high-resolution image files` |
+| 228 | โจทย์ `includes web. application, and database tiers` | `includes web, application, and database tiers` |
+
+หมายเหตุ: ข้อ 221–230 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 229 ขั้นสุดท้ายของตัวเลือก B (โหลดจาก S3 เข้า RDS for SQL Server) ไม่ใช่วิธีตรงไปตรงมาที่สุด จึงควรตรวจอีกครั้งเมื่อกลับบ้าน (มี caveat ใน note แล้ว)
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

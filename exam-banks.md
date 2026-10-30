@@ -9042,7 +9042,7 @@ deletion of problematic images, and developer notification upon such deletions.
 ### Question 225
 
 A company runs many workloads on AWS and uses AWS Organizations to manage its accounts.
-The workloads are hosted on Amazon EC2. AWS Fargate. and AWS Lambda. Some of the
+The workloads are hosted on Amazon EC2, AWS Fargate, and AWS Lambda. Some of the
 workloads have unpredictable demand. Accounts record high usage in some months and low
 usage in other months.
 The company wants to optimize its compute costs over the next 3 years. A solutions architect
@@ -9120,7 +9120,7 @@ scenario.
 
 A company provides auction services for artwork and has users across North America and
 Europe. The company hosts its application in Amazon EC2 instances in the us-east-1 Region.
-Artists upload photos of their work as large-size. high-resolution image files from their mobile
+Artists upload photos of their work as large-size, high-resolution image files from their mobile
 phones to a centralized Amazon S3 bucket created in the us-east-1 Region. The users in Europe
 are reporting slow performance for their image uploads. How can a solutions architect improve
 the performance of the image upload process?
@@ -9145,7 +9145,7 @@ uploaded from regions far from the S3 bucket's location.
 ### Question 228
 
 A company wants to containerize a multi-tier web application and move the application from an
-on-premises data center to AWS. The application includes web. application, and database tiers.
+on-premises data center to AWS. The application includes web, application, and database tiers.
 The company needs to make the application fault tolerant and scalable. Some frequently
 accessed data must always be available across application servers. Frontend web servers need
 session persistence and must scale to meet increases in traffic.
