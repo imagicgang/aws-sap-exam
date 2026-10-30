@@ -1,959 +1,1301 @@
 {
   "11": {
-    "stemTh": "บริษัทแห่งหนึ่งมีบัญชี AWS จำนวนมาก และใช้ AWS Organizations ในการจัดการบัญชีทั้งหมด ก\nสถาปนิกโซลูชั่นจะต้องดำเนินการโซลูชั่นที่บริษัทสามารถใช้เพื่อแบ่งปันร่วมกัน\nเครือข่ายข้ามหลายบัญชี\nทีมงานโครงสร้างพื้นฐานของบริษัทมีบัญชีโครงสร้างพื้นฐานเฉพาะที่มี VPC ที่\nทีมโครงสร้างพื้นฐานต้องใช้บัญชีนี้เพื่อจัดการเครือข่าย บัญชีส่วนบุคคลไม่สามารถ\nมีความสามารถในการจัดการเครือข่ายของตนเองได้ อย่างไรก็ตาม บัญชีบุคคลธรรมดาจะต้องสามารถ\nสร้างทรัพยากร AWS ภายในเครือข่ายย่อย การดำเนินการใดควรเป็นวิธีแก้ปัญหา\nสถาปนิกต้องปฏิบัติตามข้อกำหนดเหล่านี้หรือไม่? (เลือกสอง)",
+    "stemTh": "บริษัทมีหลาย AWS account และใช้ **AWS Organizations** จัดการทั้งหมด สถาปนิกต้องทำให้บริษัทแชร์เครือข่ายร่วมกันข้ามหลายบัญชีได้ ทีม infrastructure มี account เฉพาะที่มี VPC และเป็นผู้จัดการเครือข่ายเท่านั้น บัญชีอื่นจัดการเครือข่ายของตัวเองไม่ได้ แต่ต้องสร้างทรัพยากรใน subnet ได้\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "สร้าง transit gateway ในบัญชีโครงสร้างพื้นฐาน",
-      "B": "เปิดใช้งานการแบ่งปันทรัพยากรจากการจัดการ AWS Organizations\nบัญชี",
-      "C": "สร้าง VPCs ในแต่ละบัญชี AWS ภายในองค์กรใน AWS Organizations\nกำหนดค่า VPCs เพื่อแชร์ช่วง CIDR และซับเน็ตเดียวกันกับ VPC ใน\nบัญชีโครงสร้างพื้นฐาน เพียร์ VPCs ในแต่ละบัญชีที่มี VPC ใน\nบัญชีโครงสร้างพื้นฐาน",
-      "D": "สร้างการแบ่งปันทรัพยากรใน AWS Resource Access Manager ใน\nบัญชีโครงสร้างพื้นฐาน เลือก AWS Organizations เฉพาะ OU เฉพาะนั้น\nจะใช้เครือข่ายที่ใช้ร่วมกัน เลือกแต่ละซับเน็ตที่จะเชื่อมโยงกับ\nการแชร์ทรัพยากร",
-      "E": "สร้างการแชร์ทรัพยากรใน AWS Resource Access Manager ในโครงสร้างพื้นฐาน\nบัญชี เลือก AWS Organizations OU เฉพาะที่จะใช้เครือข่ายที่ใช้ร่วมกัน\nเลือก prefix list แต่ละรายการเพื่อเชื่อมโยงกับการใช้ทรัพยากรร่วมกัน"
+      "A": "สร้าง **transit gateway** ใน **infrastructure account**",
+      "B": "เปิดการแชร์ทรัพยากร (**resource sharing**) จาก **AWS Organizations management account**",
+      "C": "สร้าง **VPC** ในทุกบัญชีของ **Organization** ตั้งให้ใช้ **CIDR** และ **subnet** เดียวกับ **VPC** ของ **infrastructure account** แล้ว **peer VPC** ของแต่ละบัญชีเข้ากับ **VPC** ใน **infrastructure account**",
+      "D": "สร้าง **resource share** ใน **AWS Resource Access Manager** (**RAM**) ใน **infrastructure account** เลือก **OU** ของ **Organizations** ที่จะใช้เครือข่ายร่วม และเลือก **subnet** ที่จะเชื่อมกับ **resource share**",
+      "E": "สร้าง **resource share** ใน **RAM** ใน **infrastructure account** เลือก **OU** และเลือก **prefix list** ที่จะเชื่อมกับ **resource share**"
     },
-    "answerTh": "คำตอบ B และ D ใช้ VPC sharing ผ่าน AWS RAM: management account เปิด trusted resource sharing กับ Organizations ก่อน จากนั้น infrastructure account สร้าง RAM resource share และแชร์ subnets ให้ OU ที่กำหนด ผู้ดูแลยังคงควบคุม VPC/subnet ส่วน account ผู้ใช้สร้าง resource ลงใน subnet ที่แชร์ได้",
+    "answerTh": "คำตอบ **B**, **D** — **B:** การแชร์ทรัพยากรภายใน **Organizations** ต้องเปิดการใช้งานจาก **management account** ก่อน **D:** ใช้ **AWS RAM** ใน **infrastructure account** แชร์ **subnet** ให้ **OU** ที่กำหนด บัญชีในกลุ่มนั้นจึงสร้างทรัพยากรใน **subnet** ที่แชร์ได้ แต่ไม่สามารถจัดการ **VPC** หรือเครือข่ายได้เอง ตรงกับโมเดลที่ทีม **infrastructure** ควบคุมเครือข่ายเพียงที่เดียว",
     "distractorsTh": {
-      "A": "Transit Gateway เชื่อมต่อและ route ระหว่าง VPCs แต่ไม่ได้ทำให้หลาย account สร้าง resource ภายใน subnet เดียวกันได้ตามโจทย์ และเพิ่มอุปกรณ์เครือข่ายที่ไม่จำเป็น",
-      "C": "VPC ที่แยก account ไม่สามารถใช้ CIDR ซ้ำกันแล้ว peering กันได้ และยังทำให้แต่ละ account มี network ของตัวเองซึ่งขัดกับข้อกำหนด",
-      "E": "Prefix list เป็นกลุ่ม CIDR สำหรับอ้างอิงใน security groups/route tables ไม่ใช่ subnet ที่ให้ account อื่นวาง resource ได้"
+      "A": "**transit gateway** เชื่อมเครือข่ายหลายตัวเข้าด้วยกัน แต่ไม่ได้แชร์ **subnet** ให้บัญชีอื่นสร้างทรัพยากรได้ และไม่ใช่สิ่งที่โจทย์ขอ",
+      "C": "การสร้าง **VPC** ซ้ำ **CIDR** ในทุกบัญชีและ **peer** กลับไปยัง **VPC** กลางทำให้ **CIDR** ชนกันไม่ได้ และไม่ได้แชร์ **subnet** ตามที่ต้องการ ต้องดูแลเครือข่ายหลายชุด",
+      "E": "**RAM** แชร์ **prefix list** ได้ แต่โจทย์ต้องการให้บัญชีสร้างทรัพยากรใน **subnet** ซึ่งต้องแชร์ **subnet** ไม่ใช่ **prefix list**"
     },
-    "shortNoteTh": "• AWS Organizations: จัดการหลาย account ภายใต้องค์กรเดียว\n• VPC sharing: เจ้าของ VPC แชร์ subnets ผ่าน AWS RAM ให้ account อื่นในองค์กรใช้\n• AWS RAM: แชร์ทรัพยากร AWS ข้าม account/OU\n• Management account: เปิด trusted access/resource sharing กับ Organizations\n• OU: หน่วยจัดกลุ่ม account และเป็น principal ที่เลือกแชร์ให้ได้\n• Subnet owner คุม VPC, subnet, route tables และ network ACL; participant สร้าง resource ใน subnet ได้แต่จัดการ network ไม่ได้\n• Transit Gateway: hub สำหรับเชื่อม/route ระหว่างเครือข่าย ไม่ใช่ subnet sharing\n• Prefix list: ชุดรายการ CIDR สำหรับเขียนกฎเครือข่ายให้อ่านง่าย",
-    "overviewTh": "Management account เปิดการแชร์ใน Organizations → infrastructure account สร้าง VPC และ subnets → RAM แชร์ subnets ให้ OU → account สมาชิกวาง EC2/RDS เป็นต้นใน subnet โดยทีม infrastructure ยังควบคุมเครือข่าย",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Organizations** บริการจัดการหลายบัญชีภายใต้ **root** เดียว\n• **Management account** บัญชีหลักที่เปิดใช้การทำงานร่วมกันของ **Organizations**\n• **AWS Resource Access Manager** (**RAM**) บริการแชร์ทรัพยากรเช่น **subnet** ข้ามบัญชี\n• **Shared subnet subnet** ของ **VPC** ที่บัญชีอื่นสร้างทรัพยากรลงได้\n• **Transit gateway** ศูนย์กลางเครือข่ายเชื่อม **VPC** หลายตัว\n• **Prefix list** กลุ่ม **CIDR** ที่ใช้ซ้ำในหลาย **security group** หรือ **route table**\n• ตัวหลอก: **transit gateway**, **VPC peering** ซ้ำ **CIDR** และ **prefix list**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ทีม infrastructure เป็นเจ้าของเครือข่ายเพียงที่เดียว:\n1) เปิดการแชร์ทั้ง Organizations จาก management account\n2) infrastructure account สร้าง RAM resource share ของ subnet ให้ OU\n3) บัญชีในกลุ่มนั้นสร้างทรัพยากรลงใน subnet ที่แชร์ได้\nภาพด้านล่างแบ่งเป็นสามชั้น: management → infrastructure account → บัญชีสมาชิก",
     "overviewFlow": [
-      "Organizations sharing เปิดใช้",
-      "Infrastructure VPC",
-      "RAM แชร์ subnets ให้ OU",
-      "Accounts วาง AWS resources"
+      "เปิด resource sharing จาก management account",
+      "infrastructure account สร้าง RAM share ของ subnet ให้ OU",
+      "บัญชีสมาชิกมองเห็น subnet ที่แชร์",
+      "บัญชีสมาชิกสร้างทรัพยากรลงใน subnet"
     ],
-    "memoryTipTh": "ต้องให้หลาย account วาง resource ใน subnet เดียวกัน โดยเจ้าของเดิมคุม network = VPC sharing ผ่าน RAM; Transit Gateway ใช้เชื่อมเครือข่าย ไม่ได้แชร์ subnet",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Management",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Organizations management account",
+              "tag": "เปิดใช้ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Resource sharing",
+                  "detail": "เปิดให้แชร์ภายในองค์กร"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Infrastructure account",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Infrastructure account",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VPC + subnet",
+                  "detail": "ทีม infrastructure ดูแลเครือข่าย"
+                }
+              ]
+            },
+            {
+              "label": "RAM resource share",
+              "tag": "สร้างตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Share ของ subnet",
+                  "detail": "แชร์ให้ OU ที่กำหนด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บัญชีสมาชิก",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "OU ของบัญชีสมาชิก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บัญชีสมาชิก",
+                  "detail": "สร้าง EC2 / ทรัพยากรใน subnet ที่แชร์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Management account เปิดการแชร์ให้ Organizations",
+        "RAM ส่ง subnet ที่แชร์ไปยังบัญชีในกลุ่ม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "เครือข่ายกลางแชร์ให้หลายบัญชี → RAM share subnet (ต้องเปิด sharing ที่ management account ก่อน)",
+    "references": [
+      {
+        "label": "AWS RAM: การแชร์ subnet",
+        "url": "https://docs.aws.amazon.com/ram/latest/userguide/working-with-sharing-subnets.html"
+      },
+      {
+        "label": "RAM ใช้กับ Organizations",
+        "url": "https://docs.aws.amazon.com/ram/latest/userguide/getting-started-sharing.html"
+      }
+    ],
     "sourceTermsEn": [
       "AWS Organizations",
-      "Transit Gateway",
-      "Organizations",
-      "Prefix list",
-      "CIDR",
-      "VPCs",
-      "AWS",
-      "aws",
       "VPC",
-      "OU"
+      "transit gateway",
+      "AWS Resource Access Manager",
+      "OU",
+      "subnets",
+      "prefix list",
+      "CIDR",
+      "resource sharing",
+      "management account"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+        "term": "AWS Resource Access Manager (RAM)",
+        "meaning": "บริการแชร์ทรัพยากรเช่น subnet และ transit gateway ข้ามบัญชี"
       },
       {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
+        "term": "Shared subnet",
+        "meaning": "subnet ที่เจ้าของบัญชีแชร์ให้บัญชีอื่นสร้างทรัพยากรลงได้"
+      },
+      {
+        "term": "Transit gateway",
+        "meaning": "ศูนย์กลางเครือข่ายที่เชื่อม VPC และ on-premises หลายตัว"
       },
       {
         "term": "Prefix list",
-        "meaning": "ชุดรายการ CIDR สำหรับเขียนกฎเครือข่ายให้อ่านง่าย"
+        "meaning": "กลุ่ม CIDR ที่กำหนดชื่อไว้เพื่อใช้ซ้ำ"
       },
       {
         "term": "CIDR",
-        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
+        "meaning": "ช่วง IP address ของ VPC หรือ subnet"
       },
       {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "OU",
-        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+        "term": "Management account",
+        "meaning": "บัญชีหลักของ AWS Organizations ที่เปิดใช้ฟีเจอร์ร่วมกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "12": {
-    "stemTh": "บริษัทต้องการใช้แอปพลิเคชันซอฟต์แวร์ของบริษัทอื่น (SaaS) บุคคลที่สาม\nแอปพลิเคชัน SaaS ถูกใช้ผ่านการเรียก API หลายครั้ง แอปพลิเคชัน SaaS ของบริษัทอื่นด้วย\nทำงานบน AWS ภายใน VPC\nบริษัทจะใช้แอปพลิเคชัน SaaS บุคคลที่สามจากภายใน VPC บริษัท\nมีนโยบายความปลอดภัยภายในที่บังคับใช้การเชื่อมต่อส่วนตัวที่ไม่ผ่าน\nอินเทอร์เน็ต ไม่ได้รับอนุญาตให้เข้าถึงทรัพยากรที่ทำงานในบริษัท VPC\nภายนอก VPC ของบริษัท การอนุญาตทั้งหมดจะต้องเป็นไปตามหลักการของ least privilege\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทต้องการใช้แอป **software-as-a-service (SaaS)** ของบุคคลที่สาม ซึ่งเรียกผ่าน API หลายตัว แอปนี้รันบน AWS ภายใน VPC ของผู้ให้บริการ\nบริษัทจะใช้แอปจาก VPC ของตัวเอง ต้องการการเชื่อมต่อส่วนตัวที่ไม่ผ่านอินเทอร์เน็ต ทรัพยากรใน VPC ของบริษัทห้ามถูกเข้าถึงจากภายนอก และสิทธิ์ทั้งหมดต้องเป็น least privilege\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "สร้าง AWS PrivateLink interface VPC endpoint เชื่อมต่อสิ่งนี้\nจุดสิ้นสุดไปยัง endpoint service ที่แอปพลิเคชัน SaaS ของบริษัทอื่น\nให้ สร้าง security group เพื่อจำกัดการเข้าถึงจุดปลาย\nเชื่อมโยง security group กับจุดสิ้นสุด",
-      "B": "สร้างการเชื่อมต่อ AWS Site-to-Site VPN ระหว่างแอปพลิเคชัน SaaS ของบริษัทอื่น\nและบริษัท VPC. กำหนดค่า network ACLs เพื่อจำกัดการเข้าถึงข้าม VPN\ntunnels.",
-      "C": "สร้างการเชื่อมต่อ VPC peering ระหว่างแอปพลิเคชัน SaaS ของบริษัทอื่นและ\nบริษัท VPC. อัพเดต route tables โดยเพิ่มเส้นทางที่จำเป็นสำหรับการเพียร์\nการเชื่อมต่อ",
-      "D": "สร้าง AWS PrivateLink endpoint service สอบถามผู้ให้บริการ SaaS บุคคลที่สาม\nสร้าง interface VPC endpoint สำหรับ endpoint service นี้ ให้สิทธิ์แก่\nendpoint service ไปยังบัญชีเฉพาะของผู้ให้บริการ SaaS บุคคลที่สาม"
+      "A": "สร้าง **AWS PrivateLink interface VPC endpoint** เชื่อมกับ **endpoint service** ที่ผู้ให้บริการ **SaaS** เปิดให้ และสร้าง **security group** เพื่อจำกัดการเข้าถึง **endpoint** แล้วผูกกับ **endpoint**",
+      "B": "สร้าง **Site-to-Site VPN** ระหว่างแอป **SaaS** กับ **VPC** ของบริษัท และตั้ง **network ACL** เพื่อจำกัดการเข้าถึงผ่าน **VPN tunnel**",
+      "C": "สร้าง **VPC peering** ระหว่างแอป **SaaS** กับ **VPC** ของบริษัท และเพิ่ม **route** ใน **route table** สำหรับ **peering connection**",
+      "D": "สร้าง **AWS PrivateLink endpoint service** แล้วขอให้ผู้ให้บริการ **SaaS** สร้าง **interface VPC endpoint** ให้ และให้สิทธิ์แก่บัญชีของผู้ให้บริการ"
     },
-    "answerTh": "คำตอบ A ใช้ PrivateLink ในบทบาท consumer: บริษัทสร้าง interface endpoint ใน VPC ของตนและเชื่อมไป endpoint service ของ SaaS provider การเรียก API ใช้ private connectivity บน AWS network โดยไม่ต้องเปิด VPC ของบริษัทให้ SaaS provider เข้าถึง Security group ที่ endpoint จำกัดผู้เรียกได้ตาม least privilege",
+    "answerTh": "คำตอบ **A** — บริษัทเป็นฝ่ายบริโภคบริการ จึงสร้าง **interface VPC endpoint** ของ **PrivateLink** ใน **VPC** ของตัวเองให้ชี้ไปยัง **endpoint service** ของผู้ให้บริการ **SaaS** ทราฟฟิกวิ่งผ่านเครือข่ายของ **AWS** โดยไม่ออกอินเทอร์เน็ต และจำกัดการเข้าถึงด้วย **security group** ที่ **endpoint** ทำให้ทรัพยากรภายใน **VPC** ของบริษัทไม่ถูกเปิดให้ภายนอก",
     "distractorsTh": {
-      "B": "Site-to-Site VPN สร้างการเชื่อมต่อเครือข่ายระหว่างสองฝั่งกว้างกว่า endpoint เฉพาะบริการ จึงเพิ่มขอบเขตและงานกำหนด routes/ACLs โดยไม่จำเป็น",
-      "C": "VPC peering เชื่อมเครือข่ายทั้งสอง VPC และต้องจัดการ routes; กว้างกว่า private endpoint ต่อบริการ และไม่ตรงหลักให้เฉพาะการเรียก SaaS API",
-      "D": "เมื่อบริษัทเป็นผู้ใช้ SaaS ผู้ให้บริการควรสร้าง endpoint service ส่วนบริษัทสร้าง interface endpoint; ตัวเลือกนี้สลับบทบาท consumer/provider"
+      "B": "**Site-to-Site VPN** วิ่งผ่านอินเทอร์เน็ตสาธารณะในรูปแบบ **tunnel** และ **network ACL** ไม่ใช่การควบคุมสิทธิ์แบบ **least privilege** ของบริการ",
+      "C": "**VPC peering** ทำให้สองเครือข่ายเห็นกันทั้งหมดตาม **route** ที่เพิ่ม ทำให้เปิดทรัพยากรออกไปมากเกินกว่าที่จำเป็น และไม่เป็นไปตาม **least privilege**",
+      "D": "ฝั่งที่สร้าง **endpoint service** คือผู้ให้บริการ **SaaS** ไม่ใช่บริษัทผู้บริโภค ทิศทางการตั้งค่าจึงกลับกับสิ่งที่บริษัทต้องทำ"
     },
-    "shortNoteTh": "• SaaS: software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API\n• AWS PrivateLink: เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer\n• Endpoint service: ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ\n• Interface VPC endpoint: ฝั่ง consumer สร้าง ENIs/private IPs ใน subnets เพื่อเรียก service\n• Security group: stateful firewall ที่กำหนด inbound/outbound traffic ที่ endpoint ENI\n• Site-to-Site VPN: encrypted tunnel เชื่อมเครือข่ายสองฝั่ง\n• VPC peering: private network route ระหว่าง VPC สองแห่ง แต่ไม่ใช่ one-way service endpoint\n• Least privilege: เปิดเฉพาะ principal/ports/traffic ที่ต้องใช้",
-    "overviewTh": "SaaS provider เปิด endpoint service → บริษัทสร้าง interface endpoint ใน private subnets → security group คุม caller → แอปเรียก API ผ่าน private IP โดยไม่ได้เปิด resource ใน VPC บริษัทให้ SaaS เข้าจากภายนอก",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SaaS** (**Software as a Service**) แอปที่ให้บริการผ่านอินเทอร์เน็ตหรือ **API**\n• **AWS PrivateLink** การเชื่อมต่อส่วนตัวไปยัง **service** โดยไม่ผ่านอินเทอร์เน็ต\n• **Interface VPC endpoint ENI** ใน **subnet** ของบริษัทที่เป็นทางเข้าไปยัง **service**\n• **Endpoint service service** ที่ผู้ให้บริการเปิดผ่าน **PrivateLink**\n• **Security group** ตัวกรองทราฟฟิกระดับ **instance/ENI**\n• **Site-to-Site VPN** การเชื่อมต่อเข้ารหัสผ่านอินเทอร์เน็ต\n• ตัวหลอก: **VPN**, **VPC peering** และ **endpoint service** ที่สร้างฝั่งผู้บริโภค",
+    "overviewTh": "ดีไซน์ที่ชนะเป็น consumer ของ PrivateLink:\n1) ผู้ให้บริการ SaaS เปิด endpoint service\n2) บริษัทสร้าง interface VPC endpoint ใน VPC ของตัวเอง\n3) security group จำกัดว่าใครเข้าถึง endpoint ได้ ทราฟฟิกไม่ออกอินเทอร์เน็ต\nภาพด้านล่างแบ่งเป็นสามชั้น: VPC บริษัท → interface endpoint → endpoint service ของ SaaS",
     "overviewFlow": [
-      "Company VPC workload",
-      "Interface endpoint + security group",
-      "AWS private network",
-      "SaaS endpoint service"
+      "ผู้ให้บริการ SaaS เปิด endpoint service",
+      "บริษัทสร้าง interface VPC endpoint ใน VPC",
+      "Security group จำกัดการเข้าถึง endpoint",
+      "แอปเรียก API ผ่าน endpoint โดยไม่ผ่านอินเทอร์เน็ต"
     ],
-    "memoryTipTh": "Private SaaS API ที่ต้องให้ consumer เริ่มเชื่อมต่อโดยไม่เปิด VPC ทั้งก้อน = provider เปิด endpoint service, consumer สร้าง interface endpoint",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · VPC ของบริษัท",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC ของบริษัท",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปของบริษัท",
+                  "detail": "เรียก API ของ SaaS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · PrivateLink",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Interface VPC endpoint",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ENI ใน subnet",
+                  "detail": "ทางเข้าส่วนตัว"
+                },
+                {
+                  "title": "Security group",
+                  "detail": "จำกัดการเข้าถึง endpoint"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ให้บริการ SaaS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC ของผู้ให้บริการ",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Endpoint service",
+                  "detail": "เปิดให้ต่อผ่าน PrivateLink"
+                },
+                {
+                  "title": "แอป SaaS",
+                  "detail": "ประมวลผลคำขอ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปของบริษัทส่งคำขอไป interface endpoint",
+        "PrivateLink ส่งต่อไปยัง endpoint service ของผู้ให้บริการ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ใช้ SaaS ผ่านเครือข่ายส่วนตัวโดยไม่ผ่านอินเทอร์เน็ต → PrivateLink interface endpoint ฝั่งผู้บริโภค (VPN/peering ให้สิทธิ์กว้างเกินไป)",
+    "references": [
+      {
+        "label": "AWS PrivateLink",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html"
+      }
+    ],
     "sourceTermsEn": [
-      "Interface VPC endpoint",
-      "Endpoint service",
-      "Site-to-Site VPN",
-      "AWS PrivateLink",
-      "Least privilege",
-      "Security group",
-      "Network ACLs",
-      "Route tables",
-      "VPC endpoint",
-      "Network ACL",
-      "PrivateLink",
-      "Route table",
-      "VPC peering",
-      "SaaS",
-      "ACL",
+      "software-as-a-service (SaaS)",
       "API",
-      "AWS",
-      "aws",
       "VPC",
-      "VPN"
+      "AWS PrivateLink",
+      "interface VPC endpoint",
+      "endpoint service",
+      "security group",
+      "Site-to-Site VPN",
+      "network ACL",
+      "VPC peering",
+      "least privilege"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Interface VPC endpoint",
-        "meaning": "ฝั่ง consumer สร้าง ENIs/private IPs ใน subnets เพื่อเรียก service"
-      },
-      {
-        "term": "Endpoint service",
-        "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
-      },
-      {
-        "term": "Site-to-Site VPN",
-        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+        "term": "SaaS",
+        "meaning": "ซอฟต์แวร์ที่ให้บริการแบบจ่ายตามการใช้งานผ่านเครือข่าย"
       },
       {
         "term": "AWS PrivateLink",
-        "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
+        "meaning": "การเข้าถึง service แบบส่วนตัวผ่านเครือข่าย AWS โดยไม่ออกอินเทอร์เน็ต"
       },
       {
-        "term": "Least privilege",
-        "meaning": "จำกัด Actions, Resources, conditions และ resource types ที่ service role provision ได้"
+        "term": "Interface VPC endpoint",
+        "meaning": "ENI ที่มี private IP ใน subnet ทำหน้าที่เป็นทางเข้าไป service"
+      },
+      {
+        "term": "Endpoint service",
+        "meaning": "service ที่ผู้ให้บริการเปิดผ่าน PrivateLink ให้ผู้บริโภคเชื่อมต่อได้"
       },
       {
         "term": "Security group",
-        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
-      },
-      {
-        "term": "Network ACLs",
-        "meaning": "กฎ firewall ระดับ subnet แบบ stateless ซึ่งตรวจ inbound และ outbound แยกกัน"
-      },
-      {
-        "term": "Route tables",
-        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
-      },
-      {
-        "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
+        "meaning": "ตัวกรองทราฟฟิกขาเข้าและขาออกที่ระดับ ENI หรือ instance"
       },
       {
         "term": "VPC peering",
-        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
+        "meaning": "การเชื่อมสอง VPC ให้ส่งทราฟฟิกหากันได้โดยตรง"
       },
       {
-        "term": "SaaS",
-        "meaning": "software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API"
-      },
-      {
-        "term": "ACL",
-        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "VPN",
-        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+        "term": "Least privilege",
+        "meaning": "การให้สิทธิ์เท่าที่จำเป็นต่อการทำงานเท่านั้น"
       }
-    ]
+    ],
+    "format": 2
   },
   "13": {
-    "stemTh": "บริษัทจำเป็นต้องใช้กระบวนการแพตช์สำหรับเซิร์ฟเวอร์ของตน เซิร์ฟเวอร์ on-premises และ\nอินสแตนซ์ Amazon EC2 ใช้เครื่องมือที่หลากหลายเพื่อดำเนินการแพตช์ การบริหารจัดการต้องใช้เพียงตัวเดียว\nรายงานแสดงสถานะแพตช์ของเซิร์ฟเวอร์และอินสแตนซ์ทั้งหมด\nชุดการดำเนินการใดที่สถาปนิกโซลูชันควรใช้เพื่อให้เป็นไปตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทต้องการโปรแกรม patch ให้เซิร์ฟเวอร์ โดยเซิร์ฟเวอร์ on-premises และ **Amazon EC2** instance ใช้เครื่องมือ patch หลายชนิด ฝ่ายบริหารต้องการรายงานเดียวที่แสดงสถานะ patch ของเซิร์ฟเวอร์ทั้งหมด\nสถาปนิกควรทำชุดการกระทำใดเพื่อให้ตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "ใช้ AWS Systems Manager เพื่อจัดการแพตช์บน on-premises\nเซิร์ฟเวอร์และอินสแตนซ์ EC2 ใช้ Systems Manager เพื่อสร้างแพตช์\nรายงานการปฏิบัติตามข้อกำหนด",
-      "B": "ใช้ AWS OpsWorks เพื่อจัดการแพตช์บนเซิร์ฟเวอร์ on-premises และ EC2\nอินสแตนซ์ ใช้การรวม Amazon QuickSight กับ OpsWorks เพื่อสร้างแพตช์\nรายงานการปฏิบัติตามข้อกำหนด",
-      "C": "ใช้กฎ Amazon EventBridge เพื่อใช้แพตช์โดยการกำหนดเวลาระบบ AWS\nงานแก้ไขแพทช์ของผู้จัดการ ใช้ Amazon Inspector เพื่อสร้าง patch compliance\nรายงาน",
-      "D": "ใช้ AWS OpsWorks เพื่อจัดการแพตช์บนเซิร์ฟเวอร์ on-premises และ EC2\nอินสแตนซ์ ใช้ AWS X-Ray เพื่อโพสต์สถานะแพตช์ไปที่ AWS Systems Manager\nOpsCenter เพื่อสร้างรายงาน patch compliance"
+      "A": "ใช้ **AWS Systems Manager** จัดการ **patch** ทั้งเซิร์ฟเวอร์ **on-premises** และ **EC2 instance** และใช้ **Systems Manager** สร้างรายงาน **patch compliance**",
+      "B": "ใช้ **AWS OpsWorks** จัดการ **patch** ทั้งเซิร์ฟเวอร์ **on-premises** และ **EC2** และใช้การเชื่อมต่อ **Amazon QuickSight** กับ **OpsWorks** เพื่อสร้างรายงาน",
+      "C": "ใช้ **Amazon EventBridge rule** ตั้งเวลาให้เรียก **Systems Manager patch remediation job** และใช้ **Amazon Inspector** สร้างรายงาน **patch compliance**",
+      "D": "ใช้ **AWS OpsWorks** จัดการ **patch** และใช้ **AWS X-Ray** ส่งสถานะ **patch** ไป **Systems Manager OpsCenter** เพื่อสร้างรายงาน"
     },
-    "answerTh": "คำตอบ A: Systems Manager Patch Manager รองรับทั้ง EC2 และ hybrid managed nodes/on-premises servers และรวบรวม compliance state ไว้ในระบบเดียว จึงสร้างรายงาน patch status รวมได้โดยไม่ต้องเชื่อมผลจากหลายเครื่องมือ",
+    "answerTh": "คำตอบ **A** — **AWS Systems Manager Patch Manager** ทำ **patch** ได้ทั้ง **on-premises** (ผ่าน **hybrid activation**) และ **EC2** จากเครื่องมือเดียว และสร้างรายงาน **patch compliance** รวมศูนย์ให้ผู้บริหารเห็นสถานะของทุกเครื่องในรายงานเดียว",
     "distractorsTh": {
-      "B": "OpsWorks ไม่ใช่โซลูชันมาตรฐานสำหรับ patch compliance รวม EC2 และ on-premises; QuickSight ก็ไม่ได้รับข้อมูล patch compliance จาก OpsWorks ตามที่ระบุ",
-      "C": "Inspector ตรวจช่องโหว่และ exposure ไม่ใช่ระบบรายงานว่า patch baseline ถูกติดตั้งแล้วหรือไม่; การ schedule remediation ไม่ได้แก้ requirement รายงานแบบรวมด้วยตัวเอง",
-      "D": "X-Ray ใช้ trace distributed applications ไม่ได้รายงาน patch compliance และ OpsCenter ใช้จัดการ operational issues ไม่ใช่ตัวรวม patch status ตามตัวเลือก"
+      "B": "**OpsWorks** เป็นบริการจัดการ **configuration** ด้วย **Chef/Puppet** ไม่ใช่ตัวรายงาน **patch** รวม และการเชื่อมกับ **QuickSight** ไม่ใช่วิธีสร้างรายงาน **patch compliance**",
+      "C": "**EventBridge** เป็นตัวกระตุ้นเหตุการณ์ตามเวลา และ **Inspector** ตรวจหาช่องโหว่ ไม่ใช่ตัวจัดการ **patch** และ **Inspector** ไม่ได้เป็นรายงาน **patch compliance** ของเซิร์ฟเวอร์ทั้งหมด",
+      "D": "**X-Ray** ใช้ติดตาม **request** ของแอป ไม่เกี่ยวกับสถานะการ **patch** และ **OpsCenter** ก็ไม่ได้เป็นต้นทางของข้อมูลนี้โดยตรง"
     },
-    "shortNoteTh": "• Systems Manager Patch Manager: จัดการ patch baselines, patching schedules และ compliance\n• Managed node: EC2 หรือเครื่อง on-premises/hybrid ที่ลง SSM Agent และลงทะเบียนกับ Systems Manager\n• Patch compliance: สถานะว่าระบบติดตั้ง patches ตาม baseline หรือไม่\n• EventBridge: event bus และ scheduler สำหรับเรียก actions\n• Inspector: vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report\n• OpsWorks: configuration management/platform service\n• QuickSight: BI/analytics สำหรับแสดงข้อมูลที่มี source รองรับ\n• X-Ray: distributed tracing; OpsCenter: รวม operational issues ให้ทีมตรวจสอบ",
-    "overviewTh": "ลงทะเบียน EC2 และ on-premises servers เป็น managed nodes → Patch Manager ใช้ baseline/schedule → Systems Manager รวบรวม compliance → ผู้ดูแลดู patch report จากที่เดียว",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Systems Manager Patch Manager** จัดการและรายงาน **patch** ของ **instance**\n• **Hybrid activation** การลงทะเบียนเซิร์ฟเวอร์ **on-premises** ให้ **Systems Manager** จัดการได้\n• **Patch compliance** สถานะว่าเครื่องมี **patch** ที่กำหนดครบหรือไม่\n• **AWS OpsWorks** บริการจัดการ **configuration** ด้วย **Chef** และ **Puppet**\n• **Amazon Inspector** สแกนช่องโหว่ของ **EC2** และ **container**\n• **AWS X-Ray** ติดตาม **request** ของแอปแบบกระจาย\n• ตัวหลอก: **OpsWorks**, **X-Ray** และ **Inspector**",
+    "overviewTh": "ดีไซน์ที่ชนะรวมการ patch และการรายงานไว้ที่เดียว:\n1) ลงทะเบียนเซิร์ฟเวอร์ on-premises ด้วย hybrid activation และเปิด EC2 ให้อยู่ใน Systems Manager\n2) ตั้ง Patch Manager ให้ patch ตามนโยบาย\n3) ดูรายงาน patch compliance รวมจากเครื่องมือเดียว\nภาพด้านล่างแบ่งเป็นสามชั้น: เซิร์ฟเวอร์ → Systems Manager → รายงานรวม",
     "overviewFlow": [
-      "EC2 + on-premises nodes",
-      "Systems Manager Patch Manager",
-      "Patch compliance data",
-      "รายงานรวม"
+      "ลงทะเบียนเซิร์ฟเวอร์ on-premises และ EC2 กับ Systems Manager",
+      "Patch Manager ใช้นโยบาย patch กับทุกเครื่อง",
+      "ผลลัพธ์ถูกเก็บเป็นสถานะ compliance",
+      "ผู้บริหารดูรายงานรวมชุดเดียว"
     ],
-    "memoryTipTh": "ถามว่า patch deployment + compliance report สำหรับ EC2 และ on-premises รวมกัน ใช้ Systems Manager Patch Manager; Inspector หา vulnerability แต่ไม่ใช่ตัวติดตั้ง/รายงาน patch compliance",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · เซิร์ฟเวอร์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "On-premises",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เซิร์ฟเวอร์ on-premises",
+                  "detail": "ลงทะเบียนด้วย hybrid activation"
+                }
+              ]
+            },
+            {
+              "label": "AWS",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instances",
+                  "detail": "มี SSM agent"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจัดการ patch",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Systems Manager Patch Manager",
+              "tag": "ใช้ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Patch baseline",
+                  "detail": "นโยบาย patch เดียวกันทุกเครื่อง",
+                  "via": "ทำ patch"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · รายงาน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Patch compliance report",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รายงานรวม",
+                  "detail": "สถานะทุกเซิร์ฟเวอร์ในชุดเดียว"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "เซิร์ฟเวอร์ทั้งสองแบบรายงานสถานะไปยัง Systems Manager",
+        "Systems Manager รวมผลเป็นรายงาน compliance"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "patch ทั้ง on-premises และ EC2 + รายงานรวมเดียว → Systems Manager Patch Manager",
+    "references": [
+      {
+        "label": "AWS Systems Manager Patch Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-patch.html"
+      }
+    ],
     "sourceTermsEn": [
-      "AWS Systems Manager",
-      "Amazon QuickSight",
-      "Patch compliance",
-      "Systems Manager",
-      "EventBridge",
-      "on-premises",
+      "on-premises servers",
       "Amazon EC2",
-      "QuickSight",
+      "AWS Systems Manager",
+      "patch status",
+      "AWS OpsWorks",
+      "Amazon QuickSight",
+      "Amazon EventBridge",
+      "patch remediation",
+      "Amazon Inspector",
       "AWS X-Ray",
-      "Inspector",
       "OpsCenter",
-      "OpsWorks",
-      "Amazon",
-      "X-Ray",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2"
+      "patch compliance reports"
     ],
     "sourceGlossaryTh": [
       {
         "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+        "meaning": "ชุดเครื่องมือจัดการ instance ทั้งบนคลาวด์และ on-premises"
       },
       {
-        "term": "Amazon QuickSight",
-        "meaning": "บริการ business intelligence สำหรับสร้าง visualization, dashboards และรายงาน"
+        "term": "Patch Manager",
+        "meaning": "ฟีเจอร์ของ Systems Manager ที่ patch และรายงานสถานะ"
       },
       {
-        "term": "Patch compliance",
-        "meaning": "สถานะว่าระบบติดตั้ง patches ตาม baseline หรือไม่"
+        "term": "Hybrid activation",
+        "meaning": "การลงทะเบียนเซิร์ฟเวอร์ on-premises ให้ Systems Manager จัดการ"
       },
       {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
+        "term": "AWS OpsWorks",
+        "meaning": "บริการจัดการ configuration ด้วย Chef และ Puppet"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "Amazon Inspector",
+        "meaning": "บริการสแกนช่องโหว่ของ EC2 และ container"
       },
       {
         "term": "AWS X-Ray",
-        "meaning": "บริการ trace คำขอผ่าน application components เพื่อช่วยวิเคราะห์ latency และข้อผิดพลาด"
-      },
-      {
-        "term": "Inspector",
-        "meaning": "vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report"
+        "meaning": "บริการติดตาม request ของแอปแบบกระจาย"
       },
       {
         "term": "OpsCenter",
-        "meaning": "รวมและจัดการ operational issues"
-      },
-      {
-        "term": "OpsWorks",
-        "meaning": "configuration management/platform service"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "meaning": "ฟีเจอร์ของ Systems Manager สำหรับจัดการ operational issue"
       }
-    ]
+    ],
+    "format": 2
   },
   "14": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังเรียกใช้แอปพลิเคชันบนอินสแตนซ์ Amazon EC2 หลายรายการใน Auto Scaling group\nด้านหลัง Application Load Balancer การโหลดแอปพลิเคชันจะแตกต่างกันไปตลอดทั้งวันและ\nอินสแตนซ์ EC2 ได้รับการปรับขนาดเข้าและออกเป็นประจำ ไฟล์บันทึกจากอินสแตนซ์ EC2 คือ\nคัดลอกไปยังบัคเก็ต Amazon S3 ส่วนกลางทุกๆ 15 นาที ทีมรักษาความปลอดภัยค้นพบบันทึกนั้น\nไฟล์หายไปจากอินสแตนซ์ EC2 บางส่วนที่ถูกยกเลิก\nชุดการดำเนินการใดที่จะทำให้แน่ใจว่าไฟล์บันทึกจะถูกคัดลอกไปยัง S3 bucket ส่วนกลางจาก\nอินสแตนซ์ EC2 สิ้นสุดลงหรือไม่",
+    "stemTh": "บริษัทรันแอปบน EC2 หลาย instance ใน **Auto Scaling group** อยู่หลัง **Application Load Balancer** โหลดแปรผันตลอดวันและ instance ถูก scale in/out บ่อย ไฟล์ log จาก EC2 ถูกคัดลอกไปยัง **Amazon S3** bucket กลางทุก 15 นาที ทีมความปลอดภัยพบว่า log บางไฟล์หายไปจาก instance ที่ถูก terminate\nชุดการกระทำใดจะทำให้ log ถูกคัดลอกไปยัง S3 จาก instance ที่ถูก terminate ได้?",
     "optionsTh": {
-      "A": "สร้างสคริปต์เพื่อคัดลอกไฟล์บันทึกไปยัง Amazon S3 และจัดเก็บสคริปต์ในไฟล์บน EC2\nตัวอย่าง สร้างกฎ Auto Scaling lifecycle hook และ Amazon EventBridge เพื่อ\nตรวจจับเหตุการณ์วงจรการใช้งานจาก Auto Scaling group เรียกใช้ฟังก์ชัน AWS Lambda\nในการปรับขนาดอัตโนมัติ:EC2_INSTANCE_TERMINATING การเปลี่ยนแปลงเพื่อส่ง ABANDON ไปยัง\nAuto Scaling group เพื่อป้องกันการยกเลิก ให้รันสคริปต์เพื่อคัดลอกไฟล์บันทึก และ\nยุติอินสแตนซ์โดยใช้ AWS SDK.",
-      "B": "สร้าง AWS Systems Manager document ด้วยสคริปต์เพื่อคัดลอกบันทึก\nไฟล์ไปที่ Amazon S3 สร้าง Auto Scaling lifecycle hook และไฟล์\nกฎ Amazon EventBridge เพื่อตรวจจับเหตุการณ์วงจรการใช้งานจากอัตโนมัติ\nกลุ่มปรับขนาด เรียกใช้ฟังก์ชัน AWS Lambda บน\nการปรับขนาดอัตโนมัติ:การเปลี่ยน EC2_INSTANCE_TERMINATING เพื่อเรียก AWS\nSystems Manager API SendCommand การดำเนินการเพื่อเรียกใช้เอกสาร\nเพื่อคัดลอกไฟล์บันทึกและส่ง CONTINUE ไปที่ Auto Scaling group ไปที่\nยุติอินสแตนซ์",
-      "C": "เปลี่ยนอัตราการส่งบันทึกเป็นทุกๆ 5 นาที สร้างสคริปต์เพื่อคัดลอกไฟล์บันทึกไป\nAmazon S3 และเพิ่มสคริปต์ลงในข้อมูลผู้ใช้อินสแตนซ์ EC2 สร้าง Amazon\nกฎ EventBridge เพื่อตรวจจับการยุติอินสแตนซ์ EC2 เรียกใช้ฟังก์ชัน AWS Lambda\nจากกฎ EventBridge ที่ใช้ AWS CLI เพื่อรันสคริปต์ข้อมูลผู้ใช้เพื่อคัดลอก\nไฟล์บันทึกและยุติอินสแตนซ์",
-      "D": "สร้าง AWS Systems Manager document ด้วยสคริปต์เพื่อคัดลอกไฟล์บันทึกไปยัง Amazon\nS3. สร้าง Auto Scaling lifecycle hook ที่เผยแพร่ข้อความไปยัง Amazon\nหัวข้อบริการแจ้งเตือนอย่างง่าย (Amazon SNS) จากการแจ้งเตือน SNS ให้โทรไปที่\nAWS Systems Manager API SendCommand การดำเนินการเพื่อเรียกใช้เอกสารเพื่อคัดลอก\nบันทึกไฟล์และส่ง ABANDON ไปที่ Auto Scaling group เพื่อยุติอินสแตนซ์"
+      "A": "สร้าง **script** คัดลอก **log** ไปยัง **S3** เก็บไว้ในไฟล์บน **instance** สร้าง **Auto Scaling lifecycle hook** และ **EventBridge rule** ตรวจ **lifecycle event** เมื่อ `**autoscaling:EC2_INSTANCE_TERMINATING**` ให้ **Lambda** ส่ง **ABANDON** เพื่อกันการ **terminate** แล้วรัน **script** และ **terminate instance** ด้วย **AWS SDK**",
+      "B": "สร้าง **AWS Systems Manager document** ที่มี **script** คัดลอก **log** ไปยัง **S3** สร้าง **lifecycle hook** และ **EventBridge rule** ให้ **Lambda** เรียก **SendCommand** ของ **Systems Manager** เมื่อเกิด `**autoscaling:EC2_INSTANCE_TERMINATING**` เพื่อรัน **document** และส่ง **CONTINUE** ให้ **Auto Scaling terminate instance**",
+      "C": "เปลี่ยนความถี่การส่ง **log** เป็นทุก 5 นาที สร้าง **script** คัดลอก **log** แล้วใส่ใน **user data** ของ **EC2** สร้าง **EventBridge rule** ตรวจการ **terminate** ให้ **Lambda** รันสคริปต์ **user data** ผ่าน **AWS CLI** แล้ว **terminate instance**",
+      "D": "สร้าง **Systems Manager document** ที่มี **script** คัดลอก **log** สร้าง **lifecycle hook** ที่ **publish** ข้อความไป **SNS topic** และจาก **notification** ให้เรียก **SendCommand** ไปรัน **document** แล้วส่ง **ABANDON** เพื่อ **terminate instance**"
     },
-    "answerTh": "คำตอบ B ใช้ lifecycle hook หยุด instance ไว้ใน terminating state ชั่วคราว จากนั้น EventBridge เรียก Lambda ซึ่งสั่ง Systems Manager Run Command ให้ instance คัดลอก log ไป S3 เมื่อสำเร็จจึงส่ง CONTINUE เพื่อให้ Auto Scaling ทำ termination ต่อ วิธีนี้มีจุดรอและควบคุมขั้นตอนก่อนลบ instance ได้",
+    "answerTh": "คำตอบ **B** — เมื่อ **Auto Scaling** จะ **terminate instance** จะเกิด **lifecycle hook** แบบ `**EC2_INSTANCE_TERMINATING**` ซึ่งหยุดการ **terminate** ไว้ชั่วคราว **Lambda** ที่ถูกกระตุ้นโดย **EventBridge** สั่ง **SendCommand** ให้ **Systems Manager** รัน **script** คัดลอก **log** ไป **S3** แล้วแจ้ง **CONTINUE** เพื่อให้ **Auto Scaling terminate** ต่อ **log** จึงถูกส่งก่อนที่ **instance** จะหายไป",
     "distractorsTh": {
-      "A": "ABANDON ไม่ได้ทำหน้าที่คง instance ไว้เพื่อรอ script และการสั่ง Lambda terminate EC2 เองเพิ่มความซับซ้อน/เสี่ยง lifecycle state ไม่สอดคล้อง; CONTINUE หลังงานเสร็จเป็นขั้นตอนชัดเจน",
-      "C": "ลดรอบส่งเหลือ 5 นาทีไม่รับประกันว่าข้อมูลช่วงสุดท้ายถูกส่งก่อน terminate และ user data ทำงานตอน launch ไม่ใช่ script ที่เรียกใช้จากเครื่องหลังถูก terminate",
-      "D": "SNS ไม่ใช่ทางเรียก Systems Manager SendCommand โดยตรงตามที่เขียน และ ABANDON ไม่ใช่สัญญาณให้รอจน copy เสร็จแล้วค่อยทำ termination ต่อใน workflow นี้"
+      "A": "**ABANDON** หยุดกระบวนการ **lifecycle** นั้นแทนที่จะรอให้ **script** จบแล้วทำต่อ และการ **terminate** ด้วย **SDK** เองทำให้ไม่สอดคล้องกับ **Auto Scaling**",
+      "C": "การเปลี่ยนความถี่ไม่แก้ปัญหาที่ **log** ของ **instance** ที่ถูก **terminate** ยังค้างอยู่ **user data** รันเฉพาะตอนเปิดเครื่อง และ **EventBridge** ตรวจการ **terminate** ช้าเกินไปที่จะคัดลอก **log** ก่อนหาย",
+      "D": "ส่ง **ABANDON** แทนที่จะส่ง **CONTINUE** ทำให้ **Auto Scaling** ไม่ดำเนินการ **terminate** ตามขั้นตอน และการ **publish** ไป **SNS** ไม่ได้ทำให้ **instance** รอจนกว่า **script** จะจบ"
     },
-    "shortNoteTh": "• Auto Scaling lifecycle hook: พัก lifecycle transition เพื่อให้ทำงานก่อน terminate/launch ต่อ\n• Terminating:Wait: ช่วงที่ instance ยังไม่ถูกลบและ workflow ทำงานได้\n• EventBridge: จับ Auto Scaling lifecycle events แล้วเรียก target เช่น Lambda\n• Systems Manager document: เอกสารคำสั่ง/automation ที่รันบน managed node\n• SendCommand: ส่ง Run Command ไปสั่ง SSM Agent บน instance\n• CONTINUE: อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ\n• ABANDON: จบ lifecycle action ตาม behavior ของ hook; ไม่ใช่คำสั่งให้รอคัดลอก log เพิ่ม\n• S3: ที่เก็บ log กลางที่คงอยู่หลัง EC2 ถูก terminate",
-    "overviewTh": "ASG เริ่ม terminate → lifecycle hook พัก instance → EventBridge เรียก Lambda → Lambda สั่ง SSM document copy log ไป S3 → เมื่อสำเร็จ Lambda ส่ง CONTINUE → ASG terminate instance",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Auto Scaling group** กลุ่ม **instance** ที่เพิ่มลดตามโหลด\n• **Lifecycle hook** จุดหยุดรอเมื่อ **instance** เข้าสู่สถานะ **launching** หรือ **terminating**\n• **EC2_INSTANCE_TERMINATING** สถานะที่ **instance** กำลังจะถูก **terminate**\n• **CONTINUE** / **ABANDON** การแจ้ง **Auto Scaling** ให้ดำเนินการต่อหรือยกเลิกการดำเนินการ\n• **AWS Systems Manager SendCommand** สั่งรัน **document** บน **instance**\n• **Amazon EventBridge** บริการรับและกระจายเหตุการณ์\n• ตัวหลอก: **ABANDON**, **user data** และการปรับความถี่ของ **log**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ instance รอให้ log ถูกส่งก่อนจบการ terminate:\n1) Auto Scaling เข้าสู่ terminating lifecycle hook แล้ว instance ยังไม่หาย\n2) EventBridge กระตุ้น Lambda ซึ่งสั่งรัน Systems Manager document\n3) script คัดลอก log เสร็จ จึงแจ้ง CONTINUE ให้ Auto Scaling terminate\nภาพด้านล่างแบ่งเป็นสามชั้น: Auto Scaling → การควบคุมด้วย event และ Lambda → Systems Manager และ S3",
     "overviewFlow": [
-      "ASG lifecycle hook หยุดรอ",
-      "EventBridge → Lambda",
-      "Systems Manager Run Command",
-      "Copy log to S3 → CONTINUE"
+      "Auto Scaling เริ่ม terminating lifecycle hook",
+      "EventBridge กระตุ้น Lambda",
+      "Systems Manager รัน script คัดลอก log ไป S3",
+      "แจ้ง CONTINUE เพื่อให้ terminate ต่อ"
     ],
-    "memoryTipTh": "ก่อน terminate ให้หยุด transition ด้วย lifecycle hook → เก็บข้อมูล → ส่ง CONTINUE; อย่าหวังให้ user data ทำงานตอนเครื่องถูกลบ",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Auto Scaling",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Auto Scaling group",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Terminating lifecycle hook",
+                  "detail": "หยุดรอระหว่าง terminate",
+                  "via": "แจ้งเหตุการณ์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การควบคุม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "EventBridge + Lambda",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EventBridge rule",
+                  "detail": "ตรวจ EC2_INSTANCE_TERMINATING",
+                  "via": "กระตุ้น"
+                },
+                {
+                  "title": "Lambda",
+                  "detail": "สั่ง SendCommand แล้วแจ้ง CONTINUE",
+                  "via": "สั่งงาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การคัดลอก log",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Systems Manager + S3",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SSM document",
+                  "detail": "script คัดลอก log บน instance",
+                  "via": "คัดลอก"
+                },
+                {
+                  "title": "S3 bucket กลาง",
+                  "detail": "เก็บ log ก่อน instance หาย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lifecycle hook แจ้ง EventBridge",
+        "Lambda สั่งให้ Systems Manager คัดลอก log ไป S3 ก่อนแจ้ง CONTINUE"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "instance ถูก terminate แล้วต้องเก็บ log → lifecycle hook (terminating) + EventBridge + SendCommand แล้วค่อยส่ง CONTINUE",
+    "references": [
+      {
+        "label": "Auto Scaling lifecycle hooks",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+      },
+      {
+        "label": "Systems Manager Run Command",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/execute-remote-commands.html"
+      }
+    ],
     "sourceTermsEn": [
-      "Auto Scaling lifecycle hook",
-      "Application Load Balancer",
-      "Systems Manager document",
-      "AWS Systems Manager",
-      "Auto Scaling group",
-      "Systems Manager",
-      "Auto scaling",
-      "Auto Scaling",
-      "EventBridge",
-      "SendCommand",
-      "Terminating",
       "Amazon EC2",
-      "Amazon SNS",
-      "AWS Lambda",
+      "Auto Scaling group",
+      "Application Load Balancer",
+      "log files",
       "Amazon S3",
-      "S3 bucket",
-      "CONTINUE",
+      "lifecycle hook",
+      "Amazon EventBridge",
+      "AWS Lambda",
+      "EC2_INSTANCE_TERMINATING",
       "ABANDON",
-      "Amazon",
-      "Lambda",
-      "API",
-      "AWS",
-      "aws",
-      "CLI",
-      "ec2",
-      "EC2",
-      "SDK",
-      "SNS",
-      "S3"
+      "CONTINUE",
+      "AWS Systems Manager",
+      "SendCommand",
+      "Amazon SNS"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Auto Scaling lifecycle hook",
-        "meaning": "พัก lifecycle transition เพื่อให้ทำงานก่อน terminate/launch ต่อ"
+        "term": "Lifecycle hook",
+        "meaning": "จุดหยุดรอให้ action เสร็จก่อนให้ Auto Scaling ดำเนินการต่อ"
       },
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Systems Manager document",
-        "meaning": "เอกสารคำสั่ง/automation ที่รันบน managed node"
-      },
-      {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "SendCommand",
-        "meaning": "ส่ง Run Command ไปสั่ง SSM Agent บน instance"
-      },
-      {
-        "term": "Terminating",
-        "meaning": "Wait: ช่วงที่ instance ยังไม่ถูกลบและ workflow ทำงานได้"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
+        "term": "EC2_INSTANCE_TERMINATING",
+        "meaning": "สถานะ lifecycle ที่ instance กำลังจะถูก terminate"
       },
       {
         "term": "CONTINUE",
-        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
+        "meaning": "ค่าที่แจ้ง Auto Scaling ให้ดำเนินการ lifecycle ต่อ"
       },
       {
         "term": "ABANDON",
-        "meaning": "จบ lifecycle action ตาม behavior ของ hook; ไม่ใช่คำสั่งให้รอคัดลอก log เพิ่ม"
+        "meaning": "ค่าที่แจ้ง Auto Scaling ให้ยกเลิกการดำเนินการนั้น"
       },
       {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
+        "term": "SendCommand",
+        "meaning": "API ของ Systems Manager ที่สั่งรัน document บน instance"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "SSM document",
+        "meaning": "ไฟล์คำสั่งที่ Systems Manager ใช้รันบน instance"
       },
       {
-        "term": "CLI",
-        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
-      },
-      {
-        "term": "SDK",
-        "meaning": "Software Development Kit คือชุดไลบรารีและเครื่องมือให้โปรแกรมเรียกบริการ"
+        "term": "Amazon SNS",
+        "meaning": "บริการ publish/subscribe ส่งข้อความไปยัง subscriber"
       }
-    ]
+    ],
+    "format": 2
   },
   "15": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้บัญชี AWS หลายบัญชี บันทึก DNS จะถูกจัดเก็บไว้ในโฮสต์ส่วนตัว\nโซนสำหรับ Amazon Route 53 ในบัญชี A แอปพลิเคชันและฐานข้อมูลของบริษัทกำลังทำงานอยู่\nในบัญชี B\nสถาปนิกโซลูชันจะปรับใช้แอปพลิเคชันแบบสองชั้นใน VPC ใหม่ เพื่อให้ง่ายขึ้น\nการกำหนดค่า เร็กคอร์ด db.example.com CNAME ที่ตั้งไว้สำหรับ Amazon RDS endpoint คือ\nสร้างใน private hosted zone สำหรับ Amazon Route 53 ในระหว่างการปรับใช้ แอปพลิเคชันล้มเหลว\nเพื่อเริ่มต้น Troubleshooting เปิดเผยว่า db.example.com ไม่สามารถแก้ไขได้บน Amazon EC2\nตัวอย่าง สถาปนิกโซลูชันยืนยันว่าชุดเรกคอร์ดถูกสร้างขึ้นอย่างถูกต้องในเส้นทาง\n53.สถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันในการแก้ไขปัญหานี้\n(เลือกสองข้อ)",
+    "stemTh": "บริษัทใช้หลาย AWS account โดย DNS record อยู่ใน **private hosted zone** ของ **Amazon Route 53** ใน Account A แอปและฐานข้อมูลรันใน Account B\nสถาปนิกจะ deploy แอป two-tier ใน VPC ใหม่ เพื่อให้ตั้งค่าง่าย record CNAME `db.example.com` สำหรับ endpoint ของ **Amazon RDS** ถูกสร้างไว้ใน private hosted zone ระหว่าง deploy แอปเริ่มทำงานไม่ได้ เพราะ `db.example.com` resolve บน EC2 ไม่ได้ ทั้งที่ record ถูกต้องใน Route 53\nชุดขั้นตอนใดสองข้อจะแก้ปัญหานี้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ปรับใช้ฐานข้อมูลบนอินสแตนซ์ EC2 ที่แยกต่างหากใน VPC ใหม่ สร้างชุดบันทึก\nสำหรับ IP ส่วนตัวของอินสแตนซ์ใน private hosted zone.",
-      "B": "ใช้ SSH เพื่อเชื่อมต่อกับอินสแตนซ์ระดับแอปพลิเคชัน EC2 เพิ่ม RDS endpoint IP\nที่อยู่ในไฟล์ /etc/resolv.conf",
-      "C": "สร้าง authorization เพื่อเชื่อมโยง private hosted zone ในบัญชี A กับ VPC ใหม่ในบัญชี B",
-      "D": "สร้าง private hosted zone สำหรับโดเมน com ตัวอย่างในบัญชี B กำหนดค่า\nการจำลองแบบ Route 53 ระหว่างบัญชี AWS",
-      "E": "เชื่อมโยง VPC ใหม่ในบัญชี B กับโซนที่โฮสต์ในบัญชี A\nลบ association authorization ในบัญชี A"
+      "A": "**deploy** ฐานข้อมูลบน **EC2 instance** แยกใน **VPC** ใหม่ และสร้าง **record** ของ **private IP** ของ **instance** นั้นใน **private hosted zone**",
+      "B": "**SSH** เข้า **EC2** ของ **application tier** แล้วเพิ่ม **IP address** ของ **RDS endpoint** ในไฟล์ `/**etc/resolv.conf**`",
+      "C": "สร้าง **authorization** เพื่อเชื่อม **private hosted zone** ใน **Account A** กับ **VPC** ใหม่ใน **Account B**",
+      "D": "สร้าง **private hosted zone** สำหรับโดเมน **example.com** ใน **Account B** และตั้ง **Route** 53 **replication** ระหว่างบัญชี",
+      "E": "เชื่อม **VPC** ใหม่ใน **Account B** กับ **hosted zone** ใน **Account A** แล้วลบ **association authorization** ใน **Account A**"
     },
-    "answerTh": "คำตอบ C และ E เป็นขั้นตอน cross-account VPC association สองฝั่ง: เจ้าของ hosted zone ใน Account A อนุญาต VPC ID/account ให้ associate ก่อน จากนั้นเจ้าของ VPC ใน Account B ทำ association กับ hosted zone เมื่อ association สำเร็จแล้วลบ authorization ที่ใช้ครั้งเดียวได้",
+    "answerTh": "คำตอบ **C**, **E** — **private hosted zone** จะตอบชื่อได้เฉพาะ **VPC** ที่ **associate** ไว้ การ **associate** ข้ามบัญชีต้องทำ 2 ขั้นตอน: **C Account A** สร้าง **VPC association authorization** ให้ **VPC** ใน **Account B** ก่อน และ **E Account B** สร้าง **association** กับ **hosted zone** ใน **Account A** แล้วลบ **authorization** ที่ไม่ต้องใช้แล้ว เมื่อทำแล้ว **EC2** ใน **VPC** ใหม่จึง **resolve** `**db.example.com**` ได้",
     "distractorsTh": {
-      "A": "โจทย์ยืนยันว่า CNAME ไป RDS endpoint ถูกแล้ว ปัญหาอยู่ที่ VPC ใหม่ไม่ได้ associate กับ zone; การย้าย DB ไป EC2 เปลี่ยน architecture โดยไม่แก้ DNS sharing",
-      "B": "IP ของ RDS อาจเปลี่ยนและไม่ควร hard-code ใน resolv.conf; ควร resolve endpoint DNS ผ่าน Route 53 private hosted zone ที่ associate ถูกต้อง",
-      "D": "Route 53 private hosted zone ไม่ได้มีการตั้ง replication แบบนี้ และการคัดลอก zone ซ้ำสร้างงานดูแล record สองชุดโดยไม่จำเป็น"
+      "A": "การ **deploy** ฐานข้อมูลเองบน **EC2** ไม่ใช้ **RDS endpoint** ที่ต้องการ และ **record** ใน **PHZ** ที่ไม่ได้ **associate** กับ **VPC** ยังไม่ช่วยให้ **resolve** ได้",
+      "B": "การแก้ `/**etc/resolv.conf**` รายเครื่องไม่ยั่งยืน และไม่ใช่วิธีที่ **Route** 53 ควรใช้ นอกจากนี้ **resolver** ของ **VPC** ยังถูกใช้งานอยู่",
+      "D": "**Route** 53 ไม่มีฟีเจอร์ **replication** ของ **hosted zone** ระหว่างบัญชีแบบนี้ และการสร้าง **zone** ซ้ำชื่อจะแยกกันเป็นคนละ **zone**"
     },
-    "shortNoteTh": "• Private hosted zone: DNS zone ภายใน VPC ที่ associate ไว้\n• Cross-account association: ต้อง authorize ที่ account เจ้าของ zone แล้วให้ account เจ้าของ VPC ทำ association\n• CNAME: record ชี้ชื่อหนึ่งไปยัง DNS name อีกชื่อ เช่น RDS endpoint\n• Association authorization: สิทธิ์ชั่วคราวให้ VPC จาก account อื่นมา associate zone; ลบได้หลัง association สำเร็จ\n• RDS endpoint: DNS name ที่ AWS จัดการและอาจเปลี่ยน IP เมื่อ failover\n• /etc/resolv.conf: ตั้งค่า DNS resolver ของ Linux ไม่ใช่ที่เก็บ static mapping สำหรับ RDS endpoint",
-    "overviewTh": "Account A authorize VPC ID จาก Account B → Account B associate VPC กับ Route 53 private hosted zone → EC2 ใน VPC ใหม่ query db.example.com และได้ RDS endpoint",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Private hosted zone** (**PHZ**) โซน **DNS** ที่ตอบเฉพาะจาก **VPC** ที่ **associate** ไว้\n• **CNAME record alias** ของชื่อหนึ่งไปยังอีกชื่อหนึ่ง\n• **VPC association authorization** สิทธิ์ที่ให้บัญชีอื่นเชื่อม **VPC** เข้ากับ **PHZ** ของเราได้\n• **Cross-account association** การเชื่อม **PHZ** กับ **VPC** ที่อยู่คนละบัญชี\n• **Amazon RDS endpoint** ชื่อที่ใช้เข้าถึงฐานข้อมูล\n• /**etc/resolv.conf** ไฟล์ตั้งค่า **DNS resolver** ของ **Linux**\n• ตัวหลอก: **deploy DB** บน **EC2**, แก้ **resolv.conf** และ **replication** ระหว่างบัญชี",
+    "overviewTh": "ดีไซน์ที่ชนะเชื่อม VPC เข้ากับ PHZ ข้ามบัญชี:\n1) Account A อนุญาต VPC ใน Account B ผ่าน authorization\n2) Account B สร้าง association ระหว่าง VPC กับ PHZ\n3) ลบ authorization ทิ้งหลังเชื่อมแล้ว เพื่อไม่ให้ค้างสิทธิ์\nภาพด้านล่างแบ่งเป็นสามชั้น: Account A → authorization → VPC ใน Account B",
     "overviewFlow": [
-      "Account A: authorize association",
-      "Account B: associate VPC",
-      "Private hosted zone",
-      "EC2 resolves RDS CNAME"
+      "Account A สร้าง association authorization",
+      "Account B เชื่อม VPC กับ PHZ",
+      "ลบ authorization ที่ไม่ใช้แล้ว",
+      "EC2 ใน VPC resolve db.example.com ได้"
     ],
-    "memoryTipTh": "Private hosted zone ข้าม account ต้องสองขั้น: authorize ฝั่ง zone ก่อน แล้ว associate ฝั่ง VPC; ทำเสร็จค่อยลบ authorization",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Account A",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Account A",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Private hosted zone example.com",
+                  "detail": "มี record db.example.com"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การอนุญาตและเชื่อมต่อ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Account A",
+              "tag": "สร้างตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "VPC association authorization",
+                  "detail": "อนุญาต VPC ของ Account B"
+                }
+              ]
+            },
+            {
+              "label": "Account B",
+              "tag": "สร้างตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "VPC association",
+                  "detail": "เชื่อม VPC กับ PHZ แล้วลบ authorization",
+                  "via": "เชื่อม"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้ DNS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC ใหม่ใน Account B",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 แอป",
+                  "detail": "resolve db.example.com ได้"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Account A อนุญาต VPC ของ Account B",
+        "Account B เชื่อม VPC กับ PHZ ที่อยู่ใน Account A"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "PHZ ข้ามบัญชี → Account เจ้าของ PHZ ต้องสร้าง authorization แล้วอีกบัญชีต้อง associate แล้วลบ authorization",
+    "references": [
+      {
+        "label": "Route 53: การเชื่อม VPC ข้ามบัญชีกับ private hosted zone",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-associate-vpcs-different-account.html"
+      }
+    ],
     "sourceTermsEn": [
-      "Association authorization",
-      "Private hosted zone",
-      "/etc/resolv.conf",
+      "AWS accounts",
+      "AWS Organizations",
+      "Account A",
+      "Account B",
+      "private hosted zone",
       "Amazon Route 53",
-      "Troubleshooting",
-      "RDS endpoint",
-      "Amazon EC2",
-      "Amazon RDS",
-      "deployment",
-      "Route 53",
-      "Amazon",
       "CNAME",
-      "AWS",
-      "aws",
-      "DNS",
-      "ec2",
-      "EC2",
-      "RDS",
-      "SSH",
       "VPC",
-      "IP"
+      "Amazon RDS",
+      "authorization",
+      "/etc/resolv.conf",
+      "Route 53 replication"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Association authorization",
-        "meaning": "สิทธิ์ชั่วคราวให้ VPC จาก account อื่นมา associate zone; ลบได้หลัง association สำเร็จ"
+        "term": "Private hosted zone",
+        "meaning": "โซน DNS ที่ตอบชื่อได้เฉพาะจาก VPC ที่ associate ไว้"
       },
       {
-        "term": "Private hosted zone",
-        "meaning": "zone ของ Route 53 สำหรับชื่อ DNS ที่ต้อง resolve จาก VPC ที่ผูกไว้"
+        "term": "CNAME record",
+        "meaning": "record ที่ทำให้ชื่อหนึ่งชี้ไปยังอีกชื่อหนึ่ง"
+      },
+      {
+        "term": "VPC association authorization",
+        "meaning": "สิทธิ์ที่เจ้าของ PHZ สร้างเพื่ออนุญาตให้ VPC อีกบัญชีเชื่อมได้"
+      },
+      {
+        "term": "Cross-account association",
+        "meaning": "การเชื่อม PHZ กับ VPC ที่อยู่คนละบัญชี"
+      },
+      {
+        "term": "Amazon RDS endpoint",
+        "meaning": "ชื่อโฮสต์ที่ใช้เชื่อมต่อฐานข้อมูล RDS"
       },
       {
         "term": "/etc/resolv.conf",
-        "meaning": "ตั้งค่า DNS resolver ของ Linux ไม่ใช่ที่เก็บ static mapping สำหรับ RDS endpoint"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Troubleshooting",
-        "meaning": "ดู error message, CloudTrail event, SCP ที่ inherit และ IAM policy simulator"
-      },
-      {
-        "term": "RDS endpoint",
-        "meaning": "DNS name ที่ AWS จัดการและอาจเปลี่ยน IP เมื่อ failover"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "CNAME",
-        "meaning": "record ชี้ชื่อหนึ่งไปยัง DNS name อีกชื่อ เช่น RDS endpoint"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-      },
-      {
-        "term": "SSH",
-        "meaning": "โปรโตคอลเชื่อมต่อและบริหารเครื่องระยะไกลแบบเข้ารหัส"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "meaning": "ไฟล์ตั้งค่า DNS resolver ของ Linux"
       }
-    ]
+    ],
+    "format": 2
   },
   "16": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้อินสแตนซ์ Amazon EC2 เพื่อปรับใช้กลุ่มเว็บเพื่อโฮสต์ไซต์บล็อก EC2\nอินสแตนซ์อยู่หลัง Application Load Balancer (ALB) และได้รับการกำหนดค่าใน Auto Scaling\nกลุ่ม เว็บแอปพลิเคชันจัดเก็บเนื้อหาบล็อกทั้งหมดบนวอลุ่ม Amazon EFS\nบริษัทเพิ่งเพิ่มฟีเจอร์สำหรับบล็อกเกอร์ในการเพิ่มวิดีโอลงในโพสต์ ดึงดูด 10 คน\nคูณปริมาณการรับส่งข้อมูลของผู้ใช้ก่อนหน้า ในช่วงเวลาเร่งด่วนของวัน ผู้ใช้จะรายงานปัญหาการบัฟเฟอร์และการหมดเวลา\nขณะพยายามเข้าถึงไซต์หรือดูวิดีโอ\nการใช้งานแบบใดที่คุ้มค่าและปรับขนาดได้มากที่สุดซึ่งจะแก้ไขปัญหาสำหรับผู้ใช้?",
+    "stemTh": "บริษัทใช้ **EC2** deploy เว็บฟาร์มสำหรับบล็อก อยู่หลัง **Application Load Balancer** และ Auto Scaling group เนื้อหาบล็อกทั้งหมดเก็บใน **Amazon EFS** เมื่อเพิ่มฟีเจอร์แนบวิดีโอ ทราฟฟิกเพิ่มเป็น 10 เท่า ช่วงเวลาเร่งด่วนผู้ใช้เจอการ buffer และ timeout\nโซลูชันใดคุ้มค่าที่สุดและ scale ได้ และแก้ปัญหาให้ผู้ใช้?",
     "optionsTh": {
-      "A": "กำหนดค่า Amazon EFS ใหม่เพื่อเปิดใช้งาน I/O สูงสุด",
-      "B": "อัปเดตบล็อกไซต์เพื่อใช้วอลุ่ม instance store สำหรับการจัดเก็บ คัดลอกเนื้อหาไซต์\nไปยังไดรฟ์ข้อมูลเมื่อเปิดตัวและไปยัง Amazon S3 เมื่อปิดระบบ",
-      "C": "กำหนดค่า Amazon CloudFront distribution ชี้การกระจายไปที่\nS3 bucket และย้ายวิดีโอจาก EFS ไปยัง Amazon S3.",
-      "D": "ตั้งค่า Amazon CloudFront distribution สำหรับเนื้อหาไซต์ทั้งหมด และชี้ไปที่\nจำหน่ายที่ ALB"
+      "A": "ปรับ **Amazon EFS** ให้เปิด **I/O** สูงสุด",
+      "B": "เปลี่ยนแอปให้ใช้ **instance store volume** เป็นที่เก็บ คัดลอกเนื้อหาตอน **launch** และคัดลอกไป **S3** ตอน **shutdown**",
+      "C": "ตั้ง **Amazon CloudFront distribution** ชี้ไปยัง **S3 bucket** และย้ายวิดีโอจาก **EFS** ไปยัง **S3**",
+      "D": "ตั้ง **CloudFront distribution** สำหรับเนื้อหาทั้งหมดของเว็บ โดยชี้ไปยัง **ALB**"
     },
-    "answerTh": "คำตอบ C แยก static video content ออกจาก application fleet: ย้ายวิดีโอไป S3 ซึ่งรองรับ object จำนวนมากและ scale ได้ จากนั้นใช้ CloudFront cache/ส่งวิดีโอจาก edge ใกล้ผู้ใช้ ลดการอ่าน EFS และ bandwidth ที่ ALB/EC2 ต้องรับ ขณะที่แอปแบบ dynamic ยังใช้ origin เดิมได้ตามรูปแบบการตั้งค่า",
+    "answerTh": "คำตอบ **C** — วิดีโอเป็นไฟล์ขนาดใหญ่ที่ควรส่งจาก **S3** ผ่าน **CloudFront** ที่มี **edge cache** ใกล้ผู้ใช้ จึงลดโหลดของ **EC2** และ **EFS** และ **scale** ได้โดยไม่ต้องเพิ่ม **instance** ตามการดูวิดีโอ ค่าใช้จ่ายของ **S3** ต่ำกว่าการเก็บและส่งไฟล์ใหญ่ผ่าน **EFS** และ **EC2** ทำให้เป็นทางที่คุ้มค่าที่สุด",
     "distractorsTh": {
-      "A": "EFS maximum I/O อาจเพิ่ม aggregate throughput สำหรับงาน parallel แต่ไม่ได้ลดระยะทาง/latency ของผู้ชมทั่วโลกหรือช่วย CDN cache วิดีโอ และอาจไม่ใช่ค่าใช้จ่ายต่ำสุด",
-      "B": "Instance store เป็น storage ชั่วคราวที่ผูกกับอายุ EC2; copy เนื้อหาทุกครั้งตอน launch/shutdown เพิ่มขั้นตอนและเสี่ยงข้อมูลหาย ไม่ใช่ object storage สำหรับ video delivery",
-      "D": "CloudFront ช่วย cache ได้ แต่ถ้าวิดีโอยังอยู่ใน EFS และผ่าน ALB/EC2 origin ก็ยังใช้ application fleet เป็นแหล่งส่งไฟล์และเพิ่มภาระ origin; ย้ายวิดีโอไป S3 ตรงกว่าและคุ้มกว่า"
+      "A": "**EFS** ไม่ได้ออกแบบมาให้ส่งวิดีโอขนาดใหญ่จำนวนมากให้ผู้ใช้ และการเพิ่ม **I/O** ยังมีค่าใช้จ่ายสูงและไม่แก้ปัญหา **egress** ที่ **edge**",
+      "B": "**instance store** เป็นพื้นที่ชั่วคราวที่หายเมื่อหยุดเครื่อง การคัดลอกทั้งเนื้อหาและการซิงก์ไป **S3** ตอน **shutdown** เสี่ยงและซับซ้อน",
+      "D": "**CloudFront** ที่ชี้ไป **ALB** ยัง **cache** เนื้อหาได้จำกัดและวิดีโอยังถูกดึงจาก **EFS** ผ่าน **EC2** ทำให้โหลดและค่าใช้จ่ายสูงกว่าการส่งจาก **S3**"
     },
-    "shortNoteTh": "• EFS: shared file system ที่ mount ให้หลาย EC2 instances\n• Maximum I/O performance mode: รองรับการทำงานขนานสูง/aggregate throughput โดยแลก latency เพิ่มได้\n• S3: object storage เหมาะกับวิดีโอและ static assets ปริมาณมาก\n• CloudFront: CDN cache ที่ edge locations ลด latency และโหลดจาก origin\n• ALB/EC2: เหมาะกับ application logic/dynamic requests\n• Instance store: block storage ชั่วคราวของ host; ข้อมูลไม่ทนทานเมื่อ instance ถูกหยุด/ย้าย\n• Origin: backend ที่ CloudFront ดึง content มาให้ผู้ชม",
-    "overviewTh": "วิดีโอถูกย้ายจาก EFS ไป S3 → CloudFront ดึงและ cache จาก S3 edge ใกล้ผู้ใช้ → EC2/ALB เหลือรับ dynamic application requests แทนส่งทุก byte ของวิดีโอ",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon EFS** ระบบไฟล์แบบ **network** แชร์ระหว่าง **instance**\n• **Instance store** พื้นที่เก็บข้อมูลชั่วคราวที่ติดกับเครื่อง หายเมื่อหยุดเครื่อง\n• **Amazon S3 object storage** ที่ทนทานและคุ้มค่าสำหรับไฟล์ขนาดใหญ่\n• **Amazon CloudFront CDN** ที่ **cache** เนื้อหาที่ **edge** ใกล้ผู้ใช้\n• **Origin** ต้นทางที่ **CloudFront** ดึงเนื้อหา\n• **Application Load Balancer** ตัวกระจายโหลดระดับ **HTTP**\n• ตัวหลอก: **EFS I/O**, **instance store** และ **CloudFront** ชี้ **ALB**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกวิดีโอออกจาก EC2:\n1) ย้ายวิดีโอจาก EFS ไปเก็บใน S3\n2) CloudFront ดึงและ cache วิดีโอที่ edge\n3) EC2 เหลือหน้าที่ให้บริการเนื้อหาบล็อกและไม่รับภาระการส่งวิดีโอ\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → CloudFront → S3 และ EC2",
     "overviewFlow": [
-      "Upload video",
-      "Amazon S3",
-      "CloudFront edge cache",
-      "Viewers; ALB handles app requests"
+      "ย้ายวิดีโอจาก EFS ไป S3",
+      "ผู้ใช้ดูวิดีโอผ่าน CloudFront",
+      "CloudFront cache และส่งจาก edge",
+      "EC2 ไม่ต้องรับภาระการส่งวิดีโอ"
     ],
-    "memoryTipTh": "ไฟล์วิดีโอ/static หนักและผู้ใช้กระจายทั่วโลก = S3 + CloudFront; ให้ EC2/ALB ทำ dynamic logic ไม่ใช่ส่ง media ทุกครั้ง",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อินเทอร์เน็ต",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้อ่านและผู้ชมวิดีโอ",
+                  "detail": "ขอเนื้อหาและวิดีโอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "tag": "สร้างตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Distribution",
+                  "detail": "cache วิดีโอใกล้ผู้ใช้",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "tag": "สร้างตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไฟล์วิดีโอ",
+                  "detail": "ย้ายมาจาก EFS"
+                }
+              ]
+            },
+            {
+              "label": "ALB + EC2 (เนื้อหาบล็อก)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EFS",
+                  "detail": "เนื้อหาบล็อกที่เหลือ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เข้า CloudFront ซึ่ง cache และส่งต่อไป S3",
+        "วิดีโอถูกดึงจาก S3 ทำให้ EC2 และ EFS ไม่รับภาระ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "วิดีโอและไฟล์ใหญ่ที่ traffic สูง → ย้ายไป S3 แล้วส่งผ่าน CloudFront (ไม่ใช่ EFS หรือ instance store)",
+    "references": [
+      {
+        "label": "CloudFront origin ที่เป็น S3",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html"
+      }
+    ],
     "sourceTermsEn": [
-      "Application Load Balancer",
-      "CloudFront distribution",
-      "Amazon CloudFront",
-      "Instance store",
-      "Auto scaling",
-      "Auto Scaling",
       "Amazon EC2",
+      "Application Load Balancer",
+      "Auto Scaling group",
       "Amazon EFS",
-      "CloudFront",
-      "deployment",
+      "video",
+      "instance store",
       "Amazon S3",
-      "S3 bucket",
-      "Amazon",
-      "MOST",
-      "ALB",
-      "ec2",
-      "EC2",
-      "EFS",
-      "S3"
+      "Amazon CloudFront",
+      "origin"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
-      },
-      {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์แบบ network ที่แชร์ได้ระหว่าง instance"
       },
       {
         "term": "Instance store",
-        "meaning": "block storage ชั่วคราวของ host; ข้อมูลไม่ทนทานเมื่อ instance ถูกหยุด/ย้าย"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
+        "meaning": "พื้นที่ชั่วคราวที่ติดกับเครื่องโฮสต์ ข้อมูลหายเมื่อหยุดเครื่อง"
       },
       {
         "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      }
-    ]
-  },
-  "17": {
-    "stemTh": "บริษัทที่มีสำนักงานทั่วโลกมีการเชื่อมต่อ 1 Gbps AWS Direct Connect ไปยังเครื่องเดียว\nAWS Region. เครือข่าย on-premises ของบริษัทใช้การเชื่อมต่อเพื่อสื่อสารด้วย\nทรัพยากรของบริษัทใน AWS Cloud การเชื่อมต่อมีอินเทอร์เฟซเสมือนส่วนตัวเดียว\nที่เชื่อมต่อกับ VPC ตัวเดียว\nสถาปนิกโซลูชันต้องใช้โซลูชันที่เพิ่ม Direct Connect ที่ซ้ำซ้อน\nการเชื่อมต่อใน Region เดียวกัน โซลูชันนี้ยังต้องมีการเชื่อมต่อกับ Regions อื่นๆ ด้วย\nผ่านการเชื่อมต่อ Direct Connect คู่เดียวกับที่บริษัทขยายไปสู่อื่นๆ\nRegionsโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้?",
-    "optionsTh": {
-      "A": "จัดเตรียม Direct Connect gateway ลบเสมือนส่วนตัวที่มีอยู่\nอินเตอร์เฟซจากการเชื่อมต่อที่มีอยู่ สร้างไดเร็กต์ที่สอง\nเชื่อมต่อการเชื่อมต่อ สร้างอินเทอร์เฟซเสมือนส่วนตัวใหม่ในแต่ละอัน\nการเชื่อมต่อและเชื่อมต่ออินเทอร์เฟซเสมือนส่วนตัวทั้งสองเข้ากับ Direct\nเชื่อมต่อเกตเวย์ เชื่อมต่อ Direct Connect gateway เข้ากับซิงเกิล\nVPC.",
-      "B": "เก็บอินเทอร์เฟซเสมือนส่วนตัวที่มีอยู่ สร้าง Direct Connect ที่สอง\nการเชื่อมต่อ สร้างอินเทอร์เฟซเสมือนส่วนตัวใหม่บนการเชื่อมต่อใหม่และเชื่อมต่อ\nอินเทอร์เฟซเสมือนส่วนตัวใหม่เป็น VPC.",
-      "C": "เก็บอินเทอร์เฟซเสมือนส่วนตัวที่มีอยู่ไว้ สร้าง Direct Connect ที่สอง\nการเชื่อมต่อ สร้างอินเทอร์เฟซเสมือนสาธารณะใหม่บนการเชื่อมต่อใหม่และเชื่อมต่อ\nอินเทอร์เฟซเสมือนสาธารณะใหม่เป็น VPC.",
-      "D": "จัดเตรียม transit gateway เดียว ลบอินเทอร์เฟซเสมือนส่วนตัวที่มีอยู่ออกจาก\nการเชื่อมต่อที่มีอยู่ สร้างการเชื่อมต่อ Direct Connect ที่สอง สร้างใหม่\nอินเทอร์เฟซเสมือนส่วนตัวในแต่ละการเชื่อมต่อ และเชื่อมต่อทั้งเสมือนส่วนตัว\nอินเตอร์เฟสกับ transit gateway เชื่อมโยง transit gateway กับ VPC เดียว"
-    },
-    "answerTh": "คำตอบ A ใช้ Direct Connect gateway เป็นจุดเชื่อมต่อที่รองรับ private virtual interfaces จากหลาย Direct Connect connections และเชื่อมไปยัง VPCs ผ่าน virtual private gateways ในหลาย Region จึงรองรับทั้ง redundancy และการขยายข้าม Region ได้ ในการออกแบบจริง DX gateway associate กับ VGW ของ VPC (ไม่ใช่เชื่อมกับ VPC โดยตรงตามถ้อยคำย่อในตัวเลือก)",
-    "distractorsTh": {
-      "B": "private VIF แยกสองเส้นไป VPC เดียวอาจให้ redundancy ภายใน Region แต่ไม่มี Direct Connect gateway สำหรับรวมการเชื่อมต่อและขยายไปหลาย Region ตามข้อกำหนด",
-      "C": "Public VIF ใช้เข้าถึง AWS public services เช่น S3 public endpoints ไม่ได้เชื่อม private VPC CIDRs โดยตรง",
-      "D": "Transit Gateway integration ต้องใช้ transit VIF และ DX gateway architecture; private VIF ที่เชื่อมเข้ากับ transit gateway ตามตัวเลือกไม่ตรงชนิด interface และขั้นตอนที่ต้องใช้"
-    },
-    "shortNoteTh": "• AWS Direct Connect: ลิงก์เครือข่ายเฉพาะจาก on-premises ไป AWS\n• Connection redundancy: สอง physical connections ลด single-link failure; ต้องวางตาม resilience model ที่ต้องการ\n• Private VIF: เชื่อม on-premises เข้าถึง private AWS resources ผ่าน VGW หรือ DX gateway\n• Public VIF: เข้าถึง AWS public service endpoints\n• Direct Connect gateway: เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts\n• Virtual private gateway (VGW): gateway ที่แนบกับ VPC เพื่อเชื่อม private network\n• Transit VIF + DX gateway: ใช้เชื่อม Direct Connect ไป Transit Gateway",
-    "overviewTh": "On-premises router มี private VIF จาก connection ทั้งสอง → Direct Connect gateway รวม private connectivity → associate กับ VGW ของ VPC ปัจจุบันและ VPC ใน Region ใหม่เมื่อขยาย",
-    "overviewFlow": [
-      "DX connection A + B",
-      "Private VIFs",
-      "Direct Connect gateway",
-      "VGWs → VPCs across Regions"
-    ],
-    "memoryTipTh": "ขยาย private Direct Connect ไปหลาย Regions ให้จำ DX gateway; public VIF ไป AWS public services, ส่วน Transit Gateway ใช้ transit VIF + DX gateway",
-    "sourceCaveatTh": "ตัวเลือกย่อว่าเชื่อม Direct Connect gateway กับ VPC โดยตรง; ใน implementation จริงต้อง associate Direct Connect gateway กับ virtual private gateway ของ VPC",
-    "sourceTermsEn": [
-      "Direct Connect gateway",
-      "AWS Direct Connect",
-      "Transit Gateway",
-      "Direct Connect",
-      "on-premises",
-      "Regions",
-      "Region",
-      "GBps",
-      "AWS",
-      "aws",
-      "VPC"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "Direct Connect gateway",
-        "meaning": "เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts"
-      },
-      {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
-      },
-      {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "GBps",
-        "meaning": "กิกะไบต์ต่อวินาที เป็นหน่วยอัตราการรับส่งข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      }
-    ]
-  },
-  "18": {
-    "stemTh": "บริษัทแห่งหนึ่งมีเว็บแอปพลิเคชันที่อนุญาตให้ผู้ใช้อัปโหลดวิดีโอสั้น วิดีโอต่างๆ\nเก็บไว้ในโวลุ่ม Amazon EBS และวิเคราะห์โดยซอฟต์แวร์การจดจำแบบกำหนดเองสำหรับ\nการจัดหมวดหมู่\nเว็บไซต์มีเนื้อหาคงที่ซึ่งมีปริมาณการเข้าชมผันแปรและมีจุดสูงสุดในบางเดือน ที่\nสถาปัตยกรรมประกอบด้วยอินสแตนซ์ Amazon EC2 ที่ทำงานอยู่ใน Auto Scaling group สำหรับเว็บ\nแอปพลิเคชันและอินสแตนซ์ EC2 ที่ทำงานอยู่ใน Auto Scaling group เพื่อประมวลผล Amazon SQS\nqueue. บริษัทต้องการออกแบบสถาปัตยกรรมแอปพลิเคชันใหม่เพื่อลดการใช้ operational overhead\nบริการจัดการ AWS เมื่อเป็นไปได้ และลบการพึ่งพาซอฟต์แวร์บุคคลที่สาม\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้",
-    "optionsTh": {
-      "A": "ใช้ Amazon ECS containers สำหรับเว็บแอปพลิเคชันและ Spot instances สำหรับ Auto\nกลุ่มสเกลที่ประมวลผล SQS queue แทนที่ซอฟต์แวร์ที่กำหนดเองด้วย\nAmazon Rekognition เพื่อจัดหมวดหมู่วิดีโอ",
-      "B": "จัดเก็บวิดีโอที่อัปโหลดใน Amazon EFS และต่อเชื่อมระบบไฟล์กับ EC2\nอินสแตนซ์สำหรับเว็บแอปพลิเคชัน ประมวลผล SQS queue ด้วย AWS Lambda\nฟังก์ชันที่เรียก Amazon Rekognition API เพื่อจัดหมวดหมู่วิดีโอ",
-      "C": "โฮสต์เว็บแอปพลิเคชันใน Amazon S3 เก็บวิดีโอที่อัปโหลดไว้ใน\nAmazon S3. ใช้ S3 event notification เพื่อเผยแพร่เหตุการณ์ไปยัง SQS\nqueue. ประมวลผล SQS queue ด้วยฟังก์ชัน AWS Lambda ที่\nเรียก Amazon Rekognition API เพื่อจัดหมวดหมู่วิดีโอ",
-      "D": "ใช้ AWS Elastic Beanstalk เพื่อเรียกใช้อินสแตนซ์ EC2 ใน Auto Scaling group สำหรับ\nเว็บแอปพลิเคชันและเปิดใช้งานสภาพแวดล้อมของผู้ปฏิบัติงานเพื่อประมวลผล SQS queue แทนที่\nซอฟต์แวร์ที่กำหนดเองพร้อม Amazon Rekognition เพื่อจัดหมวดหมู่วิดีโอ"
-    },
-    "answerTh": "คำตอบ C ย้าย static website และ video objects ไป S3 ซึ่งรองรับ traffic ที่ผันผวนโดยไม่ต้อง scale web EC2 เอง เมื่ออัปโหลดวิดีโอ S3 ส่ง event ไป SQS เพื่อ decouple งานประมวลผล แล้ว Lambda ดึงงานและเรียก Amazon Rekognition แทนซอฟต์แวร์รู้จำที่ดูแลเอง",
-    "distractorsTh": {
-      "A": "ECS และ Spot instances ยังต้องจัดการ container service/compute และ Spot interruption; ไม่ลด operational overhead ได้เท่าการใช้ S3 + Lambda สำหรับ static site และ queue processing",
-      "B": "EFS ยังต้อง mount/manage file system และ EC2 web fleet; วิดีโอเหมาะกับ object storage มากกว่า shared filesystem และโจทย์ต้องการลด host operations",
-      "D": "Elastic Beanstalk ลดงานบางส่วนแต่ยังจัดการ EC2/worker environments และ autoscaling; ไม่ใช่ serverless static hosting และ queue processing ที่มี overhead ต่ำสุด"
-    },
-    "shortNoteTh": "• S3 static hosting: เสิร์ฟ HTML/CSS/JS โดยไม่ใช้ web server fleet\n• S3 object storage: เก็บ video files เป็น objects\n• S3 event notification: ส่งเหตุการณ์ upload/create object ไป SQS/Lambda/EventBridge ตามการตั้งค่า\n• SQS: buffer/decouple งาน asynchronous\n• Lambda: ประมวลผล message ตาม event โดยไม่จัดการ EC2\n• Amazon Rekognition: managed image/video analysis เช่น label detection\n• EBS: block storage ผูกกับ EC2; ไม่ใช่ object store สำหรับ direct media scale-out\n• EFS: shared file system ที่ mount ให้ EC2\n• ECS/Spot/Elastic Beanstalk: ยังมี compute/container/worker resources ที่ต้องกำหนด scaling และ lifecycle",
-    "overviewTh": "Browser ขอ static site จาก S3 → วิดีโอ upload ไป S3 → S3 event ส่ง message เข้า SQS → Lambda อ่าน message → Rekognition วิเคราะห์วิดีโอ → บันทึกผลตาม workflow ของแอป",
-    "overviewFlow": [
-      "Static app + video in S3",
-      "S3 upload event",
-      "SQS queue",
-      "Lambda → Rekognition"
-    ],
-    "memoryTipTh": "งานที่เป็น static content + upload event + queue + managed recognition ให้จับคู่ S3 → SQS → Lambda → Rekognition เพื่อตัด EC2 fleet ออก",
-    "sourceTermsEn": [
-      "S3 event notification",
-      "Operational overhead",
-      "Amazon Rekognition",
-      "Auto Scaling group",
-      "Elastic Beanstalk",
-      "Spot Instances",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EBS",
-      "Amazon EC2",
-      "Amazon ECS",
-      "Amazon EFS",
-      "Amazon SQS",
-      "AWS Lambda",
-      "Containers",
-      "EBS volume",
-      "Amazon S3",
-      "container",
-      "Amazon",
-      "Lambda",
-      "queue",
-      "Spot",
-      "API",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "ECS",
-      "EFS",
-      "SQS",
-      "S3"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "S3 event notification",
-        "meaning": "trigger Lambda เมื่อ object ถูกสร้าง"
-      },
-      {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "Amazon Rekognition",
-        "meaning": "managed image/video analysis เช่น label detection"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Elastic Beanstalk",
-        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
-      },
-      {
-        "term": "Spot Instances",
-        "meaning": "กำลังประมวลผล EC2 ที่ใช้ capacity ส่วนเกินในราคาต่ำกว่า แต่ AWS อาจเรียกคืนได้"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Containers",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-      },
-      {
-        "term": "Spot",
-        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      }
-    ]
-  },
-  "19": {
-    "stemTh": "บริษัทแห่งหนึ่งมีแอปพลิเคชัน serverless ประกอบด้วย Amazon CloudFront, Amazon API\nฟังก์ชันเกตเวย์และ AWS Lambda กระบวนการปรับใช้ปัจจุบันของรหัสแอปพลิเคชัน\nคือการสร้างหมายเลขเวอร์ชันใหม่ของฟังก์ชัน Lambda และเรียกใช้สคริปต์ AWS CLI เพื่ออัปเดต\nหากเวอร์ชันฟังก์ชันใหม่มีข้อผิดพลาด สคริปต์ CLI อื่นจะแปลงกลับโดยการปรับใช้เวอร์ชันก่อนหน้า\nเวอร์ชันการทำงานของฟังก์ชัน ทางบริษัทขอลดเวลาในการปรับใช้ใหม่\nเวอร์ชันของตรรกะแอปพลิเคชันที่มาจากฟังก์ชัน Lambda และยังช่วยลดเวลาได้อีกด้วย\nตรวจจับและเปลี่ยนกลับเมื่อมีการระบุข้อผิดพลาด\nจะทำสิ่งนี้ให้สำเร็จได้อย่างไร",
-    "optionsTh": {
-      "A": "สร้างและปรับใช้สแต็ก AWS CloudFormation ที่ซ้อนกันด้วยสแต็กพาเรนต์\nประกอบด้วย AWS CloudFront distribution และ API Gateway และสแต็กย่อย\nที่มีฟังก์ชัน Lambda สำหรับการเปลี่ยนแปลง Lambda ให้สร้าง AWS\nCloudFormation เปลี่ยนชุดและปรับใช้ หากเกิดข้อผิดพลาด ให้คืนค่า AWS\nCloudFormation เปลี่ยนชุดเป็นเวอร์ชันก่อนหน้า",
-      "B": "ใช้ AWS SAM และ AWS ในตัว CodeDeploy เพื่อปรับใช้เวอร์ชันใหม่\nLambda version ค่อยๆ เปลี่ยนการรับส่งข้อมูลเป็นเวอร์ชันใหม่ และใช้\nฟังก์ชั่นการทดสอบก่อนการจราจรและหลังการจราจรเพื่อตรวจสอบรหัส Rollback ถ้า\nAmazon สัญญาณเตือน CloudWatch จะถูกทริกเกอร์",
-      "C": "Refactor สคริปต์ AWS CLI ให้เป็นสคริปต์เดียวที่ปรับใช้ Lambda version ใหม่\nเมื่อการปรับใช้เสร็จสิ้น การทดสอบสคริปต์จะดำเนินการ หากตรวจพบข้อผิดพลาด ให้เปลี่ยนกลับ\nไปที่ Lambda version.",
-      "D": "สร้างและปรับใช้สแต็ก AWS CloudFormation ที่ประกอบด้วย API Gateway ใหม่\nตำแหน่งข้อมูลอ้างอิง Lambda version ใหม่ เปลี่ยน CloudFront origin เป็น\nAPI ใหม่ Gateway endpoint ตรวจสอบข้อผิดพลาด และหากตรวจพบ ให้เปลี่ยน AWS\nCloudFront origin ไปยัง API Gateway endpoint ก่อนหน้า"
-    },
-    "answerTh": "คำตอบ B ใช้ Lambda deployment แบบ canary/linear ผ่าน CodeDeploy โดย SAM กำหนด deployment preference และ hooks สำหรับทดสอบก่อน/หลังย้าย traffic CloudWatch alarms ตรวจ metric ระหว่าง rollout แล้ว CodeDeploy rollback กลับ version ก่อนหน้าได้อัตโนมัติ ลดทั้งเวลาปล่อยและเวลาตรวจพบปัญหา",
-    "distractorsTh": {
-      "A": "CloudFormation change set แสดงการเปลี่ยน infrastructure ก่อน apply แต่ไม่ได้ทำ traffic shifting/testing ของ Lambda version หรือ auto rollback ตาม application alarms ได้ครบเท่า CodeDeploy",
-      "C": "รวม scripts ยังเป็นการ deploy แบบ all-at-once และตรวจ error หลัง deploy เอง จึงไม่ลด error detection window หรือได้ gradual rollout",
-      "D": "สร้าง API Gateway endpoint และเปลี่ยน CloudFront origin เพิ่ม infrastructure/configuration หลายชุด และต้องเปลี่ยน origin กลับเองแทน deployment traffic shifting ใน Lambda alias"
-    },
-    "shortNoteTh": "• AWS SAM: framework/template สำหรับ build/package/deploy serverless applications\n• Lambda version: immutable snapshot ของ function code/configuration\n• Lambda alias: pointer ที่ย้ายไป version และใช้เป็น target สำหรับ traffic shifting\n• CodeDeploy: orchestrates canary/linear traffic shifting และ rollback\n• Pre-traffic hook: ทดสอบ version ใหม่ก่อนส่ง production traffic\n• Post-traffic hook: ตรวจหลัง traffic ย้ายตามขั้นตอน\n• CloudWatch alarm: เฝ้า metric/error threshold และสั่ง rollback เมื่อผิดปกติ\n• Canary: ส่งสัดส่วนเล็กไป version ใหม่ก่อน; linear เพิ่ม traffic ทีละช่วง",
-    "overviewTh": "SAM ประกาศ Lambda alias + deployment preference → CodeDeploy ส่ง traffic ส่วนน้อยไป version ใหม่ → hooks/CloudWatch ตรวจ → ผ่านจึงเพิ่ม traffic ต่อ; alarm เกิดก็ rollback alias ไป version เดิม",
-    "overviewFlow": [
-      "SAM package",
-      "CodeDeploy shifts Lambda alias",
-      "Hooks + CloudWatch alarms",
-      "Complete rollout or auto rollback"
-    ],
-    "memoryTipTh": "ต้องการทยอยปล่อย Lambda พร้อมตรวจแล้ว rollback อัตโนมัติ = SAM + CodeDeploy + alias + CloudWatch alarm",
-    "sourceTermsEn": [
-      "CloudFront distribution",
-      "AWS CloudFormation",
-      "Amazon CloudFront",
-      "Amazon CloudWatch",
-      "CloudWatch alarm",
-      "Gateway endpoint",
-      "AWS CodeDeploy",
-      "CloudFormation",
-      "Lambda version",
-      "API Gateway",
-      "AWS Lambda",
-      "CloudFront",
-      "CloudWatch",
-      "CodeDeploy",
-      "deployment",
-      "serverless",
-      "Serverless",
-      "rollback",
-      "Rollback",
-      "AWS SAM",
-      "Amazon",
-      "Lambda",
-      "Origin",
-      "ALARM",
-      "API",
-      "AWS",
-      "aws",
-      "CLI",
-      "SAM"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
-      },
-      {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
+        "meaning": "object storage ที่ทนทานและเหมาะกับไฟล์ขนาดใหญ่"
       },
       {
         "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "CloudWatch alarm",
-        "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
-      },
-      {
-        "term": "Gateway endpoint",
-        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
-      },
-      {
-        "term": "AWS CodeDeploy",
-        "meaning": "บริการ automate การ deploy application ไปยัง compute targets และกำหนด traffic shifting/rollback ได้"
-      },
-      {
-        "term": "Lambda version",
-        "meaning": "immutable snapshot ของ code/configuration"
-      },
-      {
-        "term": "API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "rollback",
-        "meaning": "การย้อน deployment หรือ traffic กลับไปใช้ version/environment ที่ทำงานได้ก่อนหน้า"
-      },
-      {
-        "term": "AWS SAM",
-        "meaning": "framework/template สำหรับ build/package/deploy serverless applications"
+        "meaning": "CDN ที่ cache และส่งเนื้อหาจาก edge"
       },
       {
         "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+        "meaning": "ต้นทางที่ CloudFront ดึงเนื้อหาไป"
       },
       {
-        "term": "ALARM",
-        "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CLI",
-        "meaning": "Command Line Interface คือเครื่องมือสั่งงานผ่านบรรทัดคำสั่ง"
+        "term": "EFS I/O",
+        "meaning": "จำนวนและอัตราการอ่านเขียนที่ระบบไฟล์รองรับได้"
       }
-    ]
+    ],
+    "format": 2
+  },
+  "17": {
+    "stemTh": "บริษัทมีการเชื่อมต่อ **AWS Direct Connect** ขนาด 1 Gbps เดียวไปยัง Region เดียว และมี private virtual interface เดียวเชื่อมกับ VPC เดียว สถาปนิกต้องเพิ่ม Direct Connect connection สำรองใน Region เดิม และต้องรองรับ Region อื่นผ่านคู่ connection เดิมเมื่อบริษัทขยาย\nโซลูชันใดตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "สร้าง **Direct Connect gateway** ลบ **private virtual interface** เดิม สร้าง **connection** ที่สอง สร้าง **private virtual interface** ใหม่บนแต่ละ **connection** เชื่อมทั้งสอง **VIF** เข้ากับ **Direct Connect gateway** แล้วเชื่อม **gateway** กับ **VPC** เดียว",
+      "B": "เก็บ **private virtual interface** เดิม สร้าง **connection** ที่สอง สร้าง **private VIF** ใหม่บน **connection** ใหม่ และเชื่อมกับ **VPC** เดียว",
+      "C": "เก็บ **private VIF** เดิม สร้าง **connection** ที่สอง สร้าง **public virtual interface** บน **connection** ใหม่ และเชื่อมกับ **VPC** เดียว",
+      "D": "สร้าง **transit gateway** ลบ **private VIF** เดิม สร้าง **connection** ที่สอง สร้าง **private VIF** บนแต่ละ **connection** เชื่อมทั้งสองเข้ากับ **transit gateway** แล้วเชื่อม **transit gateway** กับ **VPC** เดียว"
+    },
+    "answerTh": "คำตอบ **A** — **Direct Connect gateway** เป็นจุดรวมที่ให้ **private VIF** จากสอง **connection** เชื่อมเข้ากับ **VPC** ใน **Region** ใดก็ได้ ทำให้เพิ่ม **Region** ในอนาคตได้ด้วยคู่ **connection** เดิม การมี **VIF** บนแต่ละ **connection** ทำให้เกิด **redundancy** ใน **Region** เดิม และการลบ **VIF** เดิมก่อนเชื่อมใหม่คือขั้นตอนที่ทำให้โครงสร้างเป็นระเบียบ",
+    "distractorsTh": {
+      "B": "**private VIF** เชื่อมได้เพียง **VPC** เดียวและไม่รองรับการเพิ่ม **Region** ด้วยคู่ **connection** เดิม จึงไม่ตรงกับการขยายในอนาคต",
+      "C": "**public VIF** ใช้เข้าถึงบริการสาธารณะของ **AWS** ไม่ใช่เชื่อมเข้า **VPC** ดังนั้นตัวเลือกนี้ไม่ถูกต้องตามรูปแบบการใช้งาน",
+      "D": "**private VIF** ไม่สามารถเชื่อมเข้ากับ **transit gateway** ได้โดยตรง ต้องใช้ **transit VIF** ผ่าน **Direct Connect gateway** ตัวเลือกนี้จึงไม่ถูกต้องทางเทคนิค"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Direct Connect connection** การเชื่อมเครือข่ายเฉพาะจาก **on-premises** ไป **AWS**\n• **Private virtual interface** (**VIF**) **VIF** ที่เชื่อมเข้ากับ **VPC**\n• **Public virtual interface VIF** ที่เข้าถึงบริการสาธารณะของ **AWS**\n• **Direct Connect gateway** จุดรวมที่เชื่อม **VIF** เข้ากับ **VPC** ข้าม **Region** ได้\n• **Transit gateway** ศูนย์กลางเครือข่ายที่ใช้กับ **transit VIF**\n• **Redundancy** การมีสำรองเพื่อให้ทำงานต่อเมื่อเส้นทางหนึ่งล้มเหลว\n• ตัวหลอก: **public VIF**, **private VIF** กับ **transit gateway** และการเก็บ **VIF** เดิมไว้โดยไม่มีจุดรวม",
+    "overviewTh": "ดีไซน์ที่ชนะให้ DX gateway เป็นจุดรวม:\n1) ใส่ connection ที่สองเพื่อ redundancy ใน Region เดิม\n2) ทั้งสอง connection มี private VIF ที่เชื่อมเข้ากับ DX gateway\n3) DX gateway เชื่อม VPC และ Region อื่นในอนาคตได้โดยไม่ต้องเพิ่ม connection\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → Direct Connect สองเส้น → DX gateway → VPC",
+    "overviewFlow": [
+      "เพิ่ม Direct Connect connection ที่สอง",
+      "สร้าง private VIF บนแต่ละ connection",
+      "เชื่อมทั้งสอง VIF เข้ากับ Direct Connect gateway",
+      "DX gateway เชื่อมกับ VPC และ Region อื่นในอนาคต"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Corporate network",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Router องค์กร",
+                  "detail": "เชื่อมสองเส้นทาง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Direct Connect",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect connection สองเส้น",
+              "tag": "เส้นที่สองสร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Connection 1 + VIF",
+                  "detail": "เส้นเดิม"
+                },
+                {
+                  "title": "Connection 2 + VIF",
+                  "detail": "เส้นสำรองใหม่"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Gateway และ VPC",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Direct Connect gateway",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "DX gateway",
+                  "detail": "รวม VIF ทั้งสอง"
+                },
+                {
+                  "title": "VPC ใน Region เดิม",
+                  "detail": "รับทราฟฟิกจาก DX gateway"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "on-premises เชื่อมสองเส้นเข้า Direct Connect",
+        "VIF ทั้งสองส่งต่อไปยัง DX gateway แล้วเข้า VPC"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "Direct Connect หลาย Region ด้วยคู่ connection เดิม → Direct Connect gateway (private VIF ไม่เชื่อม transit gateway โดยตรง)",
+    "references": [
+      {
+        "label": "AWS Direct Connect gateways",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Direct Connect",
+      "Region",
+      "private virtual interface",
+      "VPC",
+      "Direct Connect gateway",
+      "public virtual interface",
+      "transit gateway",
+      "redundant connection"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายเฉพาะจาก on-premises ไป AWS"
+      },
+      {
+        "term": "Private virtual interface",
+        "meaning": "VIF สำหรับเข้าถึง VPC ผ่าน Direct Connect"
+      },
+      {
+        "term": "Public virtual interface",
+        "meaning": "VIF สำหรับเข้าถึงบริการสาธารณะของ AWS ผ่าน Direct Connect"
+      },
+      {
+        "term": "Direct Connect gateway",
+        "meaning": "จุดรวมที่เชื่อม VIF กับ VPC ใน Region ต่าง ๆ ได้"
+      },
+      {
+        "term": "Transit gateway",
+        "meaning": "ศูนย์กลางเครือข่ายที่เชื่อม VPC หลายตัว"
+      },
+      {
+        "term": "Redundant connection",
+        "meaning": "การมี connection สำรองเพื่อความต่อเนื่องเมื่อเส้นหนึ่งล้มเหลว"
+      }
+    ],
+    "format": 2
+  },
+  "18": {
+    "stemTh": "บริษัทมีเว็บแอปที่ให้ผู้ใช้อัปโหลดวิดีโอสั้น วิดีโอเก็บใน **Amazon EBS** และถูกวิเคราะห์ด้วยซอฟต์แวร์จดจำที่บริษัทเขียนเอง เว็บมีเนื้อหา static ที่มีทราฟฟิกแปรผันและพีคในบางเดือน สถาปัตยกรรมปัจจุบันใช้ EC2 ใน Auto Scaling group สำหรับเว็บ และ EC2 ใน Auto Scaling group อีกชุดที่ประมวลผลคิว **Amazon SQS**\nบริษัทต้องการ re-architect ให้ลดภาระการดูแลโดยใช้บริการที่ AWS จัดการเมื่อทำได้ และลดการพึ่งพาซอฟต์แวร์ของบุคคลที่สาม\nโซลูชันใดตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "ใช้ **Amazon ECS container** สำหรับเว็บ และใช้ **Spot instance** สำหรับ **Auto Scaling group** ที่ประมวลผลคิว **SQS** และแทนซอฟต์แวร์เดิมด้วย **Amazon Rekognition** เพื่อจัดหมวดวิดีโอ",
+      "B": "เก็บวิดีโอที่อัปโหลดใน **Amazon EFS** และ **mount** กับ **EC2** ของเว็บ ประมวลผลคิว **SQS** ด้วย **Lambda** ที่เรียก **Rekognition API** เพื่อจัดหมวดวิดีโอ",
+      "C": "โฮสต์เว็บแอปใน **Amazon S3** เก็บวิดีโอที่อัปโหลดใน **S3** ใช้ **S3 event notification** ส่งเหตุการณ์ไปยัง **SQS** และประมวลผลคิวด้วย **Lambda** ที่เรียก **Rekognition API** เพื่อจัดหมวดวิดีโอ",
+      "D": "ใช้ **AWS Elastic Beanstalk** เปิด **EC2** ใน **Auto Scaling group** สำหรับเว็บ และเปิด **worker environment** สำหรับประมวลผลคิว **SQS** และแทนซอฟต์แวร์เดิมด้วย **Rekognition**"
+    },
+    "answerTh": "คำตอบ **C** — ย้ายเว็บที่เป็น **static** ไป **S3** และเก็บวิดีโอใน **S3** แทน **EBS** ทำให้ไม่ต้องดูแลเซิร์ฟเวอร์และ **scale** อัตโนมัติ เมื่อมีการอัปโหลด **S3 event notification** ส่งข้อความเข้า **SQS** และ **Lambda** (ไม่ต้องดูแล **instance**) เรียก **Amazon Rekognition** เพื่อจัดหมวดวิดีโอแทนซอฟต์แวร์ที่บริษัทเขียนเอง ลดการพึ่งพาและภาระการดูแล",
+    "distractorsTh": {
+      "A": "**ECS** และ **Spot** ยังต้องดูแล **cluster** และ **Spot** อาจถูกเรียกคืนกลางงาน ทั้งยังมี **EBS** และซอฟต์แวร์เดิมที่ยังคงอยู่บางส่วน",
+      "B": "**EFS** ยังต้องให้ **EC2** ทำเว็บอยู่ และการ **mount** ระบบไฟล์ใช้ค่าใช้จ่ายและความซับซ้อนมากกว่า **S3** ทำให้ยังไม่ลดภาระการดูแลเท่ากับตัวเลือก **C**",
+      "D": "**Elastic Beanstalk** ยังรันบน **EC2 instance** ที่ต้องดูแลเอง จึงไม่ลด **operational overhead** เท่าการใช้ **S3** และ **Lambda**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon EBS block storage** ที่ผูกกับ **EC2**\n• **Amazon S3 event notification** การส่งเหตุการณ์เมื่อมี **object** ถูกสร้างหรือลบ\n• **Amazon SQS** คิวข้อความแบบ **managed**\n• **AWS Lambda** รันโค้ดแบบ **serverless** ตาม **event**\n• **Amazon Rekognition** บริการวิเคราะห์ภาพและวิดีโอด้วย **machine learning** ที่จัดการให้\n• **Spot instance instance** ราคาถูกที่อาจถูกเรียกคืนได้\n• ตัวหลอก: **ECS**+**Spot**, **EFS**+**Lambda** และ **Elastic Beanstalk**",
+    "overviewTh": "ดีไซน์ที่ชนะเป็น event-driven และ managed ทั้งหมด:\n1) เว็บและวิดีโอเก็บใน S3\n2) การอัปโหลดทำให้เกิด event เข้า SQS\n3) Lambda เรียก Rekognition จัดหมวดวิดีโอ โดยไม่มีเซิร์ฟเวอร์ให้ดูแล\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → S3 → SQS → Lambda + Rekognition",
+    "overviewFlow": [
+      "ผู้ใช้อัปโหลดวิดีโอไป S3",
+      "S3 event notification ส่งเข้า SQS",
+      "Lambda ดึงข้อความจากคิว",
+      "Lambda เรียก Rekognition จัดหมวดวิดีโอ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้และเว็บ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เว็บ static",
+              "tag": "สร้างตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Web app บน S3",
+                  "detail": "เสิร์ฟเนื้อหา static"
+                },
+                {
+                  "title": "วิดีโอที่อัปโหลด",
+                  "detail": "เก็บใน S3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คิวและการประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 event + SQS",
+              "tag": "สร้างตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 event notification",
+                  "detail": "แจ้งเมื่อมีวิดีโอใหม่",
+                  "via": "ส่งเข้าคิว"
+                },
+                {
+                  "title": "SQS queue",
+                  "detail": "พักข้อความงาน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · วิเคราะห์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Lambda + Rekognition",
+              "tag": "แทนซอฟต์แวร์เดิมตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AWS Lambda",
+                  "detail": "ดึงงานจากคิว แล้วเรียก API",
+                  "via": "ประมวลผล"
+                },
+                {
+                  "title": "Amazon Rekognition",
+                  "detail": "จัดหมวดวิดีโอ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "อัปโหลดวิดีโอแล้ว S3 แจ้ง event เข้า SQS",
+        "Lambda ดึงงานจากคิวแล้วเรียก Rekognition"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ลด ops และพึ่งพาซอฟต์แวร์เอง → S3 (เว็บ static + วิดีโอ) + S3 event → SQS → Lambda เรียก Rekognition",
+    "sourceCaveatTh": "เฉลยตามข้อสอบ (C) เหมาะเมื่อส่วนเว็บเป็น static ตามที่โจทย์ระบุ ถ้าเว็บมีส่วนประมวลผลฝั่งเซิร์ฟเวอร์ ต้องแยกออกไปยัง backend แบบ serverless ต่างหาก",
+    "references": [
+      {
+        "label": "S3 event notifications",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+      },
+      {
+        "label": "Amazon Rekognition",
+        "url": "https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon EBS",
+      "Auto Scaling group",
+      "Amazon SQS",
+      "custom recognition software",
+      "Amazon EFS",
+      "Amazon S3",
+      "S3 event notification",
+      "AWS Lambda",
+      "Amazon Rekognition",
+      "Spot instances",
+      "Amazon ECS",
+      "AWS Elastic Beanstalk"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage ที่ติดกับ EC2 instance"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการคิวข้อความแบบ managed"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "การส่งเหตุการณ์ของ S3 ไปยัง SQS, SNS หรือ Lambda"
+      },
+      {
+        "term": "Amazon Rekognition",
+        "meaning": "บริการวิเคราะห์ภาพและวิดีโอด้วย machine learning ที่ AWS จัดการ"
+      },
+      {
+        "term": "Spot instance",
+        "meaning": "EC2 instance ราคาถูกที่ AWS อาจเรียกคืนได้"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์แบบ network ที่แชร์ได้ระหว่าง instance"
+      },
+      {
+        "term": "AWS Elastic Beanstalk",
+        "meaning": "บริการ deploy แอปที่ยังรันบน EC2 ที่ต้องดูแล"
+      }
+    ],
+    "format": 2
+  },
+  "19": {
+    "stemTh": "บริษัทมีแอป serverless ประกอบด้วย **Amazon CloudFront**, **Amazon API Gateway** และ **AWS Lambda** การ deploy ปัจจุบันคือสร้าง version ใหม่ของ Lambda และรัน AWS CLI script เพื่ออัปเดต หากเวอร์ชันใหม่มี error script อีกตัวจะ deploy version เดิมกลับ\nบริษัทต้องการลดเวลาในการ deploy โค้ดใหม่ และลดเวลาในการตรวจพบและย้อนกลับเมื่อพบ error\nทำได้อย่างไร?",
+    "optionsTh": {
+      "A": "สร้างและ **deploy nested AWS CloudFormation stack** โดย **parent stack** มี **CloudFront** และ **API Gateway** และ **child stack** มี **Lambda** เมื่อมีการเปลี่ยนแปลง **Lambda** ให้สร้าง **change set** และ **deploy** ถ้ามี **error** ให้ **revert change set** กลับไปยังเวอร์ชันก่อน",
+      "B": "ใช้ **AWS SAM** และ **AWS CodeDeploy** เพื่อ **deploy Lambda version** ใหม่ ค่อย ๆ เปลี่ยนทราฟฟิก (**gradual shift**) ใช้ **pre-traffic** และ **post-traffic test function** ตรวจโค้ด และย้อนกลับเมื่อ **CloudWatch alarm** ทำงาน",
+      "C": "รวม **AWS CLI script** ให้เป็น **script** เดียวที่ **deploy Lambda version** ใหม่ เมื่อเสร็จให้รันการทดสอบ และถ้าพบ **error** ให้กลับไปยัง **Lambda version** เดิม",
+      "D": "สร้าง **CloudFormation stack** ที่มี **API Gateway endpoint** ใหม่ที่อ้าง **Lambda version** ใหม่ เปลี่ยน **CloudFront origin** ไปยัง **endpoint** ใหม่ และถ้าพบ **error** ให้เปลี่ยน **origin** กลับไป **endpoint** เดิม"
+    },
+    "answerTh": "คำตอบ **B** — **AWS SAM** ทำให้ **deploy Lambda** เป็น **infrastructure as code** และเชื่อมกับ **CodeDeploy** ได้โดยตรง **CodeDeploy** ค่อย ๆ เปลี่ยนทราฟฟิกไป **version** ใหม่ (เช่น **canary** หรือ **linear**) ตรวจด้วย **pre-traffic** และ **post-traffic hook** และย้อนกลับอัตโนมัติเมื่อ **CloudWatch alarm** ทำงาน ทั้งลดเวลา **deploy** และลดเวลาตรวจจับและย้อนกลับ",
+    "distractorsTh": {
+      "A": "**CloudFormation change set** ช่วยวางแผนการเปลี่ยนแปลงแต่ไม่ได้เปลี่ยนทราฟฟิกแบบค่อยเป็นค่อยไป และการ **revert stack** ใช้เวลามากกว่าการย้อนกลับแบบอัตโนมัติ",
+      "C": "การรวม **CLI script** ยังเป็นการ **deploy** แบบ **manual** และไม่มี **traffic shifting** หรือ **alarm-based rollback** ที่ตรวจพบ **error** ได้เร็ว",
+      "D": "การสร้าง **endpoint** ใหม่และเปลี่ยน **origin** ของ **CloudFront** ใช้เวลาเผยแพร่และ **propagate** นาน และต้องดูแล **infrastructure** ซ้ำ ไม่ลดเวลาการ **deploy**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS SAM** (**Serverless Application Model**) เฟรมเวิร์กสำหรับกำหนดแอป **serverless** ใน **template**\n• **AWS CodeDeploy** บริการ **deploy** อัตโนมัติพร้อม **traffic shifting** และ **rollback**\n• **Traffic shifting** (**canary** / **linear**) การย้ายทราฟฟิกไป **version** ใหม่แบบเป็นขั้น\n• **Pre-traffic** / **post-traffic hook Lambda** ทดสอบก่อนและหลังการย้ายทราฟฟิก\n• **CloudWatch alarm** สัญญาณเตือนที่ใช้สั่ง **rollback**\n• **Lambda version** / **alias** เวอร์ชันของ **function** และชื่อชี้ไปยังเวอร์ชัน\n• ตัวหลอก: **CloudFormation change set**, **CLI script** รวม และ **endpoint** ใหม่คู่กับ **origin switch**",
+    "overviewTh": "ดีไซน์ที่ชนะเป็น deploy แบบค่อยเป็นค่อยไปพร้อม rollback อัตโนมัติ:\n1) SAM กำหนด Lambda และ CodeDeploy ใน template\n2) CodeDeploy เปลี่ยนทราฟฟิกไป version ใหม่ทีละขั้น\n3) hook ทดสอบก่อนและหลัง และ alarm สั่ง rollback ทันทีเมื่อผิดปกติ\nภาพด้านล่างแบ่งเป็นสามชั้น: SAM template → CodeDeploy → Lambda version และ alarm",
+    "overviewFlow": [
+      "SAM template กำหนด Lambda และ CodeDeploy",
+      "CodeDeploy เปลี่ยนทราฟฟิกไป version ใหม่ทีละขั้น",
+      "Pre/post-traffic hook ทดสอบ",
+      "CloudWatch alarm ทำให้ย้อนกลับอัตโนมัติ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การกำหนดแอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "SAM template",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Lambda + API Gateway + CloudFront",
+                  "detail": "กำหนดเป็น infrastructure as code"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การ deploy",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS CodeDeploy",
+              "tag": "ใช้ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Traffic shifting",
+                  "detail": "ย้ายทราฟฟิกเป็นขั้นไป version ใหม่"
+                },
+                {
+                  "title": "Pre/post-traffic hook",
+                  "detail": "Lambda ทดสอบก่อนและหลัง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ตรวจและย้อนกลับ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudWatch alarm",
+              "tag": "ใช้ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Alarm",
+                  "detail": "สั่ง rollback เมื่อ error"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SAM template ส่งต่อให้ CodeDeploy deploy",
+        "CodeDeploy ใช้ alarm ตัดสินการย้อนกลับ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "deploy Lambda เร็วและ rollback เร็วอัตโนมัติ → SAM + CodeDeploy (traffic shifting) + CloudWatch alarm",
+    "references": [
+      {
+        "label": "AWS SAM: deploy Lambda ด้วย CodeDeploy",
+        "url": "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/automating-updates-to-serverless-apps.html"
+      },
+      {
+        "label": "Lambda: alias และ traffic shifting",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CloudFormation",
+      "Amazon CloudFront",
+      "Amazon API Gateway",
+      "AWS Lambda",
+      "AWS CLI",
+      "AWS SAM",
+      "AWS CodeDeploy",
+      "pre-traffic",
+      "post-traffic",
+      "Amazon CloudWatch alarms",
+      "rollback"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS SAM",
+        "meaning": "กรอบงานกำหนดแอป serverless ด้วย template ที่ขยายจาก CloudFormation"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy อัตโนมัติพร้อม traffic shifting และ rollback"
+      },
+      {
+        "term": "Traffic shifting",
+        "meaning": "การย้ายทราฟฟิกไป version ใหม่แบบเป็นขั้นหรือทีเดียว"
+      },
+      {
+        "term": "Pre-traffic / post-traffic hook",
+        "meaning": "Lambda ที่รันทดสอบก่อนและหลังการย้ายทราฟฟิก"
+      },
+      {
+        "term": "CloudWatch alarm",
+        "meaning": "กลไกเฝ้าดู metric และส่งสัญญาณเมื่อเกินเกณฑ์"
+      },
+      {
+        "term": "Rollback",
+        "meaning": "การย้อนกลับไปยังเวอร์ชันก่อนหน้าเมื่อ deploy ผิดพลาด"
+      }
+    ],
+    "format": 2
   },
   "20": {
     "stemTh": "บริษัทแห่งหนึ่งกำลังวางแผนที่จะจัดเก็บเอกสารที่เก็บถาวรจำนวนมากและจัดทำเอกสารดังกล่าว\nให้กับพนักงานผ่านทางอินทราเน็ตขององค์กร พนักงานจะเข้าใช้งานระบบโดย\nกำลังเชื่อมต่อผ่านบริการ client VPN ที่ต่อกับ VPC ข้อมูลจะต้องไม่เป็น\nเข้าถึงได้โดยสาธารณะ\nเอกสารที่บริษัทจัดเก็บเป็นสำเนาข้อมูลที่จัดเก็บไว้ในสื่อทางกายภาพ\nที่อื่น จำนวนคำขอจะน้อย ความพร้อมใช้งานและความเร็วในการดึงข้อมูลไม่ได้\nความกังวลของบริษัท\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วยต้นทุนที่ต่ำที่สุด?",

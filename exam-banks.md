@@ -822,10 +822,10 @@ zone for Amazon Route 53 in Account A. The companyʼs applications and databases
 in Account B.
 A solutions architect will deploy a two-tier application in a new VPC. To simplify the
 configuration, the db.example.com CNAME record set for the Amazon RDS endpoint was
-created in a private hosted zone for Amazon Route 53.During deployment, the application failed
+created in a private hosted zone for Amazon Route 53. During deployment, the application failed
 to start. Troubleshooting revealed that db.example.com is not resolvable on the Amazon EC2
 instance. The solutions architect confirmed that the record set was created correctly in Route
-53.Which combination of steps should the solutions architect take to resolve this issue?
+53. Which combination of steps should the solutions architect take to resolve this issue?
 (Choose two.)
 A Deploy the database on a separate EC2 instance in the new VPC. Create a record set
 for the instanceʼs private IP in the private hosted zone.
@@ -1289,8 +1289,8 @@ application, the security engineer wants to implement the following application 
 to improve security:
 The database must use strong, randomly generated passwords stored in a secure AWS
 managed service. The application resources must be deployed through AWS
-CloudFormation. The application must rotate credentials for the database every 90 days.A
-solutions architect will generate a CloudFormation template to deploy the application.Which
+CloudFormation. The application must rotate credentials for the database every 90 days. A
+solutions architect will generate a CloudFormation template to deploy the application. Which
 resources specified in the CloudFormation template will meet the security engineerʼs
 requirements with the LEAST amount of operational overhead?
 A Generate the database password as a secret resource using AWS
@@ -1335,7 +1335,7 @@ A Create an Amazon API Gateway REST API. Configure this API with
 direct integrations to DynamoDB by using API Gatewayʼs AWS
 integration type.
 B Create an Amazon API Gateway HTTP API. Configure this API with direct integrations
-to Dynamo DB by using API Gatewayʼs AWS integration type.
+to DynamoDB by using API Gatewayʼs AWS integration type.
 C Create an Amazon API Gateway HTTP API. Configure this API with
 integrations to AWS Lambda functions that return data from the
 DynamoDB tables.
@@ -1404,7 +1404,7 @@ accounts host VPCs, Amazon EC2 instances, and containers.
 The companyʼs compliance team has deployed a security tool in each VPC where the company
 has deployments. The security tools run on EC2 instances and send information to the AWS
 account that is dedicated for the compliance team. The company has tagged all the
-compliance-related resources with a key of “costCenter” and a value or “compliance”.
+compliance-related resources with a key of “costCenter” and a value of “compliance”.
 The company wants to identify the cost of the security tools that are running on the EC2
 instances so that the company can charge the compliance teamʼs AWS account. The cost
 calculation must be as accurate as possible.
@@ -11326,7 +11326,7 @@ the IT staff.
 Which solution meets these requirements MOST cost-effectively?
 A Reduce the provisioned RCUs and WCUs.
 B Change the DynamoDB table to use on-demand capacity.
-C Enable Dynamo DB auto scaling for the table.
+C Enable DynamoDB auto scaling for the table.
 D Purchase 1-year reserved capacity that is sufficient to cover the peak load for 4 hours
 each day.
 
