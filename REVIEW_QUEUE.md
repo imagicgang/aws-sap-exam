@@ -28,6 +28,8 @@
 | 265 | B, E, F | B, E, F หรือ C, E, F | เอกสาร AWS ระบุว่าทั้ง management account (RemoveAccountFromOrganization) และ member account (leave-organization) เอาบัญชีออกจาก organization ได้ ทั้งสองทางทำได้ตามเอกสาร จึงไม่ชัดว่าตัวเลือก B หรือ C คือคำตอบที่ตั้งใจ ต้องดูบริบทข้อสอบ https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_remove.html และ https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_leave-as-member.html | รอตรวจ (ข้ามไว้ note เดิมยังอยู่ใน study-notes-261-270.json) |
 | 253 | C (r6g.4xlarge, min 3 / desired 3 / max 12) | D (r6g.8xlarge, min 2 / desired 2 / max 6) | ทั้ง C และ D เป็น memory-optimized ได้ความจุสูงสุดเท่ากัน (192 vCPU) ต่างกันแค่ขนาด instance และค่า min/desired ไม่มีเงื่อนไขในโจทย์ที่ชัดพอจะตัดสินระหว่างสองตัวเลือกนี้ ต้องคำนวณ 25% ของความจุเดิมเทียบกับ min ที่ต้องการ https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.html | รอตรวจ (ข้ามไม่มี note) |
 | 255 | B, E | B, E (อาจต้องรวม C ด้วย) | เฉลย B และ E ตรวจ NACL ของ subnet และ SG ของ NLB แต่ตัวเลือก C (SG ของ EC2 อนุญาต ingress จาก NLB subnets) อาจจำเป็นด้วย เมื่อ NLB ไม่ preserve client IP และไม่แน่ใจว่าเฉลยหมายถึงเงื่อนไขไหนเป็นหลัก https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-target-groups.html#client-ip-preservation | รอตรวจ (ข้ามไม่มี note) |
+| 296 | D | C (AWS Backup) | ตัวเลือก C (AWS Backup) อาจถูกกว่า D ในเชิงค่าใช้จ่ายซึ่งเป็นเงื่อนไขหลักของโจทย์ ต้องเทียบตัวเลือกกับเงื่อนไขโจทย์ต้นฉบับอีกครั้ง | รอตรวจ (ข้ามไม่มี note) |
+| 298 | A | D (AWS Backup hourly cross-Region) | ตัวเลือก D (AWS Backup ตั้งเวลารายชั่วโมงและคัดลอกข้าม Region) อาจถูกกว่าและตรงกับ RPO ที่โจทย์กำหนดมากกว่าตัวเลือก A ต้องตรวจโจทย์ต้นฉบับอีกครั้ง | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -380,6 +382,21 @@
 | 289 | ตัวเลือก C `deploy the application in eu-wes&1` | `deploy the application in eu-west-1` |
 
 หมายเหตุ: ข้อ 281–290 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม
+
+### B27. typo รอบ 291–300 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 291 | ตัวเลือก B `Network LoadBalancer` | `Network Load Balancer` |
+| 296 | โจทย์ `Amazon API Gateway The application` | `Amazon API Gateway. The application` |
+| 296 | โจทย์ `EventBridge. and Lambda` | `EventBridge, and Lambda` |
+| 299 | โจทย์ `LEAST development me?` | `LEAST development effort?` |
+| 299 | ตัวเลือก B `create a now AMI` | `Create a new AMI` |
+| 299 | ตัวเลือก A `(with MongoDB compatibility.` | `(with MongoDB compatibility).` |
+| 300 | ตัวเลือก C `CloudWalch` | `CloudWatch` |
+| 300 | ตัวเลือก B `Return to Migration Hub Create a move group` | `Return to Migration Hub. Create a move group` |
+
+หมายเหตุ: ข้อ 291–300 ทบทวนเฉลยแล้ว ข้อ 296 และ 298 ข้ามไว้ (ดู A2) ข้อ 297 ไม่มีการแก้โจทย์
 
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 

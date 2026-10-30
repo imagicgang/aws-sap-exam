@@ -11603,7 +11603,7 @@ save data to Amazon S3. Use AWS Batch with Spot Instances to
 perform nightly processing with a maximum Spot price that is 50% of
 the On-Demand price.
 C Update the ingestion process to use a fleet of EC2 Reserved Instances with 3-year
-reservations behind a Network LoadBalancer. Use AWS Batch with Spot Instances to
+reservations behind a Network Load Balancer. Use AWS Batch with Spot Instances to
 perform nightly processing with a maximum Spot price that is 50% of the On-Demand
 price.
 D Update the ingestion process to use Amazon Kinesis Data Firehose to save data to
@@ -11810,7 +11810,7 @@ of overallocation by selecting an appropriate instance size from the start.
 ### Question 296
 
 A company implements a containerized application by using Amazon Elastic Container Service
-(Amazon ECS) and Amazon API Gateway The application data is stored in Amazon Aurora
+(Amazon ECS) and Amazon API Gateway. The application data is stored in Amazon Aurora
 databases and Amazon DynamoDB databases. The company automates infrastructure
 provisioning by using AWS CloudFormation. The company automates application deployment by
 using AWS CodePipeline.
@@ -11824,7 +11824,7 @@ CloudFront with origin failover to route traffic to the secondary Region during 
 scenario.
 B Use AWS Database Migration Service (AWS DMS), Amazon EventBridge, and AWS
 Lambda to replicate the Aurora databases to a secondary AWS Region. Use
-DynamoDB Streams, EventBridge. and Lambda to replicate the DynamoDB databases
+DynamoDB Streams, EventBridge, and Lambda to replicate the DynamoDB databases
 to the secondary Region. In the primary Region and in the secondary Region, configure
 an API Gateway API with a Regional endpoint. Implement Amazon Route 53 failover
 routing to switch traffic from the primary Region to the secondary Region.
@@ -11931,11 +11931,11 @@ The CPU utilization on the application server EC2 instance often reaches 100% an
 application to stop responding. The company manually installs patches on the instances.
 Patching has caused downtime in the past. The company needs to make the application highly
 available.
-Which solution will meet these requirements with the LEAST development me?
+Which solution will meet these requirements with the LEAST development effort?
 A Move the application tier to AWS Lambda functions in the existing VPC. Create an
 Application Load Balancer to distribute traffic across the Lambda functions. Use
 Amazon GuardDuty to scan the Lambda functions. Migrate the database to Amazon
-DocumentDB (with MongoDB compatibility.
+DocumentDB (with MongoDB compatibility).
 B Change the EC2 instance type to a smaller Graviton powered instance type. Use the
 existing AMI to create a launch template for an Auto Scaling group. Create an
 Application Load Balancer to distribute traffic across the instances in the Auto Scaling
@@ -11946,7 +11946,7 @@ Amazon Elastic Container Service (Amazon ECS) with EC2 instances. Create an
 Application Load Balancer to distribute traffic across the ECS cluster. Configure the
 ECS cluster to scale based on CPU utilization. Migrate the database to Amazon
 Neptune.
-D Create a now AMI that is configured with AWS Systems Manager
+D Create a new AMI that is configured with AWS Systems Manager
 Agent (SSM Agent). Use the new AMI to create a launch template for
 an Auto Scaling group. Use smaller instances in the Auto Scaling
 group. Create an Application Load Balancer to distribute traffic across
@@ -12002,11 +12002,11 @@ select the servers that host the application. Select a Network Access Scope of p
 1000 and note the matching servers. Return to Migration Hub. Create a move group
 that is based on the findings from Network Access Analyzer.
 D Use AWS Migration Hub and select the servers that host the application. Push the
-Amazon CloudWalch agent to the identified servers by using the AWS Application
+Amazon CloudWatch agent to the identified servers by using the AWS Application
 
 Discovery Agent. Export the CloudWatch logs that the agents collect to Amazon S3.
 Use Amazon Athena to query the logs to find servers that communicate on port 1000.
-Return to Migration Hub Create a move group that is based on the findings from the
+Return to Migration Hub. Create a move group that is based on the findings from the
 Athena queries.
 
 **Suggested answer: A**
