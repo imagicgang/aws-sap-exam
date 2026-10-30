@@ -16187,7 +16187,7 @@ function ensures automatic failover when a failure is detected.
 
 A company has AWS accounts that are in an organization in AWS Organizations. The company
 wants to track Amazon EC2 usage as a metric. The companyʼs architecture team must receive a
-daily alert if the EC2 usage is more than 10% higher the average EC2 usage from the last 30
+daily alert if the EC2 usage is more than 10% higher than the average EC2 usage from the last 30
 days.
 Which solution will meet these requirements?
 A Configure AWS Budgets in the organization's management account.

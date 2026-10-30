@@ -62213,56 +62213,117 @@
     "selectCount": 1,
     "explanation": "To maximize node resilience in an Amazon Elastic Kubernetes Service (Amazon EKS) cluster\nexpected to support an unpredictable number of stateless pods, you should configure the\nworkload to use topology spread constraints based on Availability Zone. This approach\nenhances the stability and availability of the EKS cluster by distributing the workload evenly\nacross different Availability Zones, thereby reducing the impact of any zone-specific failures\nor performance issues. This method ensures that nodes remain resilient by limiting the\neffects of zonal disruptions.",
     "study": {
-      "stemTh": "บริษัทกำลังเตรียมปรับใช้คลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS)\nสำหรับภาระงาน บริษัทคาดว่าคลัสเตอร์จะรองรับจำนวนที่ไม่สามารถคาดเดาได้\nพ็อดไร้สัญชาติ พ็อดจำนวนมากจะถูกสร้างขึ้นในช่วงเวลาสั้นๆ ตามภาระงาน\nจะปรับขนาดจำนวนเรพลิกาที่เวิร์กโหลดใช้โดยอัตโนมัติ\nโซลูชันใดจะเพิ่มความยืดหยุ่นของโหนดให้สูงสุด",
+      "stemTh": "บริษัทกำลังจะ deploy cluster **Amazon EKS** สำหรับ workload ที่คาดว่าจะมีจำนวน **stateless pod** ที่คาดเดาไม่ได้ pod จำนวนมากจะถูกสร้างในช่วงเวลาสั้นๆ เมื่อ workload ปรับจำนวน replica อัตโนมัติ\nโซลูชันใดช่วย**เพิ่มความทนทานของ node (node resilience) ให้สูงสุด**?",
       "optionsTh": {
-        "A": "ใช้เทมเพลตการเปิดใช้งานแยกต่างหากเพื่อปรับใช้ระนาบควบคุม EKS ในคลัสเตอร์ที่สอง\nที่แยกจากกลุ่มโหนดเวิร์กโหลด",
-        "B": "อัพเดตกลุ่มโหนดเวิร์กโหลด ใช้กลุ่มโหนดจำนวนน้อยและใหญ่กว่า\nอินสแตนซ์ในกลุ่มโหนด",
-        "C": "กำหนดค่า Kubernetes Cluster Autoscaler เพื่อให้แน่ใจว่าความสามารถในการประมวลผลของ\nกลุ่มโหนดภาระงานยังคงมีการจัดสรรไม่เพียงพอ",
-        "D": "กำหนดค่าภาระงานเพื่อใช้ข้อจำกัดการแพร่กระจายโทโพโลยีที่\nอิงตาม Availability Zone"
+        "A": "ใช้ **launch template** แยกเพื่อ **deploy EKS control plane** ไปยัง **cluster** ที่สองซึ่งแยกจาก **workload node group**",
+        "B": "อัปเดต **workload node group** ให้ใช้ **node group** จำนวนน้อยลงและ **instance** ที่ใหญ่ขึ้น",
+        "C": "ตั้งค่า **Kubernetes Cluster Autoscaler** ให้ **compute capacity** ของ **workload node group** อยู่ในสภาพ **underprovisioned** เสมอ",
+        "D": "ตั้งค่า **workload** ให้ใช้ **topology spread constraints** ที่อิงตาม **Availability Zone**"
       },
-      "answerTh": "คำตอบ D ใช้ topology spread constraints กระจาย replicas ข้าม AZs ลดโอกาสที่ AZ/node failure จะทำให้ pods ทั้งหมดของ workload หายพร้อมกัน",
+      "answerTh": "คำตอบ **D** — **topology spread constraints** ที่อิงตาม **AZ** กระจาย **pod** ไปยังหลาย **AZ** ทำให้ **node** หรือ **AZ** เดียวล้มเหลวไม่กระทบ **workload** ทั้งหมด",
       "distractorsTh": {
-        "A": "EKS control plane ถูกจัดการโดย AWS; launch template ไม่ได้ deploy control plane ไป cluster อีกตัว",
-        "B": "instance ใหญ่ไม่กระจาย failure domain และ node group น้อยลงอาจลด placement flexibility",
-        "C": "ตั้งใจ underprovision capacity ทำให้ pods pending และลด availability ระหว่าง scale burst"
+        "A": "**control plane** ของ **EKS** ถูกจัดการโดย **AWS** อยู่แล้ว การแยก **cluster** ไม่ได้เพิ่มความทนทานของ **node** ของ **workload**",
+        "B": "**node group** น้อยและ **instance** ใหญ่ทำให้ความเสียหายจาก **node** เดียวกระทบ **pod** มากขึ้น จึงลด **resilience**",
+        "C": "การให้ **capacity** น้อยกว่าความต้องการทำให้ **pod** รอคิว ไม่ใช่ความทนทาน และไม่รับประกันการทำงานเมื่อ **scale** เร็ว"
       },
-      "shortNoteTh": "• topologySpreadConstraints กระจาย pods ตาม topology key เช่น topology.kubernetes.io/zone\n• ตั้ง maxSkew, whenUnsatisfiable และ selectors ให้เหมาะกับ app availability\n• Node capacity/autoscaler ต้องรองรับ pods ที่ถูกกระจายข้าม AZ\n• Stateless replicas ควรมี readiness/liveness probes และ disruption budgets ตาม service SLO",
-      "overviewTh": "กำหนด pod topology spread constraints สำหรับ AZs ใน node pool ให้ Kubernetes scheduler กระจาย replicas อย่างสมดุล; เมื่อ workload scale เพิ่ม scheduler และ node autoscaling วาง capacity ใน AZs ต่างกัน ทำให้ failure ใน AZ เดียวไม่ตัด replicas ทั้งชุด",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Topology spread constraints** กระจาย **pod** ข้ามหลาย **AZ**\n• **Node resilience** ความทนทานเมื่อ **node** หรือ **AZ** ล้มเหลว\n• **Stateless pod** ย้ายไป **node** อื่นได้\n• ตัวหลอก: **cluster** แยก **control plane**, **node group** ใหญ่ชุดเดียว, **underprovision**",
+      "overviewTh": "ดีไซน์ที่ชนะกระจาย pod ไปยังหลาย AZ:\n1) ตั้ง topology spread constraint ตาม AZ ให้ workload\n2) pod ถูกกระจายไปยัง node ในหลาย AZ\n3) เมื่อ AZ หนึ่งล้มเหลว pod ที่เหลือยังทำงานได้\nภาพด้านล่างแบ่งเป็นสามชั้น: workload → กระจายตาม AZ → node ในหลาย AZ",
       "overviewFlow": [
-        "Stateless pod replicas",
-        "Kubernetes scheduler topology spread",
-        "AZ-a nodes",
-        "AZ-b nodes",
-        "AZ-c nodes"
+        "workload สร้าง replica จำนวนมากในช่วงสั้น",
+        "topology spread constraint กระจาย pod ตาม AZ",
+        "node ในแต่ละ AZ รับ pod ส่วนหนึ่ง",
+        "AZ หนึ่งล้มเหลวไม่ทำให้ระบบทั้งหมดหยุด"
       ],
-      "memoryTipTh": "ต้องทน node/AZ failure ใน Kubernetes กระจาย replicas ด้วย topology spread constraints",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · Workload",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "Deployment ของ stateless pod",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "scale เพิ่มเร็ว",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การกระจาย",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Topology spread constraints ตาม AZ",
+                "tag": "ตามคำตอบ D",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "กระจาย pod ข้ามหลาย AZ",
+                    "detail": "ตามคำตอบ D"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · Node",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "EKS node ใน AZ หลายแห่ง",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ความทนทานเมื่อ AZ ล้มเหลว",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "workload ส่ง pod ไปยัง node ที่มี AZ ต่างกัน",
+          "AZ เดียวล้มเหลว pod ที่เหลือยังทำงานได้"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ต้องการ node resilience สูงสุดกับ pod จำนวนมากที่ถูกสร้างพร้อมกัน → topology spread constraints ตาม AZ (ไม่ใช่ node group ใหญ่ชุดเดียว หรือแยก control plane)",
       "references": [
         {
-          "label": "Kubernetes Pod topology spread constraints",
+          "label": "Kubernetes: topology spread constraints",
           "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
         },
         {
-          "label": "EKS best practices for reliability",
+          "label": "Amazon EKS: best practices for reliability",
           "url": "https://docs.aws.amazon.com/eks/latest/best-practices/reliability.html"
         }
       ],
       "sourceTermsEn": [
+        "Amazon Elastic Kubernetes Service (Amazon EKS)",
+        "stateless pods",
+        "node resilience",
+        "topology spread constraints",
         "Availability Zone",
-        "Amazon EKS",
-        "MAXIMIZE",
-        "Amazon",
-        "EKS"
+        "Cluster Autoscaler"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Availability Zone",
-          "meaning": "ตำแหน่งศูนย์ข้อมูลที่แยกจาก AZ อื่นภายใน Region เดียวกัน เพื่อช่วยออกแบบความทนทาน"
+          "term": "Topology spread constraints",
+          "meaning": "กฎของ Kubernetes ที่กระจาย pod ให้สม่ำเสมอข้ามโดเมน เช่น AZ"
         },
         {
-          "term": "Amazon EKS",
-          "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+          "term": "Stateless pod",
+          "meaning": "pod ที่ไม่เก็บสถานะไว้ในตัว จึงย้ายไปรันบน node อื่นได้"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -62292,170 +62353,124 @@
     "selectCount": 1,
     "explanation": "The best solution to minimize recovery time involves setting up a second ECS cluster and\nECS service on Fargate in the separate Region and using a cross-Region read replica of the\nRDS DB instance. In the event of a failure, the read replica can quickly be promoted to the\nprimary database, ensuring minimal downtime. The solution should also include an AWS\nLambda function to promote the read replica to the primary database and update Route 53 to\nroute traffic to the second ECS cluster. Updating the EventBridge rule to invoke the Lambda\nfunction ensures automatic failover when a failure is detected.",
     "study": {
-      "stemTh": "บริษัทจำเป็นต้องใช้แผนการกู้คืนระบบ (DR) สำหรับเว็บแอปพลิเคชัน ที่\nแอปพลิเคชันทำงานใน AWS Region เดียว\nแอปพลิเคชันใช้ไมโครเซอร์วิสที่ทำงานใน containers containers โฮสต์อยู่บน AWS\nFargate ในบริการคอนเทนเนอร์แบบยืดหยุ่น Amazon (Amazon ECS) แอปพลิเคชันมี Amazon\nRDS สำหรับอินสแตนซ์ MySQL DB เป็นชั้นข้อมูล และใช้ Amazon Route 53 สำหรับความละเอียด DNS อ\nAmazon CloudWatch alarm เรียกใช้กฎ Amazon EventBridge ถ้าแอปพลิเคชันประสบปัญหา\nความล้มเหลว\nสถาปนิกโซลูชันจะต้องออกแบบโซลูชัน DR เพื่อให้การกู้คืนแอปพลิเคชันแยกจากกัน\nRegion. โซลูชันต้องลดเวลาที่จำเป็นในการกู้คืนจากความล้มเหลวให้เหลือน้อยที่สุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+      "stemTh": "บริษัทต้องวางแผน disaster recovery (DR) ให้เว็บแอปพลิเคชัน ซึ่งรันใน AWS Region เดียว แอปใช้ microservice ที่รันบน container โดยโฮสต์บน **AWS Fargate** ใน **Amazon ECS** ฐานข้อมูลเป็น **Amazon RDS for MySQL** และใช้ **Amazon Route 53** ในการ resolve DNS เมื่อแอปล้มเหลว CloudWatch alarm จะเรียก EventBridge rule\nสถาปนิกต้องออกแบบ DR ให้กู้คืนแอปใน Region แยกได้ โดย**ลดเวลาที่ใช้กู้คืนให้น้อยที่สุด**\nโซลูชันใดตอบโจทย์?",
       "optionsTh": {
-        "A": "ตั้งค่าคลัสเตอร์ ECS ที่สองและบริการ ECS บน Fargate ใน Region ที่แยกต่างหาก สร้าง\nฟังก์ชัน AWS Lambda เพื่อดำเนินการต่อไปนี้: ใช้ snapshot ของ RDS\nอินสแตนซ์ DB คัดลอก snapshot ไปยัง Region ที่แยกจากกัน สร้างอินสแตนซ์ RDS DB ใหม่\nจาก snapshot และอัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยังคลัสเตอร์ ECS ที่สอง\nอัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะเรียกใช้ฟังก์ชัน Lambda",
-        "B": "สร้างฟังก์ชัน AWS Lambda ที่สร้างคลัสเตอร์ ECS ที่สองและบริการ ECS ใน\nแยก Region กำหนดค่าฟังก์ชัน Lambda เพื่อดำเนินการต่อไปนี้:\nนำ snapshot ของอินสแตนซ์ RDS DB คัดลอก snapshot ไปยัง Region ที่แยกจากกัน\nสร้างอินสแตนซ์ RDS DB ใหม่จาก snapshot และอัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูล\nไปยังคลัสเตอร์ ECS ที่สอง อัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะเรียกใช้\nฟังก์ชัน Lambda",
-        "C": "ตั้งค่าคลัสเตอร์ ECS ที่สองและบริการ ECS บน Fargate ใน\nแยก Region. สร้าง cross-Region read replica ของ RDS DB\nอินสแตนซ์ใน Region ที่แยกจากกัน สร้างฟังก์ชัน AWS Lambda เพื่อ\nเลื่อนระดับ read replica ไปยังฐานข้อมูลหลัก กำหนดค่า\nฟังก์ชัน Lambda เพื่ออัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยังวินาที\nคลัสเตอร์ ECS อัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะ\nเรียกใช้ฟังก์ชัน Lambda",
-        "D": "ตั้งค่าคลัสเตอร์ ECS ที่สองและบริการ ECS บน Fargate ใน Region ที่แยกต่างหาก เอา\nsnapshot ของอินสแตนซ์ RDS DB แปลง snapshot เป็น Amazon DynamoDB\nตารางทั่วโลก สร้างฟังก์ชัน AWS Lambda เพื่ออัปเดต Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง\n\nคลัสเตอร์ ECS ที่สอง อัปเดตกฎ EventBridge เพื่อเพิ่มเป้าหมายที่จะเรียกใช้\nฟังก์ชัน Lambda"
+        "A": "ตั้ง **ECS cluster** และ **service** บน **Fargate** ตัวที่สองใน **Region** แยก สร้าง **Lambda** ที่ **snapshot RDS**, คัดลอก **snapshot** ไป **Region** แยก, สร้าง **RDS instance** ใหม่จาก **snapshot** และอัปเดต **Route** 53 แล้วเพิ่ม **EventBridge rule** ให้เรียก **Lambda**",
+        "B": "สร้าง **Lambda** ที่สร้าง **ECS cluster** และ **service** ตัวที่สองใน **Region** แยก พร้อม **snapshot RDS**, คัดลอก **snapshot**, สร้าง **RDS** ใหม่จาก **snapshot**, อัปเดต **Route** 53 แล้วเพิ่ม **EventBridge rule** ให้เรียก **Lambda**",
+        "C": "ตั้ง **ECS cluster** และ **service** บน **Fargate** ตัวที่สองใน **Region** แยก สร้าง **cross-Region read replica** ของ **RDS** ใน **Region** แยก สร้าง **Lambda** ที่ **promote read replica** เป็น **primary** และอัปเดต **Route** 53 ให้ชี้ไป **ECS cluster** ที่สอง แล้วเพิ่ม **EventBridge rule** ให้เรียก **Lambda**",
+        "D": "ตั้ง **ECS cluster** ตัวที่สองใน **Region** แยก **snapshot RDS** แปลงเป็น **Amazon DynamoDB global table** และสร้าง **Lambda** ที่อัปเดต **Route** 53 ให้ชี้ไป **ECS cluster** ที่สอง"
       },
-      "answerTh": "คำตอบ C เตรียม compute ใน Region สำรองและ cross-Region read replica ที่รับ replication ต่อเนื่องไว้ล่วงหน้า เมื่อเกิดเหตุ promote replica และเปลี่ยน Route 53 ทำให้ไม่ต้องรอสร้าง DB จาก snapshot",
+      "answerTh": "คำตอบ **C** — **cross-Region read replica** คัดลอกข้อมูลต่อเนื่องอยู่แล้ว เมื่อเกิดเหตุ **Lambda** เพียง **promote replica** และอัปเดต **Route** 53 ทำให้เวลากู้คืนสั้นที่สุด ส่วนตัวเลือกที่เหลือต้องรอ **snapshot**, คัดลอก และสร้าง **DB** ใหม่ซึ่งใช้เวลานาน",
       "distractorsTh": {
-        "A": "การสร้าง snapshot/copy/restore หลัง outage ใช้เวลานานและทำให้ RTO สูง",
-        "B": "การสร้างทั้ง ECS cluster/service และ DB หลัง incident เพิ่ม provisioning latency และ failure points",
-        "D": "RDS snapshot แปลงเป็น DynamoDB global table ไม่ได้; เป็น database engine/model คนละแบบ"
+        "A": "การ **snapshot**, คัดลอก และสร้าง **RDS instance** ใหม่ใช้เวลานานมาก ทำให้ **recovery time** ไม่สั้นที่สุด",
+        "B": "การสร้าง **ECS cluster** และ **service** ระหว่าง **failover** ทำให้ใช้เวลามาก และยังต้องรอ **snapshot** และสร้าง **RDS** ใหม่",
+        "D": "**snapshot** ของ **RDS for MySQL** ไม่สามารถแปลงเป็น **DynamoDB global table** ได้โดยตรง และการเปลี่ยนฐานข้อมูลแบบนี้ไม่ใช่ **DR** ที่ตรงกับแอปเดิม"
       },
-      "shortNoteTh": "• Cross-Region read replica ทำ replication แบบ asynchronous และต้อง monitor lag\n• Promote replica ทำให้เป็น writable primary; endpoint/secret/DNS ต้องเปลี่ยนอย่างปลอดภัย\n• Warm standby Fargate service ควรมี task count/capacity ต่ำสุดพร้อม scale ขึ้น\n• EventBridge/Lambda failover automation ต้องมี idempotency, approval/guardrails และ alarm integration",
-      "overviewTh": "deploy ECS Fargate cluster/service และ networking ใน DR Region ล่วงหน้า สร้าง RDS MySQL cross-Region read replica ตรวจ replication lag; เมื่อ alarm ประกาศ disaster Lambda promote DB, อัปเดต app secret/endpoint และเปลี่ยน Route 53 ให้ชี้ DR service",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Cross-Region read replica** คัดลอกข้อมูลข้าม **Region** ต่อเนื่อง\n• **Promote** เปลี่ยน **replica** เป็น **primary**\n• **Warm standby ECS** ที่รันรออยู่ใน **Region** แยก\n• ตัวหลอก: **snapshot** ข้าม **Region**, สร้าง **ECS** ตอนเกิดเหตุ, **DynamoDB global table**",
+      "overviewTh": "ดีไซน์ที่ชนะให้ Region แยกพร้อมทำงานทันที:\n1) ECS cluster ตัวที่สองรันใน Region แยกไว้แล้ว\n2) RDS cross-Region read replica คัดลอกข้อมูลต่อเนื่อง\n3) เมื่อเกิดเหตุ Lambda promote replica และ Route 53 ชี้ไปยัง ECS ที่สอง\nภาพด้านล่างแบ่งเป็นสามชั้น: Region หลัก → replica ข้าม Region → Region สำรองพร้อมทำงาน",
       "overviewFlow": [
-        "Primary ECS + RDS MySQL",
-        "Cross-Region RDS read replica",
-        "Warm DR ECS Fargate service",
-        "Alarm → EventBridge → Lambda promotes DB",
-        "Route 53 shifts traffic"
+        "ECS ที่สองรันอยู่ใน Region แยกแล้ว",
+        "RDS cross-Region read replica คัดลอกข้อมูลต่อเนื่อง",
+        "CloudWatch alarm → EventBridge เรียก Lambda เมื่อล้มเหลว",
+        "Lambda promote replica และอัปเดต Route 53 ไปยัง ECS ที่สอง"
       ],
-      "memoryTipTh": "ลด RTO ข้าม Region: เตรียม compute และ read replica ไว้ก่อน แล้ว promote/DNS switch เมื่อ fail",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · Region หลัก",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "ECS on Fargate + RDS for MySQL",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "เกิดความล้มเหลว",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การคัดลอกและสลับ",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Cross-Region read replica + Lambda (promote) + Route 53",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "promote เมื่อเกิดเหตุ",
+                    "detail": "ตามคำตอบ C"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · Region สำรอง",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "ECS on Fargate รันรออยู่ + RDS primary ใหม่",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "กู้คืนได้ทันที",
+                    "detail": "ตามคำตอบ C"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "RDS คัดลอกข้อมูลไป replica ใน Region สำรองต่อเนื่อง",
+          "เมื่อเกิดเหตุ Lambda promote replica และชี้ Route 53 ไปยัง ECS ที่สอง"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "DR ข้าม Region ที่เวลากู้คืนสั้นที่สุด → ECS ที่รันรออยู่ + RDS cross-Region read replica + Lambda promote + Route 53 (ไม่ใช่ snapshot หรือสร้างทุกอย่างตอนเกิดเหตุ)",
       "references": [
         {
-          "label": "RDS cross-Region read replicas",
-          "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html"
+          "label": "Amazon RDS: cross-Region read replicas",
+          "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
         },
         {
-          "label": "ECS Fargate",
-          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
-        },
-        {
-          "label": "Route 53 failover routing",
+          "label": "Amazon Route 53: failover routing",
           "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
         }
       ],
       "sourceTermsEn": [
-        "Cross-Region read replica",
-        "Amazon CloudWatch",
-        "CloudWatch alarm",
-        "Amazon DynamoDB",
+        "AWS Fargate",
+        "Amazon Elastic Container Service (Amazon ECS)",
+        "Amazon RDS for MySQL",
         "Amazon Route 53",
-        "cross-Region",
-        "Read replica",
-        "EventBridge",
-        "Amazon ECS",
+        "Amazon CloudWatch alarm",
+        "Amazon EventBridge",
         "AWS Lambda",
-        "CloudWatch",
-        "Containers",
-        "container",
-        "DynamoDB",
-        "Route 53",
-        "Snapshot",
-        "Fargate",
-        "Amazon",
-        "Lambda",
-        "RDS DB",
-        "Region",
-        "ALARM",
-        "MySQL",
-        "AWS",
-        "aws",
-        "DNS",
-        "ECS",
-        "RDS",
-        "DB",
-        "DR"
+        "Amazon DynamoDB global table"
       ],
       "sourceGlossaryTh": [
         {
           "term": "Cross-Region read replica",
-          "meaning": "สำเนาใน Region แยก ช่วย recovery เมื่อ primary Region ล่ม"
+          "meaning": "replica ของ RDS ที่อยู่ต่าง Region คัดลอกข้อมูลต่อเนื่อง และ promote เป็น primary ได้"
         },
         {
-          "term": "Amazon CloudWatch",
-          "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-        },
-        {
-          "term": "CloudWatch alarm",
-          "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
-        },
-        {
-          "term": "Amazon DynamoDB",
-          "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-        },
-        {
-          "term": "Amazon Route 53",
-          "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-        },
-        {
-          "term": "cross-Region",
-          "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-        },
-        {
-          "term": "Read replica",
-          "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-        },
-        {
-          "term": "EventBridge",
-          "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-        },
-        {
-          "term": "Amazon ECS",
-          "meaning": "บริการจัดการและรัน container workload ของ AWS"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "Containers",
-          "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-        },
-        {
-          "term": "Snapshot",
-          "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-        },
-        {
-          "term": "Fargate",
-          "meaning": "compute engine แบบ serverless สำหรับ container ไม่ต้องดูแลเครื่อง EC2 เอง"
-        },
-        {
-          "term": "RDS DB",
-          "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
-        },
-        {
-          "term": "Region",
-          "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-        },
-        {
-          "term": "ALARM",
-          "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-        },
-        {
-          "term": "MySQL",
-          "meaning": "asynchronous replication สำหรับ read scaling/DR"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "DNS",
-          "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-        },
-        {
-          "term": "RDS",
-          "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ของ AWS"
-        },
-        {
-          "term": "DB",
-          "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
-        },
-        {
-          "term": "DR",
-          "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+          "term": "Warm standby",
+          "meaning": "สภาพแวดล้อม DR ที่รันอยู่แล้วแต่รองรับทราฟฟิกเมื่อ Region หลักล้มเหลว"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
     "id": 407,
-    "stem": "A company has AWS accounts that are in an organization in AWS Organizations. The company\nwants to track Amazon EC2 usage as a metric. The companyʼs architecture team must receive a\ndaily alert if the EC2 usage is more than 10% higher the average EC2 usage from the last 30\ndays.\nWhich solution will meet these requirements?",
+    "stem": "A company has AWS accounts that are in an organization in AWS Organizations. The company\nwants to track Amazon EC2 usage as a metric. The companyʼs architecture team must receive a\ndaily alert if the EC2 usage is more than 10% higher than the average EC2 usage from the last 30\ndays.\nWhich solution will meet these requirements?",
     "options": [
       {
         "letter": "A",
@@ -62480,83 +62495,121 @@
     "selectCount": 1,
     "explanation": "To meet the requirement of tracking Amazon EC2 usage and receiving a daily alert if usage\nexceeds the average from the last 30 days by more than 10%, the best solution would be to\nconfigure AWS Budgets. AWS Budgets allows for detailed tracking and alerting based on\nboth cost and usage metrics, including specific usage types like EC2 running hours. By\nspecifying the usage type and setting the budget amount based on the average usage from\nthe last 30 days, one can set an alert to notify the architecture team when the usage exceeds\nthe defined threshold. Other options, such as AWS Cost Anomaly Detection, are more\nfocused on cost anomalies rather than specific usage metrics. Therefore, AWS Budgets is the\nappropriate tool for this scenario.",
     "study": {
-      "stemTh": "บริษัทมีบัญชี AWS ที่อยู่ในองค์กรใน AWS Organizations บริษัท\nต้องการติดตามการใช้งาน Amazon EC2 เป็นตัวชี้วัด ทีมงานสถาปัตยกรรมของบริษัทจะต้องได้รับ\nแจ้งเตือนรายวันหากการใช้งาน EC2 สูงกว่าการใช้งานเฉลี่ย EC2 มากกว่า 10% จาก 30 ครั้งล่าสุด\nวัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+      "stemTh": "บริษัทมีหลาย AWS account ใน organization ของ **AWS Organizations** ต้องการติดตามการใช้ **Amazon EC2** เป็น metric ทีมสถาปัตยกรรมต้องได้รับการแจ้งเตือนทุกวันหากการใช้ EC2 **มากกว่าค่าเฉลี่ยย้อนหลัง 30 วันเกิน 10%**\nโซลูชันใดตอบโจทย์?",
       "optionsTh": {
-        "A": "กำหนดค่า AWS Budgets ใน management account ขององค์กร\nระบุประเภทการใช้งานของชั่วโมงทำงานของ EC2 ระบุช่วงเวลารายวัน ชุด\nจำนวนงบประมาณจะมากกว่าการใช้งานเฉลี่ยที่รายงานไว้ 10%\nในช่วง 30 วันที่ผ่านมาตั้งแต่ AWS Cost Explorer กำหนดค่าการแจ้งเตือนไปที่\nแจ้งทีมสถาปัตยกรรมหากตรงตามเกณฑ์การใช้งาน",
-        "B": "กำหนดค่า AWS Cost Anomaly Detection ใน management account ขององค์กร\nกำหนดค่าประเภทจอภาพของบริการ AWS ใช้ตัวกรองของ Amazon EC2 กำหนดค่า\nสมัครสมาชิกแจ้งเตือนเพื่อแจ้งให้ทีมงานสถาปัตยกรรมทราบหากการใช้งานเกิน 10%\nการใช้งานโดยเฉลี่ยในช่วง 30 วันที่ผ่านมา",
-        "C": "เปิดใช้งาน AWS Trusted Advisor ใน management account ขององค์กร กำหนดค่าก\nการแจ้งเตือนคำแนะนำในการเพิ่มประสิทธิภาพต้นทุนเพื่อแจ้งให้ทีมสถาปัตยกรรมทราบหากการใช้งาน EC2 เป็น 10%\nมากกว่าการใช้งานเฉลี่ยที่รายงานในช่วง 30 วันที่ผ่านมา",
-        "D": "กำหนดค่า Amazon Detective ใน management account ขององค์กร กำหนดค่า\nความผิดปกติในการใช้งาน EC2 แจ้งเตือนให้ทีมสถาปัตยกรรมทราบหาก Detective ระบุการใช้งาน\nความผิดปกติมากกว่า 10%"
+        "A": "ตั้ง **AWS Budgets** ใน **management account** ระบุ **usage type** เป็น **EC2 running hours** ตั้ง **period** เป็นรายวัน ตั้งงบเป็นค่าเฉลี่ยที่รายงานจาก **Cost Explorer** บวก 10% และตั้ง **alert** แจ้งทีมสถาปัตยกรรมเมื่อถึงเกณฑ์",
+        "B": "ตั้ง **AWS Cost Anomaly Detection** ใน **management account** ใช้ **monitor type** เป็น **AWS service** กรอง **Amazon EC2** และ **alert** แจ้งทีมเมื่อการใช้มากกว่าค่าเฉลี่ย 30 วัน 10%",
+        "C": "เปิด **AWS Trusted Advisor** ใน **management account** และตั้ง **cost optimization alert** แจ้งทีมเมื่อการใช้ **EC2** สูงกว่าค่าเฉลี่ย 10%",
+        "D": "ตั้ง **Amazon Detective** ใน **management account** และตั้ง **EC2 usage anomaly alert** แจ้งทีมเมื่อพบความผิดปกติมากกว่า 10%"
       },
-      "answerTh": "คำตอบ A ตั้ง AWS Budgets แบบ usage budget สำหรับ EC2 running hours จากค่าเฉลี่ย 30 วันที่อ่านจาก Cost Explorer แล้วกำหนด daily period/alert threshold 110% เพื่อแจ้งเมื่อเกิน usage target",
+      "answerTh": "คำตอบ **A** — **AWS Budgets** รองรับการติดตาม **usage type** เช่น **EC2 running hours** และแจ้งเตือนตามรอบรายวันได้ ส่วน **Cost Anomaly Detection** วิเคราะห์ค่าใช้จ่ายไม่ใช่ปริมาณการใช้ และ **Trusted Advisor** กับ **Detective** ไม่ได้ทำหน้าที่นี้",
       "distractorsTh": {
-        "B": "Cost Anomaly Detection ใช้ตรวจค่าใช้จ่ายผิดปกติด้วย ML ไม่ได้ตั้ง exact fixed 10% over rolling 30-day average usage ตามโจทย์ได้ตรง ๆ",
-        "C": "Trusted Advisor ให้ recommendations/checks ไม่ใช่ custom daily EC2 running-hour threshold alert",
-        "D": "Detective ใช้ตรวจสอบ security findings/relationships ไม่ได้ monitor billing or EC2 usage metrics"
+        "B": "**Cost Anomaly Detection** ตรวจความผิดปกติของค่าใช้จ่าย ไม่ได้ตั้งเกณฑ์ 10% เหนือค่าเฉลี่ย 30 วันของปริมาณการใช้",
+        "C": "**Trusted Advisor** ให้คำแนะนำด้าน **cost optimization** ไม่ได้ติดตามปริมาณการใช้ **EC2** รายวันและแจ้งเตือนตามเกณฑ์นี้",
+        "D": "**Detective** ใช้สืบสวนเหตุการณ์ด้านความปลอดภัย ไม่ได้ทำหน้าที่ติดตามปริมาณการใช้ **EC2** ตามเกณฑ์"
       },
-      "shortNoteTh": "• AWS Budgets สร้าง cost/usage budgets และ threshold notifications\n• Cost Explorer ใช้ดู usage history เพื่อคำนวณ baseline 30 วัน\n• Period daily ช่วยตรวจตามวัน; budget alert อาจมี reporting/processing delay ไม่ใช่ real-time metric alarm\n• ใช้ Organizations management account สำหรับ consolidated visibility และระบุ recipients ของ alert",
-      "overviewTh": "คำนวณ EC2 running hours เฉลี่ย 30 วันจาก Cost Explorer แล้วสร้าง usage budget ใน Organizations management account โดยตั้ง threshold 10% เหนือ baseline, daily period และ email/SNS alert ให้ architecture team",
+      "sourceCaveatTh": "หมายเหตุสำหรับการทบทวน: เกณฑ์ใน Budgets เป็นตัวเลขคงที่ที่ต้องคำนวณจาก Cost Explorer เอง ไม่ได้ปรับตามค่าเฉลี่ย 30 วันอัตโนมัติ โน้ตนี้ใช้เฉลยในต้นฉบับเป็นหลัก",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS Budgets** (**usage budget**) ติดตาม **usage type** เช่น **EC2 running hours**\n• **Cost Explorer** ใช้หาค่าเฉลี่ยย้อนหลัง\n• **Cost Anomaly Detection** วิเคราะห์ค่าใช้จ่าย ไม่ใช่ปริมาณ\n• ตัวหลอก: **Cost Anomaly Detection**, **Trusted Advisor**, **Detective**",
+      "overviewTh": "ดีไซน์ที่ชนะตั้งงบปริมาณการใช้รายวันใน management account:\n1) หาค่าเฉลี่ย 30 วันของ EC2 running hours จาก Cost Explorer\n2) ตั้ง usage budget รายวันที่ค่าเฉลี่ยบวก 10%\n3) แจ้งทีมสถาปัตยกรรมเมื่อถึงเกณฑ์\nภาพด้านล่างแบ่งเป็นสามชั้น: บัญชีใน Organizations → AWS Budgets (usage) → การแจ้งเตือน",
       "overviewFlow": [
-        "Last 30 days EC2 running hours",
-        "Cost Explorer baseline",
-        "AWS Budgets daily usage threshold at +10%",
-        "Architecture team alert"
+        "บัญชีทั้งหมดใน organization ใช้ EC2",
+        "AWS Budgets ติดตาม EC2 running hours รายวัน",
+        "เมื่อถึงเกณฑ์ค่าเฉลี่ย + 10% ระบบแจ้งเตือน",
+        "ทีมสถาปัตยกรรมได้รับการแจ้งเตือนทุกวัน"
       ],
-      "memoryTipTh": "ต้องการ alert ตามปริมาณ usage ที่ตั้ง threshold เอง ใช้ AWS Budgets; cost anomaly ใช้หา spend ที่ผิดปกติ",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · บัญชี",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "บัญชี AWS ใน Organizations ที่ใช้ EC2",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ใช้ EC2 running hours",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · ติดตาม",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "AWS Budgets (usage budget รายวัน) ใน management account",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "เกณฑ์ค่าเฉลี่ย + 10%",
+                    "detail": "ตามคำตอบ A"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · แจ้งเตือน",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Alert แจ้งทีมสถาปัตยกรรม",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "แจ้งทุกวันเมื่อเกินเกณฑ์",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "Budgets ติดตาม usage ของ EC2 รายวันในทุกบัญชี",
+          "เมื่อเกินเกณฑ์ alert แจ้งทีมสถาปัตยกรรม"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "แจ้งเตือนเมื่อปริมาณการใช้ EC2 รายวันเกินค่าเฉลี่ย 30 วัน +10% → AWS Budgets usage budget รายวันใน management account (ไม่ใช่ Cost Anomaly Detection ซึ่งดูค่าใช้จ่าย, Trusted Advisor หรือ Detective)",
       "references": [
         {
-          "label": "AWS Budgets usage budgets",
-          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html"
+          "label": "AWS Budgets: usage budgets",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/create-usage-budget.html"
         },
         {
-          "label": "Cost Explorer usage reports",
-          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+          "label": "AWS Cost Anomaly Detection",
+          "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
         }
       ],
       "sourceTermsEn": [
-        "AWS Trusted Advisor",
-        "Management account",
         "AWS Organizations",
-        "Trusted Advisor",
-        "Cost Explorer",
-        "Organizations",
-        "AWS Budgets",
         "Amazon EC2",
-        "Amazon",
-        "AWS",
-        "aws",
-        "ec2",
-        "EC2"
+        "AWS Budgets",
+        "usage type",
+        "EC2 running hours",
+        "AWS Cost Explorer",
+        "AWS Cost Anomaly Detection",
+        "AWS Trusted Advisor",
+        "Amazon Detective"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "AWS Trusted Advisor",
-          "meaning": "ตรวจ best practices/optimization; ไม่ใช่ source หลักสำหรับ billing detail"
+          "term": "AWS Budgets (usage budget)",
+          "meaning": "งบที่ติดตามปริมาณการใช้บริการ เช่น EC2 running hours และแจ้งเตือนเมื่อถึงเกณฑ์"
         },
         {
-          "term": "Management account",
-          "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-        },
-        {
-          "term": "AWS Organizations",
-          "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-        },
-        {
-          "term": "Cost Explorer",
-          "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
-        },
-        {
-          "term": "AWS Budgets",
-          "meaning": "ติดตาม cost/usage เทียบ threshold และแจ้งเตือน"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Cost Anomaly Detection",
+          "meaning": "บริการที่ตรวจความผิดปกติของค่าใช้จ่ายด้วย machine learning"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -62586,111 +62639,119 @@
     "selectCount": 1,
     "explanation": "The most reliable approach for the given requirements is to use Amazon SQS to receive\norders and AWS Lambda to process them. Amazon SQS (Simple Queue Service) ensures that\nthe application is loosely coupled and can handle sporadic traffic patterns by queuing the\nincoming orders efficiently. AWS Lambda provides automatic scaling, allowing the application\nto scale during marketing campaigns to process orders with minimal delays. This setup is\nsimple, highly available, and eliminates the need for managing servers, making it suitable for\nthe specified requirements.",
     "study": {
-      "stemTh": "บริษัทอีคอมเมิร์ซแห่งหนึ่งกำลังปรับปรุงโครงสร้างพื้นฐานด้าน IT และกำลังวางแผนที่จะใช้บริการ AWS\nCIO ของบริษัทได้ขอให้สถาปนิกโซลูชันออกแบบโซลูชันที่เรียบง่าย พร้อมใช้งานสูง และ\nแอปพลิเคชันการประมวลผลคำสั่งควบคู่อย่างหลวมๆ แอปพลิเคชันมีหน้าที่รับและ\nประมวลผลคำสั่งซื้อก่อนที่จะเก็บไว้ในตาราง Amazon DynamoDB แอปพลิเคชันมี\nรูปแบบการรับส่งข้อมูลเป็นระยะๆ และควรสามารถปรับขนาดได้ในระหว่างแคมเปญการตลาดเพื่อประมวลผล\nคำสั่งซื้อที่มีความล่าช้าน้อยที่สุด\nข้อใดต่อไปนี้เป็นแนวทางที่เชื่อถือได้มากที่สุดเพื่อตอบสนองความต้องการ",
+      "stemTh": "บริษัทค้าปลีกอีคอมเมิร์ซกำลังปรับปรุงโครงสร้าง IT CIO ขอให้สถาปนิกออกแบบแอปประมวลผลคำสั่งซื้อที่**เรียบง่าย มีความพร้อมใช้งานสูง และ loosely coupled** แอปรับคำสั่งซื้อก่อนเก็บลงใน **Amazon DynamoDB** table ทราฟฟิกไม่สม่ำเสมอและต้อง scale ได้ในช่วงแคมเปญการตลาด โดยประมวลผลด้วยความล่าช้าน้อยที่สุด\nแนวทางใดมี**ความน่าเชื่อถือสูงสุด**ที่ตรงกับความต้องการ?",
       "optionsTh": {
-        "A": "รับคำสั่งซื้อในฐานข้อมูลที่โฮสต์โดย Amazon EC2 และใช้อินสแตนซ์ EC2 เพื่อ\nประมวลผลพวกเขา",
-        "B": "รับคำสั่งซื้อใน Amazon SQS queue และเรียกใช้ AWS\nฟังก์ชัน Lambda เพื่อประมวลผล",
-        "C": "รับคำสั่งซื้อโดยใช้โปรแกรม AWS Step Functions และเปิดใช้งาน Amazon ECS\nคอนเทนเนอร์เพื่อประมวลผล",
-        "D": "รับคำสั่งซื้อใน Amazon Kinesis Data Streams และใช้อินสแตนซ์ Amazon EC2 เพื่อ\nประมวลผลพวกเขา"
+        "A": "รับคำสั่งซื้อใน **database** ที่รันบน **Amazon EC2** และใช้ **EC2 instance** ประมวลผล",
+        "B": "รับคำสั่งซื้อใน **Amazon SQS queue** และเรียก **AWS Lambda function** เพื่อประมวลผล",
+        "C": "รับคำสั่งซื้อด้วย **AWS Step Functions** และเปิด **Amazon ECS container** เพื่อประมวลผล",
+        "D": "รับคำสั่งซื้อใน **Amazon Kinesis Data Streams** และใช้ **EC2 instance** ประมวลผล"
       },
-      "answerTh": "คำตอบ B ใช้ SQS เป็น durable buffer ที่ decouple order ingestion จาก processing และ Lambda scale ตาม queue backlog/traffic แล้วเขียนไป DynamoDB",
+      "answerTh": "คำตอบ **B** — **SQS** เก็บคำสั่งซื้อไว้อย่างทนทานและแยกส่วนผู้รับกับผู้ประมวลผล **Lambda scale** ตามจำนวนข้อความโดยอัตโนมัติ เหมาะกับทราฟฟิกไม่สม่ำเสมอและการลดความล่าช้าช่วงแคมเปญ",
       "distractorsTh": {
-        "A": "EC2/database ต้องดูแลและเป็น tightly coupled capacity ที่ต้อง provision สำหรับ peak",
-        "C": "Step Functions/ECS เพิ่ม orchestration และ container management สำหรับงาน queue processing ที่ Lambda ทำได้ง่ายกว่า",
-        "D": "Kinesis เหมาะกับ ordered event streams/multiple consumers แต่ SQS เป็น queue ที่ตรงกับการกระจายงาน order แบบ reliable และประมวลผลทีละ message"
+        "A": "**EC2 database** ต้องจัดการเองและ **scale** ยาก ไม่ได้ให้ความพร้อมใช้งานสูงและ **loosely coupled** เท่า **queue**",
+        "C": "**Step Functions** และ **ECS** มีความซับซ้อนสูงกว่าที่โจทย์ต้องการ และ **ECS** ต้องดูแล **scaling** เอง ทำให้ไม่ **simple**",
+        "D": "**Kinesis Data Streams** เหมาะกับสตรีมข้อมูลปริมาณสูง แต่ต้องใช้ **EC2** ที่ต้องดูแลและ **scale** เอง ไม่เรียบง่ายเท่ากับ **SQS** + **Lambda**"
       },
-      "shortNoteTh": "• SQS standard queue รองรับ buffering และ decoupling ของ microservices\n• Lambda event source mapping scale consumers ตาม backlog โดยมี concurrency controls\n• ต้องทำ processing idempotent เพราะ delivery เป็น at-least-once; ใช้ order ID เป็น idempotency key\n• กำหนด DLQ, visibility timeout, retry และ CloudWatch alarms",
-      "overviewTh": "API รับ order แล้วบันทึกลง SQS; Lambda consumers อ่านงานพร้อมกันตาม demand, validate/process และเขียน order item ลง DynamoDB; queue เก็บ backlog ชั่วคราวช่วง campaign และ DLQ เก็บงานที่ fail ซ้ำ",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **SQS** เก็บคำสั่งซื้อทนทาน แยกผู้ส่งกับผู้รับ\n• **Lambda scale** ตามข้อความโดยไม่ต้องจัดการเซิร์ฟเวอร์\n• **Loosely coupled** ส่วนต่างๆ เชื่อมกันผ่านคิว\n• ตัวหลอก: **EC2 database**, **Step Functions** + **ECS**, **Kinesis** + **EC2**",
+      "overviewTh": "ดีไซน์ที่ชนะใช้คิวรับคำสั่งซื้อและ Lambda ประมวลผล:\n1) คำสั่งซื้อเข้า SQS queue\n2) Lambda ถูกเรียกประมวลผลตามข้อความ\n3) บันทึกผลลง DynamoDB\nภาพด้านล่างแบ่งเป็นสามชั้น: ลูกค้า → SQS queue → Lambda → DynamoDB",
       "overviewFlow": [
-        "Order request",
-        "Amazon SQS queue",
-        "Lambda event source consumers",
-        "DynamoDB order table",
-        "DLQ for repeated failures"
+        "ลูกค้าส่งคำสั่งซื้อเข้า SQS queue",
+        "queue เก็บคำสั่งซื้อไว้อย่างทนทาน",
+        "Lambda ถูกเรียกและประมวลผลตามจำนวนข้อความ",
+        "ผลลัพธ์ถูกเก็บลง DynamoDB"
       ],
-      "memoryTipTh": "งาน bursty ที่ต้อง reliable และ loosely coupled: SQS buffer + Lambda consumer + DynamoDB",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · รับคำสั่งซื้อ",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "ลูกค้าอีคอมเมิร์ซ (ทราฟฟิกไม่สม่ำเสมอ)",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "แคมเปญการตลาดเพิ่มทราฟฟิก",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · คิวและประมวลผล",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Amazon SQS queue + AWS Lambda",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "scale ตามจำนวนข้อความ",
+                    "detail": "ตามคำตอบ B"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · จัดเก็บ",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon DynamoDB table",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "เก็บคำสั่งซื้อ",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "คำสั่งซื้อถูกเก็บในคิวก่อนประมวลผล",
+          "Lambda ประมวลผลและบันทึกลง DynamoDB"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "คำสั่งซื้อทราฟฟิกไม่สม่ำเสมอ ต้องทนทานและ loosely coupled → SQS + Lambda → DynamoDB (ไม่ใช่ EC2 database, Step Functions + ECS หรือ Kinesis + EC2)",
       "references": [
         {
-          "label": "SQS with Lambda",
-          "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+          "label": "Amazon SQS: decoupling with queues",
+          "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
         },
         {
-          "label": "Amazon SQS",
-          "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+          "label": "AWS Lambda: SQS event source",
+          "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
         }
       ],
       "sourceTermsEn": [
-        "Amazon Kinesis Data Streams",
-        "AWS Step Functions",
         "Amazon DynamoDB",
-        "Amazon Kinesis",
-        "Step Functions",
-        "Amazon EC2",
+        "Amazon Simple Queue Service (Amazon SQS)",
+        "AWS Lambda",
+        "AWS Step Functions",
         "Amazon ECS",
-        "Amazon SQS",
-        "container",
-        "DynamoDB",
-        "Kinesis",
-        "Amazon",
-        "Lambda",
-        "queue",
-        "EC2-",
-        "MOST",
-        "AWS",
-        "aws",
-        "CIO",
-        "ec2",
-        "EC2",
-        "ECS",
-        "SQS",
-        "IT"
+        "Amazon Kinesis Data Streams",
+        "loosely coupled",
+        "sporadic traffic pattern"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Amazon Kinesis Data Streams",
-          "meaning": "durable streaming ingestion buffer แยก producers จาก consumers"
+          "term": "Loosely coupled",
+          "meaning": "ระบบที่ส่วนประกอบพึ่งพากันน้อย มักเชื่อมผ่านคิวหรือ event เพื่อให้ปรับขนาดและแก้ไขแยกกันได้"
         },
         {
-          "term": "AWS Step Functions",
-          "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
-        },
-        {
-          "term": "Amazon DynamoDB",
-          "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-        },
-        {
-          "term": "Amazon Kinesis",
-          "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "Amazon ECS",
-          "meaning": "บริการจัดการและรัน container workload ของ AWS"
-        },
-        {
-          "term": "Amazon SQS",
-          "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-        },
-        {
-          "term": "container",
-          "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-        },
-        {
-          "term": "Lambda",
-          "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
-        },
-        {
-          "term": "queue",
-          "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Sporadic traffic pattern",
+          "meaning": "ทราฟฟิกที่ขึ้นลงไม่สม่ำเสมอ ไม่สามารถคาดการณ์ปริมาณล่วงหน้าได้แน่นอน"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -62720,120 +62781,118 @@
     "selectCount": 1,
     "explanation": "AWS Secrets Manager is the optimal choice for storing and managing database credentials in\nboth QA and production environments because it provides built-in support for automatic\npassword rotation, which is a critical requirement. By storing credentials in AWS Secrets\n\nManager and enabling rotation, you ensure that passwords are automatically updated without\nmanual intervention. Additionally, providing a reference to the Secrets Manager key as an\nenvironment variable for the Lambda functions allows easy and secure access to the\ncredentials, meeting the need to avoid exposing them within application code.",
     "study": {
-      "stemTh": "บริษัทกำลังปรับใช้ฟังก์ชัน AWS Lambda ที่เข้าถึง Amazon RDS สำหรับ PostgreSQL\nฐานข้อมูล บริษัทจำเป็นต้องเปิดใช้ฟังก์ชัน Lambda ในสภาพแวดล้อม QA และใน\nสภาพแวดล้อมการผลิต\nบริษัทจะต้องไม่เปิดเผยข้อมูลประจำตัวภายในรหัสแอปพลิเคชันและต้องหมุนเวียนรหัสผ่าน\nโดยอัตโนมัติ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+      "stemTh": "บริษัทกำลัง deploy AWS Lambda function ที่เข้าถึง **Amazon RDS for PostgreSQL** database บริษัทต้องเปิด Lambda ทั้งใน QA environment และ production environment\nบริษัท**ห้ามเปิดเผย credential ในโค้ดแอปพลิเคชัน** และต้อง**หมุนเวียนรหัสผ่านอัตโนมัติ (rotate)**\nโซลูชันใดตอบโจทย์?",
       "optionsTh": {
-        "A": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลสำหรับทั้งสองสภาพแวดล้อมใน AWS Systems Manager\nที่เก็บพารามิเตอร์ เข้ารหัสข้อมูลประจำตัวโดยใช้บริการการจัดการคีย์ AWS\n(AWS KMS) คีย์ ภายในโค้ดแอปพลิเคชันของฟังก์ชัน Lambda ให้ดึงไฟล์\nข้อมูลประจำตัวจากพารามิเตอร์ที่เก็บพารามิเตอร์โดยใช้ AWS SDK สำหรับ Python\n(โบโต3). เพิ่มบทบาทให้กับฟังก์ชัน Lambda เพื่อให้สามารถเข้าถึงที่เก็บพารามิเตอร์\nพารามิเตอร์",
-        "B": "จัดเก็บข้อมูลรับรองฐานข้อมูลสำหรับทั้งสองสภาพแวดล้อมใน AWS Secrets\nผู้จัดการที่มีการป้อนข้อมูลคีย์ที่แตกต่างกันสำหรับสภาพแวดล้อม QA และ\nสภาพแวดล้อมการผลิต เปิดการหมุน ให้อ้างอิงถึง\nคีย์ Secrets Manager เป็นตัวแปรสภาพแวดล้อมสำหรับ Lambda\nฟังก์ชั่น",
-        "C": "จัดเก็บข้อมูลประจำตัวฐานข้อมูลสำหรับทั้งสองสภาพแวดล้อมใน AWS Key Management\nบริการ (AWS KMS) เปิดการหมุน จัดให้มีการอ้างอิงถึงข้อมูลรับรองที่เป็น\nเก็บไว้ใน AWS KMS เป็นตัวแปรสภาพแวดล้อมสำหรับฟังก์ชัน Lambda",
-        "D": "สร้าง S3 buckets แยกต่างหากสำหรับสภาพแวดล้อม QA และสภาพแวดล้อมการใช้งานจริง\nเปิดการเข้ารหัสฝั่งเซิร์ฟเวอร์ด้วยคีย์ AWS KMS (SSE-KMS) สำหรับ S3 buckets\nใช้รูปแบบการตั้งชื่ออ็อบเจ็กต์ที่ให้โค้ดแอปพลิเคชันของฟังก์ชัน Lambda แต่ละรายการ\nความสามารถในการดึงข้อมูลรับรองที่ถูกต้องสำหรับสภาพแวดล้อมที่สอดคล้องกันของฟังก์ชัน\nให้สิทธิ์ในการเข้าถึงบทบาทการดำเนินการของฟังก์ชัน Lambda แต่ละรายการแก่ Amazon S3"
+        "A": "เก็บ **database credential** ของทั้งสอง **environment** ใน **AWS Systems Manager Parameter Store** เข้ารหัสด้วย **AWS KMS key** ให้โค้ด **Lambda** ดึง **credential** ด้วย **Boto3** และเพิ่ม **role** ให้เข้าถึง **parameter**",
+        "B": "เก็บ **database credential** ของทั้งสอง **environment** ใน **AWS Secrets Manager** แยก **entry** สำหรับ **QA** และ **production** เปิด **rotation** และส่ง **reference** ของ **secret** เป็น **environment variable** ให้ **Lambda**",
+        "C": "เก็บ **database credential** ใน **AWS KMS** เปิด **rotation** และส่ง **reference** ของ **credential** ที่เก็บใน **KMS** เป็น **environment variable** ให้ **Lambda**",
+        "D": "สร้าง **S3 bucket** แยกสำหรับ **QA** และ **production** เปิด **SSE-KMS** ตั้ง **object naming pattern** ให้โค้ด **Lambda** ดึง **credential** ที่ถูกต้อง และให้ **execution role** เข้าถึง **S3**"
       },
-      "answerTh": "คำตอบ B ใช้ AWS Secrets Manager เก็บ secret แยก QA/production, เปิด managed rotation สำหรับ RDS PostgreSQL และให้ Lambda ได้ secret ARN/reference ผ่าน configuration แล้วดึงค่าขณะ runtime ด้วย execution role",
+      "answerTh": "คำตอบ **B** — **Secrets Manager** เก็บและ **rotate credential** ของ **RDS** ได้อัตโนมัติ และแยก **entry** ตาม **environment** ทำให้ไม่ต้องฝัง **credential** ในโค้ด",
       "distractorsTh": {
-        "A": "Parameter Store SecureString เข้ารหัสได้ แต่ automatic database credential rotation ไม่ใช่ native rotation flow แบบ Secrets Manager",
-        "C": "KMS เก็บ/จัดการ encryption keys ไม่ได้ออกแบบเป็น secret store สำหรับ username/password; key rotation ไม่หมุน database password",
-        "D": "S3 object secrets เพิ่มการจัดการ encryption, access and rotation เอง และไม่มี native RDS credential rotation"
+        "A": "**Parameter Store** ไม่มีการ **rotate** รหัสผ่านอัตโนมัติสำหรับ **RDS** ตามโจทย์ และโค้ดยังต้องดึง **credential** เอง",
+        "C": "**KMS** ใช้จัดการ **key** สำหรับการเข้ารหัส ไม่ได้เก็บและ **rotate database credential**",
+        "D": "**S3** ไม่ได้ออกแบบมาเก็บ **credential** อย่างปลอดภัยและไม่มีการ **rotate** อัตโนมัติ การใช้ **naming pattern** เป็นการซ่อนข้อมูลที่ไม่ปลอดภัย"
       },
-      "shortNoteTh": "• Secrets Manager rotation ใช้ Lambda rotation function เปลี่ยน credential ใน RDS และ secret value\n• Environment variable ควรเก็บ secret ARN/name ไม่ใช่ plaintext password; Lambda เรียก GetSecretValue ด้วย execution role\n• แยก secret/role ระหว่าง QA และ production และจำกัด network/database permissions\n• ใช้ RDS Proxy เมื่อมี Lambda concurrency สูงเพื่อลด connection churn",
-      "overviewTh": "สร้าง Secrets Manager secrets แยกตาม environment, เปิด rotation schedule/rotation strategy สำหรับ RDS PostgreSQL, ตั้ง Lambda environment variable เป็น secret ARN และ grant GetSecretValue เฉพาะ ARN ที่เกี่ยวข้อง; function อ่าน secret ตอนเริ่มหรือใช้ extension/cache ที่เหมาะสม",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Secrets Manager** เก็บ **credential** และ **rotate** อัตโนมัติ\n• **Rotation** เปลี่ยนรหัสผ่านตามรอบโดยไม่ต้องแก้โค้ด\n• **Environment variable reference** ส่งการอ้างอิง **secret** ให้ **Lambda**\n• ตัวหลอก: **Parameter Store**, **KMS**, **S3**",
+      "overviewTh": "ดีไซน์ที่ชนะเก็บ credential ใน Secrets Manager แยกต่อ environment:\n1) เก็บ credential ของ QA และ production แยก entry ใน Secrets Manager\n2) เปิด rotation อัตโนมัติ\n3) Lambda ได้ reference ของ secret โดยไม่ฝัง credential ในโค้ด\nภาพด้านล่างแบ่งเป็นสามชั้น: Secrets Manager (QA/prod) → Lambda → RDS PostgreSQL",
       "overviewFlow": [
-        "Separate QA/production secrets",
-        "Secrets Manager rotation updates RDS password",
-        "Lambda execution role retrieves secret ARN",
-        "Lambda connects to PostgreSQL"
+        "Secrets Manager เก็บ credential แยกต่อ environment",
+        "rotation เปลี่ยนรหัสผ่านอัตโนมัติ",
+        "Lambda ได้ reference ของ secret",
+        "Lambda เชื่อมต่อ RDS PostgreSQL โดยไม่ฝัง credential"
       ],
-      "memoryTipTh": "ต้องการ database password rotation อัตโนมัติใช้ Secrets Manager; KMS encrypts keys, ไม่ได้เป็น secret store",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · Credential",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "AWS Secrets Manager (QA และ production แยก entry)",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "rotation อัตโนมัติ",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · Compute",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "AWS Lambda (อ้างอิง secret ผ่าน environment variable)",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ไม่ฝัง credential ในโค้ด",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · ฐานข้อมูล",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon RDS for PostgreSQL",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ใช้ credential ที่ rotate แล้ว",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "Lambda อ้างอิง secret ของ environment นั้น",
+          "Secrets Manager rotate รหัสผ่านและ RDS ใช้ค่าใหม่"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ห้ามฝัง credential ในโค้ดและต้อง rotate อัตโนมัติสำหรับ RDS → Secrets Manager แยก entry ต่อ environment + rotation (ไม่ใช่ Parameter Store, KMS หรือ S3)",
       "references": [
         {
-          "label": "Secrets Manager rotation for RDS",
+          "label": "AWS Secrets Manager: rotating secrets for RDS",
           "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
         },
         {
-          "label": "Retrieve secrets in Lambda",
-          "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-secrets-manager.html"
+          "label": "AWS Secrets Manager: using secrets with Lambda",
+          "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets_lambda.html"
         }
       ],
       "sourceTermsEn": [
-        "AWS Systems Manager",
-        "Systems Manager",
-        "Amazon RDS",
         "AWS Lambda",
-        "PostgreSQL",
-        "S3 buckets",
-        "Amazon S3",
-        "S3 bucket",
-        "AWS KMS",
-        "KMS key",
-        "SSE-KMS",
-        "Amazon",
-        "Lambda",
-        "Secret",
-        "AWS",
-        "aws",
-        "KMS",
-        "RDS",
-        "SDK",
-        "SSE",
-        "QA",
-        "S3"
+        "Amazon RDS for PostgreSQL",
+        "AWS Systems Manager Parameter Store",
+        "AWS Key Management Service (AWS KMS)",
+        "AWS Secrets Manager",
+        "rotate passwords automatically",
+        "Amazon S3"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "AWS Systems Manager",
-          "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
+          "term": "Rotation (Secrets Manager)",
+          "meaning": "การเปลี่ยนรหัสผ่านของ secret ตามรอบอัตโนมัติ โดยอัปเดตทั้ง secret และฐานข้อมูลให้ตรงกัน"
         },
         {
-          "term": "Amazon RDS",
-          "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "PostgreSQL",
-          "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-        },
-        {
-          "term": "S3 buckets",
-          "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-        },
-        {
-          "term": "Amazon S3",
-          "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-        },
-        {
-          "term": "AWS KMS",
-          "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
-        },
-        {
-          "term": "KMS key",
-          "meaning": "กุญแจเข้ารหัสที่ AWS KMS ควบคุมการใช้งานและ policy"
-        },
-        {
-          "term": "SSE-KMS",
-          "meaning": "การเข้ารหัส S3 ฝั่ง server โดยใช้ AWS KMS key จัดการกุญแจ"
-        },
-        {
-          "term": "Secret",
-          "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "SDK",
-          "meaning": "Software Development Kit คือชุดไลบรารีและเครื่องมือให้โปรแกรมเรียกบริการ"
-        },
-        {
-          "term": "SSE",
-          "meaning": "Server-Side Encryption คือการเข้ารหัสข้อมูลโดยบริการปลายทาง เช่น S3"
-        },
-        {
-          "term": "QA",
-          "meaning": "Quality Assurance คือกระบวนการตรวจคุณภาพซอฟต์แวร์และความสอดคล้องกับข้อกำหนด"
+          "term": "Parameter Store",
+          "meaning": "บริการเก็บค่า config และ secret แบบพื้นฐาน แต่ไม่ได้ rotate รหัสผ่านฐานข้อมูลอัตโนมัติ"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {

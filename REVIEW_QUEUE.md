@@ -475,6 +475,12 @@
 | 391 | ตัวเลือก 2 | `finance 1@example.com` | `finance1@example.com` |
 | 394 | โจทย์ | `Accompany is deploying` | `A company is deploying` |
 
+### B34. typo รอบ 405–409 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 407 | โจทย์ | `10% higher the average` | `10% higher than the average` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
