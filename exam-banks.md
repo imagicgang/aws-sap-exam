@@ -12037,14 +12037,14 @@ Create an API key from the usage plan for each user that the customer
 needs.
 B Create an Amazon API Gateway HTTP API with a proxy integration to invoke the
 Lambda function. For each customer configure an API Gateway usage plan that
-includes an appropriate request quota Configure route-level throttling for each usage
+includes an appropriate request quota. Configure route-level throttling for each usage
 plan. Create an API Key from the usage plan for each user that the customer needs.
 C Create a Lambda function alias for each customer. Include a concurrency limit with an
 appropriate request quota. Create a Lambda function URL for each function alias.
 Share the Lambda function URL for each alias with the relevant customer.
 D Create an Application Load Balancer (ALB) in a VPC. Configure the Lambda function
 as a target for the ALB. Configure an AWS WAF web ACL for the ALB. For each
-customer configure a rale-based rule that includes an appropriate request quota.
+customer configure a rate-based rule that includes an appropriate request quota.
 
 **Suggested answer: A**
 
@@ -12072,7 +12072,7 @@ Import/Export to create AMIs from the VM images that are stored in Amazon S3. Or
 an AWS Snowball Edge device. Copy the NFS server data to the device. Restore the
 NFS server data to an Amazon EC2 instance that has NFS configured.
 B Configure AWS Application Migration Service with a connection to the
-VMware cluster. Create a replication job for the VMS. Create an
+VMware cluster. Create a replication job for the VMs. Create an
 Amazon Elastic File System (Amazon EFS) file system. Configure AWS
 DataSync to copy the NFS server data to the EFS file system over the
 Direct Connect connection.
@@ -12116,8 +12116,7 @@ A Create a symmetric AWS Key Management Service (AWS KMS) key that is dedicated
 to the data-handling microservice. Create a field-level encryption profile and a
 configuration. Associate the KMS key and the configuration with the CloudFront cache
 behavior.
-B Create an RSA key pair that is dedicated to the data-handing
-microservice. Upload the public key to the CloudFront distribution.
+B Create an RSA key pair that is dedicated to the data-handling microservice. Upload the public key to the CloudFront distribution.
 Create a field-level encryption profile and a configuration. Add the
 configuration to the CloudFront cache behavior.
 C Create a symmetric AWS Key Management Service (AWS KMS) key that is dedicated
@@ -12146,9 +12145,7 @@ can decrypt it.
 ### Question 304
 
 A solutions architect is determining the DNS strategy for an existing VPC. The VPC is
-provisioned to use the CIDR block. The VPC also uses Amazon Route 53
-`10.24.34.0/24`
-Resolver for DNS. New requirements mandate that DNS queries must use private hosted zones.
+provisioned to use the CIDR block `10.24.34.0/24`. The VPC also uses Amazon Route 53 Resolver for DNS. New requirements mandate that DNS queries must use private hosted zones.
 Additionally instances that have public IP addresses must receive corresponding public
 hostnames
 Which solution will meet these requirements to ensure that the domain names are correctly
@@ -12164,7 +12161,7 @@ servers=AmazonProvidedDNS. Associate the new DHCP options set
 with the VPC.
 C Deactivate the enableDnsSupport attribute for the VPC. Activate the
 enableDnsHostnames attribute for the VPC. Create a new VPC DHCP options set, and
-configure doman-name-servers=10.24.34.2. Associate the new DHCP options set with
+configure domain-name-servers=10.24.34.2. Associate the new DHCP options set with
 the VPC.
 D Create a private hosted zone. Associate the private hosted zone with the VPC.
 Activate the enableDnsSupport attribute for the VPC. Deactivate the
@@ -12274,17 +12271,17 @@ Which solution will meet these requirements with the LEAST operational overhead?
 A Create a private repository in Amazon ECR. Create a permissions
 policy for the repository that allows only required ECR operations.
 Include a condition to allow the ECR operations if the value of the
-aws:PrincipalOrglD condition key is equal to the ID of the companyʼs
+aws:PrincipalOrgID condition key is equal to the ID of the companyʼs
 organization. Add a lifecycle rule to the ECR repository that deletes all
 untagged images over the count of five
 B Create a public repository in Amazon ECR. Create an IAM role in the ECR account. Set
 permissions so that any account can assume the role if the value of the
-aws:PrincipalOrglD condition key is equal to the ID of the companyʼs organization. Add
+aws:PrincipalOrgID condition key is equal to the ID of the companyʼs organization. Add
 a lifecycle rule to the ECR repository that deletes all untagged images over the count
 of five.
 C Create a private repository in Amazon ECR. Create a permissions policy for the
 repository that includes only required ECR operations. Include a condition to allow the
-ECR operations for all account IDs in the organization Schedule a daily Amazon
+ECR operations for all account IDs in the organization. Schedule a daily Amazon
 EventBridge rule to invoke an AWS Lambda function that deletes all untagged images
 over the count of five.
 D Create a public repository in Amazon ECR. Configure Amazon ECR to use an interface
@@ -12300,7 +12297,7 @@ over the count of five.
 
 Creating a private repository in Amazon ECR allows for controlled access and ensures that
 only accounts within the companyʼs organization can access the Docker images. By setting a
-permissions policy that includes a condition based on the aws:PrincipalOrglD condition key,
+permissions policy that includes a condition based on the aws:PrincipalOrgID condition key,
 access is restricted to the organization's accounts. Adding a lifecycle rule to the ECR
 repository to delete untagged images over the count of five automates the cleanup process,
 reducing operational overhead. This solution meets the requirements for scalability, security,
@@ -12332,7 +12329,7 @@ backups. Create an Amazon EventBridge rule in each account to run the Lambda
 function on a schedule.
 D Configure AWS Backup in each account. Create an Amazon Data Lifecycle Manager
 lifecycle policy that specifies the frequency and retention requirements. Specify the
-DB instances as the target resource Use the Amazon Data Lifecycle Manager console
+DB instances as the target resource. Use the Amazon Data Lifecycle Manager console
 in each member account to monitor the status of the backups.
 
 **Suggested answer: A**

@@ -398,6 +398,22 @@
 
 หมายเหตุ: ข้อ 291–300 ทบทวนเฉลยแล้ว ข้อ 296 และ 298 ข้ามไว้ (ดู A2) ข้อ 297 ไม่มีการแก้โจทย์
 
+### B28. typo รอบ 301–310 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 301 | ตัวเลือก D `configure a rale-based rule` | `configure a rate-based rule` (AWS WAF rate-based rule) |
+| 301 | ตัวเลือก B `appropriate request quota Configure route-level` | `appropriate request quota. Configure route-level` |
+| 302 | ตัวเลือก B `replication job for the VMS.` | `replication job for the VMs.` |
+| 303 | ตัวเลือก B `dedicated to the data-handing microservice` | `dedicated to the data-handling microservice` |
+| 304 | โจทย์ `CIDR block. ... Route 53` / `10.24.34.0/24` (ขึ้นบรรทัดแยก) / `Resolver for DNS.` | `CIDR block 10.24.34.0/24. ... Route 53 Resolver for DNS.` (จัดตำแหน่ง CIDR ให้ถูก) |
+| 304 | ตัวเลือก C `configure doman-name-servers=` | `configure domain-name-servers=` |
+| 307 | ตัวเลือก A/B/C `aws:PrincipalOrglD` (3 จุด, OCR อ่าน I เป็น l) | `aws:PrincipalOrgID` |
+| 307 | ตัวเลือก C `in the organization Schedule a daily` | `in the organization. Schedule a daily` |
+| 308 | ตัวเลือก A `as the target resource Use the` | `as the target resource. Use the` |
+
+หมายเหตุ: ข้อ 301–310 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
