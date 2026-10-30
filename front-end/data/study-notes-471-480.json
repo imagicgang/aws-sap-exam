@@ -1327,96 +1327,166 @@
     "format": 2
   },
   "479": {
-    "stemTh": "บริษัทจำเป็นต้องปรับปรุง reliability ของแอปพลิเคชันการจองตั๋ว แอปพลิเคชันทำงานอยู่\nคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) บริษัทใช้ Amazon\nCloudFront เพื่อให้บริการแอปพลิเคชัน บริการ ECS เดียวของคลัสเตอร์ ECS คือ CloudFront\nการกระจายของ origin\nแอปพลิเคชันอนุญาตให้ผู้ใช้ที่ใช้งานอยู่เพียงจำนวนหนึ่งเท่านั้นที่สามารถเข้าสู่ขั้นตอนการซื้อตั๋วได้\nผู้ใช้เหล่านี้จะถูกระบุโดยแอตทริบิวต์ที่เข้ารหัสในโทเค็นเว็บ JSON (JWT) อื่นๆ ทั้งหมด\nผู้ใช้จะถูกเปลี่ยนเส้นทางไปยังโมดูลห้องรอจนกว่าจะมีความจุสำหรับการซื้อ\nแอปพลิเคชันกำลังประสบปัญหาโหลดสูง โมดูลห้องรอทำงานได้ตามที่ออกแบบไว้แต่\nโหลดในห้องรอกำลังรบกวนความพร้อมใช้งานของแอปพลิเคชัน\nการหยุดชะงักนี้ส่งผลเสียต่อธุรกรรมการขายตั๋วของแอปพลิเคชัน\nโซลูชันใดจะให้ reliability มากที่สุดสำหรับธุรกรรมการขายตั๋วในช่วงระยะเวลาของ\nโหลดสูงหรือไม่",
+    "stemTh": "บริษัทต้องการเพิ่มความน่าเชื่อถือให้แอปจองตั๋ว แอปรันบน Amazon ECS และใช้ Amazon CloudFront เป็นทางเข้า โดยมี ECS service เดียวเป็น origin\nแอปอนุญาตให้ผู้ใช้ที่ทำงานอยู่จำนวนจำกัดเข้าสู่ขั้นตอนซื้อตั๋ว ผู้ใช้เหล่านี้ระบุจาก encrypted attribute ใน JSON Web Token (JWT) ส่วนผู้อื่นจะถูกส่งไป waiting room\nเมื่อโหลดสูง waiting room ทำงานตามที่ออกแบบ แต่โหลดบน waiting room ไปรบกวนความพร้อมใช้งานของแอปและการขายตั๋ว\nโซลูชันใดให้ความน่าเชื่อถือสูงสุดของการทำธุรกรรมขายตั๋วช่วงโหลดสูง?",
     "optionsTh": {
-      "A": "สร้างบริการแยกต่างหากในคลัสเตอร์ ECS สำหรับห้องรอ ใช้แยก\nการกำหนดค่าการปรับขนาด ตรวจสอบให้แน่ใจว่าบริการจองตั๋วใช้ข้อมูล JWT และ\nส่งต่อคำขอไปยังบริการห้องรออย่างเหมาะสม",
-      "B": "ย้ายแอปพลิเคชันไปยังคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS)\nแยกโมดูลห้องรอออกเป็นพ็อดที่แยกจากพ็อดการออกตั๋ว ทำ\nส่วนพ็อดจองตั๋วของ StatefulSet ตรวจสอบให้แน่ใจว่าพ็อดจองตั๋วใช้ JWT\nข้อมูลและส่งต่อคำขอไปยังพ็อดห้องรออย่างเหมาะสม",
-      "C": "สร้างบริการแยกต่างหากในคลัสเตอร์ ECS สำหรับห้องรอ ใช้\nการกำหนดค่าการปรับขนาดแยกต่างหาก สร้างฟังก์ชัน CloudFront ที่\nตรวจสอบข้อมูล JWT และส่งต่อคำขอไปยังอย่างเหมาะสม\nบริการจองตั๋วหรือบริการห้องรอ",
-      "D": "ย้ายแอปพลิเคชันไปยังคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS)\nแยกโมดูลห้องรอออกเป็นพ็อดที่แยกจากพ็อดการออกตั๋ว ใช้\nAWS App Mesh โดยการจัดเตรียมตัวควบคุม App Mesh สำหรับ Kubernetes เปิดใช้งาน mTLS\nการรับรองความถูกต้องและการรับรองความถูกต้องแบบบริการต่อบริการสำหรับการสื่อสารระหว่าง\nช่องจำหน่ายตั๋วและห้องรอ ตรวจสอบให้แน่ใจว่าจุดจำหน่ายตั๋วใช้ JWT\nข้อมูลและส่งต่อคำขอไปยังห้องรออย่างเหมาะสม"
+      "A": "สร้าง **ECS service** แยกสำหรับ **waiting room** ใช้ **scaling configuration** แยก และทำให้ **ticketing service** ใช้ข้อมูล **JWT** แล้วส่งคำขอไป **waiting room service** อย่างเหมาะสม",
+      "B": "ย้ายแอปไป **Amazon EKS** แยก **waiting room** เป็น **pod** ต่างหาก ทำให้ **ticketing pod** เป็นส่วนหนึ่งของ **StatefulSet** และให้ใช้ข้อมูล **JWT** ส่งคำขอไป **waiting room pod**",
+      "C": "สร้าง **ECS service** แยกสำหรับ **waiting room** ใช้ **scaling configuration** แยก และสร้าง **CloudFront function** ตรวจข้อมูล **JWT** แล้วส่งคำขอไป **ticketing service** หรือ **waiting room service**",
+      "D": "ย้ายแอปไป **Amazon EKS** แยก **waiting room** เป็น **pod** ต่างหาก ใช้ **AWS App Mesh** กับ **mTLS** และ **service-to-service authentication** ระหว่าง **pod** ทั้งสอง และให้ **ticketing pod** ใช้ข้อมูล **JWT** ส่งคำขอไป **waiting room pod**"
     },
-    "answerTh": "คำตอบ C ตามเฉลย: แยก waiting room เป็น service ทำให้ scale/ทรัพยากรไม่แย่งกับ ticketing; CloudFront Function ประเมิน JWT claim ที่จำเป็นก่อนถึง origin แล้วเลือก origin/service ตามสิทธิ์/สถานะ",
+    "answerTh": "ตามการตัดสินใจของผู้ใช้ คำตอบคือ **A** (เฉลยเดิมในไฟล์ระบุ **C** และถูกเปลี่ยนเป็น **A** ตามที่ผู้ใช้เลือก)\n\n**A** — สร้าง **ECS service** แยกสำหรับ **waiting room** พร้อม **scaling configuration** แยก **ticketing service** อ่านข้อมูล **JWT** แล้วส่งคำขอไป **waiting room** อย่างเหมาะสม ทำให้โหลดของ **waiting room** ไม่กระทบการขายตั๋ว",
     "distractorsTh": {
-      "A": "ticket service ยังรับทุก request ก่อนส่งต่อ ทำให้ตัวที่ต้องปกป้องยังเป็นจุดรับภาระ",
-      "B": "การย้าย orchestration เพิ่มงานและ StatefulSet ไม่ใช่ตัวแก้ isolation/load routing",
-      "D": "mTLS ปกป้อง service-to-service communication แต่ไม่ได้ย้ายการตัดสินใจออกจาก ticketing path และเพิ่ม operational complexity"
+      "B": "**StatefulSet** ใช้กับงานที่ต้องคงสถานะ **ticketing pod** ไม่จำเป็นต้องเป็นแบบนั้น และการย้ายไป **EKS** เพิ่มความซับซ้อนโดยไม่จำเป็นต่อความน่าเชื่อถือในโจทย์นี้",
+      "C": "**CloudFront Functions** มี **runtime** จำกัดและไม่ได้ออกแบบมาให้ถอดรหัส **attribute** ที่เข้ารหัสไว้ใน **JWT** การตัดสินใจจึงควรทำที่ **ticketing service** ไม่ใช่ที่ **edge**",
+      "D": "**App Mesh** และ **mTLS** เพิ่ม **overhead** การดูแลและ **latency** ขณะที่โจทย์ต้องการเพียงแยก **waiting room** ออกจาก **ticketing** และ **scaling** แยกกัน"
     },
-    "shortNoteTh": "• ECS services แยก task scaling และ resource pools • CloudFront Functions ทำ viewer-request logic เบา ๆ; ต้องยืนยันว่า JWT validation/cryptography และ secret/key handling รองรับข้อกำหนดจริง • หากตรวจ JWT signature/complex logic ไม่เหมาะกับ Functions ให้พิจารณ Lambda@Edge/API gateway design • แยก waiting room ให้อยู่ origin/service คนละชุด",
-    "overviewTh": "ใช้ edge logic ตรวจ claim ที่เชื่อถือได้และส่งผู้ใช้ไป origin ของ ticketing หรือ waiting room; ตั้ง CloudFront origins/behaviors ให้ map ไป ECS services แยกกัน และกำหนด autoscaling ของ waiting room แยกเพื่อไม่กระทบ sale traffic",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon ECS service** กลุ่ม **task** ที่รัน **container** และ **scale** ได้แยกกัน\n• **Amazon CloudFront CDN** ที่เป็นทางเข้าของแอป\n• **JSON Web Token** (**JWT**) โทเคนที่บรรจุ **attribute** ของผู้ใช้\n• **Encrypted attribute** ค่าใน **JWT** ที่เข้ารหัสไว้ ต้องถอดรหัสก่อนใช้\n• **Waiting room** โมดูลพักคิวผู้ใช้เมื่อความจุเต็ม\n• **Scaling configuration** กฎการเพิ่มลดจำนวน **task**\n• ตัวหลอก: **StatefulSet**, **CloudFront Functions** และ **App Mesh**",
+    "overviewTh": "ดีไซน์ตามคำตอบ A แยกภาระของ waiting room ออกจากการขายตั๋ว:\n1) waiting room เป็น ECS service ของตัวเองพร้อม scaling แยก\n2) ticketing service ตรวจ JWT แล้วส่งคำขอไปยังบริการที่ถูกต้อง\n3) เมื่อโหลดสูง waiting room ขยายตัวเองโดยไม่กดทับการขายตั๋ว\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ CloudFront → ECS services → การขายตั๋วและ waiting room",
     "overviewFlow": [
-      "Client → CloudFront Function checks token",
-      "Eligible → ticketing ECS service",
-      "Over capacity → separately scaled waiting-room ECS service"
+      "ผู้ใช้เข้าผ่าน CloudFront",
+      "Ticketing service อ่าน JWT",
+      "ผู้ที่ได้สิทธิ์ไปยังขั้นตอนขายตั๋ว",
+      "ผู้อื่นไปยัง waiting room ที่ scale แยก"
     ],
-    "memoryTipTh": "waiting room ห้ามแย่ง capacity กับ checkout ให้แยก service และ route ก่อนเข้า origin",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon CloudFront",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Distribution",
+                  "detail": "ส่งคำขอไป origin",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ECS services",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ECS service: ticketing",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ตรวจ JWT",
+                  "detail": "ส่งต่อตามสิทธิ์",
+                  "via": "ตัดสินใจ"
+                }
+              ]
+            },
+            {
+              "label": "ECS service: waiting room",
+              "tag": "แยกตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Scaling แยก",
+                  "detail": "รับผู้ที่รอคิว",
+                  "via": "รับคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "การขายตั๋ว",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ธุรกรรมซื้อตั๋ว",
+                  "detail": "ไม่ถูกกดทับจากผู้รอคิว",
+                  "via": "ประมวลผล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFront → ticketing service (request path)",
+        "ticketing service → waiting room (forward path for waiting users)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มหรือปรับตามเฉลย"
+    },
+    "sourceCaveatTh": "หมายเหตุ: เฉลยในไฟล์เดิมคือ C แต่ผู้ใช้ตัดสินใจเป็น A และบันทึกไว้ใน REVIEW_QUEUE.md แล้ว ข้อแตกต่างหลักคือ C ให้ CloudFront Functions อ่าน JWT ซึ่งมีข้อจำกัดเรื่อง runtime และการถอดรหัส attribute ที่เข้ารหัส ยังไม่ได้ยืนยันจาก docs ว่า CloudFront Functions ถอดรหัส encrypted attribute ได้หรือไม่",
+    "memoryTipTh": "waiting room ทำให้ service หลักล่ม → แยกเป็น ECS service ของตัวเองพร้อม scaling แยก (อย่าให้ CloudFront Functions ถอดรหัส JWT)",
     "references": [
       {
-        "label": "CloudFront Functions events and runtime",
-        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/functions-event-structure.html"
-      },
-      {
-        "label": "ECS service auto scaling",
+        "label": "Amazon ECS: service auto scaling",
         "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
       }
     ],
     "sourceTermsEn": [
-      "Reliability",
-      "StatefulSet",
       "Amazon ECS",
-      "Amazon EKS",
-      "CloudFront",
-      "container",
-      "Amazon",
-      "Origin",
-      "JSON",
-      "MOST",
-      "AWS",
-      "aws",
-      "ECS",
-      "EKS",
-      "JWT"
+      "Amazon CloudFront",
+      "origin",
+      "JSON Web Token (JWT)",
+      "encrypted attribute",
+      "waiting room",
+      "ticketing application",
+      "CloudFront function",
+      "StatefulSet",
+      "AWS App Mesh",
+      "mTLS"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Reliability",
-        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
+        "term": "Amazon ECS service",
+        "meaning": "กลุ่ม task ที่รัน container และ scale แยกกันได้"
       },
       {
-        "term": "StatefulSet",
-        "meaning": "response traffic ของ allowed connection ได้รับอนุญาตกลับอัตโนมัติ"
-      },
-      {
-        "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-      },
-      {
-        "term": "CloudFront",
-        "meaning": "บริการ CDN ของ AWS สำหรับ cache และส่งเนื้อหาจาก edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "container",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่รับคำขอของผู้ใช้และส่งต่อไป origin"
       },
       {
         "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+        "meaning": "ปลายทางที่ CloudFront ดึงเนื้อหา/ส่งคำขอไป"
       },
       {
-        "term": "JSON",
-        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
+        "term": "JSON Web Token (JWT)",
+        "meaning": "โทเคนที่บรรจุข้อมูลและ attribute ของผู้ใช้"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Encrypted attribute",
+        "meaning": "ค่าใน token ที่เข้ารหัสไว้ ต้องถอดรหัสก่อนใช้"
       },
       {
-        "term": "JWT",
-        "meaning": "JSON Web Token คือ token รูปแบบมาตรฐานที่บรรจุ claims และอาจมีลายเซ็นตรวจสอบความถูกต้อง"
+        "term": "Waiting room",
+        "meaning": "โมดูลพักคิวผู้ใช้เมื่อความจุของการขายเต็ม"
+      },
+      {
+        "term": "CloudFront Functions",
+        "meaning": "โค้ดเบาที่รันที่ edge มี runtime จำกัด"
+      },
+      {
+        "term": "StatefulSet",
+        "meaning": "ทรัพยากร Kubernetes สำหรับงานที่ต้องคงสถานะและชื่อ pod"
+      },
+      {
+        "term": "AWS App Mesh",
+        "meaning": "service mesh สำหรับควบคุมการสื่อสารระหว่าง service"
+      },
+      {
+        "term": "mTLS",
+        "meaning": "การยืนยันตัวตนสองทางด้วย TLS certificate"
       }
-    ]
+    ],
+    "format": 2
   },
   "480": {
     "stemTh": "solutions architect กำลังสร้าง AWS CloudFormation template จากสภาพแวดล้อมที่สร้างด้วยมือแบบ non-production ซึ่งสามารถลบและสร้างใหม่ได้ตามต้องการ\nสภาพแวดล้อมมี EC2 instance ที่มี instance profile ใช้ assume role ใน parent account\nsolutions architect สร้าง role ดังกล่าวขึ้นใหม่ใน CloudFormation template โดยใช้ชื่อ role เดิม เมื่อเปิด template ใน child account EC2 instance กลับ assume role ใน parent account ไม่ได้เพราะสิทธิ์ไม่เพียงพอ\nsolutions architect ควรทำอย่างไรเพื่อแก้ปัญหานี้?",

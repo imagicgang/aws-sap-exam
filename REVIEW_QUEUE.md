@@ -4,15 +4,18 @@
 
 ## A. เฉลยที่น่าจะผิด — ยังไม่แก้ รอ William ตรวจ
 
-ข้อเหล่านี้ยังไม่มี study note format 2 (ปล่อยข้อความเดิมไว้ตามกติกา) และยังไม่ได้เปลี่ยน `ANSWER_OVERRIDES`
+ข้อเหล่านี้ยังไม่ได้เปลี่ยน `ANSWER_OVERRIDES` (479 ตัดสินใจแล้ว ดูหัวข้อ A1) ข้อ 487, 514, 520, 527 มี study note format 2 ที่เขียนไว้ในรอบก่อนแล้ว (commit `36d51a3`) ทั้งที่เฉลยยังน่าสงสัย — คงไว้ตามคำสั่ง "ที่เหลือเหมือนเดิม" รอ William ตัดสินว่าจะเก็บหรือลบ
 
 | ข้อ | เฉลยปัจจุบัน | น่าจะถูก | เหตุผลที่สงสัย + ลิงก์ docs | สถานะ |
 |---:|:---:|:---:|---|---|
-| 479 | C | A (หรือแบบ Lambda@Edge ถ้าต้องถอดรหัส JWT) | โจทย์ให้แยกผู้ใช้จาก **encrypted attribute ใน JWT** แต่เฉลยให้ **CloudFront Functions** ตรวจ JWT และ route เอง CloudFront Functions มี runtime จำกัดและไม่ได้ออกแบบมาให้ถอดรหัส attribute ที่เข้ารหัสไว้ การถอดรหัสแบบนี้ปกติต้องใช้ Lambda@Edge หรือ origin ดู https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cf-functions.html | รอตรวจ |
 | 487 | A | ยังไม่แน่ใจ (ลองดู B หรือ D) | โจทย์ระบุว่าบริษัท **เริ่ม Migration Evaluator assessment แล้ว** จึงควรใช้ Migration Evaluator Collector แต่เฉลย A ให้ใช้ Application Discovery Agent และดาวน์โหลด Quick Insights จาก **Migration Hub** ซึ่งไม่ตรงกับข้อ 528 ที่ระบุว่า Quick Insights มาจาก Migration Evaluator https://docs.aws.amazon.com/migrationhub/latest/ug/migration-evaluator.html | รอตรวจ |
 | 514 | A, E | ยังไม่แน่ใจ | ตัวเลือก E ให้ใช้ **PrivateLink และ Direct Connect** เชื่อมกับ **S3 Multi-Region Access Point** ซึ่งต้องตรวจว่า MRAP รองรับการเข้าถึงผ่าน PrivateLink หรือไม่ (ผมยังไม่ได้ยืนยันจาก docs) https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPointPermissions.html | รอตรวจ |
 | 520 | A, B, D | ยังไม่แน่ใจ (D น่าสงสัย) | เฉลย D ให้เปิดการสแกนใน **Monitor settings** ของ Lambda ซึ่งยังไม่ได้ยืนยัน และตัวเลือก E ใช้ค่า tag `LambdaCodeScanning` ซึ่งอาจไม่ตรงกับ tag ที่ Inspector ใช้ยกเว้นการสแกน ควรตรวจ docs ว่า Inspector code scanning ควบคุมด้วย tag ใด https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html | รอตรวจ |
 | 527 | A, E | ยังไม่แน่ใจ | เฉลย E ใช้ condition `s3:DataAccessPointArn` ใน **bucket policy** ซึ่งต้องตรวจว่าเงื่อนไขนี้ใช้ใน bucket policy ได้จริงและเหมาะกับข้ามบัญชี ตัวเลือก B ระบุ access point ใน account ของ data scientists ซึ่งไม่ตรงกับ bucket ที่อยู่คนละ account https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html | รอตรวจ |
+
+### A1. ตัดสินใจแล้ว (ไม่อยู่ในรายการรอตรวจ)
+
+- **479**: William ตัดสินใจให้ใช้เฉลย **A** (เฉลยเดิมในไฟล์คือ C) → เพิ่ม `479: ["A"]` ใน `ANSWER_OVERRIDES` แล้ว และเขียน study note format 2 ตามเฉลย A แล้ว ข้อสังเกตที่ยังค้างคือ C ให้ CloudFront Functions อ่าน JWT ที่เข้ารหัส ซึ่งยังไม่ได้ยืนยันจาก docs (ดู `sourceCaveatTh` ในโน้ต)
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -108,7 +111,7 @@
 
 ## D. ข้อที่ถูกข้ามเพราะรอตรวจเฉลย
 
-ข้อเหล่านี้ยังไม่มี study note format 2 (ข้อความเดิมยังอยู่) — รายละเอียดดูที่หัวข้อ A
-- 479, 487, 514, 520, 527
+ข้อเหล่านี้เฉลยยังน่าสงสัยและยังไม่แก้เฉลย แต่ยังมี study note format 2 จากรอบก่อน (ขัดกับกติกาหัวข้อ 6 — รอ William ตัดสิน) — รายละเอียดดูที่หัวข้อ A
+- 487, 514, 520, 527
 
 ข้อที่มี note แล้วแต่มี caveat ให้ตรวจเพิ่ม (ไม่ได้ข้าม): 483 (ตัวเลือก A หาย), 492, 524 (ความสามารถ Trusted Advisor ส่งผลรายอินสแตนซ์ไป EventBridge), 512 (การให้ Rekognition ดึงไฟล์ผ่าน file gateway)
