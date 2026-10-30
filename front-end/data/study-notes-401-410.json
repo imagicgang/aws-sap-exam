@@ -1038,103 +1038,119 @@
     "format": 2
   },
   "410": {
-    "stemTh": "บริษัทกำลังใช้ AWS Control Tower เพื่อจัดการบัญชี AWS ในองค์กรใน AWS\nOrganizations. บริษัทมี OU ที่มีบัญชี บริษัทจะต้องป้องกันใดๆ\nอินสแตนซ์ Amazon EC2 ใหม่หรือที่มีอยู่ในบัญชีของ OU จากการได้รับที่อยู่สาธารณะ IP\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทใช้ **AWS Control Tower** จัดการ AWS account ใน organization ของ **AWS Organizations** มี OU ที่มี account อยู่หลายบัญชี บริษัทต้อง**ป้องกัน** ไม่ให้ EC2 instance ทั้งที่สร้างใหม่และที่มีอยู่แล้วใน account ของ OU ได้รับ **public IP address**\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "กำหนดค่าอินสแตนซ์ทั้งหมดในแต่ละบัญชีใน OU เพื่อใช้ AWS Systems Manager ใช้\nรันบุ๊กการทำงานอัตโนมัติ Systems Manager เพื่อป้องกันไม่ให้ที่อยู่สาธารณะ IP\nที่แนบมากับอินสแตนซ์",
-      "B": "ใช้การควบคุมเชิงรุก AWS Control Tower เพื่อตรวจสอบว่าอินสแตนซ์ใน\nบัญชีของ OU มีที่อยู่สาธารณะ IP ตั้งค่าคุณสมบัติ AssociatePublicIpAddress เป็น\nเท็จ แนบการควบคุมเชิงรุกเข้ากับ OU.",
-      "C": "สร้าง SCP ที่ป้องกันการเรียกใช้อินสแตนซ์ที่มีสาธารณะ\nที่อยู่ IP นอกจากนี้ ให้กำหนดค่า SCP เพื่อป้องกันไฟล์แนบ\nของที่อยู่ IP สาธารณะไปยังอินสแตนซ์ที่มีอยู่ แนบ SCP เข้ากับ OU.",
-      "D": "สร้างกฎที่กำหนดเองของ AWS Config ที่ตรวจพบอินสแตนซ์ที่มีสาธารณะ IP\nที่อยู่ กำหนดค่าการดำเนินการแก้ไขที่ใช้ฟังก์ชัน AWS Lambda เพื่อแยกออก\nที่อยู่ IP สาธารณะจากอินสแตนซ์"
+      "A": "ตั้งให้ทุก **instance** ใช้ **AWS Systems Manager** และใช้ **Systems Manager Automation runbook** เพื่อป้องกันไม่ให้ **public IP** ถูกผูกกับ **instance**",
+      "B": "ใช้ **AWS Control Tower proactive control** ตรวจว่า **instance** มี **public IP** หรือไม่ ตั้ง **AssociatePublicIpAddress** เป็น **False** และแนบ **proactive control** กับ **OU**",
+      "C": "สร้าง **SCP** ที่ป้องกันการเปิด **instance** ที่มี **public IP** และป้องกันการผูก **public IP** กับ **instance** ที่มีอยู่แล้ว แล้วแนบ **SCP** กับ **OU**",
+      "D": "สร้าง **AWS Config custom rule** ตรวจ **instance** ที่มี **public IP** และตั้ง **remediation** ด้วย **Lambda function** เพื่อ **detach public IP** ออกจาก **instance**"
     },
-    "answerTh": "คำตอบ C ใช้ SCP ที่ OU เพื่อ preventive enforcement ข้าม accounts: deny EC2 launch เมื่อมีการ associate public IP และ deny API ที่ associate Elastic IP กับ instance ที่มีอยู่",
+    "answerTh": "คำตอบ **C** — **SCP** เป็นการควบคุมเชิงป้องกันที่ระดับ **OU** ทำให้ **API** ที่ผูกหรือเปิด **instance** ที่มี **public IP** ถูกปฏิเสธก่อนเกิดขึ้น ทั้งกับ **instance** ใหม่และที่มีอยู่",
     "distractorsTh": {
-      "A": "SSM remediation ทำงานหลัง instance ถูกสร้าง/เปลี่ยนแล้วและต้องติดตั้ง agent/automation; ไม่ได้บล็อกการตั้งค่าตั้งแต่ API request",
-      "B": "Proactive controls ตรวจ CloudFormation provisioning ก่อน deploy ไม่ครอบคลุมทุก EC2 API path/console launch และการตั้งค่า property นี้ไม่ใช่ preventive SCP enforcement",
-      "D": "Config rule/Lambda ตรวจและแก้หลังเกิดเหตุ มีช่วงเวลาที่ public IP อาจถูกใช้งานได้ และต้องดูแล remediation"
+      "A": "**Systems Manager** ไม่ได้บล็อกการให้ **public IP** ตั้งแต่ระดับบัญชี และ **runbook** ทำงานเมื่อถูกเรียกเท่านั้น",
+      "B": "**proactive control** ตรวจ **CloudFormation template** ก่อน **deploy** ไม่ได้บล็อก **instance** ที่สร้างผ่านช่องทางอื่นหรือ **instance** ที่มีอยู่แล้ว",
+      "D": "**Config rule** เป็นการตรวจจับและแก้ไขหลังเกิดขึ้น ไม่ได้ป้องกันไม่ให้ **instance** ได้รับ **public IP** และ **detach public IP** อาจทำไม่ได้โดยตรง"
     },
-    "shortNoteTh": "• SCP ที่ OU จำกัด actions สำหรับ member accounts และสืบทอดลง accounts\n• ต้องครอบคลุมการกำหนด public IPv4 auto-assign ตอน RunInstances/ENI creation และ AssociateAddress สำหรับ Elastic IP\n• SCP เป็น guardrail ไม่ให้ permission; IAM policies ยังต้องอนุญาต actions ที่จำเป็น\n• Public IPv6 addressing เป็นคนละ control path ต้องจัดการ route/security group/IPv6 policies เพิ่มตาม requirement",
-    "overviewTh": "เขียน SCP deny launch/configuration ที่ขอ public IPv4 และ deny ec2:AssociateAddress จากนั้น attach กับ OU ที่กำหนด ทดสอบ Auto Scaling, launch templates, ENI behavior และ deployment roles; ถ้าต้องห้าม public IPv6 ให้เพิ่ม controls แยก",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **SCP** กำหนดขอบเขตสิทธิ์สูงสุดของ **account** ใน **OU**\n• **Preventive control** บล็อกการกระทำก่อนเกิด\n• **Detective control** ตรวจและแก้หลังเกิด\n• ตัวหลอก: **Systems Manager**, **proactive control**, **Config remediation**",
+    "overviewTh": "ดีไซน์ที่ชนะบล็อกที่ระดับ OU ด้วย SCP:\n1) สร้าง SCP ที่ปฏิเสธการเปิดหรือผูก public IP กับ EC2\n2) แนบ SCP กับ OU ที่ต้องการ\n3) ทุก account ใน OU ถูกบังคับตามทันที\nภาพด้านล่างแบ่งเป็นสามชั้น: SCP บน OU → account ใน OU → EC2 ที่ไม่ได้รับ public IP",
     "overviewFlow": [
-      "EC2 create/associate public IP API request",
-      "Organizations SCP at OU",
-      "Policy denies public addressing",
-      "Existing/new instances remain private"
+      "SCP ถูกแนบกับ OU",
+      "account ใน OU ถูกจำกัดตาม SCP",
+      "การเปิด instance ที่มี public IP ถูกปฏิเสธ",
+      "instance ที่มีอยู่แล้วก็ไม่สามารถผูก public IP เพิ่มได้"
     ],
-    "memoryTipTh": "ต้องป้องกันทุก account ใน OU ตั้งแต่ก่อนเกิด ใช้ SCP; Config/SSM เป็น detective/remediation หลังเกิด",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · OU",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "OU ใน AWS Organizations (Control Tower)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "account หลายบัญชี",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การป้องกัน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SCP ที่แนบกับ OU",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ปฏิเสธ public IP",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · EC2",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 instance ทั้งใหม่และที่มีอยู่",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไม่ได้รับ public IP",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SCP ที่ OU บล็อกการเปิดและผูก public IP",
+        "EC2 ทุกตัวใน OU ไม่ได้รับ public IP"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ห้าม public IP ทั้งใหม่และที่มีอยู่ทั้ง OU → SCP แนบกับ OU (preventive) (ไม่ใช่ Systems Manager, proactive control ที่ตรวจ template หรือ Config remediation)",
     "references": [
       {
-        "label": "SCP examples for EC2",
-        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
+        "label": "AWS Organizations: service control policies",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
       },
       {
-        "label": "EC2 public IP addressing",
-        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html"
+        "label": "Amazon EC2: condition keys for public IP",
+        "url": "https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonec2.html"
       }
     ],
     "sourceTermsEn": [
-      "AssociatePublicIpAddress",
-      "AWS Systems Manager",
       "AWS Control Tower",
-      "Systems Manager",
-      "Control Tower",
-      "Organizations",
+      "AWS Organizations",
+      "OU",
       "Amazon EC2",
+      "public IP address",
+      "AWS Systems Manager",
+      "proactive control",
       "AWS Config",
-      "AWS Lambda",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "SCP",
-      "IP",
-      "OU"
+      "SCP"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AssociatePublicIpAddress",
-        "meaning": "ชื่อ AWS API operation ที่ใช้ระบุการกระทำ; ใน IAM policy มักเขียนเป็น service-prefix:ActionName เพื่ออนุญาตหรือปฏิเสธการเรียก operation นั้น"
+        "term": "SCP (Service Control Policy)",
+        "meaning": "นโยบายระดับ organization ที่กำหนดขอบเขตสิทธิ์สูงสุดที่ account ใน OU ทำได้"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "AWS Control Tower",
-        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
-      },
-      {
-        "term": "Organizations",
-        "meaning": "บริการจัดการหลาย AWS accounts เป็นองค์กรเดียวและกำหนด governance policy"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
-      },
-      {
-        "term": "OU",
-        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+        "term": "Proactive control",
+        "meaning": "การควบคุมของ Control Tower ที่ตรวจ resource ใน CloudFormation ก่อน deploy"
       }
-    ]
+    ],
+    "format": 2
   }
 }
