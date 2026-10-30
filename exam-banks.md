@@ -7837,13 +7837,13 @@ stored in a single Amazon S3 bucket. The company must modify the application to 
 application in two AWS Regions.
 Which solution will meet these requirements with the LEAST operational overhead?
 A Set up an Amazon CloudFront distribution with the S3 bucket as an origin. Deploy the
-application to a second Region Modify the application to use the CloudFront
+application to a second Region. Modify the application to use the CloudFront
 distribution. Use AWS Global Accelerator to access the data in the S3 bucket.
 B Create a new S3 bucket in a second Region. Set up bidirectional S3
 Cross-Region Replication (CRR) between the original S3 bucket and
 the new S3 bucket. Configure an S3 Multi-Region Access Point that
 uses both S3 buckets. Deploy a modified application to both Regions.
-C Create a new S3 bucket in a second Region Deploy the application in the second
+C Create a new S3 bucket in a second Region. Deploy the application in the second
 Region. Configure the application to use the new S3 bucket. Set up S3 Cross-Region
 Replication (CRR) from the original S3 bucket to the new S3 bucket.
 D Set up an S3 gateway endpoint with the S3 bucket as an origin. Deploy the application
@@ -7874,7 +7874,7 @@ Node.js application for game display. Game state is tracked in an on-premises Re
 The company needs a migration strategy that optimizes application performance.
 Which solution will meet these requirements?
 A Create an Auto Scaling group of m5.large Amazon EC2 Spot Instances behind an
-Application Load Balancer. Use an Amazon ElastlCache for Redis cluster to maintain
+Application Load Balancer. Use an Amazon ElastiCache for Redis cluster to maintain
 the leaderboard.
 B Create an Auto Scaling group of c5.large Amazon EC2 Spot Instances behind an
 Application Load Balancer. Use an Amazon OpenSearch Service cluster to maintain the
@@ -7980,8 +7980,7 @@ effective storage class, ensuring the logs are stored cost-effectively for the r
 
 A company is building a hybrid environment that includes servers in an on-premises data center
 and in the AWS Cloud. The company has deployed Amazon EC2 instances in three VPCs. Each
-VPC is in a different AWS Region. The company has established an AWS Direct. Connect
-connection to the data center from the Region that is closest to the data center.
+VPC is in a different AWS Region. The company has established an AWS Direct Connect connection to the data center from the Region that is closest to the data center.
 The company needs the servers in the on-premises data center to have access to the EC2
 instances in all three VPCs. The servers in the on-premises data center also must have access
 to AWS public services.
@@ -7997,7 +7996,7 @@ VIF to the VPCs in the other two Regions.
 D Create a public VIF. Establish an AWS Site-to-Site VPN connection over the public VIF
 to the VPCs in the other two Regions.
 E Use VPC peering to establish a connection between the VPCs across
-the Regions Create a private VIF with the existing Direct Connect
+the Regions. Create a private VIF with the existing Direct Connect
 connection to connect to the peered VPCs.
 
 **Suggested answer: A, E**
@@ -8068,7 +8067,7 @@ ARN of the SAML provider, the ARN of the IAM role, and the SAML
 assertion from IdP.
 D The on-premises IdP's DNS hostname is reachable from the AWS environment VPCs.
 E The company's IdP defines SAML assertions that properly map users
-or groups. In the company to IAM roles with appropriate permissions.
+or groups in the company to IAM roles with appropriate permissions.
 
 **Suggested answer: B, C, E**
 

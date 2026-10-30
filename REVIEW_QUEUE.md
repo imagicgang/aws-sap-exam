@@ -21,6 +21,9 @@
 | 83 | C (Storage Lens) | B (S3 storage class analysis) | โจทย์ถามให้ระบุ storage class ที่เหมาะกับออบเจ็กต์จากแนวโน้มการใช้งาน ฟีเจอร์ที่วิเคราะห์รูปแบบการเข้าถึงเพื่อแนะนำชั้นเก็บคือ storage class analysis ส่วน Storage Lens ให้ภาพรวม usage/metrics แต่ไม่ได้แนะนำ storage class https://docs.aws.amazon.com/AmazonS3/latest/userguide/analytics-storage-class.html | รอตรวจ (มี draft เก่าค้างอยู่ใน study-notes-081-090.json) |
 | 90 | D | B (CloudWatch, dest `like 203.0` / source `like 198.51.100.2`) | ตัวเลือก D สลับ source กับ destination ทำให้กรองทราฟฟิกขาเข้าจาก 198.51.100.2 เข้า VPC ไม่ได้ตรงทิศทาง ส่วน A/C ใช้ CloudTrail ซึ่งไม่ใช่ที่เก็บ VPC flow logs https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html | รอตรวจ |
 | 185 | B | C | เฉลย B น่าจะถูก แต่ตัวเลือก C (DynamoDB resource-based policy) ก็ดูใช้ได้เช่นกันสำหรับการแชร์ตารางข้าม account ต้องตรวจว่าเงื่อนไขในโจทย์ตัดสินระหว่างสองตัวเลือกนี้อย่างไร https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/access-control-resource-based.html | รอตรวจ (ข้ามไม่มี note)
+| 200 | B, C, E | B, C, E (ยืนยันกับต้นฉบับ PDF) | โจทย์ต้นฉบับมีตัวเลือกอักษร B ซ้ำ (บรรทัด `B. Test users are not in the AWSFederatedUsers group ...` อยู่ใต้ตัวเลือก B เดิม) ทำให้ไม่แน่ใจว่าโครงตัวเลือกถูกต้องหรือไม่ เฉลยที่ให้มา (trust policy / AssumeRoleWithSAML / SAML assertions) สอดคล้องกับคำอธิบาย ต้องตรวจ PDF ต้นฉบับว่ามีตัวเลือกที่ซ้ำอักษรหรือไม่ https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html | รอตรวจ (ข้ามไม่มี note) |
+| 198 | A, E | A, D | เฉลยเลือก VPC peering (E) ซึ่งไม่ใช่ทางที่ on-premises จะเข้าถึง VPC ของ Region อื่นผ่าน DX ได้โดยตรง (peering ไม่ transitive และ private VIF ไม่ได้ผูกกับ VPC peer) DX gateway (A) เพียงพอสำหรับเชื่อม VPC ของทุก Region และ public services ต้องใช้ public VIF ซึ่งมีเฉพาะตัวเลือก D ต้องตรวจคำตอบเฉลยกับเอกสาร https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html และ https://docs.aws.amazon.com/directconnect/latest/UserGuide/WhatIsDirectConnect.html | รอตรวจ (ข้ามไม่มี note) |
+| 196 | B, E | C, E | เฉลยใช้ ECS + ALB + scheduled scaling (B) ซึ่งยังต้องดูแล cluster/capacity เอง ส่วน API Gateway + Lambda และ S3/CloudFront (C) ไม่ต้องดูแลเซิร์ฟเวอร์เลยและขยายตามโหลดอัตโนมัติ คำอธิบายเฉลยเองก็ระบุว่า 'minimizes operational overhead' ในรูปแบบที่ต้องใช้ serverless มากกว่า ต้องตรวจว่า C กับ B ตัวไหนตอบเงื่อนไข 'minimizing operational overhead' ดีกว่า | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -280,6 +283,19 @@
 
 หมายเหตุ: ข้อ 185 ข้าม (เฉลย B น่าสงสัย ดู A2) ไม่มี note format 2 และรอ William ตรวจ
 
+### B19. typo รอบ 191–200 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 194 | ตัวเลือก A `to a second Region Modify the application` | `to a second Region. Modify the application` |
+| 194 | ตัวเลือก C `in a second Region Deploy the application` | `in a second Region. Deploy the application` |
+| 195 | ตัวเลือก A `Amazon ElastlCache for Redis` | `Amazon ElastiCache for Redis` |
+| 198 | โจทย์ `an AWS Direct. Connect connection` | `an AWS Direct Connect connection` |
+| 198 | ตัวเลือก E `the Regions Create a private VIF` | `the Regions. Create a private VIF` |
+| 200 | ตัวเลือก E `or groups. In the company to IAM roles` | `or groups in the company to IAM roles` |
+
+หมายเหตุ: ข้อ 196, 198, 200 ข้าม (เฉลยน่าสงสัย ดู A2) ยังไม่มี note format 2 ข้อ 200 มีตัวเลือกอักษร B ซ้ำในต้นฉบับ รอตรวจกับ PDF
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
@@ -290,6 +306,7 @@
 | 345 | ประโยคสุดท้ายของโจทย์ | `served by the ALDeploy the same solution` | `served by the ALB. Deploy the same solution` | แก้แล้วตามตาราง B |
 | 153 | ตัวเลือก E `Set the path pattern to \\ Set the precedence to 0` | สัญลักษณ์ path pattern อ่านไม่ออกจาก PDF | ไม่ได้ใช้เป็นหลักในการตัดสิน (ตัวเลือก E ไม่ใช่เฉลยอยู่แล้ว) ยังไม่แก้ เพราะไม่ทราบค่าจริง |
 | 184 | ตัวเลือก A | `Aurora global tables` | ไม่ใช่ชื่อบริการที่มีจริง (Aurora มี global database) | เป็นตัวหลอกที่ไม่ถูกต้องตั้งแต่ต้น ไม่แก้ในโจทย์ ใช้เป็นตัวหลอกและบันทึกไว้ใน sourceCaveatTh ของ note |
+| 200 | ตัวเลือก B (ซ้ำ) | `B. Test users are not in the AWSFederatedUsers group in the company's IdP.` | ตัวเลือกอักษร B ซ้ำกับตัวเลือก B เดิม (trust policy) | ยังไม่แก้โครงตัวเลือก รอตรวจกับ PDF ต้นฉบับก่อน (ดู A2 ข้อ 200) |
 
 ## D. ข้อที่ถูกข้ามเพราะรอตรวจเฉลย
 
