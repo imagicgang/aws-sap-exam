@@ -12,6 +12,8 @@ PROJECT = ROOT.parent
 SOURCE = PROJECT / "exam-banks.md"
 OUT = ROOT / "data" / "questions.json"
 NOTES = ROOT / "data" / "study-notes.json"
+# User-corrected answer keys; retain the original PDF transcription in exam-banks.md.
+ANSWER_OVERRIDES = {361: ["B"], 414: ["C"], 526: ["B"]}
 
 
 def clean(text: str) -> str:
@@ -75,7 +77,7 @@ def parse_block(number: int, block: str) -> dict:
         body = preface[match.end() : end]
         options.append({"letter": match.group(1), "text": clean(body)})
 
-    answers = [x.strip() for x in answer_match.group(1).split(",")]
+    answers = ANSWER_OVERRIDES.get(number, [x.strip() for x in answer_match.group(1).split(",")])
     explain_match = re.search(r"\*\*Explanation:?[ \t]*\*\*\s*([\s\S]*?)(?:\n\s*---\s*$|\Z)", block[answer_match.end() :])
     explanation = clean(explain_match.group(1)) if explain_match else ""
 

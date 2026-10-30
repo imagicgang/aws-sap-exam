@@ -10242,30 +10242,30 @@
       "C": "สร้างฟังก์ชัน AWS Lambda ที่สามารถตรวจสอบหมายเลขซีเรียลได้ สร้าง AWS\nเทมเพลตการจัดเตรียม IoT Core รวมพารามิเตอร์ SerialNumber ในพารามิเตอร์\nส่วน เพิ่มฟังก์ชัน Lambda เป็น hook การจัดเตรียมล่วงหน้า ลงทะเบียน CA กับ\nAWS IoT Core ระบุเทมเพลตการจัดเตรียม และตั้งค่าอนุญาตการลงทะเบียนอัตโนมัติ\nพารามิเตอร์",
       "D": "สร้างเทมเพลตการจัดเตรียม AWS IoT Core รวมพารามิเตอร์ SerialNumber ไว้ด้วย\nส่วนพารามิเตอร์ รวมการตรวจสอบพารามิเตอร์ในเทมเพลต จัดให้มีการเรียกร้อง\nใบรับรองและคีย์ส่วนตัวสำหรับแต่ละอุปกรณ์ที่ใช้ CA ให้สิทธิ์ AWS IoT Core\nสิทธิ์การบริการเพื่ออัปเดตสิ่งต่าง ๆ ของ AWS IoT ระหว่างการจัดเตรียม"
     },
-    "answerTh": "คำตอบ A ใช้ AWS IoT fleet provisioning template และ pre-provisioning hook ตรวจ certificate serial number/allowlist ก่อนสร้าง Thing/credentials; เรียก RegisterThing ใน provisioning workflow เมื่ออุปกรณ์ติดตั้งและพร้อม enrollment",
+    "answerTh": "ตอบ C: ลงทะเบียน CA และ provisioning template พร้อมเปิด auto-registration เพื่อให้อุปกรณ์ใช้ certificate ที่ออกจาก CA ในการเริ่ม provisioning เมื่อเชื่อมต่อ พร้อมใช้ Lambda ตรวจ SerialNumber ก่อนอนุญาต provisioning ทั้งนี้ต้องมีข้อมูลยืนยันการติดตั้งที่เชื่อถือได้ในการตรวจด้วย",
     "distractorsTh": {
-      "B": "Step Functions ไม่ใช่ pre-provisioning hook target โดยตรงใน template; AWS IoT provisioning hook ใช้ Lambda validation",
-      "C": "auto-registration เมื่อ certificate จาก CA เข้ามาเชื่อมต่ออาจสร้าง identity ก่อนติดตั้งและไม่ผูกการ enrollment กับ installation validation อย่างชัดเจน",
-      "D": "template parameter validation อย่างเดียวไม่เรียกระบบตรวจ allowlist serial และการแจก claim credentials ให้ทุก sensor เพิ่มความเสี่ยง"
+      "A": "ระบุให้เรียก RegisterThing ระหว่างการผลิต ซึ่งไม่ตรงกับการรอจนติดตั้ง",
+      "B": "Step Functions ไม่ใช่ pre-provisioning hook โดยตรง ซึ่งใช้ Lambda",
+      "D": "ตัวเลือกไม่ได้ระบุกลไกตรวจสอบการติดตั้งผ่าน Lambda hook และใช้ claim certificate เพิ่มจาก certificate ที่ติดตั้งไว้แล้ว"
     },
-    "shortNoteTh": "• Fleet provisioning by trusted user ใช้ provisioning template, claim credentials และ RegisterThing\n• Pre-provisioning hook Lambda ตรวจ/อนุมัติ parameters ก่อน provisioning\n• ตรวจ certificate status/serial number และ installation authorization ก่อน activate device identity\n• อย่าฝัง claim private keys แบบใช้ร่วมกันโดยไม่มี rotation/secure element strategy",
-    "overviewTh": "เมื่อ sensor ถูกติดตั้งและ network พร้อม ให้ส่ง provisioning request พร้อม SerialNumber และ certificate; pre-provisioning Lambda ตรวจข้อมูลว่าอยู่ใน manufacturing registry/ได้รับอนุญาต แล้ว RegisterThing สร้าง/activate Thing และ policy ให้ส่งข้อมูลได้",
+    "shortNoteTh": "• JIT provisioning ลงทะเบียน CA และใช้ provisioning template เมื่ออุปกรณ์เชื่อมต่อครั้งแรก\n• Pre-provisioning Lambda ใช้ตรวจ parameters ก่อนอนุญาต provisioning\n• SerialNumber เพียงอย่างเดียวไม่ยืนยันว่าติดตั้งแล้ว ต้องตรวจสถานะติดตั้งจากแหล่งที่เชื่อถือได้",
+    "overviewTh": "CA ออก certificate เฉพาะอุปกรณ์ → ติดตั้งเซ็นเซอร์ → เชื่อมต่อ AWS IoT Core → provisioning template และ Lambda ตรวจ serial/สถานะติดตั้ง → อนุญาต provisioning และส่ง telemetry",
     "overviewFlow": [
-      "Manufactured sensor with unique X.509 certificate",
-      "Installation triggers provisioning",
-      "Pre-provisioning Lambda validates serial",
-      "RegisterThing creates authorized Thing",
-      "Sensor publishes telemetry"
+      "Private CA issues X.509 certificate",
+      "Sensor installed and connects to AWS IoT Core",
+      "Registered CA + provisioning template",
+      "Lambda checks serial and installation authorization",
+      "Provisioned sensor sends telemetry"
     ],
-    "memoryTipTh": "IoT device ต้องตรวจ serial ก่อนลงทะเบียน/ใช้งาน ใช้ Fleet Provisioning template + Lambda pre-provisioning hook",
+    "memoryTipTh": "certificate จาก CA เดิม + เริ่มเมื่ออุปกรณ์เชื่อมต่อ → พิจารณา JIT provisioning และตรวจสถานะติดตั้งก่อนอนุญาต",
     "references": [
       {
-        "label": "AWS IoT pre-provisioning hooks",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/pre-provisioning-hook.html"
+        "label": "Just-in-time provisioning",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/jit-provisioning.html"
       },
       {
-        "label": "RegisterThing API",
-        "url": "https://docs.aws.amazon.com/iot/latest/apireference/API_RegisterThing.html"
+        "label": "Pre-provisioning hooks",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/pre-provisioning-hook.html"
       }
     ],
     "sourceTermsEn": [
@@ -10325,7 +10325,8 @@
         "term": "AWS",
         "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
       }
-    ]
+    ],
+    "sourceCaveatTh": "เฉลยใน PDF เดิมระบุ A และคำอธิบายภาษาอังกฤษด้านล่างอ้างอิง A; เฉลยที่แสดงในเว็บปรับตามที่ผู้ใช้ระบุ"
   },
   "415": {
     "stemTh": "บริษัทสตาร์ทอัพเพิ่งย้ายเว็บไซต์อีคอมเมิร์ซขนาดใหญ่ไปยัง AWS และยอดขายเพิ่มขึ้น 70% วิศวกรใช้ private GitHub repository จัดการ source code ส่วนทีม DevOps ใช้ Jenkins ทำ build และ unit testing วิศวกรต้องการรับการแจ้งเตือนเมื่อ build ล้มเหลว และต้องการ deploy โดยไม่มี downtime ผู้ใช้ควรเปลี่ยนไปใช้เวอร์ชันใหม่ได้อย่างราบรื่น และต้อง rollback ได้หากพบปัญหาร้ายแรง ทีมเลือกใช้ AWS CodePipeline จัดการกระบวนการ build และ deploy ควรออกแบบอย่างไร?",
@@ -25713,25 +25714,30 @@
       "C": "สร้างหัวข้อใน AWS IoT Core เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อส่งข้อมูลไปยังตาราง Timestream ของ Amazon สร้าง AWS Lambda\nฟังก์ชั่นอ่านข้อมูลจาก Timestream กำหนดค่าฟังก์ชัน Lambda เพื่อเพิ่มคุณค่า\nและเขียนข้อมูลไปที่ Amazon S3.",
       "D": "ใช้ AWS loT Core Basic Ingest เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อเขียนข้อมูลไปยัง Amazon Kinesis Data Streams สร้างคอนซูเมอร์ AWS\nฟังก์ชัน Lambda เพื่อประมวลผลข้อมูลจาก Kinesis Data Streams และเพื่อเพิ่มคุณค่าให้กับ\nข้อมูล เรียกใช้การดำเนินการ S3 PutObject API จากฟังก์ชัน Lambda เพื่อเขียนข้อมูล\nถึง Amazon S3"
     },
-    "answerTh": "คำตอบ A ตามเฉลย: IoT rule เรียก Lambda โดยตรงและ Lambda เขียน S3 ได้ภายใน SLA; ไม่ต้องเพิ่ม Firehose/Kinesis/Timestream เมื่อไม่มี consumer อื่นและต้นทุนเป็นเกณฑ์หลัก",
+    "answerTh": "ตอบ B: ใช้ IoT Core Basic Ingest ส่งข้อมูลเข้า Firehose ซึ่ง buffer ก่อนเรียก Lambda เพื่อ enrich แล้วส่งเป็นชุดไป S3 ลดการส่งผ่าน message broker และลดจำนวน object/คำขอขนาดเล็กเมื่อเทียบกับการเขียนแยกทุกข้อความ",
     "distractorsTh": {
-      "B": "Firehose เพิ่มบริการ/ค่าใช้จ่าย; 900 วินาทีอยู่ใน SLA แต่ buffer ไม่จำเป็นสำหรับ topology นี้",
-      "C": "Timestream เพิ่มฐานข้อมูลและ read pipeline ที่ไม่จำเป็น",
-      "D": "Kinesis Data Streams มีค่า shard/consumer และ buffering complexity ที่เกิน requirement"
+      "A": "ทำได้ แต่การส่งข้อความผ่าน broker และเรียก Lambda/เขียน S3 บ่อยอาจมีต้นทุนสูงเมื่อข้อมูลจากหลายร้อยอุปกรณ์มาทุก 5 วินาที",
+      "C": "เพิ่ม Timestream และขั้นตอนอ่านข้อมูล ทั้งที่โจทย์ต้องการ S3 data lake",
+      "D": "เพิ่ม Data Streams และ consumer แม้ไม่มีแอปอื่นใช้ stream และยังเขียน S3 ผ่าน Lambda โดยตรง"
     },
-    "shortNoteTh": "• Lambda direct invocation จาก IoT rule เหมาะกับปริมาณ/ขนาด payload ที่รองรับและงานสั้น • IoT Core rule action retries/error actions ต้องตั้งค่า • เขียนหนึ่ง object ต่อ message อาจสร้าง small-file/PUT cost; หาก volume สูงมาก Firehose buffering อาจถูกกว่า แม้เฉลยตั้งต้นเน้น minimum services • ทำ idempotency สำหรับ retry",
-    "overviewTh": "IoT Core topic รับ telemetry, rule เลือกข้อมูลและเรียก Lambda; Lambda enrich แล้ว PutObject ลง S3 ด้วย key partitioned ตาม device/time และมี retry/error handling",
+    "shortNoteTh": "• Basic Ingest ส่งข้อมูลไป IoT rule โดยไม่ผ่าน publish/subscribe broker\n• Firehose buffer และเรียก Lambda เพื่อ transform ก่อนส่งข้อมูลไป S3\n• 900 วินาทีคือ 15 นาที แต่เป็น buffering hint ไม่ใช่การรับประกัน end-to-end latency; ต้องเผื่อเวลาแปลงข้อมูลและ retries ให้ทัน SLA 30 นาที",
+    "overviewTh": "เซ็นเซอร์ส่งทุก 5 วินาที → Basic Ingest และ IoT rule → Firehose buffer → Lambda enrich → Firehose ส่งข้อมูลไป S3",
     "overviewFlow": [
-      "Sensors every 5 seconds",
-      "AWS IoT Core topic/rule",
-      "Lambda enrich",
+      "Sensors · every 5 seconds",
+      "AWS IoT Core Basic Ingest + IoT rule",
+      "Amazon Data Firehose · buffer 900 seconds",
+      "AWS Lambda · enrich batched records",
       "Amazon S3 data lake"
     ],
-    "memoryTipTh": "ต้อง enrich IoT payload และไม่มี consumer อื่น ถ้าปริมาณเหมาะสมให้ IoT Rule เรียก Lambda ตรงเพื่อลดบริการ",
+    "memoryTipTh": "ไม่มี consumer อื่น + ข้อมูลถี่ + รับ delay ได้ → Basic Ingest + Firehose buffer + Lambda transform",
     "references": [
       {
-        "label": "IoT rule Lambda action",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/lambda-rule.html"
+        "label": "AWS IoT Core Basic Ingest",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-basic-ingest.html"
+      },
+      {
+        "label": "Firehose buffering hints",
+        "url": "https://docs.aws.amazon.com/firehose/latest/APIReference/API_BufferingHints.html"
       }
     ],
     "sourceTermsEn": [
@@ -25793,7 +25799,8 @@
         "term": "AWS",
         "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
       }
-    ]
+    ],
+    "sourceCaveatTh": "เฉลยใน PDF เดิมระบุ A และคำอธิบายภาษาอังกฤษด้านล่างอ้างอิง A; เฉลยที่แสดงในเว็บปรับตามที่ผู้ใช้ระบุ"
   },
   "527": {
     "stemTh": "บริษัทแห่งหนึ่งกำลังรวบรวมข้อมูลจากอุปกรณ์ IoT ชุดใหญ่ ข้อมูลถูกจัดเก็บไว้ใน Amazon S3\nทะเลสาบข้อมูล นักวิทยาศาสตร์ข้อมูลทำการวิเคราะห์บนอินสแตนซ์ Amazon EC2 ที่ทำงานสาธารณะสองแห่ง\nซับเน็ตใน VPC ในบัญชี AWS แยกต่างหาก\nนักวิทยาศาสตร์ข้อมูลจำเป็นต้องเข้าถึง Data Lake จากอินสแตนซ์ EC2 อินสแตนซ์ EC2\nมีบทบาทที่ได้รับมอบหมายพร้อมสิทธิ์ในการเข้าถึง Amazon S3 แล้ว\nตามนโยบายของบริษัท เฉพาะเครือข่ายที่ได้รับอนุญาตเท่านั้นที่ได้รับอนุญาตให้เข้าถึง IoT\nข้อมูล\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองรายการ)",
@@ -33852,25 +33859,26 @@
       "C": "สร้าง Application Load Balancer (ALB) หน้าอินสแตนซ์ EC2 ใน eu-west-2\nสร้าง NLB ใน us-east-1 เชื่อมโยง NLB ที่อยู่ใน us-east-1 กับเป้าหมาย ALB\nกลุ่มที่ใช้ ALB ที่อยู่ใน eu-west-2 กำหนดค่า PrivateLink endpoint service\nที่ใช้ NLB ที่อยู่ใน us-east-1 ให้สิทธิ์การเข้าถึงบัญชี AWS เฉพาะเพื่อเชื่อมต่อ\nไปยังบริการ SaaS",
       "D": "ใช้ AWS Resource Access Manager (AWS RAM) เพื่อแชร์อินสแตนซ์ EC2 ที่อยู่ใน\neu-ตะวันตก-2 ใน us-east-1 ให้สร้าง NLB และอินสแตนซ์ target group ที่มี\nอินสแตนซ์ EC2 ที่ใช้ร่วมกันจาก eu-west-2 กำหนดค่า PrivateLink endpoint service นั้น\nใช้ NLB ที่อยู่ใน us-east-1 ให้สิทธิ์การเข้าถึงบัญชี AWS เฉพาะเพื่อเชื่อมต่อ\nบริการ SaaS"
     },
-    "answerTh": "เฉลย A ตั้งใจให้ใช้ cross-Region PrivateLink โดย provider คง endpoint service/NLB ใน eu-west-2 และเปิดให้ consumer ใน us-east-1 สร้าง interface endpoint โดยเลือก service Region เป็น eu-west-2 แล้วอนุญาต account ของลูกค้า ตัวเลือกเรียก service ว่าอยู่ us-east-1 ไม่แม่น แต่แนวคิดคือให้ consumer ต่อ service ข้าม Region โดยไม่ต้อง launch EC2 ใหม่",
+    "answerTh": "ตอบ B: สร้าง NLB และ PrivateLink endpoint service ใน us-east-1 โดยใช้ IP target group ชี้ไปยัง EC2 ใน eu-west-2 ผ่าน inter-Region VPC peering จากนั้นอนุญาตบัญชีลูกค้าให้เชื่อมต่อ โดยไม่ต้องสร้าง EC2 เพิ่มใน us-east-1",
     "distractorsTh": {
-      "B": "NLB targets ในอีก Region ใช้ private IP ข้าม VPC peering ไม่ได้เป็น target แบบเดียวกับ resource ภายใน NLB's VPC และเพิ่ม load balancer โดยไม่จำเป็น",
-      "C": "ALB target group สำหรับ NLB รองรับ ALB target ในเงื่อนไขที่กำหนด แต่ ALB ยังอยู่คนละ Region และเป็นสถาปัตยกรรมที่ซับซ้อนกว่า native cross-Region PrivateLink",
-      "D": "AWS RAM ไม่ได้แชร์ EC2 instances ข้าม Region ให้ใช้เป็น target ได้; EC2 instance targets ต้องอยู่เครือข่าย/ขอบเขตที่ NLB รองรับ"
+      "A": "endpoint service ต้องเชื่อมกับ load balancer ใน Region เดียวกัน ตัวเลือกนี้ระบุ service และ NLB คนละ Region",
+      "C": "ALB target ของ NLB ต้องอยู่ใน Region และ VPC เดียวกัน จึงใช้ ALB ในอีก Region ตามตัวเลือกไม่ได้",
+      "D": "instance target ต้องอยู่ใน VPC ของ NLB; การแชร์ผ่าน RAM ไม่ทำให้ลงทะเบียน instance ID ข้าม Region ได้"
     },
-    "shortNoteTh": "• PrivateLink endpoint service เปิดบริการผ่าน NLB โดยไม่เปิด private service ให้ public internet\n• Consumer ใช้ interface endpoint และ provider อนุญาต principals/accounts\n• Cross-Region access ต้องเลือก Region support ที่ถูกต้องและตั้ง endpoint/service configuration ตามเอกสารล่าสุด\n• VPC peering ไม่ได้ทำให้ NLB target group ข้าม Region ใช้ private IP ได้โดยอัตโนมัติ",
-    "overviewTh": "คง endpoint service และ NLB กับ EC2 service ใน eu-west-2 เป็น provider side เปิด cross-Region access และอนุญาต account ลูกค้า จากนั้นให้ลูกค้าใน us-east-1 สร้าง interface endpoint โดยเลือก service Region เป็น eu-west-2",
+    "shortNoteTh": "• NLB ใช้ IP target เพื่อส่ง traffic ไปยัง private IP ใน VPC ที่เชื่อมผ่าน peering ได้ โดยต้องตั้ง routing และ security ให้ครบ\n• Instance ID target ต้องอยู่ใน VPC เดียวกับ NLB\n• Endpoint service ใช้ NLB ใน Region ของ service",
+    "overviewTh": "ลูกค้าเชื่อมต่อ PrivateLink ใน us-east-1 ไปยัง NLB และ IP target group ที่ชี้ private IP ของ EC2 ใน eu-west-2 ผ่าน inter-Region VPC peering",
     "overviewFlow": [
-      "Customer VPC in us-east-1",
-      "PrivateLink interface endpoint selects service Region eu-west-2",
-      "Endpoint service with existing NLB in eu-west-2",
-      "Private EC2 service targets"
+      "Customer interface endpoint · us-east-1",
+      "PrivateLink endpoint service · us-east-1",
+      "NLB + IP target group · us-east-1",
+      "Inter-Region VPC peering",
+      "EC2 private IP targets · eu-west-2"
     ],
-    "memoryTipTh": "ต้องให้ PrivateLink consumer อีก Region ใช้ service เดิมได้โดยไม่ deploy worker ใหม่ ให้ตรวจ cross-Region PrivateLink + NLB endpoint service",
+    "memoryTipTh": "NLB ข้าม VPC peering ไป backend ต่าง Region: ใช้ IP target ไม่ใช่ instance ID",
     "references": [
       {
-        "label": "Cross-Region access with AWS PrivateLink",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-cross-region.html"
+        "label": "Network Load Balancer target groups",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-target-groups.html"
       },
       {
         "label": "Create an endpoint service",
@@ -33972,7 +33980,8 @@
         "term": "IP",
         "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
       }
-    ]
+    ],
+    "sourceCaveatTh": "เฉลยใน PDF เดิมระบุ A และคำอธิบายภาษาอังกฤษด้านล่างอ้างอิง A; เฉลยที่แสดงในเว็บปรับตามที่ผู้ใช้ระบุ"
   },
   "362": {
     "stemTh": "บริษัทจำเป็นต้องตรวจสอบจำนวนที่เพิ่มขึ้นของ Amazon S3 buckets ใน AWS สองตัว\nRegions. บริษัทยังจำเป็นต้องติดตามเปอร์เซ็นต์ของออบเจ็กต์ที่ถูกเข้ารหัสด้วย\nAmazon S3. บริษัทต้องการแดชบอร์ดเพื่อแสดงข้อมูลนี้เพื่อการปฏิบัติตามข้อกำหนดภายใน\nทีม\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",

@@ -545,25 +545,30 @@
       "C": "สร้างหัวข้อใน AWS IoT Core เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อส่งข้อมูลไปยังตาราง Timestream ของ Amazon สร้าง AWS Lambda\nฟังก์ชั่นอ่านข้อมูลจาก Timestream กำหนดค่าฟังก์ชัน Lambda เพื่อเพิ่มคุณค่า\nและเขียนข้อมูลไปที่ Amazon S3.",
       "D": "ใช้ AWS loT Core Basic Ingest เพื่อนำเข้าข้อมูลเซ็นเซอร์ กำหนดค่ากฎ AWS IoT\nการดำเนินการเพื่อเขียนข้อมูลไปยัง Amazon Kinesis Data Streams สร้างคอนซูเมอร์ AWS\nฟังก์ชัน Lambda เพื่อประมวลผลข้อมูลจาก Kinesis Data Streams และเพื่อเพิ่มคุณค่าให้กับ\nข้อมูล เรียกใช้การดำเนินการ S3 PutObject API จากฟังก์ชัน Lambda เพื่อเขียนข้อมูล\nถึง Amazon S3"
     },
-    "answerTh": "คำตอบ A ตามเฉลย: IoT rule เรียก Lambda โดยตรงและ Lambda เขียน S3 ได้ภายใน SLA; ไม่ต้องเพิ่ม Firehose/Kinesis/Timestream เมื่อไม่มี consumer อื่นและต้นทุนเป็นเกณฑ์หลัก",
+    "answerTh": "ตอบ B: ใช้ IoT Core Basic Ingest ส่งข้อมูลเข้า Firehose ซึ่ง buffer ก่อนเรียก Lambda เพื่อ enrich แล้วส่งเป็นชุดไป S3 ลดการส่งผ่าน message broker และลดจำนวน object/คำขอขนาดเล็กเมื่อเทียบกับการเขียนแยกทุกข้อความ",
     "distractorsTh": {
-      "B": "Firehose เพิ่มบริการ/ค่าใช้จ่าย; 900 วินาทีอยู่ใน SLA แต่ buffer ไม่จำเป็นสำหรับ topology นี้",
-      "C": "Timestream เพิ่มฐานข้อมูลและ read pipeline ที่ไม่จำเป็น",
-      "D": "Kinesis Data Streams มีค่า shard/consumer และ buffering complexity ที่เกิน requirement"
+      "A": "ทำได้ แต่การส่งข้อความผ่าน broker และเรียก Lambda/เขียน S3 บ่อยอาจมีต้นทุนสูงเมื่อข้อมูลจากหลายร้อยอุปกรณ์มาทุก 5 วินาที",
+      "C": "เพิ่ม Timestream และขั้นตอนอ่านข้อมูล ทั้งที่โจทย์ต้องการ S3 data lake",
+      "D": "เพิ่ม Data Streams และ consumer แม้ไม่มีแอปอื่นใช้ stream และยังเขียน S3 ผ่าน Lambda โดยตรง"
     },
-    "shortNoteTh": "• Lambda direct invocation จาก IoT rule เหมาะกับปริมาณ/ขนาด payload ที่รองรับและงานสั้น • IoT Core rule action retries/error actions ต้องตั้งค่า • เขียนหนึ่ง object ต่อ message อาจสร้าง small-file/PUT cost; หาก volume สูงมาก Firehose buffering อาจถูกกว่า แม้เฉลยตั้งต้นเน้น minimum services • ทำ idempotency สำหรับ retry",
-    "overviewTh": "IoT Core topic รับ telemetry, rule เลือกข้อมูลและเรียก Lambda; Lambda enrich แล้ว PutObject ลง S3 ด้วย key partitioned ตาม device/time และมี retry/error handling",
+    "shortNoteTh": "• Basic Ingest ส่งข้อมูลไป IoT rule โดยไม่ผ่าน publish/subscribe broker\n• Firehose buffer และเรียก Lambda เพื่อ transform ก่อนส่งข้อมูลไป S3\n• 900 วินาทีคือ 15 นาที แต่เป็น buffering hint ไม่ใช่การรับประกัน end-to-end latency; ต้องเผื่อเวลาแปลงข้อมูลและ retries ให้ทัน SLA 30 นาที",
+    "overviewTh": "เซ็นเซอร์ส่งทุก 5 วินาที → Basic Ingest และ IoT rule → Firehose buffer → Lambda enrich → Firehose ส่งข้อมูลไป S3",
     "overviewFlow": [
-      "Sensors every 5 seconds",
-      "AWS IoT Core topic/rule",
-      "Lambda enrich",
+      "Sensors · every 5 seconds",
+      "AWS IoT Core Basic Ingest + IoT rule",
+      "Amazon Data Firehose · buffer 900 seconds",
+      "AWS Lambda · enrich batched records",
       "Amazon S3 data lake"
     ],
-    "memoryTipTh": "ต้อง enrich IoT payload และไม่มี consumer อื่น ถ้าปริมาณเหมาะสมให้ IoT Rule เรียก Lambda ตรงเพื่อลดบริการ",
+    "memoryTipTh": "ไม่มี consumer อื่น + ข้อมูลถี่ + รับ delay ได้ → Basic Ingest + Firehose buffer + Lambda transform",
     "references": [
       {
-        "label": "IoT rule Lambda action",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/lambda-rule.html"
+        "label": "AWS IoT Core Basic Ingest",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-basic-ingest.html"
+      },
+      {
+        "label": "Firehose buffering hints",
+        "url": "https://docs.aws.amazon.com/firehose/latest/APIReference/API_BufferingHints.html"
       }
     ],
     "sourceTermsEn": [
@@ -625,7 +630,8 @@
         "term": "AWS",
         "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
       }
-    ]
+    ],
+    "sourceCaveatTh": "เฉลยใน PDF เดิมระบุ A และคำอธิบายภาษาอังกฤษด้านล่างอ้างอิง A; เฉลยที่แสดงในเว็บปรับตามที่ผู้ใช้ระบุ"
   },
   "527": {
     "stemTh": "บริษัทแห่งหนึ่งกำลังรวบรวมข้อมูลจากอุปกรณ์ IoT ชุดใหญ่ ข้อมูลถูกจัดเก็บไว้ใน Amazon S3\nทะเลสาบข้อมูล นักวิทยาศาสตร์ข้อมูลทำการวิเคราะห์บนอินสแตนซ์ Amazon EC2 ที่ทำงานสาธารณะสองแห่ง\nซับเน็ตใน VPC ในบัญชี AWS แยกต่างหาก\nนักวิทยาศาสตร์ข้อมูลจำเป็นต้องเข้าถึง Data Lake จากอินสแตนซ์ EC2 อินสแตนซ์ EC2\nมีบทบาทที่ได้รับมอบหมายพร้อมสิทธิ์ในการเข้าถึง Amazon S3 แล้ว\nตามนโยบายของบริษัท เฉพาะเครือข่ายที่ได้รับอนุญาตเท่านั้นที่ได้รับอนุญาตให้เข้าถึง IoT\nข้อมูล\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองรายการ)",

@@ -291,30 +291,30 @@
       "C": "สร้างฟังก์ชัน AWS Lambda ที่สามารถตรวจสอบหมายเลขซีเรียลได้ สร้าง AWS\nเทมเพลตการจัดเตรียม IoT Core รวมพารามิเตอร์ SerialNumber ในพารามิเตอร์\nส่วน เพิ่มฟังก์ชัน Lambda เป็น hook การจัดเตรียมล่วงหน้า ลงทะเบียน CA กับ\nAWS IoT Core ระบุเทมเพลตการจัดเตรียม และตั้งค่าอนุญาตการลงทะเบียนอัตโนมัติ\nพารามิเตอร์",
       "D": "สร้างเทมเพลตการจัดเตรียม AWS IoT Core รวมพารามิเตอร์ SerialNumber ไว้ด้วย\nส่วนพารามิเตอร์ รวมการตรวจสอบพารามิเตอร์ในเทมเพลต จัดให้มีการเรียกร้อง\nใบรับรองและคีย์ส่วนตัวสำหรับแต่ละอุปกรณ์ที่ใช้ CA ให้สิทธิ์ AWS IoT Core\nสิทธิ์การบริการเพื่ออัปเดตสิ่งต่าง ๆ ของ AWS IoT ระหว่างการจัดเตรียม"
     },
-    "answerTh": "คำตอบ A ใช้ AWS IoT fleet provisioning template และ pre-provisioning hook ตรวจ certificate serial number/allowlist ก่อนสร้าง Thing/credentials; เรียก RegisterThing ใน provisioning workflow เมื่ออุปกรณ์ติดตั้งและพร้อม enrollment",
+    "answerTh": "ตอบ C: ลงทะเบียน CA และ provisioning template พร้อมเปิด auto-registration เพื่อให้อุปกรณ์ใช้ certificate ที่ออกจาก CA ในการเริ่ม provisioning เมื่อเชื่อมต่อ พร้อมใช้ Lambda ตรวจ SerialNumber ก่อนอนุญาต provisioning ทั้งนี้ต้องมีข้อมูลยืนยันการติดตั้งที่เชื่อถือได้ในการตรวจด้วย",
     "distractorsTh": {
-      "B": "Step Functions ไม่ใช่ pre-provisioning hook target โดยตรงใน template; AWS IoT provisioning hook ใช้ Lambda validation",
-      "C": "auto-registration เมื่อ certificate จาก CA เข้ามาเชื่อมต่ออาจสร้าง identity ก่อนติดตั้งและไม่ผูกการ enrollment กับ installation validation อย่างชัดเจน",
-      "D": "template parameter validation อย่างเดียวไม่เรียกระบบตรวจ allowlist serial และการแจก claim credentials ให้ทุก sensor เพิ่มความเสี่ยง"
+      "A": "ระบุให้เรียก RegisterThing ระหว่างการผลิต ซึ่งไม่ตรงกับการรอจนติดตั้ง",
+      "B": "Step Functions ไม่ใช่ pre-provisioning hook โดยตรง ซึ่งใช้ Lambda",
+      "D": "ตัวเลือกไม่ได้ระบุกลไกตรวจสอบการติดตั้งผ่าน Lambda hook และใช้ claim certificate เพิ่มจาก certificate ที่ติดตั้งไว้แล้ว"
     },
-    "shortNoteTh": "• Fleet provisioning by trusted user ใช้ provisioning template, claim credentials และ RegisterThing\n• Pre-provisioning hook Lambda ตรวจ/อนุมัติ parameters ก่อน provisioning\n• ตรวจ certificate status/serial number และ installation authorization ก่อน activate device identity\n• อย่าฝัง claim private keys แบบใช้ร่วมกันโดยไม่มี rotation/secure element strategy",
-    "overviewTh": "เมื่อ sensor ถูกติดตั้งและ network พร้อม ให้ส่ง provisioning request พร้อม SerialNumber และ certificate; pre-provisioning Lambda ตรวจข้อมูลว่าอยู่ใน manufacturing registry/ได้รับอนุญาต แล้ว RegisterThing สร้าง/activate Thing และ policy ให้ส่งข้อมูลได้",
+    "shortNoteTh": "• JIT provisioning ลงทะเบียน CA และใช้ provisioning template เมื่ออุปกรณ์เชื่อมต่อครั้งแรก\n• Pre-provisioning Lambda ใช้ตรวจ parameters ก่อนอนุญาต provisioning\n• SerialNumber เพียงอย่างเดียวไม่ยืนยันว่าติดตั้งแล้ว ต้องตรวจสถานะติดตั้งจากแหล่งที่เชื่อถือได้",
+    "overviewTh": "CA ออก certificate เฉพาะอุปกรณ์ → ติดตั้งเซ็นเซอร์ → เชื่อมต่อ AWS IoT Core → provisioning template และ Lambda ตรวจ serial/สถานะติดตั้ง → อนุญาต provisioning และส่ง telemetry",
     "overviewFlow": [
-      "Manufactured sensor with unique X.509 certificate",
-      "Installation triggers provisioning",
-      "Pre-provisioning Lambda validates serial",
-      "RegisterThing creates authorized Thing",
-      "Sensor publishes telemetry"
+      "Private CA issues X.509 certificate",
+      "Sensor installed and connects to AWS IoT Core",
+      "Registered CA + provisioning template",
+      "Lambda checks serial and installation authorization",
+      "Provisioned sensor sends telemetry"
     ],
-    "memoryTipTh": "IoT device ต้องตรวจ serial ก่อนลงทะเบียน/ใช้งาน ใช้ Fleet Provisioning template + Lambda pre-provisioning hook",
+    "memoryTipTh": "certificate จาก CA เดิม + เริ่มเมื่ออุปกรณ์เชื่อมต่อ → พิจารณา JIT provisioning และตรวจสถานะติดตั้งก่อนอนุญาต",
     "references": [
       {
-        "label": "AWS IoT pre-provisioning hooks",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/pre-provisioning-hook.html"
+        "label": "Just-in-time provisioning",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/jit-provisioning.html"
       },
       {
-        "label": "RegisterThing API",
-        "url": "https://docs.aws.amazon.com/iot/latest/apireference/API_RegisterThing.html"
+        "label": "Pre-provisioning hooks",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/pre-provisioning-hook.html"
       }
     ],
     "sourceTermsEn": [
@@ -374,7 +374,8 @@
         "term": "AWS",
         "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
       }
-    ]
+    ],
+    "sourceCaveatTh": "เฉลยใน PDF เดิมระบุ A และคำอธิบายภาษาอังกฤษด้านล่างอ้างอิง A; เฉลยที่แสดงในเว็บปรับตามที่ผู้ใช้ระบุ"
   },
   "415": {
     "stemTh": "บริษัทสตาร์ทอัพเพิ่งย้ายเว็บไซต์อีคอมเมิร์ซขนาดใหญ่ไปยัง AWS และยอดขายเพิ่มขึ้น 70% วิศวกรใช้ private GitHub repository จัดการ source code ส่วนทีม DevOps ใช้ Jenkins ทำ build และ unit testing วิศวกรต้องการรับการแจ้งเตือนเมื่อ build ล้มเหลว และต้องการ deploy โดยไม่มี downtime ผู้ใช้ควรเปลี่ยนไปใช้เวอร์ชันใหม่ได้อย่างราบรื่น และต้อง rollback ได้หากพบปัญหาร้ายแรง ทีมเลือกใช้ AWS CodePipeline จัดการกระบวนการ build และ deploy ควรออกแบบอย่างไร?",

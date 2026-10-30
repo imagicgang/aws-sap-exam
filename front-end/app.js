@@ -16,7 +16,7 @@ themeButton.addEventListener("click", () => {
 });
 
 const SESSION_KEY = "sap-c02-practice-session-v1";
-const response = await fetch("/data/questions.json");
+const response = await fetch("/data/questions.json?v=answers-361-414-526");
 if (!response.ok) throw new Error("โหลดคลังข้อสอบไม่สำเร็จ");
 const questions = await response.json();
 const byId = new Map(questions.map((q) => [q.id, q]));
@@ -135,7 +135,11 @@ function save() {
     }, 450);
   }
 }
-function responseFor(id) { return session.responses[id] || { selected: [], submitted: false, correct: false }; }
+function responseFor(id) {
+  const response = session.responses[id] || { selected: [], submitted: false, correct: false };
+  const question = byId.get(id);
+  return { ...response, correct: Boolean(response.submitted && question && exactMatch(response.selected, question.answers)) };
+}
 function exactMatch(a, b) { return a.length === b.length && a.every((x) => b.includes(x)); }
 
 function renderGrid() {
