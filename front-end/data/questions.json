@@ -60737,150 +60737,120 @@
     "selectCount": 1,
     "explanation": "To meet the requirements of a 5-minute Recovery Time Objective (RTO) and a 1-minute\nRecovery Point Objective (RPO), the best approach is to change the Aurora Serverless v1\ndatabase to a standard Aurora MySQL global database that extends across the source\nRegion and the target Region. Then, launch the solution in the target Region and configure\nthe two Regional solutions to work in an active-passive configuration. This setup ensures\nquick failover and data replication between regions, which are essential to meet the strict\nRTO and RPO requirements.",
     "study": {
-      "stemTh": "บริษัทโฮสต์ซอฟต์แวร์เป็นโซลูชันบริการ (SaaS) บน AWS โซลูชันมี Amazon\nAPI Gateway API ที่ให้บริการตำแหน่งข้อมูล HTTPS API ใช้ฟังก์ชัน AWS Lambda สำหรับ\nคำนวณ ฟังก์ชัน Lambda เก็บข้อมูลไว้ในฐานข้อมูล Amazon Aurora Serverless v1\nบริษัทใช้ AWS Serverless Application Model (AWS SAM) เพื่อปรับใช้โซลูชัน\nโซลูชันนี้ครอบคลุมถึง Availability Zones หลายเครื่อง และไม่มีแผนการกู้คืนระบบ (DR)\nสถาปนิกโซลูชันต้องออกแบบกลยุทธ์ DR ที่สามารถกู้คืนโซลูชันใน AWS อื่นได้\nRegion. โซลูชันมี RTO เป็นเวลา 5 นาที และ RPO เป็นเวลา 1 นาที\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+      "stemTh": "บริษัทให้บริการ SaaS บน AWS มี **Amazon API Gateway** (HTTPS endpoint) ใช้ **AWS Lambda** และเก็บข้อมูลใน **Amazon Aurora Serverless v1** ปรับใช้ด้วย **AWS SAM** ระบบกระจายหลาย Availability Zone แต่ยังไม่มีแผน disaster recovery (DR)\nสถาปนิกต้องออกแบบ DR ให้กู้คืนระบบใน Region อื่นได้ โดยมี **RTO 5 นาที** และ **RPO 1 นาที**\nควรทำอย่างไร?",
       "optionsTh": {
-        "A": "สร้าง read replica ของฐานข้อมูล Aurora Serverless v1 ในเป้าหมาย Region ใช้\nAWS SAM เพื่อสร้าง runbook เพื่อปรับใช้โซลูชันกับเป้าหมาย Region ส่งเสริม\nread replica เป็นหลักในกรณีที่เกิดภัยพิบัติ",
-        "B": "เปลี่ยนฐานข้อมูล Aurora Serverless v1 เป็น Aurora MySQL มาตรฐานสากล\nฐานข้อมูลที่ขยายข้ามแหล่งที่มา Region และเป้าหมาย Region ใช้ AWS SAM\nเพื่อสร้าง runbook เพื่อปรับใช้โซลูชันกับเป้าหมาย Region.",
-        "C": "สร้างคลัสเตอร์ Aurora Serverless v1 DB ที่มีอินสแตนซ์ writer หลายรายการใน\nเป้าหมาย Region เรียกใช้โซลูชันในเป้าหมาย Region กำหนดค่าสองภูมิภาค\nโซลูชันเพื่อทำงานในการกำหนดค่าแบบแอ็คทีฟ-พาสซีฟ",
-        "D": "เปลี่ยนฐานข้อมูล Aurora Serverless v1 เป็น Aurora มาตรฐาน\nฐานข้อมูลสากล MySQL ที่ขยายข้ามแหล่งที่มา Region และ\nเป้าหมาย Region เรียกใช้โซลูชันในเป้าหมาย Region กำหนดค่า\nโซลูชันระดับภูมิภาคทั้งสองแบบเพื่อทำงานในการกำหนดค่าแบบแอคทีฟ-พาสซีฟ"
+        "A": "สร้าง **read replica** ของ **Aurora Serverless v1** ใน **target Region** ใช้ **AWS SAM** สร้าง **runbook** สำหรับ **deploy** ไป **target Region** และ **promote read replica** เป็น **primary** เมื่อเกิดภัยพิบัติ",
+        "B": "เปลี่ยน **Aurora Serverless v1** เป็น **Aurora MySQL global database** แบบ **standard** ที่ครอบคลุม **source** และ **target Region** และใช้ **AWS SAM** สร้าง **runbook** สำหรับ **deploy** ไป **target Region**",
+        "C": "สร้าง **Aurora Serverless v1 DB cluster** ที่มีหลาย **writer instance** ใน **target Region** เปิดระบบใน **target Region** และตั้งค่าสองฝั่งให้เป็น **active-passive**",
+        "D": "เปลี่ยน **Aurora Serverless v1** เป็น **Aurora MySQL global database** แบบ **standard** ที่ครอบคลุม **source** และ **target Region** เปิดระบบใน **target Region** ไว้แล้ว และตั้งค่าสองฝั่งให้เป็น **active-passive**"
       },
-      "answerTh": "คำตอบ D ใช้ Aurora Global Database ซึ่ง replicate ข้าม Region ด้วย storage-level replication ที่ lag ต่ำ และมี application deployment พร้อมใน DR Region เพื่อให้ RTO/RPO สั้น; ข้อสอบกล่าว Serverless v1 แต่รุ่นนั้นยุติแล้ว และแผนปัจจุบันต้อง migrate ไป engine/instance configuration ที่รองรับ global database เช่น Aurora provisioned หรือ Serverless v2 ตาม compatibility",
+      "answerTh": "คำตอบ **D** — **Aurora global database** คัดลอกข้อมูลข้าม **Region** ด้วยความล่าช้าระดับวินาที จึงตอบ **RPO** 1 นาทีได้ และการเปิดระบบ (**launch**) ไว้ใน **target Region** แล้วทำให้ **RTO** 5 นาทีเป็นไปได้ ส่วน **runbook** อย่างเดียวต้องใช้เวลา **deploy** นานเกินกว่า 5 นาที",
       "distractorsTh": {
-        "A": "Aurora Serverless v1 ไม่รองรับแนวทาง global database/replica ตามที่ตัวเลือกเสนอ และต้องรอ deploy application หลัง disaster เสี่ยงเกิน RTO",
-        "B": "มี Global Database แต่เพียง runbook deploy target อาจต้องรอ provision application; คำตอบ D เตรียม solution ทั้งสอง Regions เป็น active-passive",
-        "C": "Aurora Serverless v1 ไม่รองรับ multi-writer configuration ตามที่ระบุ และ active-passive ต้องมี cross-Region data replication"
+        "A": "**Aurora Serverless v1** ไม่รองรับ **global database** และ **read replica** ข้าม **Region** แบบนี้ **promote** ได้ช้า และไม่มี **stack** สำรองที่พร้อมทำงาน",
+        "B": "**global database** ทำให้ข้อมูลพร้อมใน **Region** อื่น แต่การใช้ **runbook** เพื่อ **deploy** ตอนเกิดเหตุจะใช้เวลาเกิน **RTO** 5 นาที",
+        "C": "**Aurora Serverless v1** ไม่รองรับหลาย **writer** และการทำ **active-passive** กับ **multi-writer** ไม่สมเหตุสมผลกับโจทย์ **DR** ข้าม **Region**"
       },
-      "shortNoteTh": "• Aurora Global Database มี primary และ secondary clusters ในหลาย Regions; cross-Region lag โดยทั่วไปต่ำมาก\n• RTO ต่ำต้องเตรียม API/Lambda/SAM deployment, permissions, secrets, endpoints และ DNS ใน DR Region ล่วงหน้า\n• Aurora Serverless v1 EOL 31 มี.ค. 2025; ต้องใช้ supported configuration ปัจจุบัน\n• ทดสอบ managed failover/switchover, application reconnect และ DNS/endpoint strategy ให้ต่ำกว่า RTO/RPO",
-      "overviewTh": "คง production เป็น primary Global Database cluster และ deploy Lambda/API stack ใน secondary Region ไว้พร้อมแต่ไม่รับ traffic; เมื่อเกิด Region failure ให้ promote/fail over secondary, เปลี่ยน routing/endpoint และ resume application writes",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RPO** = ข้อมูลที่ยอมสูญเสียได้ (ตามเวลา)\n• **RTO** = เวลาที่ยอมให้ระบบหยุดได้\n• **Aurora global database** คัดลอกข้ามภูมิภาคด้วยความล่าช้าน้อย\n• ตัวหลอก: **read replica** เดี่ยว, **runbook** อย่างเดียว, **multi-writer**",
+      "overviewTh": "ดีไซน์ที่ชนะให้ข้อมูลพร้อมและระบบพร้อมเปิดใน target Region:\n1) เปลี่ยนเป็น Aurora MySQL global database ที่ครอบคลุมสอง Region\n2) เปิดสแต็กของแอปใน target Region ไว้ (active-passive)\n3) เมื่อเกิดเหตุ ย้ายทราฟฟิกและ fail over ฐานข้อมูลได้ภายใน 5 นาที\nภาพด้านล่างแบ่งเป็นสามชั้น: source Region → Aurora global database → target Region ที่พร้อมทำงาน",
       "overviewFlow": [
-        "Primary Region API/Lambda + Aurora Global DB primary",
-        "Physical cross-Region replication",
-        "Warm secondary API/Lambda + Aurora secondary",
-        "Fail over and route traffic within target RTO"
+        "Aurora global database คัดลอกข้อมูลจาก source Region ไป target Region",
+        "แอป SAM ถูกเปิดไว้ใน target Region ในโหมด passive",
+        "เมื่อ source Region ล้มเหลว promote ฐานข้อมูลใน target Region",
+        "ย้ายทราฟฟิกไป target Region ภายใน RTO 5 นาที"
       ],
-      "memoryTipTh": "RPO ใกล้ศูนย์และ RTO ไม่กี่นาทีข้าม Region ใช้ Aurora Global Database พร้อม app stack standby; Serverless v1 เป็นข้อมูลเก่า",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · Source Region",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "API Gateway + Lambda + Aurora Serverless v1 (primary)",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ระบบ SaaS ปัจจุบัน",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การคัดลอก",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Aurora MySQL global database (standard)",
+                "tag": "ตามคำตอบ D",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "RPO ระดับวินาที",
+                    "detail": "ตามคำตอบ D"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · Target Region",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "สแต็ก SAM ที่เปิดไว้ (passive) + global database",
+                "tag": "ตามคำตอบ D",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "RTO ภายใน 5 นาที",
+                    "detail": "ตามคำตอบ D"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "Aurora global database คัดลอกข้อมูลไป target Region ต่อเนื่อง",
+          "สแต็กใน target Region พร้อมทำงานเมื่อเกิดเหตุ"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "DR ข้าม Region ด้วย RPO 1 นาที และ RTO 5 นาที → Aurora global database (standard) + สแต็กเปิดไว้ใน target Region (ไม่ใช่ read replica เดี่ยว หรือ runbook อย่างเดียว)",
       "references": [
         {
-          "label": "Aurora Global Database",
+          "label": "Amazon Aurora global database",
           "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
         },
         {
-          "label": "Aurora Serverless v1 end of life",
-          "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/WhatsNew.html"
+          "label": "Aurora Serverless v1 (limitations)",
+          "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless.html"
         }
       ],
       "sourceTermsEn": [
-        "Availability Zones",
-        "Aurora Serverless",
-        "Availability Zone",
-        "Amazon Aurora",
-        "Aurora MySQL",
-        "Read replica",
-        "API Gateway",
+        "Amazon API Gateway",
         "AWS Lambda",
-        "serverless",
-        "Serverless",
-        "AWS SAM",
-        "Amazon",
-        "Aurora",
-        "Lambda",
-        "Region",
-        "Writer",
-        "HTTPS",
-        "MySQL",
-        "HTTP",
-        "SaaS",
-        "API",
-        "AWS",
-        "aws",
-        "RPO",
+        "Amazon Aurora Serverless v1",
+        "AWS Serverless Application Model (AWS SAM)",
+        "disaster recovery (DR)",
         "RTO",
-        "SAM",
-        "DB",
-        "DR"
+        "RPO",
+        "Aurora MySQL global database",
+        "active-passive"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Availability Zones",
-          "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+          "term": "Aurora global database",
+          "meaning": "ฐานข้อมูล Aurora ที่คัดลอกข้อมูลข้าม Region ด้วยความล่าช้าน้อยและ promote ได้"
         },
         {
-          "term": "Aurora Serverless",
-          "meaning": "managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ"
-        },
-        {
-          "term": "Amazon Aurora",
-          "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-        },
-        {
-          "term": "Aurora MySQL",
-          "meaning": "managed MySQL-compatible relational database"
-        },
-        {
-          "term": "Read replica",
-          "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-        },
-        {
-          "term": "API Gateway",
-          "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "serverless",
-          "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-        },
-        {
-          "term": "AWS SAM",
-          "meaning": "framework/template สำหรับ build/package/deploy serverless applications"
-        },
-        {
-          "term": "Region",
-          "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-        },
-        {
-          "term": "Writer",
-          "meaning": "instance หลักที่รับการเขียนข้อมูล"
-        },
-        {
-          "term": "HTTPS",
-          "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
-        },
-        {
-          "term": "MySQL",
-          "meaning": "asynchronous replication สำหรับ read scaling/DR"
-        },
-        {
-          "term": "SaaS",
-          "meaning": "software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API"
-        },
-        {
-          "term": "API",
-          "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "RPO",
-          "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
-        },
-        {
-          "term": "RTO",
-          "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
-        },
-        {
-          "term": "DB",
-          "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
-        },
-        {
-          "term": "DR",
-          "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+          "term": "Active-passive",
+          "meaning": "รูปแบบ DR ที่ Region สำรองพร้อมทำงานแต่รับทราฟฟิกเมื่อ Region หลักล้มเหลว"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -61090,103 +61060,120 @@
     "selectCount": 3,
     "explanation": "To ensure the image processing can scale to handle the load: First, upload files from the\nmobile app directly to Amazon S3. Use S3 event notifications to create a message in an\nAmazon Simple Queue Service (Amazon SQS) standard queue, which is better suited for\nhigh-throughput and scalable message queuing. Second, invoke an AWS Lambda function to\nperform image processing when a message is available in the SQS queue; Lambda can\nautomatically scale to accommodate the load. Finally, send a push notification to the mobile\napp by using Amazon Simple Notification Service (Amazon SNS) when processing is\n\ncomplete, as SNS is specifically designed for notifications and can easily handle the required\npush notifications to mobile applications.",
     "study": {
-      "stemTh": "บริษัทจำเป็นต้องจัดเก็บและประมวลผลข้อมูลรูปภาพที่จะอัพโหลดจากอุปกรณ์มือถือ\nโดยใช้แอปมือถือที่กำหนดเอง การใช้งานสูงสุดระหว่างเวลา 8.00 น. ถึง 17.00 น. ในวันธรรมดา โดยมีผู้ใช้หลายพันคน\nของการอัปโหลดต่อนาที แอปนี้ไม่ค่อยได้ใช้ในเวลาอื่น ผู้ใช้จะได้รับแจ้งเมื่อมีรูปภาพ\nการประมวลผลเสร็จสมบูรณ์\nการผสมผสานการดำเนินการใดที่สถาปนิกโซลูชันควรใช้เพื่อให้แน่ใจว่าการประมวลผลภาพสามารถทำได้\nปรับขนาดเพื่อรองรับโหลดได้หรือไม่? (เลือกสามข้อ)",
+      "stemTh": "บริษัทต้องเก็บและประมวลผลข้อมูลรูปภาพที่อัปโหลดจากอุปกรณ์มือถือผ่านแอปของบริษัท การใช้งานพีกระหว่าง 8 โมงเช้าถึง 5 โมงเย็นวันธรรมดา มีการอัปโหลดหลายพันไฟล์ต่อนาที และแอปแทบไม่ถูกใช้นอกช่วงนั้น ผู้ใช้จะได้รับการแจ้งเตือนเมื่อการประมวลผลเสร็จ\nสถาปนิกควรทำการกระทำใดร่วมกันเพื่อให้การประมวลผลรองรับโหลดได้? (เลือกสามข้อ)",
       "optionsTh": {
-        "A": "อัปโหลดไฟล์จากซอฟต์แวร์มือถือโดยตรงไปยัง Amazon S3 ใช้เหตุการณ์ S3\nการแจ้งเตือนเพื่อสร้างข้อความใน Amazon MQ queue.",
-        "B": "อัปโหลดไฟล์จากซอฟต์แวร์มือถือโดยตรงไปยัง Amazon S3 ใช้ S3\nการแจ้งเตือนเหตุการณ์เพื่อสร้างข้อความใน Amazon Simple Queue\nบริการ (Amazon SQS) มาตรฐาน queue.",
-        "C": "เรียกใช้ฟังก์ชัน AWS Lambda เพื่อทำการประมวลผลภาพเมื่อ\nข้อความมีอยู่ใน queue.",
-        "D": "Inrigger งาน S3 Batch Operations เพื่อทำการประมวลผลภาพเมื่อมีข้อความ\nมีอยู่ใน queue.",
-        "E": "ส่งการแจ้งเตือนแบบพุชไปยังแอปมือถือโดยใช้ Amazon Simple\nบริการแจ้งเตือน (Amazon SNS) เมื่อการประมวลผลเสร็จสมบูรณ์",
-        "F": "ส่งการแจ้งเตือนแบบพุชไปยังแอปมือถือโดยใช้ Amazon Simple Email Service\n(Amazon SES) เมื่อการประมวลผลเสร็จสิ้น"
+        "A": "อัปโหลดไฟล์จากแอปไป **Amazon S3** โดยตรง และใช้ **S3 event notifications** สร้างข้อความใน **Amazon MQ queue**",
+        "B": "อัปโหลดไฟล์จากแอปไป **Amazon S3** โดยตรง และใช้ **S3 event notifications** สร้างข้อความใน **Amazon SQS standard queue**",
+        "C": "เรียก **AWS Lambda function** เพื่อประมวลผลรูปภาพเมื่อมีข้อความใน **queue**",
+        "D": "เรียก **S3 Batch Operations job** เพื่อประมวลผลรูปภาพเมื่อมีข้อความใน **queue**",
+        "E": "ส่ง **push notification** ไปแอปมือถือด้วย **Amazon SNS** เมื่อการประมวลผลเสร็จ",
+        "F": "ส่ง **push notification** ไปแอปมือถือด้วย **Amazon SES** เมื่อการประมวลผลเสร็จ"
       },
-      "answerTh": "คำตอบ B, C และ E ให้ client upload ตรง S3 แล้ว S3 event ส่งงานเข้า SQS เพื่อ buffer bursts; Lambda ประมวลผลตาม queue depth และ SNS ส่ง push notification เมื่อสำเร็จ",
+      "answerTh": "คำตอบ **B**, **C**, **E** — **S3** ส่งข้อความเข้า **SQS standard queue** ซึ่งรองรับปริมาณสูงมากและกระจายงานได้ **Lambda** ถูกเรียกจากคิวและปรับขนาดตามจำนวนข้อความ และ **SNS** ส่ง **push notification** ให้ผู้ใช้เมื่อประมวลผลเสร็จ",
       "distractorsTh": {
-        "A": "Amazon MQ เป็น managed broker สำหรับ protocol compatibility แต่ SQS standard มี operational overhead ต่ำกว่าและ scale สำหรับ event processing",
-        "D": "S3 Batch Operations ใช้ batch jobs จาก manifest ไม่ใช่ consumer ที่ตอบสนองต่อ real-time SQS message",
-        "F": "SES ส่งอีเมล ไม่ใช่ push notification ไป mobile app"
+        "A": "**Amazon MQ** ไม่จำเป็นสำหรับปริมาณข้อความระดับหลายพันต่อนาทีแบบนี้ และ **SQS standard** ปรับขนาดได้ง่ายกว่าโดยไม่ต้องจัดการ **broker**",
+        "D": "**S3 Batch Operations** ทำงานเป็นงานชุดที่สั่งเป็นครั้งคราว ไม่ได้ถูกเรียกตามข้อความทีละรายการจาก **queue**",
+        "F": "**SES** ใช้ส่งอีเมล ไม่ได้ส่ง **push notification** ไปแอปมือถือ"
       },
-      "shortNoteTh": "• S3 direct upload ลดภาระ app server; event notification to SQS buffers high bursts\n• SQS standard queue ให้ at-least-once delivery; Lambda consumer ต้อง idempotent และ concurrency คุมตาม downstream capacity\n• SNS mobile push ต้องมี platform application/endpoint และ token registration\n• เก็บ original, processed output และ retry/DLQ policy ตาม retention",
-      "overviewTh": "แอปสร้าง upload authorization ให้ client ส่งภาพตรง S3; S3 notification เขียน message ลง SQS standard; Lambda event source mapping ดึงและ resize images แล้วบันทึกผล จากนั้น publish SNS push notification ไป endpoint ของผู้ใช้",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **S3 event** → **SQS** พักงานไว้รับโหลดพีกได้\n• **Lambda** ประมวลผลจากคิว ปรับขนาดตามข้อความ\n• **SNS push** แจ้งผู้ใช้เมื่อเสร็จ\n• ตัวหลอก: **Amazon MQ**, **S3 Batch Operations**, **SES**",
+      "overviewTh": "ดีไซน์ที่ชนะใช้คิวคั่นให้รับโหลดพีกได้:\n1) แอปอัปโหลดรูปเข้า S3 โดยตรง\n2) S3 event ส่งข้อความเข้า SQS standard queue\n3) Lambda ประมวลผลจากคิว และ SNS แจ้งผู้ใช้เมื่อเสร็จ\nภาพด้านล่างแบ่งเป็นสามชั้น: อุปกรณ์ → S3 + SQS → Lambda → SNS แจ้งผู้ใช้",
       "overviewFlow": [
-        "Mobile uploads image to S3",
-        "S3 event → SQS standard queue",
-        "Lambda image processing",
-        "Store processed object",
-        "SNS push notification to mobile"
+        "แอปอัปโหลดรูปเข้า S3 โดยตรง",
+        "S3 event สร้างข้อความใน SQS",
+        "Lambda ประมวลผลรูปตามจำนวนข้อความ",
+        "SNS ส่ง push notification เมื่อเสร็จ"
       ],
-      "memoryTipTh": "upload burst + ประมวลผลแยก + แจ้งมือถือ: S3 → SQS → Lambda → SNS push",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · รับอัปโหลด",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "แอปมือถือ + Amazon S3",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "อัปโหลดหลายพันต่อนาที",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · คิวและประมวลผล",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "SQS standard queue + AWS Lambda",
+                "tag": "ตามคำตอบ B และ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ปรับขนาดตามข้อความ",
+                    "detail": "ตามคำตอบ C"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · แจ้งผล",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon SNS push notification",
+                "tag": "ตามคำตอบ E",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "แจ้งผู้ใช้เมื่อเสร็จ",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "S3 event ส่งข้อความเข้า SQS ทำให้โหลดพีกถูกพักไว้",
+          "Lambda ประมวลผลจากคิว แล้ว SNS แจ้งผู้ใช้"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "อัปโหลดพีกหลายพันต่อนาทีที่ต้องประมวลผลและแจ้งผู้ใช้ → S3 event เข้า SQS + Lambda จากคิว + SNS push (ไม่ใช่ Amazon MQ, S3 Batch Operations หรือ SES)",
       "references": [
         {
-          "label": "S3 event notifications to SQS",
-          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+          "label": "Amazon S3 event notifications to SQS",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/NotificationHowTo.html"
         },
         {
-          "label": "Lambda with SQS",
+          "label": "AWS Lambda: SQS as event source",
           "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
-        },
-        {
-          "label": "SNS mobile push notifications",
-          "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-mobile-application-as-subscriber.html"
         }
       ],
       "sourceTermsEn": [
-        "S3 Batch Operations",
-        "Amazon SNS",
-        "Amazon SQS",
-        "AWS Lambda",
-        "Amazon MQ",
         "Amazon S3",
-        "Amazon",
-        "Lambda",
-        "queue",
-        "AWS",
-        "aws",
-        "SES",
-        "SNS",
-        "SQS",
-        "AM",
-        "MQ",
-        "PM",
-        "S3"
+        "Amazon Simple Queue Service (Amazon SQS) standard queue",
+        "AWS Lambda",
+        "Amazon Simple Notification Service (Amazon SNS)",
+        "Amazon MQ",
+        "S3 Batch Operations",
+        "Amazon Simple Email Service (Amazon SES)"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "S3 Batch Operations",
-          "meaning": "รัน Copy operation กับ manifest objects จำนวนมาก พร้อม completion report"
+          "term": "SQS standard queue",
+          "meaning": "คิวที่รองรับปริมาณข้อความสูงมากและกระจายงานแบบ at-least-once"
         },
         {
-          "term": "Amazon SNS",
-          "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-        },
-        {
-          "term": "Amazon SQS",
-          "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "Amazon MQ",
-          "meaning": "บริการ message broker แบบ managed ที่รองรับ broker engines และ protocols ที่นิยมใช้"
-        },
-        {
-          "term": "Amazon S3",
-          "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-        },
-        {
-          "term": "queue",
-          "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "SES",
-          "meaning": "Amazon Simple Email Service คือบริการส่งอีเมลผ่าน API หรือ SMTP"
+          "term": "S3 event notification",
+          "meaning": "การแจ้งเตือนเมื่อมีการสร้างหรือเปลี่ยนแปลงออบเจกต์ใน S3 ส่งไปยัง SQS, SNS หรือ Lambda ได้"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -61216,111 +61203,119 @@
     "selectCount": 1,
     "explanation": "To meet the requirements of allowing developers both from home and office locations to\naccess the Amazon OpenSearch Service and ensuring that all data is stored within a VPC,\nconfiguring and setting up an AWS Client VPN endpoint is the best solution. The Client VPN\nendpoint can be associated with a subnet in the VPC and a self-service portal can be\nconfigured for ease of access. Developers can connect securely using the VPN client,\nensuring secure and remote access to the OpenSearch Service from various locations.",
     "study": {
-      "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างแอปพลิเคชันบน AWS แอปพลิเคชันจะส่งบันทึกไปยัง Amazon\nคลัสเตอร์บริการ OpenSearch สำหรับการวิเคราะห์ ข้อมูลทั้งหมดจะต้องจัดเก็บไว้ใน VPC\nนักพัฒนาของบริษัทบางรายทำงานจากที่บ้าน นักพัฒนารายอื่นทำงานจากสามคนที่แตกต่างกัน\nที่ตั้งสำนักงานของบริษัท นักพัฒนาจำเป็นต้องเข้าถึงบริการ OpenSearch เพื่อวิเคราะห์และ\nแสดงภาพบันทึกโดยตรงจากเครื่องพัฒนาในพื้นที่ของตน โซลูชันใดจะตอบสนองสิ่งเหล่านี้\nข้อกำหนด",
+      "stemTh": "บริษัทสร้างแอปบน AWS แอปส่ง log ไป **Amazon OpenSearch Service** เพื่อวิเคราะห์ ข้อมูลทั้งหมดต้องอยู่ภายใน VPC\nนักพัฒนาบางส่วนทำงานจากที่บ้าน อีกส่วนทำงานจากสามสำนักงานของบริษัท นักพัฒนาต้องเข้าถึง OpenSearch Service เพื่อวิเคราะห์และแสดงผล log **จากเครื่องพัฒนาของตนโดยตรง**\nโซลูชันใดตอบโจทย์?",
       "optionsTh": {
-        "A": "กำหนดค่าและตั้งค่าตำแหน่งข้อมูล AWS Client VPN เชื่อมโยง\nตำแหน่งข้อมูล Client VPN ที่มีซับเน็ตใน VPC กำหนดค่า Client VPN\nพอร์ทัลบริการตนเอง แนะนำให้นักพัฒนาเชื่อมต่อโดยใช้\nไคลเอ็นต์สำหรับ Client VPN.",
-        "B": "สร้าง transit gateway และเชื่อมต่อกับ VPC สร้าง AWS Site-to-Site VPN\nสร้างสิ่งที่แนบมากับ transit gateway แนะนำให้นักพัฒนาเชื่อมต่อด้วย\nใช้ไคลเอ็นต์ OpenVPN",
-        "C": "สร้าง transit gateway และเชื่อมต่อกับ VPสั่งซื้อ AWS Direct Connect\nการเชื่อมต่อ ตั้งค่า public VIF บนการเชื่อมต่อ Direct Connect เชื่อมโยง\npublic VIF พร้อมด้วย transit gateway แนะนำให้นักพัฒนาเชื่อมต่อกับ Direct\nเชื่อมต่อการเชื่อมต่อ",
-        "D": "สร้างและกำหนดค่าโฮสต์ป้อมปราการในเครือข่ายย่อยสาธารณะของ VPC กำหนดค่า\nโฮสต์ป้อมปราการ security group เพื่ออนุญาตการเข้าถึง SSH จากช่วง CIDR ของบริษัท\nแนะนำให้นักพัฒนาเชื่อมต่อโดยใช้ SSH"
+        "A": "ตั้งค่า **AWS Client VPN endpoint** เชื่อมกับ **subnet** ใน **VPC** ตั้งค่า **self-service portal** และให้นักพัฒนาเชื่อมต่อด้วย **Client VPN client**",
+        "B": "สร้าง **transit gateway** เชื่อมกับ **VPC** สร้าง **AWS Site-to-Site VPN** และให้นักพัฒนาเชื่อมต่อด้วย **OpenVPN client**",
+        "C": "สร้าง **transit gateway** เชื่อมกับ **VPC** สั่งซื้อ **AWS Direct Connect** ตั้ง **public VIF** และให้นักพัฒนาเชื่อมต่อ **Direct Connect**",
+        "D": "สร้าง **bastion host** ใน **public subnet** ของ **VPC** อนุญาต **SSH** จาก **CIDR** ของบริษัท และให้นักพัฒนาเชื่อมต่อด้วย **SSH**"
       },
-      "answerTh": "คำตอบ A ใช้ AWS Client VPN ให้ remote developers จากบ้าน/สำนักงานเชื่อมเข้า VPC ผ่าน TLS VPN แล้วเข้าถึง VPC-only OpenSearch endpoint โดยข้อมูลยังอยู่ใน VPC",
+      "answerTh": "คำตอบ **A** — **Client VPN** ให้นักพัฒนาแต่ละคนเชื่อมเข้า **VPC** จากเครื่องของตนได้ ทั้งจากที่บ้านและจากสำนักงาน และทราฟฟิกเข้าถึง **OpenSearch** ที่อยู่ภายใน **VPC** โดยข้อมูลไม่ออกนอก **VPC**",
       "distractorsTh": {
-        "B": "Site-to-Site VPN เชื่อม network-to-network; ไม่ใช่ remote client VPN solution โดยตรงตามที่ระบุ",
-        "C": "Direct Connect public VIF ไม่ใช่ client access solution และ public VIF ใช้เข้าถึง public AWS services/routes",
-        "D": "SSH bastion เพิ่ม attack surface และ OpenSearch visualization access ผ่าน bastion ไม่ใช่ secure managed client VPN path ที่ง่ายที่สุด"
+        "B": "**Site-to-Site VPN** ออกแบบสำหรับเชื่อมเครือข่ายทั้งเครือข่าย ไม่ใช่เครื่องของนักพัฒนาแต่ละคนที่ทำงานจากบ้าน และไม่ใช้ **OpenVPN client**",
+        "C": "**Direct Connect** ไม่ได้ให้นักพัฒนาที่ทำงานจากบ้านเข้าถึงได้ และ **public VIF** ไม่ได้เชื่อมเข้า **VPC** โดยตรง",
+        "D": "**bastion host** เปิด **SSH** แต่ไม่ได้ให้เข้าถึง **OpenSearch** โดยตรงจากเครื่องพัฒนา นักพัฒนาที่ทำงานจากบ้านก็ไม่อยู่ใน **CIDR** ของบริษัท และเพิ่มความเสี่ยงด้านความปลอดภัย"
       },
-      "shortNoteTh": "• Client VPN เป็น managed client-based VPN สำหรับ remote user access เข้า VPC\n• Associate endpoint กับ subnets หลาย AZ ได้และกำหนด authorization rules/security groups\n• OpenSearch VPC domain endpoint เข้าถึงได้เฉพาะจาก VPC-connected networks\n• ใช้ SAML/AD auth, MFA, split tunneling/routes และ security groups ให้เหมาะกับ developer identity",
-      "overviewTh": "สร้าง Client VPN endpoint ใน Region เดียวกับ OpenSearch, associate private subnets ใน VPC, ตั้ง authentication/authorization, routes และ security group; developers เชื่อมด้วย VPN client แล้วเปิด OpenSearch Dashboards ผ่าน private endpoint",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Client VPN** ให้เครื่องแต่ละเครื่องเชื่อมเข้า **VPC**\n• **Site-to-Site VPN** เชื่อมทั้งเครือข่ายไปยังสถานที่\n• **Bastion host** เปิด **SSH** เข้า **instance** ไม่ใช่ทางเข้า **OpenSearch**\n• ตัวหลอก: **Site-to-Site VPN**, **Direct Connect public VIF**, **bastion**",
+      "overviewTh": "ดีไซน์ที่ชนะให้นักพัฒนาเข้า VPC จากเครื่องของตนเอง:\n1) ตั้ง Client VPN endpoint ที่ subnet ใน VPC\n2) นักพัฒนาติดตั้ง Client VPN client และเชื่อมต่อจากบ้านหรือสำนักงาน\n3) เข้าถึง OpenSearch ภายใน VPC โดยตรง\nภาพด้านล่างแบ่งเป็นสามชั้น: เครื่องพัฒนา → Client VPN → OpenSearch ใน VPC",
       "overviewFlow": [
-        "Home/office developer device",
-        "AWS Client VPN endpoint",
-        "VPC private subnet",
-        "OpenSearch Service VPC domain"
+        "นักพัฒนาเชื่อมต่อ Client VPN จากเครื่องตนเอง",
+        "Client VPN ส่งทราฟฟิกเข้า subnet ใน VPC",
+        "นักพัฒนาเข้าถึง OpenSearch ภายใน VPC",
+        "ข้อมูลยังอยู่ภายใน VPC ตลอด"
       ],
-      "memoryTipTh": "พนักงานหลายสถานที่ต้องเข้า private VPC จากเครื่องตนเอง ใช้ AWS Client VPN",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ผู้ใช้",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "นักพัฒนาจากบ้านและสำนักงาน",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "เครื่องพัฒนาของตนเอง",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · ทางเข้า",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "AWS Client VPN endpoint (self-service portal)",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "เชื่อมแต่ละเครื่องเข้า VPC",
+                    "detail": "ตามคำตอบ A"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · VPC",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon OpenSearch Service ใน VPC",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ข้อมูลอยู่ภายใน VPC",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "นักพัฒนาเชื่อมต่อ Client VPN จากเครื่องตนเอง",
+          "เข้าถึง OpenSearch ภายใน VPC โดยข้อมูลไม่ออกนอก VPC"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "นักพัฒนาแต่ละคนเข้า OpenSearch ใน VPC จากเครื่องตนเองทั้งที่บ้านและสำนักงาน → AWS Client VPN (ไม่ใช่ Site-to-Site VPN, Direct Connect public VIF หรือ bastion host)",
       "references": [
         {
           "label": "AWS Client VPN",
           "url": "https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html"
         },
         {
-          "label": "OpenSearch VPC access",
+          "label": "Amazon OpenSearch Service: VPC domains",
           "url": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/vpc.html"
         }
       ],
       "sourceTermsEn": [
-        "AWS Direct Connect",
-        "Site-to-Site VPN",
-        "Transit Gateway",
-        "AWS Client VPN",
-        "Direct Connect",
-        "Security group",
-        "Client VPN",
-        "OpenSearch",
-        "Public VIF",
-        "Amazon",
-        "CIDR",
-        "AWS",
-        "aws",
-        "SSH",
-        "VIF",
+        "Amazon OpenSearch Service",
         "VPC",
-        "VPN"
+        "AWS Client VPN",
+        "Site-to-Site VPN",
+        "transit gateway",
+        "AWS Direct Connect",
+        "public VIF",
+        "bastion host"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "AWS Direct Connect",
-          "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
-        },
-        {
-          "term": "Site-to-Site VPN",
-          "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
-        },
-        {
-          "term": "Transit Gateway",
-          "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-        },
-        {
           "term": "AWS Client VPN",
-          "meaning": "managed remote-access VPN สำหรับ laptops/users เข้า VPC"
+          "meaning": "บริการ VPN ที่ให้ผู้ใช้แต่ละคนเชื่อมต่อจากเครื่องของตนเข้า VPC"
         },
         {
-          "term": "Security group",
-          "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
-        },
-        {
-          "term": "OpenSearch",
-          "meaning": "ระบบค้นหาและ analytics สำหรับข้อมูลข้อความและ log"
-        },
-        {
-          "term": "Public VIF",
-          "meaning": "เข้าถึง AWS public service endpoints"
-        },
-        {
-          "term": "CIDR",
-          "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "SSH",
-          "meaning": "โปรโตคอลเชื่อมต่อและบริหารเครื่องระยะไกลแบบเข้ารหัส"
-        },
-        {
-          "term": "VIF",
-          "meaning": "Virtual Interface ของ Direct Connect ใช้เชื่อม private/public AWS services หรือ transit gateway ตามชนิด interface"
-        },
-        {
-          "term": "VPC",
-          "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-        },
-        {
-          "term": "VPN",
-          "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+          "term": "Bastion host",
+          "meaning": "เครื่องที่เปิด SSH ไว้เป็นทางผ่านเข้า instance ในเครือข่ายส่วนตัว"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -61355,95 +61350,120 @@
     "selectCount": 2,
     "explanation": "To ensure the containerized architecture adheres to the company's security policy and\nfollows the least privilege principle, two critical steps should be taken. First, tasks should be\ncreated using the awsvpc network mode. This network mode assigns each task an Elastic\nNetwork Interface (ENI), which allows for granular control of network traffic using security\ngroups applied specifically to the tasks. Second, IAM roles for tasks should be used to\naccess other resources. This ensures that each task has the minimum required permissions,\naligning with the least privilege principle. Applying security groups directly to the tasks and\nusing IAM roles for tasks provides better security and isolation compared to using more\ngeneral solution like applying roles and security groups at the EC2 instance level.",
     "study": {
-      "stemTh": "บริษัทต้องการย้ายเว็บไซต์จากศูนย์ข้อมูล on-premises ไปยัง AWS ที่\nในขณะเดียวกันก็ต้องการย้ายเว็บไซต์ไปยังสถาปัตยกรรมที่ใช้ไมโครเซอร์วิสแบบคอนเทนเนอร์\nเพื่อปรับปรุงความพร้อมใช้งานและประสิทธิภาพด้านต้นทุน นโยบายความปลอดภัยของบริษัทระบุไว้ว่า\nสิทธิ์และการอนุญาตเครือข่ายต้องได้รับการกำหนดค่าตามแนวทางปฏิบัติที่ดีที่สุดโดยใช้น้อยที่สุด\nสิทธิพิเศษ สถาปนิกโซลูชันจะต้องสร้างสถาปัตยกรรมแบบคอนเทนเนอร์ที่ตรงตามมาตรฐานความปลอดภัย\nข้อกำหนดและได้ปรับใช้แอปพลิเคชันกับคลัสเตอร์ Amazon ECS มีขั้นตอนอะไรบ้าง\nจำเป็นหลังจากการปรับใช้เพื่อให้เป็นไปตามข้อกำหนดหรือไม่ (เลือกสองรายการ)",
+      "stemTh": "บริษัทย้ายเว็บไซต์จาก data center on-premises ขึ้น AWS และเปลี่ยนเป็นสถาปัตยกรรม containerized แบบ microservice เพื่อเพิ่มความพร้อมใช้งานและความคุ้มค่า นโยบายความปลอดภัยกำหนดให้สิทธิ์และ network permission ต้องตั้งค่าตาม **least privilege**\nสถาปนิกได้ deploy แอปไปยัง **Amazon ECS** cluster แล้ว ขั้นตอนใดที่ต้องทำหลัง deploy เพื่อให้ตรงตามข้อกำหนด? (เลือกสองข้อ)",
       "optionsTh": {
-        "A": "สร้างงานโดยใช้โหมดเครือข่ายบริดจ์",
-        "B": "สร้างงานโดยใช้โหมดเครือข่าย awsvpc",
-        "C": "ใช้ security groups กับอินสแตนซ์ Amazon EC2 และใช้บทบาท IAM สำหรับอินสแตนซ์ EC2\nเพื่อเข้าถึงทรัพยากรอื่นๆ",
-        "D": "ใช้ security groups กับงาน และส่งข้อมูลประจำตัว IAM ลงในคอนเทนเนอร์ที่\nเวลาเปิดตัวเพื่อเข้าถึงทรัพยากรอื่นๆ",
-        "E": "ใช้ security groups กับงาน และใช้บทบาท IAM สำหรับงานที่จะ\nเข้าถึงทรัพยากรอื่น ๆ"
+        "A": "สร้าง **task** ด้วย **bridge network mode**",
+        "B": "สร้าง **task** ด้วย **awsvpc network mode**",
+        "C": "ใส่ **security group** ให้ **EC2 instance** และใช้ **IAM role** ของ **EC2 instance** เพื่อเข้าถึงทรัพยากรอื่น",
+        "D": "ใส่ **security group** ให้ **task** และส่ง **IAM credentials** เข้า **container** ตอนเริ่มทำงานเพื่อเข้าถึงทรัพยากรอื่น",
+        "E": "ใส่ **security group** ให้ **task** และใช้ **IAM role for tasks** เพื่อเข้าถึงทรัพยากรอื่น"
       },
-      "answerTh": "คำตอบ B และ E ใช้ awsvpc network mode เพื่อให้แต่ละ task มี ENI/security group แยกได้ แล้วกำหนด IAM task role สำหรับ application permissions โดยไม่ฝัง credentials ใน container",
+      "answerTh": "คำตอบ **B**, **E** — **awsvpc mode** ให้แต่ละ **task** มี **ENI** ของตัวเอง จึงควบคุม **security group** ระดับ **task** ได้ และ **IAM role for tasks** ให้สิทธิ์เฉพาะของแต่ละ **task** โดยไม่ต้องฝัง **credential** ไว้ใน **container**",
       "distractorsTh": {
-        "A": "bridge mode ใช้ shared host networking และไม่ได้ให้ security group แยกต่อ task ตามที่ต้องการ",
-        "C": "instance role รวมสิทธิ์ระดับ host และอาจให้ทุก container บน host ได้สิทธิ์เดียวกัน ทำให้แยก least privilege ยาก",
-        "D": "การส่ง credentials เข้า container เสี่ยง secret leakage/rotation issues; task role ให้ temporary credentials โดย ECS task metadata"
+        "A": "**bridge mode** ใช้ **network** ร่วมกันบน **host** ทำให้แยกสิทธิ์ระดับ **task** ได้ยากกว่า **awsvpc**",
+        "C": "ใช้ **IAM role** ของ **EC2 instance** ทำให้ทุก **task** บน **instance** นั้นได้สิทธิ์เดียวกัน ซึ่งไม่ใช่ **least privilege** ระดับ **task**",
+        "D": "การส่ง **IAM credentials** เข้า **container** ทำให้ **credential** รั่วไหลได้ง่าย และไม่ใช่แนวปฏิบัติที่ดีตามโจทย์ควรใช้ **IAM role for tasks**"
       },
-      "shortNoteTh": "• awsvpc mode กำหนด ENI ต่อ task และรองรับ task-level security groups\n• IAM task role ให้ credentials ชั่วคราวสำหรับ code ที่ทำงานใน container\n• Task execution role ใช้ให้ ECS agent ดึง image/ส่ง logs; ต่างจาก task role\n• ใช้ security groups ระบุ ingress/egress ระหว่าง services ตาม least privilege",
-      "overviewTh": "กำหนด awsvpc network mode ใน task definitions, สร้าง task security groups ตาม service boundaries และ attach IAM task roles ที่ให้เฉพาะ API actions/data resources ที่แต่ละ microservice ต้องใช้; แยก execution role สำหรับ pull images/logging",
+      "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **awsvpc mode** ให้ **task** มี **ENI** และ **security group** ของตัวเอง\n• **IAM role for tasks** ให้สิทธิ์ระดับ **task** โดยไม่ฝัง **credential**\n• **Least privilege** สิทธิ์น้อยที่สุดที่จำเป็น\n• ตัวหลอก: **bridge mode**, **IAM role** ของ **EC2**, ส่ง **credential** เข้า **container**",
+      "overviewTh": "ดีไซน์ที่ชนะจำกัดสิทธิ์และ network ระดับ task:\n1) ใช้ awsvpc mode ให้ task มี ENI และ security group ของตัวเอง\n2) ใช้ IAM role for tasks ให้สิทธิ์เฉพาะที่ task ต้องการ\n3) ไม่ฝัง credential ไว้ใน container\nภาพด้านล่างแบ่งเป็นสามชั้น: ECS cluster → task (awsvpc + SG) → IAM role ของ task",
       "overviewFlow": [
-        "ECS task",
-        "Dedicated ENI + task security group",
-        "Task role temporary credentials",
-        "Least-privilege AWS resource access"
+        "ECS เปิด task ด้วย awsvpc mode ที่มี ENI ของตัวเอง",
+        "security group ควบคุม network ระดับ task",
+        "IAM role for tasks ให้สิทธิ์เฉพาะ task",
+        "task เข้าถึงทรัพยากรที่จำเป็นเท่านั้น"
       ],
-      "memoryTipTh": "ECS task-level network isolation + IAM permissions: awsvpc mode + task security group + task role",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ECS cluster",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "Amazon ECS cluster",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "deploy แอป containerized",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · ระดับ task",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Task ด้วย awsvpc mode + security group ของ task",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ENI และ SG ของตัวเอง",
+                    "detail": "ตามคำตอบ B"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · สิทธิ์",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "IAM role for tasks",
+                "tag": "ตามคำตอบ E",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "สิทธิ์เฉพาะ task (least privilege)",
+                    "detail": "ตามโจทย์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "ECS เปิด task ด้วย awsvpc mode ที่มี ENI ของตัวเอง",
+          "IAM role for tasks ให้สิทธิ์เฉพาะที่จำเป็นโดยไม่ฝัง credential"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ECS containers ต้องมี network และสิทธิ์ตาม least privilege → awsvpc mode + security group ระดับ task + IAM role for tasks (ไม่ใช่ bridge mode, IAM role ของ EC2 หรือส่ง credential เข้า container)",
       "references": [
         {
-          "label": "ECS awsvpc network mode",
-          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking-awsvpc.html"
+          "label": "Amazon ECS: task networking with awsvpc",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking.html"
         },
         {
-          "label": "ECS task IAM role",
+          "label": "Amazon ECS: IAM roles for tasks",
           "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html"
         }
       ],
       "sourceTermsEn": [
-        "Security Groups",
-        "Security group",
-        "on-premises",
-        "Amazon EC2",
         "Amazon ECS",
-        "deployment",
-        "container",
-        "IAM role",
-        "Amazon",
-        "AWS",
-        "aws",
-        "ec2",
-        "EC2",
-        "ECS",
-        "IAM",
-        "iam"
+        "bridge network mode",
+        "awsvpc network mode",
+        "security groups",
+        "IAM roles for EC2 instances",
+        "IAM credentials",
+        "IAM role for tasks",
+        "least privilege"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Security Groups",
-          "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+          "term": "awsvpc network mode",
+          "meaning": "โหมด network ของ ECS ที่ให้แต่ละ task มี elastic network interface และ security group ของตัวเอง"
         },
         {
-          "term": "on-premises",
-          "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "Amazon ECS",
-          "meaning": "บริการจัดการและรัน container workload ของ AWS"
-        },
-        {
-          "term": "deployment",
-          "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-        },
-        {
-          "term": "container",
-          "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-        },
-        {
-          "term": "IAM role",
-          "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "IAM",
-          "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+          "term": "IAM role for tasks",
+          "meaning": "role ที่ผูกกับ ECS task ให้สิทธิ์เฉพาะ task นั้นโดยไม่ต้องฝัง credential"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
