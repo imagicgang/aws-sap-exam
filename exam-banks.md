@@ -14778,17 +14778,17 @@ authenticate-oidc action for the listener rule. Configure the listener rule with
 appropriate issuer, client ID and secret, and endpoint details for the Active Directory
 service. Configure the new app client with the callback URL that the ALB provides.
 B Configure an Amazon Cognito user pool. Configure the user pool with
-a federated identity provider (ldP) that has metadata from the
+a federated identity provider (IdP) that has metadata from the
 directory. Create an app client. Associate the app client with the user
 pool. Create a listener rule for the ALB. Specify the authenticate-cognito
 action for the listener rule. Configure the listener rule to use the user
 pool and app client.
-C Add the directory as a new IAM identity provider (ldP). Create a new IAM role that has
+C Add the directory as a new IAM identity provider (IdP). Create a new IAM role that has
 an entity type of SAML 2.0 federation. Configure a role policy that allows access to the
-ALB. Configure the new role as the default authenticated user role for the ldP. Create a
+ALB. Configure the new role as the default authenticated user role for the IdP. Create a
 listener rule for the ALB. Specify the authenticate-oidc action for the listener rule.
 D Enable AWS IAM Identity Center (AWS Single Sign-On). Configure the directory as an
-external identity provider (ldP) that uses SAML. Use the automatic provisioning
+external identity provider (IdP) that uses SAML. Use the automatic provisioning
 method. Create a new IAM role that has an entity type of SAML 2.0 federation.
 Configure a role policy that allows access to the ALB. Attach the new role to all groups.
 Create a listener rule for the ALB. Specify the authenticate-cognito action for the
@@ -14894,13 +14894,13 @@ scaling read replicas. Create an AWS Step Functions state machine to run paralle
 Lambda functions to pre-warm the database before a sale event. Create an Amazon
 EventBridge rule to invoke the state machine.
 B Use a scheduled scaling policy for the EC2 instances. Host the database on an
-Amazon RDS for PostgreSQL Mulli-AZ DB instance with automatically scaling read
+Amazon RDS for PostgreSQL Multi-AZ DB instance with automatically scaling read
 replicas. Create an Amazon EventBridge rule that invokes an AWS Lambda function to
 create a larger read replica before a sale event. Fail over to the larger read replica.
 Create another EventBridge rule that invokes another Lambda function to scale down
 the read replica after the sale event.
 C Use a predictive scaling policy for the EC2 instances. Host the database on an
-Amazon RDS for PostgreSQL MultiAZ DB instance with automatically scaling read
+Amazon RDS for PostgreSQL Multi-AZ DB instance with automatically scaling read
 replicas. Create an AWS Step Functions state machine to run parallel AWS Lambda
 functions to pre-warm the database before a sale event. Create an Amazon
 EventBridge rule to invoke the state machine.
@@ -15073,7 +15073,7 @@ interface upload the objects to this URL using the S3 multipart upload
 API.
 D Configure an Amazon CloudFront distribution for the destination S3 bucket. Enable
 PUT and POST methods for the CloudFront cache behavior. Update the CloudFront
-origin to use an origin access identity (OAI). Give the OAI user 3: PutObject
+origin to use an origin access identity (OAI). Give the OAI user s3:PutObject
 permissions in the bucket policy. Have the browser interface upload objects using the
 CloudFront distribution.
 
