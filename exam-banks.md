@@ -1837,7 +1837,7 @@ two Availability Zones. Each Availability Zone contains one public subnet and on
 The service runs on Amazon EC2 instances in the private subnets. An Application Load Balancer
 in the public subnets is in front of the service. The service needs to communicate with the
 internet and does so through two NAT gateways. The service uses Amazon S3 for image
-storage. The EC2 instances retrieve approximately 1 ТВ of data from an S3 bucket each day.
+storage. The EC2 instances retrieve approximately 1 TB of data from an S3 bucket each day.
 The company has promoted the service as highly secure. A solutions architect must reduce
 cloud expenditures as much as possible without compromising the serviceʼs security posture or
 increasing the time spent on ongoing operations.
