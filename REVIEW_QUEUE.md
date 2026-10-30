@@ -18,6 +18,8 @@
 |---:|:---:|:---:|---|---|
 | 20 | A | D (น่าจะถูกกว่า) | โจทย์ถามต้นทุนต่ำสุดและไม่สนใจ retrieval แต่ S3 One Zone-IA มีราคาต่อ GB สูงกว่า S3 Glacier Deep Archive ทั้งตัวเลือก A และ D ใช้ "website hosting" ร่วมกับ "interface endpoint" ซึ่งต้องตรวจว่า website endpoint รองรับ interface endpoint หรือไม่ https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html และราคาใน https://aws.amazon.com/s3/storage-classes/ | รอตรวจ |
 | 44 | D | น่าจะยังไม่ถูก (ต้องหาเงื่อนไขอื่น) | ตัวเลือก D ใช้ condition key `aws:SourceIp` ซึ่งเป็น IP ของผู้เรียก API ไม่ใช่ CIDR ของกฎ security group จึงบล็อก 0.0.0.0/0 ไม่ได้ตรงตัว ควรใช้ `ec2:CidrIp` สำหรับ `ec2:AuthorizeSecurityGroupIngress` (ไม่มีในตัวเลือก) https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonec2.html และ https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html | รอตรวจ (มี note เก่าแบบไม่มี format 2 ค้างอยู่ใน study-notes-041-050.json) |
+| 83 | C (Storage Lens) | B (S3 storage class analysis) | โจทย์ถามให้ระบุ storage class ที่เหมาะกับออบเจ็กต์จากแนวโน้มการใช้งาน ฟีเจอร์ที่วิเคราะห์รูปแบบการเข้าถึงเพื่อแนะนำชั้นเก็บคือ storage class analysis ส่วน Storage Lens ให้ภาพรวม usage/metrics แต่ไม่ได้แนะนำ storage class https://docs.aws.amazon.com/AmazonS3/latest/userguide/analytics-storage-class.html | รอตรวจ (มี draft เก่าค้างอยู่ใน study-notes-081-090.json) |
+| 90 | D | B (CloudWatch, dest `like 203.0` / source `like 198.51.100.2`) | ตัวเลือก D สลับ source กับ destination ทำให้กรองทราฟฟิกขาเข้าจาก 198.51.100.2 เข้า VPC ไม่ได้ตรงทิศทาง ส่วน A/C ใช้ CloudTrail ซึ่งไม่ใช่ที่เก็บ VPC flow logs https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html | รอตรวจ |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -135,6 +137,22 @@
 | 73 | โจทย์ `Thousands or devices` | `Thousands of devices` |
 | 77 | โจทย์ `VPC` ขึ้นบรรทัดใหม่แล้วตัดคำ `B to the transit gateway` (ทำให้ parser อ่าน `B` เป็นป้ายตัวเลือก) | รวมเป็นบรรทัดเดียว `VPC B to the transit gateway` |
 | 77 | ตัวเลือก D `virtual private getaway` | `virtual private gateway` |
+
+### B8. typo รอบ 81–90 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 83 | โจทย์ `identity the appropriate` | `identify the appropriate` |
+| 84, 85 | ตัวเลือก A `control the various accounts,` ขึ้นบรรทัดใหม่ `Deploy` | `accounts. Deploy` |
+| 84, 85 | ตัวเลือก B `from the management account Use AWS Control Tower` | `management account. Use AWS Control Tower` |
+| 84, 85 | ตัวเลือก C `Cloud Formation template` | `CloudFormation template` |
+| 86 | ตัวเลือก D `add instances. and phase out` | `add instances, and phase out` |
+| 88 | ตัวเลือก D `environment. and owner` | `environment, and owner` |
+| 89 | ตัวเลือก C `lo deny` | `to deny` |
+| 90 | โจทย์ `Its NAT gateway` | `its NAT gateway` |
+| 90 | ตัวเลือก A `elastic network interlace` | `elastic network interface` |
+
+หมายเหตุ: ข้อ 85 มีโจทย์และตัวเลือกเหมือนข้อ 84 ทุกประการ (ซ้ำในไฟล์ต้นฉบับ) ทั้งสองข้อมี note แยกกันโดยเนื้อหาเดียวกัน
 
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 

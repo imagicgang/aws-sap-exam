@@ -3503,7 +3503,7 @@ services, or focus on caching which doesn't optimize storage costs effectively.
 
 A company uses Amazon S3 to store files and images in a variety of storage classes. The
 company's S3 costs have increased substantially during the past year.
-A solutions architect needs to review data trends for the past 12 months and identity the
+A solutions architect needs to review data trends for the past 12 months and identify the
 appropriate storage class for the objects.
 Which solution will meet these requirements?
 A Download AWS Cost and Usage Reports for the last 12 months of S3 usage. Review
@@ -3534,13 +3534,12 @@ infrastructure as code. The infrastructure is currently deployed in one AWS Regi
 companyʼs business expansion plan includes deployments in multiple Regions across multiple
 AWS accounts.
 What should the solutions architect do to meet these requirements?
-A Use AWS CloudFormation templates. Add IAM policies to control the various accounts,
-Deploy the templates across the multiple Regions.
+A Use AWS CloudFormation templates. Add IAM policies to control the various accounts. Deploy the templates across the multiple Regions.
 B Use AWS Organizations. Deploy AWS CloudFormation templates from the
-management account Use AWS Control Tower to manage deployments across
+management account. Use AWS Control Tower to manage deployments across
 accounts.
 C Use AWS Organizations and AWS CloudFormation StackSets. Deploy a
-Cloud Formation template from an account that has the necessary IAM
+CloudFormation template from an account that has the necessary IAM
 permissions.
 D Use nested stacks with AWS CloudFormation templates. Change the Region by using
 nested stacks.
@@ -3566,13 +3565,12 @@ infrastructure as code. The infrastructure is currently deployed in one AWS Regi
 companyʼs business expansion plan includes deployments in multiple Regions across multiple
 AWS accounts.
 What should the solutions architect do to meet these requirements?
-A Use AWS CloudFormation templates. Add IAM policies to control the various accounts,
-Deploy the templates across the multiple Regions.
+A Use AWS CloudFormation templates. Add IAM policies to control the various accounts. Deploy the templates across the multiple Regions.
 B Use AWS Organizations. Deploy AWS CloudFormation templates from the
-management account Use AWS Control Tower to manage deployments across
+management account. Use AWS Control Tower to manage deployments across
 accounts.
 C Use AWS Organizations and AWS CloudFormation StackSets. Deploy a
-Cloud Formation template from an account that has the necessary IAM
+CloudFormation template from an account that has the necessary IAM
 permissions.
 D Use nested stacks with AWS CloudFormation templates. Change the Region by using
 nested stacks.
@@ -3608,7 +3606,7 @@ C Use AWS Systems Manager to re-provision the infrastructure for each deployment
 Update the Amazon EC2 user data to pull the latest code artifact from Amazon S3 and
 use Amazon Route 53 weighted routing to point to the new environment.
 D Roll out the application updates as part of an Auto Scaling event using prebuilt AMIs.
-Use new versions of the AMIs to add instances. and phase out all instances that use
+Use new versions of the AMIs to add instances, and phase out all instances that use
 the previous AMI version with the configured termination policy during a deployment
 event.
 
@@ -3688,7 +3686,7 @@ by application, environment, and owner. Add each business unit to an Amazon SNS
 topic for each alert. Use the AWS Billing and Cost Management dashboard in each
 account to create monthly reports for each business unit.
 D Enable AWS Cost and Usage Reports in the organization's management account and
-configure reports grouped by application, environment. and owner. Create an AWS
+configure reports grouped by application, environment, and owner. Create an AWS
 Lambda function that processes AWS Cost and Usage Reports, sends budget alerts,
 and sends monthly reports to each business unit's email list.
 
@@ -3716,7 +3714,7 @@ How can the company prevent users from accidentally deleting data in this way?
 A Modify the CloudFormation templates to add a DeletionPolicy attribute
 to RDS and EBS resources.
 B Configure a stack policy that disallows the deletion of RDS and EBS resources.
-C Modify IAM policies lo deny deleting RDS and EBS resources that are tagged with an
+C Modify IAM policies to deny deleting RDS and EBS resources that are tagged with an
 "aws:cloudformation:stack-name" tag.
 D Use AWS Config rules to prevent deleting RDS and EBS resources.
 
@@ -3735,7 +3733,7 @@ with the concern of retaining data even when the stack itself is deleted.
 
 ### Question 90
 
-A company has VPC flow logs enabled for Its NAT gateway. The company is seeing Action =
+A company has VPC flow logs enabled for its NAT gateway. The company is seeing Action =
 ACCEPT for inbound traffic that comes from public IP address 198.51.100.2 destined for a
 private Amazon EC2 instance.
 A solutions architect must determine whether the traffic represents unsolicited inbound
@@ -3743,7 +3741,7 @@ connections from the internet. The first two octets of the VPC CIDR block are 20
 Which set of steps should the solutions architect take to meet these requirements?
 A Open the AWS CloudTrail console. Select the log group that contains the NAT
 gateway's elastic network interface and the private instance's elastic network
-interlace. Run a query to filter with the destination address set as "like 203.0" and the
+interface. Run a query to filter with the destination address set as "like 203.0" and the
 source address set as "like 198.51.100.2". Run the stats command to filter the sum of
 bytes transferred by the source address and the destination address.
 B Open the Amazon CloudWatch console. Select the log group that contains the NAT

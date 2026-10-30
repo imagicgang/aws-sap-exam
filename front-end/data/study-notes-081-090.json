@@ -1,260 +1,270 @@
 {
   "81": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังสร้างระบบการจัดการเอกสารอิเล็กทรอนิกส์ที่ผู้ใช้อัปโหลด\nเอกสาร สแต็กแอปพลิเคชันคือ serverless ทั้งหมดและทำงานบน AWS ใน eu-central-1\nRegion. ระบบประกอบด้วยเว็บแอปพลิเคชันที่ใช้ Amazon CloudFront distribution สำหรับ\nการจัดส่งโดยมี Amazon S3 เป็น origin เว็บแอปพลิเคชันสื่อสารกับ Amazon API\nจุดสิ้นสุดภูมิภาคของเกตเวย์ API Gateway APIs เรียกใช้ฟังก์ชัน AWS Lambda ที่จัดเก็บ\nmetadata ในฐานข้อมูล Amazon Aurora Serverless และใส่เอกสารลงใน S3 bucket\nบริษัทมีการเติบโตอย่างต่อเนื่องและได้เสร็จสิ้นการพิสูจน์แนวคิดที่ใหญ่ที่สุดแล้ว\nลูกค้า บริษัทจะต้องปรับปรุงเวลาแฝงนอกยุโรป ซึ่งการรวมกันของการกระทำ\nจะเป็นไปตามข้อกำหนดเหล่านี้หรือไม่? (เลือกสองรายการ)",
+    "stemTh": "บริษัทสร้างระบบจัดการเอกสารอิเล็กทรอนิกส์แบบ **serverless** ทั้งหมดใน **eu-central-1** เว็บแอปใช้ **CloudFront** กับ **S3** เป็น origin และเรียก **API Gateway (Regional endpoints)** ซึ่งเรียก **Lambda** ที่เก็บ metadata ใน **Aurora Serverless** และเก็บเอกสารใน S3\nบริษัทโตอย่างต่อเนื่องและต้องลด **latency นอกทวีปยุโรป**\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนดนี้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "เปิดใช้งาน S3 Transfer Acceleration บน S3 bucket รับรองว่าเว็บ\nแอปพลิเคชันใช้ Transfer Acceleration ที่ลงนาม URL",
-      "B": "สร้างตัวเร่งความเร็วใน AWS Global Accelerator ติดคันเร่งเข้ากับ\nCloudFront distribution.",
-      "C": "เปลี่ยนจุดปลายภูมิภาคของ API Gateway ให้เป็น Edge-Optimized\nendpoints.",
-      "D": "จัดเตรียมสแต็กทั้งหมดในตำแหน่งอื่นอีกสองแห่งที่กระจายอยู่ทั่วโลก ใช้\nฐานข้อมูลส่วนกลางบนคลัสเตอร์ Aurora Serverless",
-      "E": "เพิ่มพร็อกซี Amazon RDS ระหว่างฟังก์ชัน Lambda และ Aurora Serverless\nฐานข้อมูล"
+      "A": "เปิด **S3 Transfer Acceleration** บน **bucket** และให้เว็บแอปใช้ **Transfer Acceleration signed URL**",
+      "B": "สร้าง **accelerator** ใน **AWS Global Accelerator** และแนบกับ **CloudFront distribution**",
+      "C": "เปลี่ยน **API Gateway** ให้เป็น **edge-optimized endpoint**",
+      "D": "**deploy** ทั้ง **stack** ไปอีกสองสถานที่ทั่วโลก และใช้ **global database** ของ **Aurora Serverless cluster**",
+      "E": "เพิ่ม **Amazon RDS Proxy** ระหว่าง **Lambda** กับ **Aurora Serverless**"
     },
-    "answerTh": "คำตอบ A และ C: Transfer Acceleration ช่วยเร่งการ upload เอกสารไป S3 ผ่าน edge network ส่วน API Gateway edge-optimized endpoint ใช้ CloudFront edge locations ลด latency ระหว่างผู้ใช้ต่างทวีปกับ Regional API โดยยังให้ backend ทำงานใน Region เดิม",
+    "answerTh": "คำตอบ **A**, **C** — **A: Transfer Acceleration** ส่งการอัปโหลดจากนอกยุโรปเข้า **edge** ใกล้ผู้ใช้ก่อนเข้า **bucket C: edge-optimized endpoint** ให้ **API Gateway** รับคำขอผ่าน **CloudFront edge** ใกล้ผู้ใช้ จึงลด **latency** ของ **API** ที่ผู้ใช้นอกยุโรปเรียก",
     "distractorsTh": {
-      "B": "Global Accelerator ไม่ attach กับ CloudFront distribution ตามตัวเลือก และไม่ได้เป็นวิธีเร่ง API Gateway ที่ตั้ง edge-optimized ได้อยู่แล้ว",
-      "D": "deploy หลาย Regions และ replicate database เป็นการเปลี่ยน architecture ใหญ่ เพิ่ม consistency/failover complexity มากกว่าการแก้ latency ด้วย edge routing",
-      "E": "RDS Proxy ช่วย database connection management ไม่ได้ลด network latency ระหว่าง users ต่างทวีปกับ API endpoint"
+      "B": "**Global Accelerator** แนบกับ **CloudFront distribution** ไม่ได้ ทั้งสองบริการทำหน้าที่เร่งเส้นทางคนละแบบ จึงไม่ใช่การรวมที่ถูกต้อง",
+      "D": "การ **deploy** ทั้งระบบซ้ำสองสถานที่เพิ่มความซับซ้อนและค่าใช้จ่ายมาก และ **global database** ไม่ได้เป็นวิธีที่ตรงที่สุดกับ **latency** ฝั่งผู้ใช้ที่โจทย์ต้องการ",
+      "E": "**RDS Proxy** จัดการ **connection pool** ของฐานข้อมูล ไม่ได้ลด **latency** ที่ผู้ใช้นอกยุโรปรู้สึก"
     },
-    "shortNoteTh": "• S3 Transfer Acceleration: ใช้ AWS edge network เร่ง upload ไป S3 bucket ปลายทาง\n• Presigned URL: URL ชั่วคราวที่ให้ client upload/download object ได้ตาม permissions\n• API Gateway Regional endpoint: อยู่ใน Region และเหมาะเมื่อ clients อยู่ใกล้ Region\n• Edge-optimized API endpoint: CloudFront distribution ที่ API Gateway จัดการให้สำหรับ clients ทั่วโลก\n• Global Accelerator: fixed anycast IP สำหรับ supported endpoints เช่น ALB/NLB/EC2; ไม่ attach CloudFront distribution เป็น endpoint\n• Aurora Serverless: managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ\n• RDS Proxy: pool database connections ไม่ได้เร่ง client-to-API geography",
-    "overviewTh": "ผู้ใช้นอกยุโรป → API Gateway edge-optimized endpoint → Regional Lambda/Aurora backend; upload ใหญ่ใช้ Transfer Acceleration signed URL → S3 bucket ใน eu-central-1",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Transfer Acceleration** เร่งการอัปโหลดผ่าน **edge** ใกล้ผู้ใช้\n• **Edge-optimized endpoint** (**API Gateway**) **endpoint** ที่รับคำขอผ่าน **CloudFront edge**\n• **Regional endpoint endpoint** ที่รับคำขอใน **Region** เดียว\n• **AWS Global Accelerator** เร่งเส้นทางทราฟฟิกของแอปด้วย **anycast IP**\n• ตัวหลอก: **Global Accelerator** กับ **CloudFront**, **deploy** หลายที่ทั่วโลก และ **RDS Proxy**",
+    "overviewTh": "ดีไซน์ที่ชนะเร่งทั้งขาอัปโหลดและขา API:\n1) การอัปโหลดไฟล์ไปยัง S3 ใช้ Transfer Acceleration\n2) การเรียก API ผ่าน edge-optimized endpoint ที่อยู่บน CloudFront edge\n3) ระบบหลังบ้านยัง serverless ใน eu-central-1 เหมือนเดิม\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้นอกยุโรป → edge → API และ S3",
     "overviewFlow": [
-      "Global client",
-      "CloudFront edge/API Gateway edge-optimized endpoint",
-      "Regional Lambda + Aurora",
-      "S3 upload via Transfer Acceleration"
+      "ผู้ใช้นอกยุโรปเรียก API ผ่าน edge-optimized endpoint",
+      "อัปโหลดเอกสารผ่าน Transfer Acceleration",
+      "Lambda เขียน metadata ลง Aurora และไฟล์ลง S3",
+      "เอกสารถูกส่งกลับผ่าน CloudFront"
     ],
-    "memoryTipTh": "ต้องลด latency ผู้ใช้ไกลจาก Region: static/upload ไป S3 Transfer Acceleration; API Gateway ใช้ edge-optimized endpoint",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้นอกยุโรป",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เว็บแอปผ่าน CloudFront",
+                  "detail": "มีอยู่แล้ว"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · edge และ API",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway edge-optimized",
+              "tag": "เปลี่ยนตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับคำขอที่ CloudFront edge",
+                  "detail": "ลด latency"
+                }
+              ]
+            },
+            {
+              "label": "S3 Transfer Acceleration",
+              "tag": "เปิดตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อัปโหลดผ่าน edge",
+                  "detail": "ส่งต่อเข้า bucket"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ระบบหลัก",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Lambda + Aurora Serverless + S3",
+              "tag": "มีอยู่แล้ว (eu-central-1)",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Metadata และไฟล์เอกสาร",
+                  "detail": "ไม่เปลี่ยน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เรียก API ที่ edge-optimized endpoint",
+        "การอัปโหลดไฟล์ผ่าน Transfer Acceleration เข้า S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "latency นอกทวีป: อัปโหลดไฟล์ → S3 Transfer Acceleration, เรียก API → edge-optimized endpoint (ไม่ใช่ Global Accelerator กับ CloudFront)",
     "references": [
       {
         "label": "S3 Transfer Acceleration",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
       },
       {
-        "label": "API Gateway endpoint types",
+        "label": "API Gateway: endpoint types",
         "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
       }
     ],
     "sourceTermsEn": [
-      "API Gateway Regional endpoint",
-      "S3 Transfer Acceleration",
-      "CloudFront distribution",
-      "Global Accelerator",
-      "Amazon CloudFront",
-      "Aurora Serverless",
-      "Amazon Aurora",
-      "API Gateway",
-      "Amazon RDS",
-      "AWS Lambda",
-      "CloudFront",
+      "electronic document management system",
       "serverless",
-      "Serverless",
+      "eu-central-1",
+      "Amazon CloudFront",
       "Amazon S3",
-      "RDS Proxy",
-      "S3 bucket",
-      "Metadata",
-      "Amazon",
-      "Aurora",
-      "Lambda",
-      "Origin",
-      "Region",
-      "APIs",
-      "API",
-      "AWS",
-      "aws",
-      "RDS",
-      "URL",
-      "S3"
+      "API Gateway Regional endpoints",
+      "AWS Lambda",
+      "Amazon Aurora Serverless",
+      "latency outside of Europe",
+      "S3 Transfer Acceleration",
+      "AWS Global Accelerator",
+      "edge-optimized endpoints",
+      "global databases",
+      "RDS proxy"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "API Gateway Regional endpoint",
-        "meaning": "อยู่ใน Region และเหมาะเมื่อ clients อยู่ใกล้ Region"
-      },
-      {
         "term": "S3 Transfer Acceleration",
-        "meaning": "เร่ง transfer ระยะไกลผ่าน AWS edge locations ไป bucket endpoint"
+        "meaning": "การเร่งอัปโหลดไปยัง S3 ผ่าน edge location ที่ใกล้ผู้ใช้"
       },
       {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
+        "term": "Edge-optimized endpoint",
+        "meaning": "endpoint ของ API Gateway ที่รับคำขอผ่าน CloudFront edge"
       },
       {
-        "term": "Global Accelerator",
-        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
-      },
-      {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "Aurora Serverless",
-        "meaning": "managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการเร่งเส้นทางทราฟฟิกด้วย anycast static IP ไปยังปลายทาง"
       },
       {
         "term": "RDS Proxy",
-        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Metadata",
-        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
-      },
-      {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "APIs",
-        "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "URL",
-        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
+        "meaning": "connection pool ที่จัดการการเชื่อมต่อฐานข้อมูลให้แอป"
       }
-    ]
+    ],
+    "format": 2
   },
   "82": {
-    "stemTh": "บริษัทผจญภัยได้เปิดตัวฟีเจอร์ใหม่บนแอพมือถือ ผู้ใช้สามารถใช้คุณสมบัตินี้ได้\nเพื่ออัปโหลดรูปภาพและวิดีโอการเดินป่าและล่องแพได้ตลอดเวลา ภาพถ่ายและวิดีโอจะถูกเก็บไว้\nในที่เก็บข้อมูล Amazon S3 Standard ใน S3 bucket และให้บริการผ่าน Amazon CloudFront\nบริษัทจำเป็นต้องปรับต้นทุนการจัดเก็บให้เหมาะสม สถาปนิกโซลูชันค้นพบสิ่งนั้น\nรูปภาพและวิดีโอที่อัปโหลดส่วนใหญ่จะเข้าถึงได้ไม่บ่อยนักหลังจากผ่านไป 30 วัน อย่างไรก็ตาม\nรูปภาพและวิดีโอบางส่วนที่อัปโหลดจะมีการเข้าถึงบ่อยครั้งหลังจากผ่านไป 30 วัน โซลูชั่น\nสถาปนิกจำเป็นต้องใช้โซลูชันที่รักษาความพร้อมใช้งานในการเรียกข้อมูลระดับมิลลิวินาทีของ\nภาพถ่ายและวิดีโอในราคาที่ถูกที่สุด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัททำฟีเจอร์ในแอปมือถือให้ผู้ใช้อัปโหลดรูปและวิดีโอ ไฟล์เก็บใน **S3 Standard** และส่งผ่าน **CloudFront**\nส่วนใหญ่ของไฟล์ถูกเข้าถึงน้อยหลัง 30 วัน แต่บางไฟล์ยังถูกเข้าถึงบ่อย\nสถาปนิกต้องลดค่าใช้จ่ายการเก็บโดยยังคงให้ดึงไฟล์ได้ทันที (millisecond) ด้วยต้นทุนต่ำที่สุด\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "กำหนดค่า S3 Intelligent-Tiering บน S3 bucket.",
-      "B": "กำหนดค่านโยบาย S3 Lifecycle เพื่อเปลี่ยนออบเจ็กต์รูปภาพและออบเจ็กต์วิดีโอจาก S3\nมาตรฐานเป็น S3 Glacier Deep Archive หลังจาก 30 วัน",
-      "C": "แทนที่ Amazon S3 ด้วยระบบไฟล์ Amazon Elastic File System (Amazon EFS) ที่\nถูกเมาท์บนอินสแตนซ์ Amazon EC2",
-      "D": "เพิ่ม Cache-Control: ส่วนหัวอายุสูงสุดให้กับออบเจ็กต์รูปภาพ S3 และออบเจ็กต์วิดีโอ S3\nตั้งค่าส่วนหัวเป็น 30 วัน"
+      "A": "ตั้ง **S3 Intelligent-Tiering** บน **bucket**",
+      "B": "ตั้ง **S3 Lifecycle policy** ให้ย้ายรูปและวิดีโอจาก **S3 Standard** ไป **S3 Glacier Deep Archive** หลัง 30 วัน",
+      "C": "แทน **S3** ด้วย **Amazon EFS** ที่ **mount** กับ **EC2 instance**",
+      "D": "เพิ่ม **header Cache-Control: max-age** ให้ออบเจ็กต์ **S3** ตั้งเป็น 30 วัน"
     },
-    "answerTh": "คำตอบ A ใช้ S3 Intelligent-Tiering ให้ S3 ย้าย objects ระหว่าง Frequent และ Infrequent/Archive Instant tiers ตาม access pattern โดยไม่ต้องรู้ล่วงหน้าว่า object ไหนจะถูกเปิดอีก จึงลดค่า storage สำหรับของที่เข้าถึงน้อยและยังคง millisecond retrieval สำหรับ automatic access tiers",
+    "answerTh": "คำตอบ **A** — **S3 Intelligent-Tiering** ย้ายออบเจ็กต์ระหว่างชั้นที่เข้าถึงบ่อยและน้อยโดยอัตโนมัติตามรูปแบบการเข้าถึงจริง โดยยังดึงได้ทันที (**millisecond**) ไม่ต้องรู้ล่วงหน้าว่าไฟล์ไหนจะถูกเรียกบ่อย จึงประหยัดต้นทุนโดยไม่กระทบความเร็ว",
     "distractorsTh": {
-      "B": "Glacier Deep Archive ต้อง restore ก่อน download และไม่ให้ millisecond retrieval; ไม่เหมาะกับ objects บางส่วนที่ยังถูกเปิดบ่อย",
-      "C": "EFS เป็น shared file system มีต้นทุนและ operation ต่างจาก object storage; ไม่มีประโยชน์สำหรับ CloudFront object origin",
-      "D": "Cache-Control ช่วย browser/CDN caching ลด origin requests แต่ไม่ได้ย้าย objects ไป storage class ที่ถูกกว่า"
+      "B": "**Glacier Deep Archive** ต้องใช้เวลากู้คืนหลายชั่วโมง ไม่ใช่ **millisecond** และไฟล์ที่ยังถูกเข้าถึงบ่อยจะช้าและมีค่าใช้จ่ายเพิ่ม",
+      "C": "**EFS** แพงกว่า **S3** มากสำหรับการเก็บไฟล์จำนวนมาก และไม่ได้ลดต้นทุนตามรูปแบบการเข้าถึง",
+      "D": "**Cache-Control** ไม่เปลี่ยนชั้นการเก็บของออบเจ็กต์ จึงไม่ลดค่าใช้จ่ายการเก็บ"
     },
-    "shortNoteTh": "• S3 Intelligent-Tiering: tier objects ตาม access patterns โดยมี small monitoring/automation fee\n• Frequent/Infrequent Access tiers: ให้ millisecond access\n• Archive Instant Access: archive tier ที่ยังเรียกคืนได้ทันทีในระดับ millisecond\n• Archive Access/Deep Archive Access tiers: optional async archive tiers ต้อง restore ก่อนอ่าน\n• S3 Glacier Deep Archive: ค่าเก็บต่ำมาก แต่ retrieval ใช้เวลารอ restore\n• CloudFront Cache-Control: คุม cache TTL ที่ edge/browser ไม่ได้เปลี่ยน S3 storage cost\n• S3 Lifecycle: policy ย้าย/expire objects ตามอายุ; เลือก class ตาม access/retrieval requirement",
-    "overviewTh": "S3 Intelligent-Tiering monitor การเข้าถึงแต่ละ object → object ที่ไม่ถูกใช้ย้ายไป tier ราคาต่ำกว่า → เมื่อถูกเรียกจาก CloudFront/S3 จะใช้ tier ที่รองรับ millisecond retrieval; หลีกเลี่ยง archive tiers ที่ต้อง restore หาก requirement ต้องเข้าถึงทันที",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Intelligent-Tiering** ชั้นเก็บที่ย้ายออบเจ็กต์ตามรูปแบบการเข้าถึงอัตโนมัติ\n• **S3 Glacier Deep Archive** ชั้นเก็บต้นทุนต่ำที่กู้คืนใช้เวลาหลายชั่วโมง\n• **Millisecond retrieval** การดึงข้อมูลได้ทันทีโดยไม่ต้องกู้คืนก่อน\n• **Cache-Control header** คำสั่งให้ **cache** ฝั่งผู้ใช้ ไม่ใช่การเปลี่ยนชั้นเก็บ\n• ตัวหลอก: **Glacier Deep Archive**, **EFS** และ **Cache-Control**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ S3 จัดการชั้นเก็บเอง:\n1) เปิด Intelligent-Tiering บน bucket\n2) ไฟล์ที่ไม่ถูกเข้าถึงจะย้ายไปชั้นที่ถูกลงอัตโนมัติ\n3) ไฟล์ที่ถูกเข้าถึงบ่อยยังอยู่ในชั้นที่ดึงได้ทันที\nภาพด้านล่างแบ่งเป็นสามชั้น: แอป → CloudFront → S3 Intelligent-Tiering",
     "overviewFlow": [
-      "S3 Standard objects",
-      "Access monitoring",
-      "Frequent ↔ Infrequent / Archive Instant tiers",
-      "CloudFront retrieves with millisecond availability"
+      "ผู้ใช้อัปโหลดรูปและวิดีโอเข้า S3",
+      "Intelligent-Tiering ตรวจรูปแบบการเข้าถึงรายออบเจ็กต์",
+      "ไฟล์ที่เย็นย้ายไปชั้นที่ถูกลง",
+      "CloudFront ส่งไฟล์ที่ถูกเรียกบ่อยได้ทันที"
     ],
-    "memoryTipTh": "ไม่รู้ว่า object ไหนจะยังถูกใช้ และต้องเก็บ retrieval เป็น ms = S3 Intelligent-Tiering; Deep Archive ต้อง restore",
-    "sourceCaveatTh": "Intelligent-Tiering มี optional Archive Access/Deep Archive Access tiers ที่ retrieval ไม่ใช่ millisecond; หากเปิดใช้ต้องยืนยันว่า workload ยอมรับ asynchronous restore ได้ หรือคงเฉพาะ automatic tiers ที่ให้ instant access",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอปมือถือ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้อัปโหลดรูปและวิดีโอ",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์หลังอัปโหลด",
+                  "detail": "เข้าถึงน้อยหลัง 30 วัน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเก็บ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 Intelligent-Tiering",
+              "tag": "เปิดตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ย้ายชั้นอัตโนมัติ",
+                  "detail": "ตามรูปแบบการเข้าถึง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การส่งมอบ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่งไฟล์ที่เรียกบ่อย",
+                  "detail": "millisecond"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเขียนไฟล์ลง S3 Intelligent-Tiering",
+        "CloudFront ดึงไฟล์จากชั้นที่เหมาะสมทันที"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ไฟล์เข้าถึงไม่แน่นอนแต่ต้องดึงได้ทันที และต้องการประหยัด → S3 Intelligent-Tiering (ไม่ใช่ Glacier Deep Archive ที่กู้คืนใช้เวลาหลายชั่วโมง)",
     "references": [
       {
-        "label": "S3 Intelligent-Tiering overview",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html"
+        "label": "S3 Intelligent-Tiering",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html"
       },
       {
-        "label": "S3 storage class comparison",
+        "label": "S3 storage classes",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
       }
     ],
     "sourceTermsEn": [
-      "S3 Glacier Deep Archive",
-      "S3 Intelligent-Tiering",
-      "Glacier Deep Archive",
-      "Intelligent-Tiering",
+      "mobile app",
+      "photos and videos",
+      "Amazon S3 Standard",
       "Amazon CloudFront",
-      "S3 Lifecycle",
-      "Amazon EC2",
+      "accessed infrequently after 30 days",
+      "millisecond retrieval",
+      "lowest possible cost",
+      "S3 Intelligent-Tiering",
+      "S3 Glacier Deep Archive",
       "Amazon EFS",
-      "CloudFront",
-      "S3 Glacier",
-      "Amazon S3",
-      "S3 bucket",
-      "Glacier",
-      "Amazon",
-      "ec2",
-      "EC2",
-      "EFS",
-      "S3"
+      "Cache-Control"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "S3 Glacier Deep Archive",
-        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
-      },
-      {
         "term": "S3 Intelligent-Tiering",
-        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+        "meaning": "ชั้นเก็บ S3 ที่ย้ายออบเจ็กต์ระหว่างชั้นตามรูปแบบการเข้าถึงโดยอัตโนมัติ"
       },
       {
-        "term": "Glacier Deep Archive",
-        "meaning": "S3 storage class สำหรับข้อมูลที่แทบไม่เรียกใช้และต้องการต้นทุนจัดเก็บต่ำ โดย retrieval ใช้เวลานาน"
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "ชั้นเก็บต้นทุนต่ำสุดของ S3 ที่กู้คืนใช้เวลาหลายชั่วโมง"
       },
       {
-        "term": "Intelligent-Tiering",
-        "meaning": "ย้าย object ระหว่าง access tiers ตามรูปแบบการเข้าถึงเพื่อลด storage cost"
+        "term": "Millisecond retrieval",
+        "meaning": "การดึงข้อมูลได้ทันทีในระดับมิลลิวินาที"
       },
       {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-      },
-      {
-        "term": "S3 Lifecycle",
-        "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "S3 Glacier",
-        "meaning": "กลุ่ม storage classes สำหรับเก็บข้อมูลระยะยาว โดยเวลาและค่า retrieval ขึ้นกับ class"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Glacier",
-        "meaning": "archival storage ราคาต่ำ ต้อง restore ก่อนอ่าน"
+        "term": "Cache-Control",
+        "meaning": "HTTP header ที่บอกวิธี cache ของผู้รับ ไม่ได้เปลี่ยนชั้นเก็บ"
       }
-    ]
+    ],
+    "format": 2
   },
   "83": {
     "stemTh": "บริษัทแห่งหนึ่งใช้ Amazon S3 เพื่อจัดเก็บไฟล์และรูปภาพในระดับพื้นที่จัดเก็บข้อมูลที่หลากหลาย ที่\nต้นทุน S3 ของบริษัทได้เพิ่มขึ้นอย่างมากในช่วงปีที่ผ่านมา\nสถาปนิกโซลูชันจำเป็นต้องตรวจสอบแนวโน้มของข้อมูลในช่วง 12 เดือนที่ผ่านมาและระบุตัวตน\nคลาสการจัดเก็บที่เหมาะสมสำหรับออบเจ็กต์\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
@@ -346,631 +356,780 @@
     ]
   },
   "84": {
-    "stemTh": "บริษัทแห่งหนึ่งมีโครงสร้างพื้นฐานระบบคลาวด์บน AWS สถาปนิกโซลูชันจำเป็นต้องกำหนด\ninfrastructure as code. ขณะนี้โครงสร้างพื้นฐานถูกปรับใช้ในหนึ่ง AWS Region ที่\nแผนการขยายธุรกิจของบริษัทประกอบด้วยการติดตั้งใช้งานใน Regions หลายเครื่องในหลายระบบ\nบัญชี AWS\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทมีโครงสร้างพื้นฐานบน AWS ปัจจุบันติดตั้งใน Region เดียว สถาปนิกต้องนิยามโครงสร้างพื้นฐานเป็นโค้ด (infrastructure as code)\nแผนขยายธุรกิจของบริษัทรวมถึงการ deploy ใน**หลาย Region** และ**หลาย AWS account**\nสถาปนิกควรทำอย่างไรเพื่อตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "ใช้เทมเพลต AWS CloudFormation เพิ่มนโยบาย IAM เพื่อควบคุมบัญชีต่างๆ\nปรับใช้เทมเพลตข้าม Regions.",
-      "B": "ใช้ AWS Organizations และ deploy AWS CloudFormation templates จาก management account จากนั้นใช้ AWS Control Tower จัดการการ deploy ข้าม accounts",
-      "C": "ใช้ AWS Organizations และ AWS CloudFormation StackSets ปรับใช้ก\nเทมเพลต Cloud Formation จากบัญชีที่มี IAM ที่จำเป็น\nการอนุญาต",
-      "D": "ใช้สแต็กที่ซ้อนกันกับเทมเพลต AWS CloudFormation เปลี่ยน Region โดยใช้\nกองซ้อน"
+      "A": "ใช้ **CloudFormation template** และเพิ่ม **IAM policy** ควบคุมแต่ละ **account** แล้ว **deploy template** ไปยังหลาย **Region**",
+      "B": "ใช้ **AWS Organizations deploy CloudFormation template** จาก **management account** และใช้ **AWS Control Tower** จัดการการ **deploy** ข้าม **account**",
+      "C": "ใช้ **AWS Organizations** และ **CloudFormation StackSets deploy template** จาก **account** ที่มีสิทธิ์ **IAM** ที่จำเป็น",
+      "D": "ใช้ **nested stacks** ของ **CloudFormation** และเปลี่ยน **Region** ผ่าน **nested stacks**"
     },
-    "answerTh": "คำตอบ C ใช้ CloudFormation templates เป็น IaC และ StackSets deploy stack instances ซ้ำไปยังหลาย accounts/Regions จาก administrator account พร้อม Organizations service-managed permissions หรือ self-managed roles ตาม governance model",
+    "answerTh": "คำตอบ **C** — **StackSets** ทำให้ **deploy CloudFormation stack** เดียวกันข้ามหลาย **account** และหลาย **Region** ได้จาก **account** ที่จัดการ (ใช้ร่วมกับ **Organizations**) ตรงกับแผนขยายของบริษัท",
     "distractorsTh": {
-      "A": "deploy ด้วยตนเองทุก account/Region เพิ่มงานซ้ำและเสี่ยง drift; IAM policies อย่างเดียวไม่ได้ orchestrate multi-account rollout",
-      "B": "Control Tower ดูแล landing zone/governance; ไม่ใช่ deployment engine สำหรับ deploy CloudFormation template ไปทุก Region/account โดยตรง",
-      "D": "Nested stacks จัดโครงสร้าง template ภายใน Region/stack ไม่ได้ deploy resources ข้าม Regions/accounts ด้วยตัวเอง"
+      "A": "**IAM policy** ไม่ได้ทำให้ **CloudFormation deploy** ข้ามหลาย **account** อัตโนมัติ และต้องจัดการแยกทีละ **account**",
+      "B": "**Control Tower** เป็นบริการกำกับดูแลหลาย **account** ไม่ได้ **deploy stack** ข้าม **account** ตามแบบ **StackSets** และการ **deploy** จาก **management account** โดยตรงไม่ได้ขยายตาม **Region**",
+      "D": "**nested stacks** ใช้แยก **template** ย่อยภายใน **stack** เดียวกัน ไม่ได้ใช้ข้าม **account** หรือเปลี่ยน **Region**"
     },
-    "shortNoteTh": "• Infrastructure as Code: ประกาศ infrastructure ใน version-controlled templates\n• CloudFormation StackSets: deploy stacks จาก template เดียวไปหลาย accounts/Regions\n• AWS Organizations: account hierarchy/OUs และ trusted access สำหรับ service-managed StackSets\n• Service-managed permissions: CloudFormation สร้าง execution roles ใน member accounts ให้\n• Self-managed permissions: ผู้ดูแลต้องเตรียม cross-account IAM roles เอง\n• Nested stack: แบ่ง template เป็น reusable components ไม่ใช่ cross-account deployment\n• Drift: ความแตกต่างระหว่าง template กับ resources ที่รันจริง",
-    "overviewTh": "เก็บ CloudFormation template ใน source control → ใช้ StackSet administrator account → เลือก service-managed/self-managed permissions → กำหนด OUs/accounts และ Regions → deploy/update stacks พร้อม controls สำหรับ concurrency/failure tolerance",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Infrastructure as code** การกำหนดโครงสร้างพื้นฐานด้วย **template**\n• **AWS Organizations** จัดการหลาย **account** ภายใต้ **organization** เดียว\n• **CloudFormation StackSets deploy stack** เดียวกันข้ามหลาย **account** และ **Region**\n• **AWS Control Tower** บริการกำกับดูแลและตั้งค่า **multi-account**\n• ตัวหลอก: **IAM policy** กับหลาย **Region**, **Control Tower** เพียงอย่างเดียว และ **nested stacks**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ StackSets จัดการการ deploy ข้ามทั้ง account และ Region:\n1) ใช้ Organizations จัดกลุ่ม account\n2) สร้าง StackSet จาก template เดียว\n3) deploy ไปยังทุก account และ Region ที่กำหนด\nภาพด้านล่างแบ่งเป็นสามชั้น: template → StackSets → account และ Region",
     "overviewFlow": [
-      "Versioned CloudFormation template",
-      "StackSet administrator",
-      "Target accounts + Regions",
-      "Consistent stack deployments"
+      "นิยาม template เป็นโค้ด",
+      "สร้าง StackSet จาก template",
+      "StackSets deploy ไปยังหลาย account และ Region",
+      "ทรัพยากรเหมือนกันทั่วทั้ง organization"
     ],
-    "memoryTipTh": "template เดียว deploy หลาย account และหลาย Region = CloudFormation StackSets; nested stacks แค่จัดองค์ประกอบ template",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Template",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudFormation template",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "โครงสร้างพื้นฐานเป็นโค้ด",
+                  "detail": "นิยามครั้งเดียว"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจัดการ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Organizations + StackSets",
+              "tag": "ตั้งตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "StackSet",
+                  "detail": "จาก template เดียว"
+                },
+                {
+                  "title": "Organizations",
+                  "detail": "จัดกลุ่ม account"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เป้าหมาย",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "หลาย AWS account และหลาย Region",
+              "tag": "ปลายทาง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stack เหมือนกันทุกที่",
+                  "detail": "ตามแผนขยาย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "StackSet ส่ง template ไปยัง account ที่กำหนด",
+        "stack ถูกสร้างในทุก Region ที่ระบุ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "CloudFormation ข้ามหลาย account และหลาย Region → StackSets + Organizations (ไม่ใช่ nested stacks หรือ IAM policy อย่างเดียว)",
     "references": [
       {
-        "label": "CloudFormation StackSets overview",
+        "label": "CloudFormation StackSets",
         "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
       },
       {
-        "label": "Service-managed StackSets with Organizations",
-        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-associate-stackset-with-org.html"
+        "label": "AWS Organizations",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
       }
     ],
     "sourceTermsEn": [
-      "CloudFormation StackSets",
-      "Infrastructure as Code",
-      "AWS CloudFormation",
-      "Management account",
-      "AWS Control Tower",
+      "cloud infrastructure",
+      "infrastructure as code",
+      "one AWS Region",
+      "multiple Regions",
+      "multiple AWS accounts",
+      "AWS CloudFormation templates",
       "AWS Organizations",
-      "CloudFormation",
-      "Control Tower",
-      "Organizations",
-      "Nested stack",
-      "deployment",
-      "StackSets",
-      "Regions",
-      "Region",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam"
+      "AWS Control Tower",
+      "CloudFormation StackSets",
+      "nested stacks"
     ],
     "sourceGlossaryTh": [
       {
+        "term": "Infrastructure as code",
+        "meaning": "การนิยามและจัดการโครงสร้างพื้นฐานผ่านไฟล์ template ที่ทำซ้ำได้"
+      },
+      {
         "term": "CloudFormation StackSets",
-        "meaning": "deploy CloudFormation stacks ไปหลาย accounts/Regions จาก administrator account"
-      },
-      {
-        "term": "Infrastructure as Code",
-        "meaning": "ประกาศ infrastructure ใน version-controlled templates"
-      },
-      {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-      },
-      {
-        "term": "AWS Control Tower",
-        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+        "meaning": "ความสามารถในการ deploy stack เดียวกันข้ามหลาย account และ Region"
       },
       {
         "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+        "meaning": "บริการจัดการหลาย AWS account ภายใต้ organization เดียว"
       },
       {
-        "term": "Nested stack",
-        "meaning": "แบ่ง template เป็น reusable components ไม่ใช่ cross-account deployment"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "StackSets",
-        "meaning": "deploy stacks หลาย accounts/Regions จาก administrator account"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "Nested stacks",
+        "meaning": "การแยก template ย่อยซ้อนกันภายใน stack เดียวกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "85": {
-    "stemTh": "บริษัทแห่งหนึ่งมีโครงสร้างพื้นฐานระบบคลาวด์บน AWS สถาปนิกโซลูชันจำเป็นต้องกำหนด\ninfrastructure as code. ขณะนี้โครงสร้างพื้นฐานถูกปรับใช้ในหนึ่ง AWS Region ที่\nแผนการขยายธุรกิจของบริษัทประกอบด้วยการใช้งานใน Regions หลายเครื่องในหลายระบบ\nบัญชี AWS\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทมีโครงสร้างพื้นฐานบน AWS ปัจจุบันติดตั้งใน Region เดียว สถาปนิกต้องนิยามโครงสร้างพื้นฐานเป็นโค้ด\nแผนขยายธุรกิจรวมถึงการ deploy ใน**หลาย Region** และ**หลาย AWS account**\nสถาปนิกควรทำอย่างไรเพื่อตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "ใช้เทมเพลต AWS CloudFormation เพิ่มนโยบาย IAM เพื่อควบคุมบัญชีต่างๆ\nปรับใช้เทมเพลตข้าม Regions.",
-      "B": "ใช้ AWS Organizations และ deploy AWS CloudFormation templates จาก management account จากนั้นใช้ AWS Control Tower จัดการการ deploy ข้าม accounts",
-      "C": "ใช้ AWS Organizations และ AWS CloudFormation StackSets ปรับใช้ก\nเทมเพลต Cloud Formation จากบัญชีที่มี IAM ที่จำเป็น\nการอนุญาต",
-      "D": "ใช้สแต็กที่ซ้อนกันกับเทมเพลต AWS CloudFormation เปลี่ยน Region โดยใช้\nกองซ้อน"
+      "A": "ใช้ **CloudFormation template** และเพิ่ม **IAM policy** ควบคุมแต่ละ **account** แล้ว **deploy template** ไปยังหลาย **Region**",
+      "B": "ใช้ **AWS Organizations deploy CloudFormation template** จาก **management account** และใช้ **AWS Control Tower** จัดการการ **deploy** ข้าม **account**",
+      "C": "ใช้ **AWS Organizations** และ **CloudFormation StackSets deploy template** จาก **account** ที่มีสิทธิ์ **IAM** ที่จำเป็น",
+      "D": "ใช้ **nested stacks** ของ **CloudFormation** และเปลี่ยน **Region** ผ่าน **nested stacks**"
     },
-    "answerTh": "ข้อ 85 ซ้ำกับข้อ 84 ใน PDF: เฉลย C ใช้ CloudFormation StackSets ร่วมกับ AWS Organizations เพื่อ deploy template เดียวไปหลาย accounts และ Regions จาก administrator account",
+    "answerTh": "คำตอบ **C** — **StackSets** ทำให้ **deploy CloudFormation stack** เดียวกันข้ามหลาย **account** และหลาย **Region** ได้จาก **account** ที่จัดการ (ใช้ร่วมกับ **Organizations**) ตรงกับแผนขยายของบริษัท",
     "distractorsTh": {
-      "A": "การ deploy template ด้วยตนเองและเขียน IAM policies ราย account เพิ่มการทำงานซ้ำและ configuration drift",
-      "B": "Control Tower ช่วยตั้ง/govern landing zone แต่ StackSets เป็นเครื่องมือ deploy stacks ข้าม accounts/Regions",
-      "D": "Nested stacks ช่วยแบ่ง template แต่ไม่ได้ทำ cross-Region/account rollout"
+      "A": "**IAM policy** ไม่ได้ทำให้ **CloudFormation deploy** ข้ามหลาย **account** อัตโนมัติ และต้องจัดการแยกทีละ **account**",
+      "B": "**Control Tower** เป็นบริการกำกับดูแลหลาย **account** ไม่ได้ **deploy stack** ข้าม **account** ตามแบบ **StackSets**",
+      "D": "**nested stacks** ใช้แยก **template** ย่อยภายใน **stack** เดียวกัน ไม่ได้ใช้ข้าม **account** หรือเปลี่ยน **Region**"
     },
-    "shortNoteTh": "• CloudFormation: Infrastructure as Code service\n• StackSets: deploy stacks หลาย accounts/Regions จาก administrator account\n• Organizations: จัดการ accounts/OUs และเชื่อม trusted access\n• Control Tower: landing zone governance/guardrails/account vending\n• Nested stack: เรียก template ย่อยภายใน CloudFormation stack ไม่ใช่ multi-account orchestrator\n• Duplicate source question: ข้อนี้เหมือนข้อ 84 ทุกข้อความและทุกตัวเลือกใน PDF",
-    "overviewTh": "ใช้ template เดียวใน StackSet → เลือก OU/accounts และ Regions → CloudFormation สร้าง stack instances ซ้ำอย่างสม่ำเสมอ; ข้อสอบข้อนี้เป็น duplicate ของข้อก่อนหน้า",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Infrastructure as code** การนิยามโครงสร้างพื้นฐานด้วย **template**\n• **CloudFormation StackSets deploy stack** เดียวกันข้ามหลาย **account** และ **Region**\n• **AWS Organizations** จัดการหลาย **account** ภายใต้ **organization** เดียว\n• ตัวหลอก: **IAM policy** กับหลาย **Region**, **Control Tower** เพียงอย่างเดียว และ **nested stacks**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ StackSets จัดการการ deploy ข้ามทั้ง account และ Region:\n1) ใช้ Organizations จัดกลุ่ม account\n2) สร้าง StackSet จาก template เดียว\n3) deploy ไปยังทุก account และ Region ที่กำหนด\nภาพด้านล่างแบ่งเป็นสามชั้น: template → StackSets → account และ Region",
     "overviewFlow": [
-      "CloudFormation template",
-      "Organizations + StackSets",
-      "Multiple accounts",
-      "Multiple Regions"
+      "นิยาม template เป็นโค้ด",
+      "สร้าง StackSet จาก template",
+      "StackSets deploy ไปยังหลาย account และ Region",
+      "ทรัพยากรเหมือนกันทั่วทั้ง organization"
     ],
-    "memoryTipTh": "หลาย accounts/Regions ใช้ StackSets; ข้อ 85 ซ้ำข้อ 84 ในต้นฉบับ",
-    "sourceCaveatTh": "ข้อสอบหมายเลข 84 และ 85 ใน PDF เป็นคำถามซ้ำกันโดยตรง จึงคงทั้งสองหมายเลขเพื่อรักษาลำดับข้อสอบต้นฉบับ",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Template",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudFormation template",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "โครงสร้างพื้นฐานเป็นโค้ด",
+                  "detail": "นิยามครั้งเดียว"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจัดการ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Organizations + StackSets",
+              "tag": "ตั้งตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "StackSet",
+                  "detail": "จาก template เดียว"
+                },
+                {
+                  "title": "Organizations",
+                  "detail": "จัดกลุ่ม account"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เป้าหมาย",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "หลาย AWS account และหลาย Region",
+              "tag": "ปลายทาง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stack เหมือนกันทุกที่",
+                  "detail": "ตามแผนขยาย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "StackSet ส่ง template ไปยัง account ที่กำหนด",
+        "stack ถูกสร้างในทุก Region ที่ระบุ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "CloudFormation ข้ามหลาย account และหลาย Region → StackSets + Organizations (ไม่ใช่ nested stacks หรือ IAM policy อย่างเดียว)",
     "references": [
       {
-        "label": "CloudFormation StackSets overview",
+        "label": "CloudFormation StackSets",
         "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
       },
       {
-        "label": "StackSets with Organizations",
-        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-associate-stackset-with-org.html"
+        "label": "AWS Organizations",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
       }
     ],
     "sourceTermsEn": [
-      "CloudFormation StackSets",
-      "Infrastructure as Code",
-      "AWS CloudFormation",
-      "Management account",
-      "AWS Control Tower",
+      "cloud infrastructure",
+      "infrastructure as code",
+      "one AWS Region",
+      "multiple Regions",
+      "multiple AWS accounts",
+      "AWS CloudFormation templates",
       "AWS Organizations",
-      "CloudFormation",
-      "Control Tower",
-      "Organizations",
-      "Nested stack",
-      "deployment",
-      "StackSets",
-      "Regions",
-      "Region",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam"
+      "AWS Control Tower",
+      "CloudFormation StackSets",
+      "nested stacks"
     ],
+    "sourceCaveatTh": "ข้อ 85 มีโจทย์และตัวเลือกเหมือนข้อ 84 ทุกประการ (ข้อซ้ำในไฟล์ต้นฉบับ) จึงใช้เนื้อหาเดียวกัน",
     "sourceGlossaryTh": [
       {
+        "term": "Infrastructure as code",
+        "meaning": "การนิยามและจัดการโครงสร้างพื้นฐานผ่านไฟล์ template ที่ทำซ้ำได้"
+      },
+      {
         "term": "CloudFormation StackSets",
-        "meaning": "deploy CloudFormation stacks ไปหลาย accounts/Regions จาก administrator account"
-      },
-      {
-        "term": "Infrastructure as Code",
-        "meaning": "ประกาศ infrastructure ใน version-controlled templates"
-      },
-      {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-      },
-      {
-        "term": "AWS Control Tower",
-        "meaning": "จัดตั้งและกำกับ multi-account landing zone"
+        "meaning": "ความสามารถในการ deploy stack เดียวกันข้ามหลาย account และ Region"
       },
       {
         "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
+        "meaning": "บริการจัดการหลาย AWS account ภายใต้ organization เดียว"
       },
       {
-        "term": "Nested stack",
-        "meaning": "แบ่ง template เป็น reusable components ไม่ใช่ cross-account deployment"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "StackSets",
-        "meaning": "deploy stacks หลาย accounts/Regions จาก administrator account"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "Nested stacks",
+        "meaning": "การแยก template ย่อยซ้อนกันภายใน stack เดียวกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "86": {
-    "stemTh": "บริษัทวางแผนที่จะปรับโครงสร้างแอปพลิเคชันขนาดใหญ่ให้เป็นการออกแบบแอปพลิเคชันที่ทันสมัย\nบน AWS ไปป์ไลน์ CI/CD จำเป็นต้องได้รับการอัปเกรดเพื่อรองรับการออกแบบที่ทันสมัยสำหรับ\nการสมัครโดยมีข้อกำหนดดังต่อไปนี้:\nควรอนุญาตให้มีการเปลี่ยนแปลงหลายครั้งทุกๆ ชั่วโมง\nควรจะสามารถย้อนกลับการเปลี่ยนแปลงได้โดยเร็วที่สุด\nการออกแบบใดที่จะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทจะ refactor แอปพลิเคชัน monolithic ให้เป็นสถาปัตยกรรมสมัยใหม่บน AWS และต้องอัปเกรด CI/CD pipeline ให้รองรับ โดยต้องการ:\n• ปล่อยการเปลี่ยนแปลงได้**หลายครั้งต่อชั่วโมง**\n• ย้อนการเปลี่ยนแปลง (rollback) ได้**เร็วที่สุด**\nดีไซน์ใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "ปรับใช้ไปป์ไลน์ CI/CD ที่รวม AMI เพื่อบรรจุแอปพลิเคชันและ\nการกำหนดค่า ปรับใช้แอปพลิเคชันโดยการแทนที่อินสแตนซ์ Amazon EC2",
-      "B": "ระบุ AWS Elastic Beanstalk เพื่อสเตจในสภาพแวดล้อมรองเป็น\nเป้าหมายการปรับใช้สำหรับไปป์ไลน์ CI/CD ของแอปพลิเคชัน ถึง\nปรับใช้ สลับ URL สภาพแวดล้อมการแสดงละครและการใช้งานจริง",
-      "C": "ใช้ AWS Systems Manager เพื่อจัดเตรียมโครงสร้างพื้นฐานใหม่สำหรับการปรับใช้แต่ละครั้ง\nอัปเดตข้อมูลผู้ใช้ Amazon EC2 เพื่อดึงส่วนโค้ดล่าสุดจาก Amazon S3 และ\nใช้ Amazon Route 53 weighted routing เพื่อชี้ไปที่สภาพแวดล้อมใหม่",
-      "D": "เปิดตัวการอัปเดตแอปพลิเคชันโดยเป็นส่วนหนึ่งของเหตุการณ์ Auto Scaling โดยใช้ AMI ที่สร้างไว้ล่วงหน้า\nใช้ AMI เวอร์ชันใหม่เพื่อเพิ่มอินสแตนซ์ และยุติอินสแตนซ์ทั้งหมดที่ใช้\nเวอร์ชัน AMI ก่อนหน้าที่มีนโยบายการยกเลิกที่กำหนดค่าไว้ในระหว่างการปรับใช้\nเหตุการณ์"
+      "A": "ใช้ **CI/CD pipeline** ที่ใส่แอปและการตั้งค่าไว้ใน **AMI** และ **deploy** โดยแทนที่ **EC2 instance**",
+      "B": "ใช้ **AWS Elastic Beanstalk** เตรียม **secondary environment** เป็นปลายทาง **deploy** ของ **pipeline** และ **deploy** โดยสลับ **URL** ของ **staging** กับ **production**",
+      "C": "ใช้ **AWS Systems Manager** จัดหาโครงสร้างพื้นฐานใหม่ทุกครั้งที่ **deploy** และอัปเดต **user data** ของ **EC2** ให้ดึงโค้ดล่าสุดจาก **S3** แล้วใช้ **Route** 53 **weighted routing** ชี้ไปยัง **environment** ใหม่",
+      "D": "ปล่อยการอัปเดตแอปในเหตุการณ์ของ **Auto Scaling** โดยใช้ **AMI** ที่สร้างไว้ล่วงหน้า เพิ่ม **instance** ด้วย **AMI** เวอร์ชันใหม่ และปิด **instance** เวอร์ชันเก่าด้วย **termination policy** ระหว่าง **deploy**"
     },
-    "answerTh": "คำตอบ B ใช้ Elastic Beanstalk blue/green deployment: deploy version ใหม่ไป environment สำรองและทดสอบก่อน จากนั้น swap environment URLs ให้ production traffic ไปชุดใหม่ หากพบปัญหาสามารถ swap กลับได้เร็วโดยไม่ต้อง rebuild instances ทันที",
+    "answerTh": "คำตอบ **B** — **Elastic Beanstalk** เตรียม **environment** สำรอง (**blue/green**) และการ สลับ **URL** ทำให้ย้ายทราฟฟิกไป **environment** ใหม่ได้ทันทีและย้อนกลับได้ทันทีโดยสลับกลับ จึงรองรับการปล่อยบ่อยและ **rollback** เร็ว",
     "distractorsTh": {
-      "A": "การแทน EC2 instances ทีละชุดทำให้ rollback ต้อง deploy AMI เดิมและรอ rollout; ใช้เวลามากกว่า URL swap",
-      "C": "provision infrastructure ใหม่ทุกครั้งและใช้ DNS weighting เพิ่มขั้นตอนและ DNS caching ทำให้ rollback/traffic control ช้ากว่า environment swap",
-      "D": "rolling replacement อาจลด downtime แต่ทยอยเปลี่ยน instance และ rollback ช้ากว่า blue/green swap; termination policy ไม่ใช่ rollback orchestration"
+      "A": "การแทนที่ **EC2 instance** ด้วย **AMI** ใหม่ช้าและ **rollback** ต้องสร้าง/แทนที่ **instance** ใหม่อีกรอบ จึงไม่เร็วที่สุด",
+      "C": "การจัดหาโครงสร้างพื้นฐานใหม่ทุกครั้งที่ **deploy** ใช้เวลานาน ทำให้ปล่อยหลายครั้งต่อชั่วโมงได้ยาก และ **rollback** ช้า",
+      "D": "การปล่อยผ่าน **Auto Scaling** และ **termination policy** ต้องรอให้ **instance** เก่าถูกทยอยปิด ทำให้ **rollback** ช้ากว่าการสลับ **environment**"
     },
-    "shortNoteTh": "• CI/CD: automate build, test และ deployment pipeline\n• Elastic Beanstalk environment: managed application environment ที่มี URL แยกกัน\n• Blue/green deployment: สอง environments; deploy/test green แล้วสลับ production traffic\n• Environment URL swap: ย้าย CNAME/environment endpoint ระหว่าง Beanstalk environments\n• Rollback: swap URL กลับไป environment รุ่นก่อนหน้า\n• AMI-based immutable deployment: deploy instance image ใหม่ ลด configuration drift แต่ rollout/rollback ต้องบริหาร fleet\n• Canary vs blue/green: canary ค่อยเพิ่ม traffic; blue/green สลับ environment หลัง validation",
-    "overviewTh": "Pipeline สร้าง release → deploy ไป staging/green environment → run tests/health checks → swap URLs เพื่อ production → monitor → หากผิดปกติ swap URLs กลับไป blue environment",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Blue/green deployment** การมีสอง **environment** แล้วสลับทราฟฟิกระหว่างกัน\n• **CNAME swap** (**Elastic Beanstalk**) การสลับ **URL** ระหว่าง **environment** สองตัว\n• **AMI** ภาพเครื่องต้นแบบสำหรับ **EC2**\n• **Rollback** การย้อนกลับไปเวอร์ชันก่อนหน้าโดยเร็ว\n• ตัวหลอก: แทนที่ **EC2** ด้วย **AMI**, **Systems Manager** ใหม่ทุกครั้ง และ **Auto Scaling** กับ **AMI**",
+    "overviewTh": "ดีไซน์ที่ชนะใช้ blue/green ด้วยการสลับ URL:\n1) เตรียม environment สำรองที่มีเวอร์ชันใหม่\n2) ทดสอบแล้วสลับ URL ของสองสภาพแวดล้อม\n3) ถ้ามีปัญหาสลับกลับทันที\nภาพด้านล่างแบ่งเป็นสามชั้น: CI/CD → สอง environment → ผู้ใช้ผ่าน URL",
     "overviewFlow": [
-      "Build release",
-      "Deploy to staging environment",
-      "Test and validate",
-      "Swap URLs → fast rollback by swapping back"
+      "CI/CD deploy เวอร์ชันใหม่ไป staging environment",
+      "ทดสอบ environment ใหม่",
+      "สลับ URL ของ staging และ production",
+      "rollback ได้โดยสลับกลับทันที"
     ],
-    "memoryTipTh": "ต้อง deploy ถี่และ rollback เร็ว = แยก Beanstalk environment แล้ว swap URLs; อย่า rebuild production fleet ทุกครั้ง",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · CI/CD",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CI/CD pipeline",
+              "tag": "มีอยู่แล้ว (ปรับ)",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Deploy เวอร์ชันใหม่",
+                  "detail": "หลายครั้งต่อชั่วโมง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Environment",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Elastic Beanstalk environments",
+              "tag": "ตั้งตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Staging (เวอร์ชันใหม่)",
+                  "detail": "สลับเป็น production"
+                },
+                {
+                  "title": "Production (เวอร์ชันเดิม)",
+                  "detail": "สลับเป็น staging"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "URL ของ production",
+              "tag": "ชี้ไป environment ที่ active",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "สลับ URL",
+                  "detail": "rollback ได้ทันที"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "pipeline deploy ไป staging environment",
+        "สลับ URL เพื่อส่งทราฟฟิกไป environment ใหม่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "rollback เร็วและปล่อยบ่อย → Elastic Beanstalk blue/green ด้วยการสลับ URL (ไม่ใช่แทนที่ EC2 หรือจัดหาโครงสร้างพื้นฐานใหม่ทุกครั้ง)",
     "references": [
       {
-        "label": "Elastic Beanstalk blue/green deployments",
+        "label": "Elastic Beanstalk: CNAME swap",
         "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html"
       },
       {
-        "label": "Elastic Beanstalk deployment policies",
-        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.deploy-existing-version.html"
+        "label": "Elastic Beanstalk: concepts",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/concepts.html"
       }
     ],
     "sourceTermsEn": [
-      "Route 53 weighted routing",
+      "monolithic application",
+      "modern application design",
+      "CI/CD pipeline",
+      "released several times every hour",
+      "roll back",
+      "AMIs",
+      "Amazon EC2 instances",
+      "AWS Elastic Beanstalk",
+      "staging environment",
+      "swap URLs",
       "AWS Systems Manager",
-      "Elastic Beanstalk",
-      "Weighted routing",
-      "Amazon Route 53",
-      "Systems Manager",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EC2",
-      "deployment",
-      "Amazon S3",
-      "pipeline",
-      "Route 53",
-      "Amazon",
-      "CI/CD",
-      "AMI",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "URL",
-      "CD",
-      "CI",
-      "S3"
+      "Amazon Route 53 weighted routing",
+      "Auto Scaling event",
+      "termination policy"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Route 53 weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
+        "term": "Swap URL (CNAME swap)",
+        "meaning": "การสลับ URL ของสอง environment ของ Elastic Beanstalk เพื่อสลับทราฟฟิก"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "Elastic Beanstalk",
-        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
-      },
-      {
-        "term": "Weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "pipeline",
-        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
-      },
-      {
-        "term": "CI/CD",
-        "meaning": "automate build, test และ deployment pipeline"
+        "term": "Staging environment",
+        "meaning": "environment สำรองสำหรับทดสอบและเตรียมเวอร์ชันใหม่ก่อนขึ้น production"
       },
       {
         "term": "AMI",
-        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
+        "meaning": "ภาพเครื่องต้นแบบที่ใช้สร้าง EC2 instance"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "URL",
-        "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
-      },
-      {
-        "term": "CD",
-        "meaning": "Continuous Delivery/Deployment คือแนวทาง automate การส่ง code changes ผ่าน pipeline ไปสู่ release"
-      },
-      {
-        "term": "CI",
-        "meaning": "Continuous Integration คือการรวม code changes บ่อยครั้งพร้อม build/test อัตโนมัติ"
+        "term": "Termination policy",
+        "meaning": "กฎที่ Auto Scaling ใช้เลือก instance ที่จะปิด"
       }
-    ]
+    ],
+    "format": 2
   },
   "87": {
-    "stemTh": "บริษัทมีแอปพลิเคชันที่ทำงานบนอินสแตนซ์ Amazon EC2 สถาปนิกด้านโซลูชันคือ\nการออกแบบโครงสร้างพื้นฐาน VPC ใน AWS Region โดยที่แอปพลิเคชันจำเป็นต้องเข้าถึง\nคลัสเตอร์ฐานข้อมูล Amazon Aurora อินสแตนซ์ EC2 ทั้งหมดเชื่อมโยงกับ security group เดียวกัน\nคลัสเตอร์ DB เชื่อมโยงกับ security group ของตัวเอง\nสถาปนิกโซลูชันจำเป็นต้องเพิ่มกฎให้กับ security groups เพื่อจัดเตรียมแอปพลิเคชัน\nleast privilege เข้าถึงคลัสเตอร์ DB\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสองรายการ)",
+    "stemTh": "แอปพลิเคชันรันบน EC2 instance ในหลายตัวที่ใช้ security group เดียวกัน สถาปนิกออกแบบ VPC ใน Region หนึ่งที่แอปต้องเข้าถึง **Amazon Aurora DB cluster** ที่มี security group ของตัวเอง\nต้องเพิ่มกฎใน security group ให้แอปได้สิทธิ์แบบ **least privilege** เข้าถึง DB cluster\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนดนี้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "เพิ่ม inbound rule ให้กับ EC2 ของอินสแตนซ์ security group ระบุคลัสเตอร์ DB\nsecurity group เป็นแหล่งที่มาเหนือ Aurora port.",
-      "B": "ที่เป็นค่าเริ่มต้น เพิ่ม outbound rule ให้กับ security group ของอินสแตนซ์ EC2 ระบุ\nsecurity group ของคลัสเตอร์ DB เป็นปลายทางเหนือค่าเริ่มต้น\nAurora port.",
-      "C": "เพิ่ม inbound rule ให้กับ security group ของคลัสเตอร์ DB ระบุ\nEC2 ของอินสแตนซ์ security group เป็นแหล่งที่มาเหนือ Aurora ดีฟอลต์\nport.",
-      "D": "เพิ่ม outbound rule ให้กับ security group ของคลัสเตอร์ DB ระบุอินสแตนซ์ EC2'\nsecurity group เป็นปลายทางเหนือ Aurora port.",
-      "E": "ดีฟอลต์เพิ่ม outbound rule ให้กับ security group ของคลัสเตอร์ DB ระบุอินสแตนซ์ EC2'\nsecurity group เป็นปลายทางบนพอร์ตชั่วคราว"
+      "A": "เพิ่ม **inbound rule** ใน **security group** ของ **EC2** โดยระบุ **security group** ของ **DB cluster** เป็น **source** ที่ **Aurora port** เริ่มต้น",
+      "B": "เพิ่ม **outbound rule** ใน **security group** ของ **EC2** โดยระบุ **security group** ของ **DB cluster** เป็น **destination** ที่ **Aurora port** เริ่มต้น",
+      "C": "เพิ่ม **inbound rule** ใน **security group** ของ **DB cluster** โดยระบุ **security group** ของ **EC2** เป็น **source** ที่ **Aurora port** เริ่มต้น",
+      "D": "เพิ่ม **outbound rule** ใน **security group** ของ **DB cluster** โดยระบุ **security group** ของ **EC2** เป็น **destination** ที่ **Aurora port** เริ่มต้น",
+      "E": "เพิ่ม **outbound rule** ใน **security group** ของ **DB cluster** โดยระบุ **security group** ของ **EC2** เป็น **destination** ที่ **ephemeral port**"
     },
-    "answerTh": "คำตอบ B และ C: EC2 security group อนุญาต outbound ไปยัง DB security group เฉพาะ port ของ Aurora และ DB security group อนุญาต inbound จาก EC2 security group บน port เดียวกัน การอ้างอิง security group แทน IP range ให้สิทธิ์เฉพาะ instances ที่เป็นสมาชิกกลุ่มแอป",
+    "answerTh": "คำตอบ **B**, **C** — **B: EC2** เป็นฝ่ายเริ่มการเชื่อมต่อ จึงต้องมี **outbound rule** ไปยัง **DB cluster** ที่ **Aurora port C: DB cluster** ต้องยอมรับการเชื่อมต่อขาเข้าจาก **EC2** ที่ **Aurora port** จึงต้องมี **inbound rule** ที่อ้างอิง **security group** ของ **EC2** ทั้งสองข้อจำกัดเฉพาะ **port** และ **security group** ที่ต้องการ",
     "distractorsTh": {
-      "A": "เปิด inbound ที่ EC2 จาก DB ไม่ใช่ทิศทางที่ client connection เริ่มต้นจาก application instances",
-      "D": "โดยปกติ security groups เป็น stateful; return traffic ของ connection ที่อนุญาตไม่ต้องสร้าง DB outbound rule เพิ่ม",
-      "E": "ไม่ต้องเปิด ephemeral ports บน DB outbound เพื่อให้ response กลับ เพราะ stateful security group ติดตาม connection state"
+      "A": "กฎขาเข้าบน **security group** ของ **EC2** ไม่ใช่ทิศทางที่ถูกต้องสำหรับการเชื่อมต่อจาก **EC2** ไปยัง **DB**",
+      "D": "**DB cluster** ไม่ได้เป็นฝ่ายเริ่มการเชื่อมต่อไปยัง **EC2** ดังนั้น **outbound rule** บน **DB** ไม่จำเป็น และขัดกับหลัก **least privilege**",
+      "E": "**ephemeral port** ไม่ใช่ **port** ที่ **Aurora** ใช้รับการเชื่อมต่อ และกฎ **outbound** บน **DB** ไม่ได้เป็นทางที่ถูกต้อง"
     },
-    "shortNoteTh": "• Security group: stateful virtual firewall ที่ผูกกับ ENIs/instances\n• Inbound rule: traffic ที่เข้ามายัง resource ของ security group\n• Outbound rule: traffic ที่ resource เริ่มส่งออก\n• Security group reference: ใช้ SG ID เป็น source/destination เพื่อระบุสมาชิกกลุ่มแบบ dynamic\n• Aurora port: MySQL-compatible cluster ใช้ port ตาม engine configuration (โดยทั่วไป 3306)\n• Stateful: response traffic ของ allowed connection ได้รับอนุญาตกลับอัตโนมัติ\n• Least privilege: จำกัด source/destination group และ port แทน CIDR กว้าง",
-    "overviewTh": "EC2 initiates TCP connection → EC2 SG outbound อนุญาตปลายทางเป็น DB SG บน database port → DB SG inbound อนุญาต source เป็น EC2 SG → response กลับผ่าน stateful tracking",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Security group** ไฟร์วอลล์ระดับ **instance/ENI** ที่ควบคุมทราฟฟิกขาเข้าและขาออก\n• **Inbound rule** กฎที่อนุญาตการเชื่อมต่อเข้ามาที่ทรัพยากร\n• **Outbound rule** กฎที่อนุญาตการเชื่อมต่อออกจากทรัพยากร\n• **Least privilege** อนุญาตเฉพาะ **port** และต้นทางที่จำเป็น\n• ตัวหลอก: **inbound** บน **EC2**, **outbound** บน **DB** และ **ephemeral port**",
+    "overviewTh": "ดีไซน์ที่ชนะจำกัดสิทธิ์สองฝั่งอย่างแม่นยำ:\n1) EC2 SG อนุญาตขาออกไปยัง DB SG ที่ Aurora port\n2) DB SG อนุญาตขาเข้าจาก EC2 SG ที่ Aurora port\n3) ไม่มีทราฟฟิกอื่นที่ไม่จำเป็น\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2 SG → กฎ → DB SG",
     "overviewFlow": [
-      "EC2 app SG outbound: DB SG + DB port",
-      "TCP connection",
-      "Aurora DB SG inbound: EC2 SG + DB port",
-      "Stateful return traffic"
+      "EC2 SG มี outbound ไปยัง DB SG ที่ Aurora port",
+      "DB SG มี inbound จาก EC2 SG ที่ Aurora port",
+      "แอปเชื่อมต่อ Aurora ได้",
+      "ทราฟฟิกอื่นถูกปฏิเสธ"
     ],
-    "memoryTipTh": "client EC2 ต่อ DB = outbound ที่ client + inbound ที่ DB; security groups stateful จึงไม่ต้องเปิด ephemeral return rules",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · EC2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 instances + security group เดียว",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Outbound ไป DB SG",
+                  "detail": "Aurora port ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · กฎ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "กฎ security group",
+              "tag": "เพิ่มตามคำตอบ B และ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Outbound ของ EC2 SG",
+                  "detail": "ไป DB SG"
+                },
+                {
+                  "title": "Inbound ของ DB SG",
+                  "detail": "จาก EC2 SG"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora DB cluster + security group",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Inbound จาก EC2 SG",
+                  "detail": "เฉพาะ Aurora port"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "EC2 SG ส่งทราฟฟิกออกไป DB SG ที่ Aurora port",
+        "DB SG รับทราฟฟิกเข้าจาก EC2 SG ที่ Aurora port เท่านั้น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "EC2 ต้องเข้า Aurora ด้วยสิทธิ์น้อยที่สุด → outbound ที่ EC2 SG + inbound ที่ DB SG (อ้าง SG ของกันและกัน และจำกัด port)",
     "references": [
       {
-        "label": "Security group rules and references",
+        "label": "Security group rules",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
       },
       {
-        "label": "Aurora security groups",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Overview.RDSSecurityGroups.html"
+        "label": "Security group rules reference",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules-reference.html"
       }
     ],
     "sourceTermsEn": [
-      "Least privilege",
-      "Security Groups",
-      "Security group",
-      "Amazon Aurora",
-      "Outbound rule",
-      "Inbound rule",
-      "Aurora port",
-      "Amazon EC2",
-      "Amazon",
-      "Aurora",
-      "Region",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "VPC",
-      "DB"
+      "EC2 instances",
+      "security group",
+      "Amazon Aurora DB cluster",
+      "least privilege",
+      "inbound rule",
+      "outbound rule",
+      "default Aurora port",
+      "ephemeral ports"
     ],
     "sourceGlossaryTh": [
       {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์เสมือนที่กรองทราฟฟิกขาเข้าและขาออกของทรัพยากร"
+      },
+      {
         "term": "Least privilege",
-        "meaning": "จำกัด Actions, Resources, conditions และ resource types ที่ service role provision ได้"
+        "meaning": "การให้สิทธิ์เฉพาะที่จำเป็นต่อการทำงานเท่านั้น"
       },
       {
-        "term": "Security Groups",
-        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Outbound rule",
-        "meaning": "traffic ที่ resource เริ่มส่งออก"
-      },
-      {
-        "term": "Inbound rule",
-        "meaning": "traffic ที่เข้ามายัง resource ของ security group"
-      },
-      {
-        "term": "Aurora port",
-        "meaning": "MySQL-compatible cluster ใช้ port ตาม engine configuration (โดยทั่วไป 3306)"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Ephemeral ports",
+        "meaning": "พอร์ตชั่วคราวที่ระบบปลายทางเลือกใช้เมื่อตอบกลับการเชื่อมต่อ"
       }
-    ]
+    ],
+    "format": 2
   },
   "88": {
-    "stemTh": "บริษัทต้องการเปลี่ยนกลยุทธ์การเรียกเก็บเงินภายในระบบคลาวด์สำหรับแต่ละหน่วยธุรกิจ\nปัจจุบัน ทีมกำกับดูแลระบบคลาวด์แบ่งปันรายงานการใช้จ่ายระบบคลาวด์โดยรวมกับหัวหน้า\nแต่ละหน่วยธุรกิจ บริษัทใช้ AWS Organizations เพื่อจัดการ AWS ที่แยกจากกัน\nบัญชีสำหรับแต่ละหน่วยธุรกิจ มาตรฐาน tagging ที่มีอยู่ใน Organizations ประกอบด้วย\nแอปพลิเคชัน สภาพแวดล้อม และเจ้าของ ทีมกำกับดูแลระบบคลาวด์ต้องการโซลูชันแบบรวมศูนย์\nดังนั้นแต่ละหน่วยธุรกิจจะได้รับรายงานรายเดือนเกี่ยวกับการใช้จ่ายบนคลาวด์ วิธีแก้ปัญหาก็ควรเช่นกัน\nส่งการแจ้งเตือนสำหรับการใช้จ่ายบนคลาวด์ที่เกินเกณฑ์ที่ตั้งไว้",
+    "stemTh": "บริษัทต้องการเปลี่ยนกลยุทธ์การคิดค่าใช้จ่ายคลาวด์ของแต่ละหน่วยธุรกิจ ปัจจุบันทีมกำกับดูแลส่งรายงานค่าใช้จ่ายรวมให้หัวหน้าแต่ละหน่วย บริษัทใช้ **AWS Organizations** จัดการ account แยกของแต่ละหน่วย และมีมาตรฐาน tag ได้แก่ application, environment และ owner\nทีมต้องการโซลูชันส่วนกลางที่ทำให้แต่ละหน่วยได้รับรายงานค่าใช้จ่ายรายเดือน และส่งการแจ้งเตือนเมื่อค่าใช้จ่ายเกินเกณฑ์ที่ตั้งไว้\nโซลูชันใดตรงตามข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "กำหนดค่า AWS Budgets ในแต่ละบัญชีและกำหนดค่าการแจ้งเตือนงบประมาณที่จัดกลุ่มไว้\nตามแอปพลิเคชัน สภาพแวดล้อม และเจ้าของ เพิ่มแต่ละหน่วยธุรกิจใน Amazon SNS\nหัวข้อสำหรับการแจ้งเตือนแต่ละครั้ง ใช้ Cost Explorer ในแต่ละบัญชีเพื่อสร้างรายงานรายเดือน\nแต่ละหน่วยธุรกิจ",
-      "B": "กำหนดค่า AWS Budgets ใน management account ขององค์กร\nและกำหนดค่าการแจ้งเตือนงบประมาณที่จัดกลุ่มตามแอปพลิเคชัน\nสิ่งแวดล้อมและเจ้าของ เพิ่มแต่ละหน่วยธุรกิจใน Amazon SNS\nหัวข้อสำหรับการแจ้งเตือนแต่ละครั้ง ใช้ Cost Explorer ในองค์กร\nmanagement account เพื่อสร้างรายงานรายเดือนสำหรับแต่ละธุรกิจ\nunit.",
-      "C": "กำหนดค่า AWS Budgets ในแต่ละบัญชี และกำหนดค่าการแจ้งเตือนงบประมาณที่จัดกลุ่มไว้\nตามแอปพลิเคชัน สภาพแวดล้อม และเจ้าของ เพิ่มแต่ละหน่วยธุรกิจใน Amazon SNS\nหัวข้อสำหรับการแจ้งเตือนแต่ละครั้ง ใช้แดชบอร์ดการจัดการการเรียกเก็บเงินและต้นทุน AWS ในแต่ละรายการ\nบัญชีเพื่อสร้างรายงานรายเดือนสำหรับแต่ละหน่วยธุรกิจ",
-      "D": "เปิดใช้งานรายงานต้นทุนและการใช้งาน AWS ใน management account ขององค์กรและ\nกำหนดค่ารายงานที่จัดกลุ่มตามแอปพลิเคชัน สภาพแวดล้อม และเจ้าของ สร้าง AWS\nฟังก์ชัน Lambda ที่ประมวลผลรายงานต้นทุนและการใช้งาน AWS ส่งการแจ้งเตือนงบประมาณ\nและส่งรายงานประจำเดือนไปยังรายชื่ออีเมลของแต่ละหน่วยธุรกิจ"
+      "A": "ตั้ง **AWS Budgets** ในแต่ละ **account** จัดกลุ่มแจ้งเตือนตาม **tag** ส่งไป **SNS topic** ของแต่ละหน่วย และใช้ **Cost Explorer** ในแต่ละ **account** สร้างรายงานรายเดือน",
+      "B": "ตั้ง **AWS Budgets** ใน **management account** ของ **organization** จัดกลุ่มแจ้งเตือนตาม **tag** ส่งไป **SNS topic** ของแต่ละหน่วย และใช้ **Cost Explorer** ใน **management account** สร้างรายงานรายเดือนให้แต่ละหน่วย",
+      "C": "ตั้ง **AWS Budgets** ในแต่ละ **account** จัดกลุ่มแจ้งเตือนตาม **tag** ส่งไป **SNS topic** และใช้แดชบอร์ด **Billing and Cost Management** ในแต่ละ **account** สร้างรายงานรายเดือน",
+      "D": "เปิด **AWS Cost and Usage Reports** ใน **management account** จัดกลุ่มตาม **tag** สร้าง **Lambda** ประมวลผล **CUR** ส่ง **budget alert** และส่งรายงานรายเดือนไปยังอีเมลของแต่ละหน่วย"
     },
-    "answerTh": "คำตอบ B รวม consolidated billing ที่ management account, budgets/alerts และ Cost Explorer ไว้ส่วนกลาง Filters ตาม cost allocation tags ช่วยกำหนด scope ของแต่ละ business unit และ SNS แจ้งผู้เกี่ยวข้องเมื่อค่าใช้จ่ายเกิน threshold โดยไม่ต้องทำระบบรายงานเอง",
+    "answerTh": "คำตอบ **B** — การตั้ง **Budgets** และ **Cost Explorer** ใน **management account** ให้ภาพรวมส่วนกลางของทุก **account** ใน **organization** และจัดกลุ่มตาม **tag** มาตรฐานได้ ทำให้ได้รายงานและการแจ้งเตือนแบบรวมศูนย์ตามที่โจทย์ต้องการ",
     "distractorsTh": {
-      "A": "สร้าง budgets/reports ทุก account ซ้ำซ้อนและสูญเสียมุมมอง consolidated spending ของ Organizations",
-      "C": "Billing dashboard ต่อ account ไม่ได้ให้ง่ายต่อการสร้างรายงานรวมตาม business unit และเพิ่มงานแยกทุกบัญชี",
-      "D": "CUR + Lambda ทำได้แต่ต้องพัฒนาและดูแล report delivery/alerting เพิ่ม ทั้งที่ Budgets และ Cost Explorer มีฟีเจอร์ตรง requirement"
+      "A": "การตั้งค่าแยกในแต่ละ **account** กระจายการจัดการ ไม่ใช่โซลูชันส่วนกลาง และรายงานแยกทีละ **account** ทำให้ดูแลยาก",
+      "C": "แดชบอร์ดในแต่ละ **account** ไม่ได้ให้รายงานส่วนกลางข้าม **organization** และการตั้งค่าแยกทำให้ไม่เป็นศูนย์กลาง",
+      "D": "การสร้าง **Lambda** เองเพื่อประมวลผล **CUR** เป็นภาระการดูแลสูง และไม่ใช่โซลูชันที่ใช้บริการ **Budgets** และ **Cost Explorer** ที่มีให้อยู่แล้ว"
     },
-    "shortNoteTh": "• Management/payer account: รวม billing ของ member accounts ใน Organizations\n• AWS Budgets: ตั้ง cost threshold, filters และ notifications/actions\n• Cost allocation tags: แบ่งค่าใช้จ่ายตาม application/environment/owner; ต้อง activate ก่อน\n• Cost Explorer: วิเคราะห์ค่าใช้จ่าย consolidated และบันทึก/แสดง reports\n• Amazon SNS: ส่ง budget notifications ไป email/Lambda/HTTPS subscribers\n• Cost category: กลุ่มค่าใช้จ่ายเชิงธุรกิจเพิ่มเติมที่นิยามจาก accounts/tags/services\n• Monthly report: Cost Explorer filters/grouping ใช้สร้าง views แยก business units",
-    "overviewTh": "Activate tags → management account สร้าง budget พร้อม filters ต่อ business unit → thresholds ส่ง SNS notifications → Cost Explorer ใช้ consolidated data/grouping ตาม tags สร้าง monthly reports ให้แต่ละ unit",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Budgets** ตั้งงบและการแจ้งเตือนเมื่อค่าใช้จ่ายเกินเกณฑ์\n• **Cost Explorer** ดูและวิเคราะห์ค่าใช้จ่าย รวมถึงรายงานตามกลุ่ม\n• **Management account** บัญชีหลักของ **organization** ที่เห็นภาพรวมทุก **account**\n• **Cost allocation tags tag** มาตรฐานที่ใช้จัดกลุ่มค่าใช้จ่าย\n• ตัวหลอก: **Budgets/Cost Explorer** แยกราย **account**, แดชบอร์ดแยก **account** และ **Lambda** กับ **CUR**",
+    "overviewTh": "ดีไซน์ที่ชนะรวมศูนย์การงบและรายงานไว้ที่ management account:\n1) Budgets ใน management account จัดกลุ่มตาม tag\n2) การแจ้งเตือนส่งไป SNS topic ของแต่ละหน่วย\n3) Cost Explorer ใน management account สร้างรายงานรายเดือนให้แต่ละหน่วย\nภาพด้านล่างแบ่งเป็นสามชั้น: Organization → management account → หน่วยธุรกิจ",
     "overviewFlow": [
-      "Member account costs + tags",
-      "Management account Budgets",
-      "SNS threshold notifications",
-      "Cost Explorer monthly reports per unit"
+      "ค่าใช้จ่ายของทุก account รวมอยู่ที่ organization",
+      "Budgets จัดกลุ่มตาม application, environment, owner",
+      "เกินเกณฑ์ส่ง alert ไป SNS topic",
+      "Cost Explorer สร้างรายงานรายเดือนให้แต่ละหน่วย"
     ],
-    "memoryTipTh": "หลาย account ต้องมี budget/report แยกหน่วยธุรกิจจากมุมรวม = management account + activated tags + Budgets/Cost Explorer",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Organization",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Member accounts ของแต่ละหน่วยธุรกิจ",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ค่าใช้จ่ายและ tag มาตรฐาน",
+                  "detail": "application, environment, owner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · management account",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Budgets + Cost Explorer",
+              "tag": "ตั้งตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Budgets จัดกลุ่มตาม tag",
+                  "detail": "แจ้งเตือนเกินเกณฑ์"
+                },
+                {
+                  "title": "Cost Explorer",
+                  "detail": "รายงานรายเดือน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · หน่วยธุรกิจ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "SNS topic ของแต่ละหน่วย",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับ alert และรายงาน",
+                  "detail": "ต่อหน่วยธุรกิจ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ค่าใช้จ่ายจากทุก account ถูกรวมที่ management account",
+        "Budgets ส่ง alert ไป SNS topic ของแต่ละหน่วย"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "รายงานและแจ้งเตือนค่าใช้จ่ายส่วนกลางของ organization → Budgets + Cost Explorer ใน management account (ไม่ใช่แยกราย account)",
     "references": [
       {
-        "label": "AWS Budgets overview",
+        "label": "AWS Budgets",
         "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
       },
       {
-        "label": "Cost Explorer reports",
-        "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-reports.html"
-      },
-      {
-        "label": "Cost allocation tags",
-        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/activating-tags.html"
+        "label": "AWS Organizations",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Cost and Usage Report",
-      "Management account",
+      "business units",
+      "cloud governance team",
       "AWS Organizations",
-      "Monthly report",
-      "Cost Explorer",
-      "Organizations",
+      "separate AWS accounts",
+      "tagging standard",
+      "application",
+      "environment",
+      "owner",
+      "centralized solution",
+      "monthly reports",
+      "threshold",
       "AWS Budgets",
-      "Amazon SNS",
-      "Tagging",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "SNS"
+      "Amazon SNS topic",
+      "Cost Explorer",
+      "AWS Cost and Usage Reports",
+      "AWS Lambda"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Cost and Usage Report",
-        "meaning": "รายละเอียดการใช้งานและค่าใช้จ่ายระดับ line item ส่งออกไป S3"
-      },
-      {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Monthly report",
-        "meaning": "Cost Explorer filters/grouping ใช้สร้าง views แยก business units"
+        "term": "AWS Budgets",
+        "meaning": "บริการตั้งงบและแจ้งเตือนเมื่อค่าใช้จ่ายเกินเกณฑ์ที่กำหนด"
       },
       {
         "term": "Cost Explorer",
-        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
+        "meaning": "เครื่องมือดูและวิเคราะห์ค่าใช้จ่ายและการใช้งาน"
       },
       {
-        "term": "AWS Budgets",
-        "meaning": "ติดตาม cost/usage เทียบ threshold และแจ้งเตือน"
+        "term": "Management account",
+        "meaning": "บัญชีหลักของ AWS Organizations ที่มีภาพรวมของทุก account"
       },
       {
-        "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-      },
-      {
-        "term": "Tagging",
-        "meaning": "ค่า tag ต้องสม่ำเสมอและทรัพยากรที่ต้องการคิดต้นทุนต้องติด tag ถูกต้อง"
-      },
-      {
-        "term": "Lambda",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Amazon SNS topic",
+        "meaning": "ช่องทางส่งข้อความแจ้งเตือนไปยังผู้รับหลายคน"
       }
-    ]
+    ],
+    "format": 2
   },
   "89": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS CloudFormation เพื่อปรับใช้โครงสร้างพื้นฐานของตน บริษัทอยู่\nกังวลว่าหากลบสแต็ก CloudFormation ที่ใช้งานจริงถูกลบ ข้อมูลสำคัญจะถูกจัดเก็บไว้\nฐานข้อมูล Amazon RDS หรือวอลุ่ม Amazon EBS อาจถูกลบด้วยเช่นกัน\nบริษัทจะป้องกันผู้ใช้จากการลบข้อมูลโดยไม่ตั้งใจด้วยวิธีนี้ได้อย่างไร?",
+    "stemTh": "บริษัทใช้ **AWS CloudFormation** ในการ deploy โครงสร้างพื้นฐาน และกังวลว่าถ้า **production stack** ถูกลบ ข้อมูลสำคัญใน **Amazon RDS** หรือ **Amazon EBS volume** อาจถูกลบไปด้วย\nผู้ใช้จะป้องกันการลบข้อมูลโดยไม่ตั้งใจได้อย่างไร?",
     "optionsTh": {
-      "A": "แก้ไขเทมเพลต CloudFormation เพื่อเพิ่มแอตทริบิวต์ DeletionPolicy\nไปยังทรัพยากร RDS และ EBS",
-      "B": "กำหนดค่า stack policy ที่ไม่อนุญาตให้ลบทรัพยากร RDS และ EBS",
-      "C": "Modify นโยบาย IAM แท้จริงแล้วปฏิเสธการลบ รีซอร์ส RDS และ EBS ที่แท็กด้วย\nแท็ก \"aws:cloudformation:stack-name\"",
-      "D": "ใช้ AWS Config rules เพื่อป้องกันการลบทรัพยากร RDS และ EBS"
+      "A": "แก้ **CloudFormation template** ให้เพิ่ม **attribute DeletionPolicy** ให้ทรัพยากร **RDS** และ **EBS**",
+      "B": "ตั้ง **stack policy** ที่ไม่อนุญาตการลบทรัพยากร **RDS** และ **EBS**",
+      "C": "แก้ **IAM policy** ให้ปฏิเสธการลบทรัพยากร **RDS** และ **EBS** ที่มี **tag** `**aws:cloudformation:stack-name**`",
+      "D": "ใช้ **AWS Config rules** เพื่อป้องกันการลบทรัพยากร **RDS** และ **EBS**"
     },
-    "answerTh": "คำตอบ A ใช้ CloudFormation DeletionPolicy กับ resource ที่เก็บข้อมูล โดยตั้ง `Retain` เพื่อเก็บ resource ไว้เมื่อ stack ถูกลบ หรือ `Snapshot` สำหรับ resource types ที่รองรับ เช่น RDS/EBS volume เพื่อสร้าง snapshot ก่อนลบ resource",
+    "answerTh": "คำตอบ **A** — **DeletionPolicy** กำหนดว่าทรัพยากรจะถูกเก็บไว้ (เช่น `**Retain**`) หรือ **snapshot** ก่อนลบเมื่อ **stack** ถูกลบ จึงป้องกันการสูญหายของข้อมูล **RDS** และ **EBS** โดยตรงเมื่อมีการลบ **stack**",
     "distractorsTh": {
-      "B": "Stack policy ป้องกัน update actions บางประเภทใน stack แต่ไม่ได้ป้องกันการลบ stack ทั้งก้อนในแบบที่ DeletionPolicy จัดการ resource lifecycle ได้ตรงกว่า",
-      "C": "การ deny delete API จาก IAM อาจขัดขวางการลบ/อัปเดตตามปกติและไม่ใช่ lifecycle policy ที่ประกาศกับ resource โดยตรง",
-      "D": "AWS Config ประเมิน compliance หลัง configuration change ไม่ได้บล็อก CloudFormation deletion request แบบ preventive control"
+      "B": "**stack policy** ใช้ป้องกันการอัปเดตหรือการแทนที่ทรัพยากรที่ระบุ แต่ไม่ได้บังคับให้เก็บทรัพยากรไว้เมื่อ **stack** ถูกลบ",
+      "C": "การเพิ่มเงื่อนไข **IAM** บน **tag** ไม่ได้ครอบคลุมทุกเส้นทางการลบ และไม่ได้เป็นกลไกที่ **CloudFormation** กำหนดให้ป้องกันข้อมูล",
+      "D": "**AWS Config rules** ตรวจจับการตั้งค่าที่ไม่สอดคล้อง แต่ไม่ได้ป้องกันการลบทรัพยากรโดยตรง"
     },
-    "shortNoteTh": "• CloudFormation DeletionPolicy: กำหนดสิ่งที่เกิดกับ resource เมื่อ stack ลบหรือ resource ถูกถอดจาก template\n• Retain: เก็บ resource ไว้โดยไม่ลบ; stack อาจลบแล้ว resource กลายเป็น unmanaged\n• Snapshot: สร้าง snapshot ก่อนลบสำหรับ supported resource types\n• Stack policy: จำกัด update actions ที่ CloudFormation ทำกับ resources\n• EBS volume: DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume\n• RDS DB: Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ\n• AWS Config: detective compliance checks ไม่ใช่ request-time deny",
-    "overviewTh": "ระบุ DeletionPolicy ต่อฐานข้อมูล/volume ใน template → เมื่อลบ stack CloudFormation เก็บ resource หรือ snapshot ก่อนตาม policy → จัดทำ inventory/restore procedure เพราะ retained resources ไม่ได้ถูกบริหารต่อโดย stack เดิม",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **DeletionPolicy attribute** ของ **CloudFormation** ที่กำหนดพฤติกรรมเมื่อ **stack** ถูกลบ\n• **Retain** เก็บทรัพยากรไว้แม้ **stack** ถูกลบ\n• **Stack policy** กันการอัปเดตหรือแทนที่ทรัพยากรที่ระบุ\n• **AWS Config rules** การตรวจการตั้งค่าให้สอดคล้องกับกฎ\n• ตัวหลอก: **stack policy**, **IAM tag condition** และ **Config rules**",
+    "overviewTh": "ดีไซน์ที่ชนะกำหนดพฤติกรรมการลบไว้ใน template:\n1) เพิ่ม DeletionPolicy ให้ RDS และ EBS ใน template\n2) เมื่อ stack ถูกลบ ทรัพยากรที่มี Retain จะยังอยู่\n3) ข้อมูลไม่สูญหายจากการลบ stack โดยไม่ตั้งใจ\nภาพด้านล่างแบ่งเป็นสามชั้น: template → stack → ทรัพยากรข้อมูล",
     "overviewFlow": [
-      "CloudFormation template",
-      "RDS/EBS DeletionPolicy: Retain or Snapshot",
-      "Delete stack",
-      "Data resource retained or snapshot preserved"
+      "เพิ่ม DeletionPolicy ใน template",
+      "ผู้ใช้ลบ stack",
+      "CloudFormation ทำตาม DeletionPolicy กับ RDS และ EBS",
+      "ข้อมูลยังคงอยู่"
     ],
-    "memoryTipTh": "กลัว stack delete แล้วข้อมูลหาย = DeletionPolicy Retain/Snapshot; Stack policy เน้นป้องกัน update บางอย่าง",
-    "sourceCaveatTh": "`Retain` ทำให้ resource อยู่ต่อแต่หลุดจาก lifecycle ของ stack และยังมีค่าใช้จ่าย; `Snapshot` รองรับเฉพาะ resource types ที่ระบุในเอกสารและต้องเก็บ/ทดสอบ restore snapshots ต่อ",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Template",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudFormation template",
+              "tag": "ปรับตามคำตอบ A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DeletionPolicy บน RDS และ EBS",
+                  "detail": "ตั้งค่าใหม่"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Stack",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Production stack",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "การลบ stack",
+                  "detail": "เกิดโดยผู้ใช้"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "RDS และ EBS",
+              "tag": "ตาม DeletionPolicy",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Retain หรือ snapshot",
+                  "detail": "ข้อมูลไม่สูญหาย"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ลบ stack ทำให้ CloudFormation ทำตาม DeletionPolicy",
+        "RDS และ EBS ที่มี Retain ยังคงอยู่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "กันการลบข้อมูลพร้อม stack โดยไม่ตั้งใจ → DeletionPolicy (Retain/Snapshot) ใน template (stack policy กันการอัปเดตไม่ใช่การลบ)",
     "references": [
       {
-        "label": "CloudFormation DeletionPolicy",
+        "label": "CloudFormation: DeletionPolicy attribute",
         "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html"
       },
       {
-        "label": "CloudFormation stack policies",
+        "label": "CloudFormation: stack policy",
         "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/protect-stack-resources.html"
       }
     ],
     "sourceTermsEn": [
       "AWS CloudFormation",
+      "production stack",
+      "deleted",
+      "Amazon RDS databases",
+      "Amazon EBS volumes",
+      "DeletionPolicy attribute",
+      "stack policy",
+      "IAM policies",
       "AWS Config rules",
-      "AWS Config rule",
-      "CloudFormation",
-      "DeletionPolicy",
-      "Stack policy",
-      "Amazon EBS",
-      "Amazon RDS",
-      "AWS Config",
-      "EBS volume",
-      "Amazon",
-      "AWS",
-      "aws",
-      "EBS",
-      "IAM",
-      "iam",
-      "RDS"
+      "aws:cloudformation:stack-name"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "AWS Config rules",
-        "meaning": "ตรวจว่าทรัพยากรสอดคล้องกับกฎกำกับดูแลหรือไม่"
-      },
-      {
         "term": "DeletionPolicy",
-        "meaning": "เก็บ resource ไว้เมื่อ stack ลบ เพื่อหลีกเลี่ยงการลบฐานข้อมูล"
+        "meaning": "attribute ของ CloudFormation ที่กำหนดว่าจะเก็บหรือ snapshot ทรัพยากรเมื่อ stack ถูกลบ"
+      },
+      {
+        "term": "Retain",
+        "meaning": "ค่า DeletionPolicy ที่คงทรัพยากรไว้แม้ stack ถูกลบ"
       },
       {
         "term": "Stack policy",
-        "meaning": "จำกัด update actions ที่ CloudFormation ทำกับ resources"
+        "meaning": "นโยบายที่กันการอัปเดตหรือแทนที่ทรัพยากรที่ระบุใน stack"
       },
       {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "AWS Config rules",
+        "meaning": "กฎที่ตรวจว่าการตั้งค่าทรัพยากรสอดคล้องหรือไม่"
       }
-    ]
+    ],
+    "format": 2
   },
   "90": {
     "stemTh": "บริษัทแห่งหนึ่งเปิดใช้งาน VPC flow logs สำหรับ NAT gateway บริษัทกำลังดู Action=\nยอมรับการรับส่งข้อมูลขาเข้าที่มาจากที่อยู่สาธารณะ IP 198.51.100.2 ซึ่งกำหนดไว้สำหรับ\nอินสแตนซ์ Amazon EC2 ส่วนตัว\nสถาปนิกโซลูชันต้องพิจารณาว่าการรับส่งข้อมูลแสดงถึงขาเข้าที่ไม่พึงประสงค์หรือไม่\nการเชื่อมต่อจากอินเทอร์เน็ต สองออคเต็ตแรกของบล็อก VPC CIDR คือ 203.0\nชุดขั้นตอนใดที่สถาปนิกโซลูชันควรใช้เพื่อให้เป็นไปตามข้อกำหนดเหล่านี้?",
