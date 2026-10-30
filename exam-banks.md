@@ -11425,7 +11425,7 @@ traffic from the old environment to the new one with minimal downtime.
 ### Question 288
 
 A company is building an image service on the web that will allow users to upload and search
-random photos. At peak usage, up to 10,000 users worldwide will upload their images. The will
+random photos. At peak usage, up to 10,000 users worldwide will upload their images. They will
 then overlay text on the uploaded images, which will then be published on the company website.
 Which design should a solutions architect implement?
 A Store the uploaded images in Amazon Elastic File System (Amazon EFS). Send
@@ -11495,7 +11495,7 @@ MySQL endpoint in eu-west-1.
 C Copy the most recent snapshot from the RDS for MySQL DB instance to eu-west-1.
 Create a new RDS for MySQL DB instance in eu-west-1 from the snapshot. Configure
 MySQL logical replication from us-east-1 to eu-west-1. Enable write forwarding on the
-DB cluster. Deploy the application in eu-wes&1. Configure the application to use the
+DB cluster. Deploy the application in eu-west-1. Configure the application to use the
 RDS for MySQL endpoint in eu-west-1.
 D Convert the RDS for MySQL DB instance to an Amazon Aurora MySQL
 DB cluster. Add eu-west-1 as a secondary Region to the DB cluster.
