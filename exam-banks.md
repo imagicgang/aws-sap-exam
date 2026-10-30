@@ -2887,7 +2887,7 @@ cluster snapshot with the Target account.
 B Download the Lambda function deployment package from the Source account. Use
 the deployment package and create new Lambda functions in the Target account.
 Share the Aurora DB cluster with the Target account by using AWS Resource Access
-Manager {AWS RAM). Grant the Target account permission to clone the Aurora DB
+Manager (AWS RAM). Grant the Target account permission to clone the Aurora DB
 cluster.
 C Use AWS Resource Access Manager (AWS RAM) to share the Lambda functions and
 the Aurora DB cluster with the Target account. Grant the Target account permission to
@@ -2916,7 +2916,7 @@ account to restore the database and continue operations with the critical data i
 
 A company runs a Python script on an Amazon EC2 instance to process data. The script runs
 every 10 minutes. The script ingests files from an Amazon S3 bucket and processes the files. On
-average, the script takes approximately 5 minutes to process each file The script will not
+average, the script takes approximately 5 minutes to process each file. The script will not
 reprocess a file that the script has already processed.
 The company reviewed Amazon CloudWatch metrics and noticed that the EC2 instance is idle
 for approximately 40% of the time because of the file processing speed. The company wants to

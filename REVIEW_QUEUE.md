@@ -121,6 +121,13 @@
 | 59 | โจทย์ `bucket m an AWS account` | `bucket in an AWS account` |
 | 59 | ตัวเลือก D `objectACLs` | `object ACLs` |
 
+### B6. typo รอบ 61–70 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 67 | ตัวเลือก B `{AWS RAM)` | `(AWS RAM)` |
+| 68 | โจทย์ `process each file The script` | `process each file. The script` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
