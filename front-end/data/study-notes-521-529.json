@@ -860,108 +860,154 @@
     "format": 2
   },
   "527": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังรวบรวมข้อมูลจากอุปกรณ์ IoT ชุดใหญ่ ข้อมูลถูกจัดเก็บไว้ใน Amazon S3\nทะเลสาบข้อมูล นักวิทยาศาสตร์ข้อมูลทำการวิเคราะห์บนอินสแตนซ์ Amazon EC2 ที่ทำงานสาธารณะสองแห่ง\nซับเน็ตใน VPC ในบัญชี AWS แยกต่างหาก\nนักวิทยาศาสตร์ข้อมูลจำเป็นต้องเข้าถึง Data Lake จากอินสแตนซ์ EC2 อินสแตนซ์ EC2\nมีบทบาทที่ได้รับมอบหมายพร้อมสิทธิ์ในการเข้าถึง Amazon S3 แล้ว\nตามนโยบายของบริษัท เฉพาะเครือข่ายที่ได้รับอนุญาตเท่านั้นที่ได้รับอนุญาตให้เข้าถึง IoT\nข้อมูล\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้\n(เลือกสองรายการ)",
+    "stemTh": "บริษัทเก็บข้อมูลจากอุปกรณ์ IoT จำนวนมากใน S3 data lake นักวิทยาศาสตร์ข้อมูลวิเคราะห์บน EC2 instance สองตัวใน public subnet สองแห่งของ VPC ที่อยู่คนละ AWS account กับ data lake\nEC2 instance มี role ที่มีสิทธิ์เข้าถึง S3 อยู่แล้ว\nตามนโยบายบริษัท มีเพียงเครือข่ายที่ได้รับอนุญาตเท่านั้นที่เข้าถึงข้อมูล IoT ได้\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "สร้างเกตเวย์ VPC endpoint สำหรับ Amazon S3 ในนักวิทยาศาสตร์ข้อมูล\nVPC.",
-      "B": "สร้างจุดเข้าใช้งาน S3 ในบัญชี AWS ของนักวิทยาศาสตร์ข้อมูลสำหรับ Data Lake",
-      "C": "อัปเดตบทบาทอินสแตนซ์ EC2 เพิ่มนโยบายโดยมีเงื่อนไขว่าอนุญาตให้\nการดำเนินการ s3:GetObject เมื่อค่าสำหรับคีย์เงื่อนไข s3:DataAccessPointArn เป็น\nจุดเชื่อมต่อที่ถูกต้อง ARN.",
-      "D": "อัปเดต VPC route table เพื่อกำหนดเส้นทางการรับส่งข้อมูล S3 ไปยังจุดเชื่อมต่อ S3",
-      "E": "เพิ่ม S3 bucket policy โดยมีเงื่อนไขที่อนุญาต s3:GetObject\nการดำเนินการเมื่อค่าสำหรับคีย์เงื่อนไข s3:DataAccessPointArn เป็น\nARN จุดเข้าใช้งานที่ถูกต้อง"
+      "A": "สร้าง **gateway VPC endpoint** สำหรับ **S3** ใน **VPC** ของนักวิทยาศาสตร์ข้อมูล",
+      "B": "สร้าง **S3 access point** ใน **AWS account** ของนักวิทยาศาสตร์ข้อมูลสำหรับ **data lake**",
+      "C": "อัปเดต **role** ของ **EC2** เพิ่ม **policy** ที่มี **condition** อนุญาต `**s3:GetObject**` เมื่อค่า `**s3:DataAccessPointArn**` เป็น **ARN** ของ **access point** ที่ถูกต้อง",
+      "D": "อัปเดต **VPC route table** ให้ **route traffic S3** ไปยัง **S3 access point**",
+      "E": "เพิ่ม **S3 bucket policy** ที่มี **condition** อนุญาต `**s3:GetObject**` เมื่อค่า `**s3:DataAccessPointArn**` เป็น **ARN** ของ **access point** ที่ถูกต้อง"
     },
-    "answerTh": "คำตอบ A และ E ตามเฉลย: gateway endpoint บังคับ/ให้ S3 access ผ่าน VPC path; bucket policy ใช้ aws:SourceVpce หรือเงื่อนไข access point ARN จำกัดคำขอให้มาจาก authorized access path ตาม policy",
+    "answerTh": "คำตอบ **A**, **E**\n\n**A** — **gateway VPC endpoint** ให้ **EC2** เข้าถึง **S3** ผ่านเครือข่ายของ **AWS** โดยไม่ออกอินเทอร์เน็ต ตรงกับนโยบายที่อนุญาตเฉพาะเครือข่ายที่ได้รับอนุญาต\n\n**E** — **bucket policy** ที่อยู่ฝั่ง **bucket** กำหนด **condition** ด้วย `**s3:DataAccessPointArn**` ให้ `**GetObject**` ทำได้เฉพาะผ่าน **access point** ที่กำหนด จึงควบคุมเส้นทางการเข้าถึงจากฝั่ง **data lake**",
     "distractorsTh": {
-      "B": "access point ช่วยแยก policy/endpoint แต่ไม่ใช่ขั้นตอนหลักที่เฉลยเลือกและต้องตั้ง resource policy เพิ่ม",
-      "C": "identity policy ฝั่ง role คุม resource context แต่ไม่บังคับ network boundary ใน bucket policy ได้เท่ากัน",
-      "D": "route table ชี้ S3 traffic ไป gateway endpoint prefix list ไม่ได้ชี้ไป access point ARN"
+      "B": "**access point** ต้องสร้างในบัญชีที่เป็นเจ้าของ **bucket** (บัญชี **data lake**) ไม่ใช่บัญชีของนักวิทยาศาสตร์ข้อมูล",
+      "C": "**policy** บน **role** ของ **EC2** ไม่สามารถให้สิทธิ์เข้าถึง **bucket** ที่เป็นของอีกบัญชีได้เพียงลำพัง และไม่ได้บังคับเรื่องเครือข่ายที่อนุญาต การควบคุมจึงต้องอยู่ฝั่ง **bucket**",
+      "D": "**route table** กำหนดทิศทางของ **IP** และไม่สามารถ **route traffic** ไปยัง **S3 access point** ได้โดยตรง เส้นทางไป **S3** ถูกกำหนดโดย **gateway endpoint**"
     },
-    "shortNoteTh": "• S3 gateway endpoint ไม่ต้องมี public internet/NAT และ route table ใช้ prefix list • จำกัด network source ด้วย bucket policy aws:SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ",
-    "overviewTh": "สร้าง S3 gateway endpoint และ associate route tables ของ private/public subnets; เพิ่ม bucket policy อนุญาตเฉพาะ endpoint/access path ที่อนุมัติ พร้อมคง IAM role permissions และทดสอบจาก network อื่นว่าถูกปฏิเสธ",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Gateway VPC endpoint** ทางเชื่อมส่วนตัวไป **S3** ภายใน **VPC**\n• **S3 access point endpoint** ที่มี **policy** ของตัวเอง\n• **s3:DataAccessPointArn condition key** ที่ระบุ **ARN** ของ **access point** ที่ใช้เข้าถึง\n• **Bucket policy** นโยบายที่ติดกับ **S3 bucket**\n• **Cross-account access** การเข้าถึงทรัพยากรข้าม **AWS account**\n• ตัวหลอก: **access point** ในบัญชีผิด, **role policy** อย่างเดียว และ **route table**",
+    "overviewTh": "ดีไซน์ที่ชนะจำกัดเส้นทางและการเข้าถึง:\n1) gateway endpoint ทำให้ EC2 เข้าถึง S3 ผ่านเครือข่ายภายใน\n2) bucket policy อนุญาตเฉพาะคำขอที่มาจาก access point ที่ถูกต้อง\n3) ผลคือเฉพาะเส้นทางที่กำหนดเท่านั้นที่เข้าถึงข้อมูลได้\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2 ใน VPC → gateway endpoint → S3 bucket และ access point",
     "overviewFlow": [
-      "Data scientist EC2",
-      "S3 gateway VPC endpoint",
-      "Bucket policy network condition",
-      "S3 data lake"
+      "EC2 ใน VPC ส่งคำขอ S3 ผ่าน gateway endpoint",
+      "คำขอไป access point",
+      "Bucket policy ตรวจ DataAccessPointArn",
+      "อนุญาตเฉพาะ GetObject ที่ผ่านเงื่อนไข"
     ],
-    "memoryTipTh": "จำกัด bucket ตามเครือข่าย ใช้ S3 VPC endpoint + bucket policy SourceVpce; access point ARN ต้องมี access point จริง",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · VPC ของนักวิทยาศาสตร์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 ใน public subnet",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Analytics instances",
+                  "detail": "มี role S3 อยู่แล้ว",
+                  "via": "ส่งคำขอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เส้นทางเข้าถึง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Gateway VPC endpoint",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เส้นทางส่วนตัวไป S3",
+                  "detail": "ไม่ออกอินเทอร์เน็ต",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Data lake",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket + access point",
+              "tag": "bucket policy ตามคำตอบ E",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bucket policy",
+                  "detail": "อนุญาตเมื่อ DataAccessPointArn ถูกต้อง",
+                  "via": "ตรวจสิทธิ์"
+                },
+                {
+                  "title": "IoT data lake",
+                  "detail": "ข้อมูลอุปกรณ์",
+                  "via": "ให้อ่าน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "EC2 → gateway endpoint → S3 (network path)",
+        "S3 bucket policy ตรวจ access point (authorization path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "sourceCaveatTh": "ยึดตามคำตัดสินของผู้ใช้ว่า A, E ถูก ยังไม่ได้ตรวจกับ docs ว่า condition s3:DataAccessPointArn ใช้กับการเข้าถึงข้ามบัญชีได้ตามที่เฉลยระบุ",
+    "memoryTipTh": "ให้เฉพาะเครือข่ายที่อนุญาตเข้า S3 ของ data lake → gateway VPC endpoint + bucket policy ที่ตรวจ DataAccessPointArn",
     "references": [
       {
-        "label": "S3 gateway endpoint policies",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
-      },
-      {
-        "label": "S3 condition keys",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html"
+        "label": "Amazon S3: access points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html"
       }
     ],
     "sourceTermsEn": [
-      "DataAccessPointArn",
-      "S3 bucket policy",
-      "Bucket policy",
-      "VPC endpoint",
-      "Route table",
-      "Amazon EC2",
-      "Amazon S3",
-      "GetObject",
-      "S3 bucket",
-      "Amazon",
-      "ARN",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
+      "Amazon S3 data lake",
+      "IoT devices",
+      "Amazon EC2 instances",
+      "public subnets",
       "VPC",
-      "S3"
+      "AWS account",
+      "IAM role",
+      "gateway VPC endpoint",
+      "S3 access point",
+      "s3:GetObject",
+      "s3:DataAccessPointArn",
+      "bucket policy",
+      "route table"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "DataAccessPointArn",
-        "meaning": "ฟิลด์ ARN ที่ระบุ S3 Access Point ซึ่งแยกจุดเข้าถึงและ policy จาก bucket"
+        "term": "Data lake",
+        "meaning": "ที่เก็บข้อมูลดิบจำนวนมากรวมไว้ในที่เดียว"
       },
       {
-        "term": "S3 bucket policy",
-        "meaning": "resource-based policy ที่ระบุ Principal"
+        "term": "Public subnet",
+        "meaning": "subnet ที่มี route ไป internet gateway"
+      },
+      {
+        "term": "Gateway VPC endpoint",
+        "meaning": "ทางเชื่อมส่วนตัวไป S3 ภายใน VPC"
+      },
+      {
+        "term": "S3 access point",
+        "meaning": "endpoint ที่มี policy การเข้าถึงของตัวเองสำหรับ bucket"
+      },
+      {
+        "term": "s3:GetObject",
+        "meaning": "สิทธิ์อ่าน object จาก S3"
+      },
+      {
+        "term": "s3:DataAccessPointArn",
+        "meaning": "condition key ที่ระบุ ARN ของ access point ที่ใช้เข้าถึง"
       },
       {
         "term": "Bucket policy",
-        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+        "meaning": "นโยบายที่ติดกับ S3 bucket และควบคุมการเข้าถึง"
       },
       {
-        "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-      },
-      {
-        "term": "Route table",
-        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "GetObject",
-        "meaning": "อ่าน object ใน source bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "ARN",
-        "meaning": "Amazon Resource Name คือรหัสระบุ AWS resource แบบเฉพาะ รวม account/Region/resource ตามชนิดบริการ"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "Cross-account access",
+        "meaning": "การเข้าถึงทรัพยากรข้าม AWS account"
       }
-    ]
+    ],
+    "format": 2
   },
   "528": {
     "stemTh": "บริษัทจะย้ายเว็บไซต์ไป AWS เว็บรันเป็น container บน Kubernetes self-managed ใน on-premises และข้อมูลอยู่ใน PostgreSQL on-premises\nบริษัทจะย้าย cluster ไป Amazon EKS ด้วย managed node group ที่มีจำนวนเครื่องคงที่ และย้ายฐานข้อมูลไป Amazon RDS for PostgreSQL\nsolutions architect ต้องประเมิน total cost of ownership (TCO) ก่อนย้าย\nโซลูชันใดให้ข้อมูล TCO ที่ต้องการ?",

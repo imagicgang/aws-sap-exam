@@ -463,142 +463,158 @@
     "format": 2
   },
   "514": {
-    "stemTh": "บริษัทดำเนินธุรกิจแพลตฟอร์มการเผยแพร่เนื้อหาแบบคงที่ที่ให้บริการลูกค้าทั่วโลก ที่\nลูกค้าใช้เนื้อหาจากบัญชี AWS ของตนเอง\nบริษัทให้บริการเนื้อหาจากบัคเก็ต Amazon S3 บริษัทจะอัพโหลดเนื้อหา\nจากสภาพแวดล้อม on-premises ไปยัง S3 bucket โดยใช้ S3 File Gateway\nบริษัทต้องการปรับปรุงประสิทธิภาพของแพลตฟอร์มและ reliability โดยการให้บริการเนื้อหา\nจาก AWS Region ที่อยู่ทางภูมิศาสตร์ที่ใกล้เคียงที่สุดกับลูกค้า บริษัทจะต้องกำหนดเส้นทางการ\nข้อมูล on-premises ไปยัง Amazon S3 โดยมีเวลาแฝงน้อยที่สุดและไม่มีการเปิดเผยอินเทอร์เน็ตสาธารณะ\nการผสมผสานขั้นตอนใดที่จะตรงตามข้อกำหนดเหล่านี้สำหรับ LEAST operational overhead\n(เลือกสองรายการ)",
+    "stemTh": "บริษัทให้บริการเนื้อหา static ทั่วโลก ลูกค้าดึงเนื้อหาจาก AWS account ของตนเอง บริษัทเก็บเนื้อหาใน S3 bucket และอัปโหลดจาก on-premises ด้วย S3 File Gateway\nต้องการเสิร์ฟเนื้อหาจาก AWS Region ที่ใกล้ลูกค้าที่สุด และส่งข้อมูลจาก on-premises เข้า S3 ด้วย latency ต่ำโดยไม่ผ่าน public internet\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนดด้วย operational overhead น้อยที่สุด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ใช้งาน S3 Multi-Region Access Points",
-      "B": "ใช้ S3 Cross-Region Replication (CRR) เพื่อคัดลอกเนื้อหาไปยัง Regions",
-      "C": "สร้าง AWS Lambda function ที่ติดตามการกำหนดเส้นทาง client ไปยัง Regions",
-      "D": "ใช้การเชื่อมต่อ AWS Site-to-Site VPN เพื่อเชื่อมต่อกับ Multi-Region Access Point",
-      "E": "ใช้ AWS PrivateLink และ AWS Direct Connect เพื่อเชื่อมต่อกับ Multi-\nจุดเข้าใช้งาน Region"
+      "A": "ใช้ **S3 Multi-Region Access Points**",
+      "B": "ใช้ **S3 Cross-Region Replication** (**CRR**) คัดลอกเนื้อหาไปยังหลาย **Region**",
+      "C": "สร้าง **AWS Lambda function** ที่ติดตามการ **route** ลูกค้าไปยัง **Region** ต่าง ๆ",
+      "D": "ใช้ **AWS Site-to-Site VPN** เชื่อมต่อไปยัง **Multi-Region Access Point**",
+      "E": "ใช้ **AWS PrivateLink** และ **AWS Direct Connect** เชื่อมต่อไปยัง **Multi-Region Access Point**"
     },
-    "answerTh": "คำตอบ A และ E: Multi-Region Access Point ให้ global endpoint ที่ route requests ไป bucket/Region ที่เหมาะและรองรับ failover; private connectivity ผ่าน Direct Connect + PrivateLink ลดการเปิด traffic ผ่าน public internet สำหรับ on-prem access",
+    "answerTh": "คำตอบ **A**, **E**\n\n**A** — **S3 Multi-Region Access Points** ให้ **endpoint** เดียวสำหรับลูกค้าทั่วโลก และ **route** คำขอไปยัง **bucket** ใน **Region** ที่เหมาะสม จึงเสิร์ฟจาก **Region** ที่ใกล้ที่สุดได้โดยไม่ต้องดูแลระบบเอง\n\n**E** — **AWS Direct Connect** เชื่อม **on-premises** เข้า **AWS** แบบเฉพาะ และ **AWS PrivateLink** ให้เข้าถึง **endpoint** โดยไม่ผ่าน **public internet** ตรงกับข้อกำหนดการส่งข้อมูลจาก **on-premises**",
     "distractorsTh": {
-      "B": "CRR เป็นกลไก replication แต่ไม่ได้จัดการ global request routing ด้วยตัวเอง",
-      "C": "Lambda routing logic เพิ่ม custom control plane และ overhead ที่ MRAP จัดการให้",
-      "D": "VPN อย่างเดียวไม่ใช่ private endpoint integration ที่โจทย์ระบุสำหรับ MRAP; DX + PrivateLink เป็น path ที่ต้องการ"
+      "B": "**CRR** คัดลอกข้อมูลข้าม **Region** แต่ไม่ได้ **route** ลูกค้าไปยัง **Region** ที่ใกล้ที่สุด และต้องดูแลการซิงก์เพิ่ม",
+      "C": "**Lambda** ที่ติดตาม **route** เองต้องดูแลระบบและเพิ่มโค้ด ขัดกับเป้าหมาย **operational overhead** น้อย",
+      "D": "**Site-to-Site VPN** วิ่งผ่านอินเทอร์เน็ตสาธารณะแม้จะเข้ารหัส จึงไม่ตรงกับข้อกำหนดที่ห้ามผ่าน **public internet**"
     },
-    "shortNoteTh": "• MRAP ใช้ global endpoint และ traffic routing controls; buckets ต้องมี replication/permissions ตาม design • S3 MRAP private connectivity ใช้ AWS PrivateLink interface endpoint และ supported Direct Connect routing • ตรวจว่า File Gateway upload path เข้าถึง private endpoint/Region ได้และ latency จริง",
-    "overviewTh": "สร้าง MRAP ครอบ S3 buckets ใน Regions เป้าหมาย, ตั้ง replication/failover controls; สร้าง PrivateLink access สำหรับ MRAP และ route on-prem ผ่าน Direct Connect/private VIF; ลูกค้าใช้ MRAP global endpoint",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Multi-Region Access Point endpoint** เดียวที่ **route** คำขอไป **bucket** หลาย **Region**\n• **S3 File Gateway** เกตเวย์ที่เขียนไฟล์จาก **on-premises** เข้า **S3**\n• **Cross-Region Replication** (**CRR**) การคัดลอก **object** ข้าม **Region**\n• **AWS Direct Connect** การเชื่อมต่อเครือข่ายเฉพาะจาก **on-premises** ไป **AWS**\n• **AWS PrivateLink** การเข้าถึง **endpoint** แบบส่วนตัวผ่านเครือข่าย **AWS**\n• ตัวหลอก: **CRR**, **Lambda tracking** และ **Site-to-Site VPN**",
+    "overviewTh": "ดีไซน์ที่ชนะรวม routing ไว้ที่ endpoint เดียว และเชื่อมจาก on-premises แบบส่วนตัว:\n1) MRAP ให้ endpoint เดียวสำหรับลูกค้าทั่วโลก\n2) S3 File Gateway ส่งข้อมูลจาก on-premises ผ่าน Direct Connect และ PrivateLink\n3) ลูกค้าได้เนื้อหาจาก Region ที่ใกล้ที่สุด\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → การเชื่อมต่อส่วนตัว → MRAP และ bucket",
     "overviewFlow": [
-      "On-prem File Gateway",
-      "Direct Connect → PrivateLink",
-      "S3 Multi-Region Access Point",
-      "Nearest healthy regional bucket",
-      "Global customers"
+      "S3 File Gateway ส่งข้อมูลผ่าน Direct Connect",
+      "PrivateLink เข้าถึง MRAP",
+      "MRAP route ไป bucket ที่เหมาะสม",
+      "ลูกค้าดึงเนื้อหาจาก Region ที่ใกล้ที่สุด"
     ],
-    "memoryTipTh": "S3 multi-Region content ให้ client ใกล้สุดใช้ MRAP; private on-prem path ใช้ PrivateLink/DX",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3 File Gateway",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อัปโหลดเนื้อหา",
+                  "detail": "ส่งข้อมูลเข้า S3",
+                  "via": "ส่งไฟล์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเชื่อมต่อและ routing",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect + PrivateLink",
+              "tag": "ใช้ตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เส้นทางส่วนตัว",
+                  "detail": "ไม่ผ่านอินเทอร์เน็ต",
+                  "via": "เชื่อม"
+                }
+              ]
+            },
+            {
+              "label": "S3 Multi-Region Access Point",
+              "tag": "ใช้ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Endpoint เดียว",
+                  "detail": "route ไป Region ที่เหมาะสม",
+                  "via": "route"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Bucket หลาย Region",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ใน Region ต่าง ๆ",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เนื้อหาที่เสิร์ฟ",
+                  "detail": "ใกล้ลูกค้า",
+                  "via": "ส่งเนื้อหา"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "File gateway → Direct Connect → PrivateLink → MRAP (ingest path)",
+        "MRAP → bucket ใกล้ลูกค้า (serving path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "sourceCaveatTh": "ยึดตามคำตัดสินของผู้ใช้ว่า A, E ถูก ยังไม่ได้ตรวจกับ docs ว่า S3 Multi-Region Access Point เข้าถึงผ่าน PrivateLink ได้โดยตรงหรือไม่",
+    "memoryTipTh": "เสิร์ฟทั่วโลกใกล้ลูกค้า → S3 Multi-Region Access Point · เข้าจาก on-premises โดยไม่ผ่านอินเทอร์เน็ต → Direct Connect + PrivateLink",
     "references": [
       {
-        "label": "S3 Multi-Region Access Points",
+        "label": "Amazon S3: Multi-Region Access Points",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html"
-      },
-      {
-        "label": "MRAP private connectivity",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPointPrivateConnectivity.html"
       }
     ],
     "sourceTermsEn": [
-      "S3 Cross-Region Replication (CRR)",
-      "Least operational overhead",
-      "Cross-Region Replication",
-      "Operational overhead",
-      "AWS Direct Connect",
+      "static content",
+      "S3 bucket",
+      "S3 File Gateway",
+      "S3 Multi-Region Access Point",
+      "Cross-Region Replication (CRR)",
+      "AWS Lambda",
       "Site-to-Site VPN",
       "AWS PrivateLink",
-      "Direct Connect",
-      "cross-Region",
-      "File Gateway",
-      "on-premises",
-      "PrivateLink",
-      "Reliability",
-      "AWS Lambda",
-      "Amazon S3",
-      "S3 bucket",
-      "Regions",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "LEAST",
-      "AWS",
-      "aws",
-      "CRR",
-      "VPN",
-      "S3"
+      "AWS Direct Connect",
+      "public internet"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "S3 Cross-Region Replication (CRR)",
-        "meaning": "replicate new/updated objects ระหว่าง buckets ในคนละ Region เมื่อกำหนด versioning และ permissions"
+        "term": "Static content",
+        "meaning": "เนื้อหาที่ไม่เปลี่ยนตามผู้ใช้ เช่น ไฟล์และรูปภาพ"
       },
       {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+        "term": "S3 File Gateway",
+        "meaning": "Storage Gateway ที่ให้ไฟล์จาก on-premises เขียนเข้า S3"
       },
       {
-        "term": "Cross-Region Replication",
-        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+        "term": "S3 Multi-Region Access Point",
+        "meaning": "endpoint เดียวที่ route คำขอไป bucket หลาย Region"
       },
       {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+        "term": "Cross-Region Replication (CRR)",
+        "meaning": "การคัดลอก object ข้าม Region อัตโนมัติ"
       },
       {
         "term": "Site-to-Site VPN",
-        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
+        "meaning": "การเชื่อมต่อเข้ารหัสระหว่าง on-premises กับ AWS ผ่านอินเทอร์เน็ต"
       },
       {
         "term": "AWS PrivateLink",
-        "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
+        "meaning": "การเข้าถึง service แบบส่วนตัวผ่านเครือข่าย AWS"
       },
       {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
+        "term": "AWS Direct Connect",
+        "meaning": "การเชื่อมต่อเครือข่ายเฉพาะจาก on-premises ไป AWS"
       },
       {
-        "term": "File Gateway",
-        "meaning": "local file protocol interface กับ S3 พร้อม cache"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Reliability",
-        "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CRR",
-        "meaning": "Cross-Region Replication คือการ replicate S3 objects ไป bucket ใน Region อื่น"
-      },
-      {
-        "term": "VPN",
-        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+        "term": "Public internet",
+        "meaning": "เครือข่ายสาธารณะที่ไม่ได้ควบคุมโดยองค์กร"
       }
-    ]
+    ],
+    "format": 2
   },
   "515": {
     "stemTh": "บริษัทกำลังย้ายศูนย์ข้อมูลไป AWS Cloud และต้องการทำให้เสร็จเร็วที่สุด บริษัทมีแอปหลายตัวที่รันบน VMware VM หลายร้อยเครื่อง\nแต่ละ VM มี Windows shared folder ที่มีไฟล์ร่วมขนาดใหญ่กว่า 100 GB\nทีม compliance ต้องการ change request ที่ยื่นและอนุมัติก่อนติดตั้งหรือแก้ไขซอฟต์แวร์บน VM ทุกครั้ง บริษัทมี Direct Connect 10 Gbps\nชุดขั้นตอนใดทำให้การย้ายเสร็จในเวลาน้อยที่สุด?",
@@ -1346,93 +1362,154 @@
     "format": 2
   },
   "520": {
-    "stemTh": "บริษัทแห่งหนึ่งมีฟังก์ชัน AWS Lambda หลายฟังก์ชันที่เขียนด้วยภาษา Python ฟังก์ชันต่างๆ ได้รับการปรับใช้แล้ว\nด้วยประเภทการใช้งานแพ็คเกจ .zip ฟังก์ชันใช้เลเยอร์ Lambda ที่ประกอบด้วย\nไลบรารีและแพ็คเกจทั่วไปในไฟล์ .zip แพ็คเกจ Lambda .zip และเลเยอร์ Lambda .zip\nไฟล์จะถูกจัดเก็บไว้ในที่เก็บข้อมูล Amazon S3\nบริษัทต้องใช้การสแกนฟังก์ชัน Lambda และ Lambda โดยอัตโนมัติ\nเลเยอร์เพื่อระบุ CVE เซ็ตย่อยของฟังก์ชัน Lambda จะต้องได้รับการสแกนโค้ดอัตโนมัติ\nตรวจจับการรั่วไหลของข้อมูลที่อาจเกิดขึ้นและช่องโหว่อื่นๆ การสแกนโค้ดจะต้องเกิดขึ้นเฉพาะสำหรับ\nฟังก์ชัน Lambda ที่เลือก ไม่ใช่ฟังก์ชัน Lambda ทั้งหมด\nการดำเนินการใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "stemTh": "บริษัทมี Lambda function หลายตัวเขียนด้วย Python deploy แบบ .zip package ใช้ Lambda layer ที่เก็บ library ร่วม และไฟล์ .zip ทั้งหมดเก็บใน S3 bucket\nบริษัทต้องสแกน Lambda function และ layer อัตโนมัติเพื่อหา CVE และให้เฉพาะ function ที่เลือกได้รับการสแกนโค้ดเพื่อหาการรั่วไหลของข้อมูลและช่องโหว่อื่น ไม่ใช่ทุก function\nชุดการกระทำใดสามข้อตรงตามข้อกำหนด? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "เปิดใช้งาน Amazon Inspector เริ่มการสแกน CVE อัตโนมัติ",
-      "B": "เปิดใช้งานการสแกนมาตรฐาน Lambda และการสแกนโค้ด Lambda ใน\nAmazon Inspector.",
-      "C": "เปิดใช้งาน Amazon GuardDuty เปิดใช้งานคุณลักษณะการป้องกัน Lambda ใน GuardDuty.",
-      "D": "เปิดใช้งานการสแกนในการตั้งค่าจอภาพของฟังก์ชัน Lambda ที่\nต้องการการสแกนโค้ดฟังก์ชัน",
-      "E": "Tag Lambda ที่ไม่จำเป็นต้องสแกนโค้ด ในแท็ก ให้ระบุคีย์ของ\nInspectorCodeExclusion และค่าของ LambdaCodeScanning.",
-      "F": "ใช้ Amazon Inspector เพื่อสแกน 3 บัคเก็ตที่มีแพ็คเกจ Lambda .zip\nและไฟล์ Lambda เลเยอร์ .zip สำหรับการสแกนโค้ด"
+      "A": "เปิดใช้ **Amazon Inspector** และเริ่มการสแกน **CVE** อัตโนมัติ",
+      "B": "เปิดใช้ **Lambda standard scanning** และ **Lambda code scanning** ใน **Amazon Inspector**",
+      "C": "เปิดใช้ **Amazon GuardDuty** และเปิดฟีเจอร์ **Lambda Protection**",
+      "D": "เปิดการสแกนในการตั้งค่า **Monitor settings** ของ **Lambda function** ที่ต้องการสแกนโค้ด",
+      "E": "ติด **tag** ให้ **Lambda function** ที่ไม่ต้องสแกนโค้ด โดยใช้ **key** `**InspectorCodeExclusion**` และ **value** `**LambdaCodeScanning**`",
+      "F": "ใช้ **Amazon Inspector** สแกน **S3 bucket** ที่เก็บไฟล์ .**zip** ของ **Lambda** และ **layer** เพื่อสแกนโค้ด"
     },
-    "answerTh": "คำตอบ A, B และ D: Inspector เปิด Lambda standard scanning สำหรับ package CVEs และ Lambda code scanning สำหรับ source code; เปิดเฉพาะ function ที่ต้อง code scan ผ่าน Monitor settings ตามข้อกำหนด",
+    "answerTh": "คำตอบ **A**, **B**, **D**\n\n**A** — เปิด **Amazon Inspector** เพื่อสแกนช่องโหว่ **CVE** ของ **Lambda function** และ **layer** อัตโนมัติ\n\n**B** — เปิด **Lambda standard scanning** สำหรับ **CVE** ของ **package** และ **Lambda code scanning** สำหรับการสแกนโค้ดใน **Inspector**\n\n**D** — เปิดการสแกนโค้ดรายฟังก์ชันผ่าน **Monitor settings** เฉพาะ **function** ที่ต้องการ จึงไม่สแกนทุกตัว",
     "distractorsTh": {
-      "C": "GuardDuty Lambda Protection วิเคราะห์ network activity เพื่อหา threats ไม่ใช่ CVE/source-code scan",
-      "E": "โจทย์ระบุเลือก functions ที่ต้อง scan; เปิด monitor settings เฉพาะ function นั้นตรงกว่าใช้ exclusion tag",
-      "F": "Inspector ไม่สแกน arbitrary source ZIP files ใน S3 เป็น Lambda code scan; เปิดบน deployed Lambda resources"
+      "C": "**GuardDuty Lambda Protection** ตรวจพฤติกรรมระหว่างที่ **function** รันเพื่อหาภัยคุกคาม ไม่ได้สแกน **CVE** หรือโค้ดตามข้อกำหนด",
+      "E": "ตัวเลือกนี้ใช้การยกเว้นด้วย **tag** แทนการเปิดรายฟังก์ชันตามเฉลย และยังไม่ได้ยืนยันจาก **docs** ว่า **key/value** ที่ระบุคือการยกเว้นของ **Inspector** จริง",
+      "F": "การสแกนของ **Inspector** ทำกับ **Lambda function** และ **layer** ที่อยู่ในบัญชี ไม่ได้สแกนไฟล์ .**zip** ที่เก็บใน **S3 bucket** โดยตรง"
     },
-    "shortNoteTh": "• Inspector standard scanning ตรวจ package vulnerabilities ของ deployed Lambda • Code scanning วิเคราะห์ code vulnerabilities/secrets ตาม supported runtimes • Lambda layer dependencies scan coverage/configuration verify ใน current console • GuardDuty Lambda Protection เป็น network threat detection ต่างวัตถุประสงค์",
-    "overviewTh": "เปิด Inspector automated Lambda standard scanning account-wide; เปิด Lambda code scanning integration; เลือก Monitor settings เฉพาะ functions ที่อยู่ใน scope code scan; ตรวจ findings สำหรับ functions/layers",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CVE** รหัสช่องโหว่ที่เผยแพร่สาธารณะ\n• **Lambda layer** ชุด **library** ที่แชร์ให้ **function** หลายตัว\n• **Amazon Inspector** บริการสแกนช่องโหว่ของ **Lambda** และ **EC2**\n• **Lambda standard scanning** / **code scanning** การสแกน **package** และการสแกนโค้ดของ **Lambda**\n• **Monitor settings** การตั้งค่าการสแกนรายฟังก์ชัน\n• ตัวหลอก: **GuardDuty Lambda Protection**, **tag** ยกเว้น และการสแกน **S3** โดยตรง",
+    "overviewTh": "ดีไซน์ที่ชนะเปิดการสแกนระดับบริการก่อน แล้วเลือกเฉพาะฟังก์ชันที่ต้องการการสแกนโค้ด:\n1) เปิด Inspector และ Lambda scanning\n2) เปิดการสแกนโค้ดรายฟังก์ชันที่ต้องการผ่าน Monitor settings\n3) ผลการสแกน CVE และโค้ดแสดงใน Inspector\nภาพด้านล่างแบ่งเป็นสามชั้น: Lambda และ layer → Inspector → ผลการสแกน",
     "overviewFlow": [
-      "Deployed Lambda functions + layers",
-      "Inspector standard CVE scan",
-      "Selected functions → code scan",
-      "Findings for remediation"
+      "เปิด Inspector และการสแกน Lambda",
+      "Inspector สแกน CVE ของ function และ layer",
+      "เปิดการสแกนโค้ดเฉพาะฟังก์ชันที่เลือก",
+      "รายงานผลใน Inspector"
     ],
-    "memoryTipTh": "CVE scan ใช้ Inspector standard; ตรวจ data leak ใน source code ใช้ Inspector code scanning และเลือกเฉพาะ functions",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทรัพยากร",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Lambda functions + layer",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Function Python และ layer",
+                  "detail": "deploy แบบ .zip",
+                  "via": "ถูกสแกน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การสแกน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon Inspector",
+              "tag": "เปิดตามคำตอบ A และ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CVE และ standard scanning",
+                  "detail": "สแกนทุก function",
+                  "via": "สแกน"
+                },
+                {
+                  "title": "Code scanning รายฟังก์ชัน",
+                  "detail": "เปิดตามคำตอบ D",
+                  "via": "สแกนโค้ด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ผลการสแกนใน Inspector",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รายงานช่องโหว่",
+                  "detail": "CVE และข้อบกพร่องของโค้ด",
+                  "via": "รายงาน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda → Inspector (scan path)",
+        "Inspector → ผลการสแกน (report path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "sourceCaveatTh": "ยึดตามคำตัดสินของผู้ใช้ว่า A, B, D ถูก ยังไม่ได้ตรวจกับ docs ว่า Monitor settings และ tag ยกเว้น (ตัวเลือก E) ทำงานอย่างไรในคอนโซลปัจจุบัน",
+    "memoryTipTh": "สแกน CVE และโค้ด Lambda → เปิด Inspector (standard + code scanning) แล้วเปิด code scanning รายฟังก์ชันที่ต้องการ (GuardDuty ไม่ใช่คำตอบ)",
     "references": [
       {
-        "label": "Inspector Lambda scanning",
-        "url": "https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html"
+        "label": "Amazon Inspector: ภาพรวม",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
       }
     ],
     "sourceTermsEn": [
-      "InspectorCodeExclusion",
-      "LambdaCodeScanning",
       "AWS Lambda",
-      "deployment",
-      "Amazon S3",
-      "GuardDuty",
-      "Inspector",
+      "Python",
+      ".zip package",
+      "Lambda layer",
       "S3 bucket",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "CVE",
-      "S3"
+      "CVEs",
+      "Amazon Inspector",
+      "Lambda standard scanning",
+      "Lambda code scanning",
+      "Monitor settings",
+      "tag",
+      "Amazon GuardDuty",
+      "Lambda Protection"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "InspectorCodeExclusion",
-        "meaning": "vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report"
-      },
-      {
-        "term": "LambdaCodeScanning",
-        "meaning": "serverless compute สำหรับ validation/business logic และ DynamoDB SDK calls"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "GuardDuty",
-        "meaning": "บริการตรวจจับภัยคุกคามจาก logs และ signals ของบัญชี เครือข่าย และ workloads"
-      },
-      {
-        "term": "Inspector",
-        "meaning": "vulnerability management และค้นหาความเสี่ยง ไม่ใช่ patch deployment report"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
         "term": "CVE",
-        "meaning": "Common Vulnerabilities and Exposures คือรหัสอ้างอิงช่องโหว่ซอฟต์แวร์ที่เผยแพร่สู่สาธารณะ"
+        "meaning": "รหัสช่องโหว่ที่เผยแพร่สาธารณะ เช่น CVE-2024-xxxx"
+      },
+      {
+        "term": "Lambda layer",
+        "meaning": "ชุด library ที่แชร์ให้ Lambda function หลายตัวใช้ร่วมกัน"
+      },
+      {
+        "term": "Amazon Inspector",
+        "meaning": "บริการสแกนช่องโหว่ของ Lambda, EC2 และ container image"
+      },
+      {
+        "term": "Lambda code scanning",
+        "meaning": "การสแกนโค้ดของ Lambda function เพื่อหาข้อบกพร่องและการรั่วไหลของข้อมูล"
+      },
+      {
+        "term": "Monitor settings",
+        "meaning": "การตั้งค่าการสแกนของ function ในคอนโซล"
+      },
+      {
+        "term": "Tag",
+        "meaning": "คู่ key/value ที่ติดกับทรัพยากรเพื่อกรองหรือยกเว้น"
+      },
+      {
+        "term": "Amazon GuardDuty",
+        "meaning": "บริการตรวจจับภัยคุกคามจาก log และ activity"
+      },
+      {
+        "term": "Lambda Protection",
+        "meaning": "ฟีเจอร์ของ GuardDuty ที่ตรวจพฤติกรรมระหว่างการรัน Lambda"
       }
-    ]
+    ],
+    "format": 2
   }
 }

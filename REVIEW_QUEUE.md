@@ -2,19 +2,14 @@
 
 (ดูกติกาใน CLAUDE.md หัวข้อ 6 และ 7 — อัปเดตไฟล์นี้ทุกครั้งที่เจอรายการใหม่)
 
-## A. เฉลยที่น่าจะผิด — ยังไม่แก้ รอ William ตรวจ
+## A. เฉลยที่น่าจะผิด — ไม่มีรายการรอตรวจแล้ว
 
-ข้อเหล่านี้ยังไม่ได้เปลี่ยน `ANSWER_OVERRIDES` (479 ตัดสินใจแล้ว ดูหัวข้อ A1) ข้อ 487, 514, 520, 527 มีร่าง note ที่โครงสร้างเหมือน format 2 แต่ไม่มี flag `"format": 2` อยู่ใน commit `36d51a3` ทั้งที่เฉลยยังน่าสงสัย (progress จึงไม่นับเป็นเสร็จ) — คงไว้ตามคำสั่ง "ที่เหลือเหมือนเดิม" รอ William ตัดสินว่าจะเก็บหรือลบ
+ทั้งสี่ข้อด้านล่างตัดสินใจแล้ว (ดูหัวข้อ A1) และ 479 เปลี่ยนเป็น A ใน `ANSWER_OVERRIDES` แล้ว
 
-| ข้อ | เฉลยปัจจุบัน | น่าจะถูก | เหตุผลที่สงสัย + ลิงก์ docs | สถานะ |
-|---:|:---:|:---:|---|---|
-| 487 | A | ยังไม่แน่ใจ (ลองดู B หรือ D) | โจทย์ระบุว่าบริษัท **เริ่ม Migration Evaluator assessment แล้ว** จึงควรใช้ Migration Evaluator Collector แต่เฉลย A ให้ใช้ Application Discovery Agent และดาวน์โหลด Quick Insights จาก **Migration Hub** ซึ่งไม่ตรงกับข้อ 528 ที่ระบุว่า Quick Insights มาจาก Migration Evaluator https://docs.aws.amazon.com/migrationhub/latest/ug/migration-evaluator.html | รอตรวจ |
-| 514 | A, E | ยังไม่แน่ใจ | ตัวเลือก E ให้ใช้ **PrivateLink และ Direct Connect** เชื่อมกับ **S3 Multi-Region Access Point** ซึ่งต้องตรวจว่า MRAP รองรับการเข้าถึงผ่าน PrivateLink หรือไม่ (ผมยังไม่ได้ยืนยันจาก docs) https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPointPermissions.html | รอตรวจ |
-| 520 | A, B, D | ยังไม่แน่ใจ (D น่าสงสัย) | เฉลย D ให้เปิดการสแกนใน **Monitor settings** ของ Lambda ซึ่งยังไม่ได้ยืนยัน และตัวเลือก E ใช้ค่า tag `LambdaCodeScanning` ซึ่งอาจไม่ตรงกับ tag ที่ Inspector ใช้ยกเว้นการสแกน ควรตรวจ docs ว่า Inspector code scanning ควบคุมด้วย tag ใด https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html | รอตรวจ |
-| 527 | A, E | ยังไม่แน่ใจ | เฉลย E ใช้ condition `s3:DataAccessPointArn` ใน **bucket policy** ซึ่งต้องตรวจว่าเงื่อนไขนี้ใช้ใน bucket policy ได้จริงและเหมาะกับข้ามบัญชี ตัวเลือก B ระบุ access point ใน account ของ data scientists ซึ่งไม่ตรงกับ bucket ที่อยู่คนละ account https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html | รอตรวจ |
 
 ### A1. ตัดสินใจแล้ว (ไม่อยู่ในรายการรอตรวจ)
 
+- **487, 514, 520, 527**: William ยืนยันให้ใช้เฉลยเดิม (487 A, 514 A, E, 520 A, B, D, 527 A, E) และร่าง note เดิมถูกแทนด้วย format 2 ครบแล้ว ข้อสังเกตบางจุดที่ยังไม่ได้ตรวจกับ docs ระบุไว้ใน `sourceCaveatTh` ของแต่ละข้อ
 - **479**: William ตัดสินใจให้ใช้เฉลย **A** (เฉลยเดิมในไฟล์คือ C) → เพิ่ม `479: ["A"]` ใน `ANSWER_OVERRIDES` แล้ว และเขียน study note format 2 ตามเฉลย A แล้ว ข้อสังเกตที่ยังค้างคือ C ให้ CloudFront Functions อ่าน JWT ที่เข้ารหัส ซึ่งยังไม่ได้ยืนยันจาก docs (ดู `sourceCaveatTh` ในโน้ต)
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
@@ -25,7 +20,6 @@
 |---:|---|---|
 | 485 | `Lambda function. and stored` | `Lambda function, and stored` |
 | 486 | ตัวเลือก D `Region Associate` | `Region. Associate` |
-| 487 | ตัวเลือก B `QuickSight When` | `QuickSight. When` |
 | 488 | ตัวเลือก D `Gateway AP! Configure` | `Gateway API. Configure` |
 | 491 | ตัวเลือก C `SnapStar` | `SnapStart` (พบ `SnapStar` รวม 6 จุดในไฟล์ แก้ทั้งหมด) |
 | 492 | ตัวเลือก D `Verity` | `Verify` |
@@ -48,7 +42,6 @@
 | 515 | โจทย์ `fled` | `filed` |
 | 515 | ตัวเลือกที่สองที่มีป้าย `C.` ซ้ำ | `E.` (ทำให้ตัวเลือกเรียง A–E ครบ) |
 | 516 | ตัวเลือก A, C `CloudTraii` / `CloudTral` | `CloudTrail` |
-| 520 | ตัวเลือก F `the 3 bucket` | `the S3 bucket` |
 | 526 | โจทย์ `Accompany is building` | `Company is building` |
 | 526 | ตัวเลือก D `AWS loT Core` | `AWS IoT Core` |
 | 526 | ตัวเลือก C `AWS Lambda,` | `AWS Lambda` |
@@ -111,7 +104,6 @@
 
 ## D. ข้อที่ถูกข้ามเพราะรอตรวจเฉลย
 
-ข้อเหล่านี้เฉลยยังน่าสงสัยและยังไม่แก้เฉลย แต่ยังมีร่าง note ที่ไม่มี flag format 2 จากรอบก่อน (ขัดกับกติกาหัวข้อ 6 — รอ William ตัดสิน) — รายละเอียดดูที่หัวข้อ A
-- 487, 514, 520, 527
+ไม่มีข้อที่ข้ามแล้ว — 479, 487, 514, 520, 527 ตัดสินใจแล้วและมี note format 2 ครบ (ดูหัวข้อ A1)
 
 ข้อที่มี note แล้วแต่มี caveat ให้ตรวจเพิ่ม (ไม่ได้ข้าม): 483 (ตัวเลือก A หาย), 492, 524 (ความสามารถ Trusted Advisor ส่งผลรายอินสแตนซ์ไป EventBridge), 512 (การให้ Rekognition ดึงไฟล์ผ่าน file gateway)
