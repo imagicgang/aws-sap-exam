@@ -10,6 +10,8 @@ Exit code is 1 if any ERROR is found in a checked format-2 question.
 """
 from __future__ import annotations
 
+import re
+
 import json
 import sys
 from pathlib import Path
@@ -54,7 +56,7 @@ def check_format2(q: dict) -> tuple[list[str], list[str]]:
     for r in refs:
         if not str(r.get("url", "")).startswith(DOCS_PREFIX):
             errors.append(f"reference not under {DOCS_PREFIX}: {r.get('url')}")
-        if "search" in str(r.get("url", "")).lower():
+        if re.search(r"(^|[/?&=_.-])search([/?&=_.-]|$)", str(r.get("url", "")).lower()):
             errors.append(f"reference looks like a search page: {r.get('url')}")
 
     d = s.get("diagram")

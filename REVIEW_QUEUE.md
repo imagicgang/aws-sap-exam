@@ -17,6 +17,7 @@
 | ข้อ | เฉลยปัจจุบัน | น่าจะถูก | เหตุผลที่สงสัย + ลิงก์ docs | สถานะ |
 |---:|:---:|:---:|---|---|
 | 20 | A | D (น่าจะถูกกว่า) | โจทย์ถามต้นทุนต่ำสุดและไม่สนใจ retrieval แต่ S3 One Zone-IA มีราคาต่อ GB สูงกว่า S3 Glacier Deep Archive ทั้งตัวเลือก A และ D ใช้ "website hosting" ร่วมกับ "interface endpoint" ซึ่งต้องตรวจว่า website endpoint รองรับ interface endpoint หรือไม่ https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html และราคาใน https://aws.amazon.com/s3/storage-classes/ | รอตรวจ |
+| 44 | D | น่าจะยังไม่ถูก (ต้องหาเงื่อนไขอื่น) | ตัวเลือก D ใช้ condition key `aws:SourceIp` ซึ่งเป็น IP ของผู้เรียก API ไม่ใช่ CIDR ของกฎ security group จึงบล็อก 0.0.0.0/0 ไม่ได้ตรงตัว ควรใช้ `ec2:CidrIp` สำหรับ `ec2:AuthorizeSecurityGroupIngress` (ไม่มีในตัวเลือก) https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonec2.html และ https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html | รอตรวจ (มี note เก่าแบบไม่มี format 2 ค้างอยู่ใน study-notes-041-050.json) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -99,13 +100,14 @@
 ### ตัวอย่างที่แก้เฉพาะคำ 'AWSAmazon' → 'Amazon' (ข้อ 192) ก็รวมอยู่ในตารางแล้ว
 
 
-### B4. typo รอบ 1–474 (ชุดแรก: ข้อ 15, 26, 27, 29, 284)
+### B4. typo รอบ 1–474 (ชุดแรก: ข้อ 15, 26, 27, 29, 40, 284)
 
 | ข้อ | เดิม | แก้เป็น |
 |---:|---|---|
 | 15 | โจทย์ `Route 53.During` และ `53.Which` | `Route 53. During`, `53. Which` |
 | 26 | โจทย์ `days.A` และ `application.Which` | `days. A`, `application. Which` |
 | 27 | ตัวเลือก B `Dynamo DB` | `DynamoDB` |
+| 40 | โจทย์ `1 ТВ` (ตัว Т และ В เป็น Cyrillic) | `1 TB` |
 | 29 | โจทย์ `a value or “compliance”` | `a value of “compliance”` |
 | 284 | ตัวเลือก C `Dynamo DB auto scaling` | `DynamoDB auto scaling` |
 
