@@ -2298,7 +2298,7 @@ Scaling group that is configured as a target group for an Application Load Balan
 The company is using an Amazon CloudFront distribution to distribute the application globally.
 The CloudFront distribution uses the ALB as an origin. The company uses Amazon Route 53 for
 DNS and has created an A record of www.example.com for the CloudFront distribution.
-A solutions architect must configure the application so that itis highly available and fault
+A solutions architect must configure the application so that it is highly available and fault
 tolerant.
 Which solution meets these requirements?
 A Provision a full, secondary application deployment in a different AWS Region. Update
@@ -2423,7 +2423,7 @@ A companyʼs factory and automation applications are running in a single VPC. Mo
 applications run on a combination of Amazon EC2, Amazon Elastic Container Service (Amazon
 ECS), and Amazon RDS.
 The company has software engineers spread across three teams. One of the three teams owns
-each application, and each time is responsible for the cost and performance of all of its
+each application, and each team is responsible for the cost and performance of all of its
 applications. Team resources have tags that represent their application and team. The teams
 use IAM access for daily activities.
 The company needs to determine which costs on the monthly AWS bill are attributable to each
@@ -2431,7 +2431,7 @@ application or team. The company also must be able to create reports to compare 
 the last 12 months and to help forecast costs for the next 12 months. A solutions architect must
 recommend an AWS Billing and Cost Management solution that provides these cost reports.
 Which combination of actions will meet these requirements? (Choose three.)
-A Activate the user-define cost allocation tags that represent the
+A Activate the user-defined cost allocation tags that represent the
 application and the team.
 B Activate the AWS generated cost allocation tags that represent the application and the
 team.
@@ -2561,7 +2561,7 @@ continuous operation of the application.
 
 ### Question 59
 
-A solutions architect needs to copy data from an Amazon S3 bucket m an AWS account to a
+A solutions architect needs to copy data from an Amazon S3 bucket in an AWS account to a
 new S3 bucket in a new AWS account. The solutions architect must implement a solution that
 uses the AWS CLI.
 Which combination of steps will successfully copy the data? (Choose three.)
@@ -2578,7 +2578,7 @@ to the user.
 D Create an IAM policy in the destination account. Configure the policy
 to allow a user in the destination account to list contents and get
 objects in the source bucket, and to list contents, put objects, and set
-objectACLs in the destination bucket. Attach the policy to the user.
+object ACLs in the destination bucket. Attach the policy to the user.
 E Run the aws s3 sync command as a user in the source account. Specify the source
 and destination buckets to copy the data.
 F Run the aws s3 sync command as a user in the destination account.

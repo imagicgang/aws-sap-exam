@@ -111,6 +111,16 @@
 | 29 | โจทย์ `a value or “compliance”` | `a value of “compliance”` |
 | 284 | ตัวเลือก C `Dynamo DB auto scaling` | `DynamoDB auto scaling` |
 
+### B5. typo รอบ 51–60 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 52 | โจทย์ `itis highly available` | `it is highly available` |
+| 55 | โจทย์ `each time is responsible` | `each team is responsible` |
+| 55 | ตัวเลือก A `user-define cost allocation tags` | `user-defined cost allocation tags` |
+| 59 | โจทย์ `bucket m an AWS account` | `bucket in an AWS account` |
+| 59 | ตัวเลือก D `objectACLs` | `object ACLs` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
