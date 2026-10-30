@@ -1068,111 +1068,119 @@
     "format": 2
   },
   "400": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังใช้งานแอปพลิเคชัน serverless ที่ประกอบด้วยฟังก์ชัน AWS Lambda หลายฟังก์ชัน\nและตาราง Amazon DynamoDB บริษัทได้สร้างฟังก์ชันการทำงานใหม่ๆที่จำเป็นต้องมี\nฟังก์ชัน Lambda เพื่อเข้าถึงคลัสเตอร์ Amazon Neptune DB คลัสเตอร์ Neptune DB ตั้งอยู่\nในสามซับเน็ตใน VPC\nโซลูชันใดที่เป็นไปได้ที่จะอนุญาตให้ฟังก์ชัน Lambda เข้าถึง Neptune DB\nคลัสเตอร์และตาราง DynamoDB? (เลือกสอง)",
+    "stemTh": "แอป serverless ประกอบด้วย **AWS Lambda** หลายตัวและ **Amazon DynamoDB** tables บริษัทเพิ่มฟังก์ชันใหม่ที่ให้ Lambda เข้าถึง **Amazon Neptune** DB cluster ซึ่งอยู่ใน 3 subnet ของ VPC\nโซลูชันที่เป็นไปได้ข้อใดให้ Lambda เข้าถึงทั้ง Neptune cluster และ DynamoDB tables ได้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "สร้างเครือข่ายย่อยสาธารณะสามเครือข่ายใน Neptune VPC และกำหนดเส้นทางการรับส่งข้อมูลผ่านอินเทอร์เน็ต\nเกตเวย์ โฮสต์ฟังก์ชัน Lambda ในเครือข่ายย่อยสาธารณะใหม่ 3 เครือข่าย",
-      "B": "สร้างเครือข่ายย่อยส่วนตัว 3 เครือข่ายใน Neptune VPC และกำหนดเส้นทางอินเทอร์เน็ต\nการรับส่งข้อมูลผ่าน NAT gateway โฮสต์ฟังก์ชัน Lambda ในสามฟังก์ชัน\nเครือข่ายย่อยส่วนตัวใหม่",
-      "C": "โฮสต์ฟังก์ชัน Lambda ภายนอก VPC อัพเดต Neptune security group เพื่ออนุญาต\nเข้าถึงจากช่วง IP ของฟังก์ชัน Lambda",
-      "D": "โฮสต์ฟังก์ชัน Lambda ภายนอก VPC สร้าง VPC endpoint สำหรับ Neptune\nและมีฟังก์ชัน Lambda เข้าถึง Neptune ผ่าน VPC endpoint.",
-      "E": "สร้างเครือข่ายย่อยส่วนตัวสามเครือข่ายใน Neptune VPC โฮสต์ Lambda\nทำงานในเครือข่ายย่อยที่แยกใหม่สามเครือข่าย สร้าง VPC endpoint สำหรับ\nDynamoDB และกำหนดเส้นทางการรับส่งข้อมูล DynamoDB ไปยัง VPC endpoint"
+      "A": "สร้าง **public subnet** สามตัวใน **VPC** ของ **Neptune** ส่งทราฟฟิกผ่าน **internet gateway** และวาง **Lambda** ไว้ใน **public subnet** ใหม่",
+      "B": "สร้าง **private subnet** สามตัวใน **VPC** ของ **Neptune** ส่งทราฟฟิกอินเทอร์เน็ตผ่าน **NAT gateway** และวาง **Lambda** ไว้ใน **private subnet** ใหม่",
+      "C": "วาง **Lambda** นอก **VPC** และอัปเดต **security group** ของ **Neptune** ให้อนุญาต **IP range** ของ **Lambda**",
+      "D": "วาง **Lambda** นอก **VPC** สร้าง **VPC endpoint** สำหรับ **Neptune** และให้ **Lambda** เข้า **Neptune** ผ่าน **endpoint**",
+      "E": "สร้าง **private subnet** สามตัวใน **VPC** ของ **Neptune** วาง **Lambda** ไว้ใน **isolated subnet** ใหม่ และสร้าง **VPC endpoint** สำหรับ **DynamoDB** แล้วส่งทราฟฟิก **DynamoDB** ไป **endpoint**"
     },
-    "answerTh": "เฉลย B และ E ตั้งใจให้ Lambda ผูกกับ private subnets ใน VPC เดียวกับ Neptune และเพิ่ม DynamoDB gateway endpoint เพื่อให้เรียกทั้ง Neptune ภายใน VPC และ DynamoDB ผ่าน AWS network ได้; ตัวเลือก B กล่าวถึง NAT ซึ่งจำเป็นเฉพาะเมื่อ function ต้องออก internet",
+    "answerTh": "คำตอบ **B**, **E** — **Lambda** ที่อยู่ใน **private subnet** ของ **VPC** เข้าถึง **Neptune** ได้โดยตรง และเข้า **DynamoDB** ได้ผ่าน **NAT gateway** (**B**) หรือ **VPC endpoint** (**E**) ส่วน **public subnet** ไม่ให้ **Lambda** มี **public IP** จึงออกอินเทอร์เน็ตไม่ได้",
     "distractorsTh": {
-      "A": "Lambda ใน public subnet ไม่ได้รับ public IP อัตโนมัติและไม่ทำให้ Neptune access เป็น public; private networking เหมาะกว่า",
-      "C": "Lambda นอก VPC ไม่สามารถ route ไป private Neptune endpoint และ Lambda IP ranges ไม่ใช่ source allowlist ที่เหมาะ",
-      "D": "ไม่มี VPC endpoint สำหรับให้ Lambda ภายนอก VPC ต่อ Neptune cluster แบบนี้; Neptune เป็น VPC resource"
+      "A": "**Lambda** ใน **public subnet** ไม่ได้รับ **public IP** ตามค่าเริ่มต้น จึงไม่สามารถออกอินเทอร์เน็ตผ่าน **internet gateway** ได้",
+      "C": "**Lambda** ที่อยู่นอก **VPC** เข้าถึง **Neptune** ที่อยู่ใน **VPC** โดยตรงไม่ได้ และ **IP** ของ **Lambda** ไม่คงที่สำหรับ **security group**",
+      "D": "**Neptune** ไม่มี **VPC endpoint** ของตัวเองให้สร้างในลักษณะนี้ และ **Lambda** นอก **VPC** ยังเข้า **Neptune** ไม่ได้"
     },
-    "shortNoteTh": "• Lambda ที่เชื่อมกับ Neptune ต้อง attach กับ VPC subnets/security groups ที่ route ถึง cluster\n• DynamoDB gateway endpoint เพิ่ม route ใน subnet route tables เพื่อให้ DDB traffic ไม่ผ่าน NAT/IGW\n• ใช้ isolated subnets ได้หากไม่มี internet dependencies; NAT ไม่จำเป็นสำหรับ Neptune หรือ DynamoDB endpoint เอง\n• ตัวเลือก B/E ซ้ำซ้อนด้าน subnet placement; ใน implementation จริงวาง Lambda ใน private subnets เดียวกันและ associate endpoint routes ให้ครบ โดยเพิ่ม NAT เฉพาะ dependency ภายนอก",
-    "overviewTh": "กำหนด Lambda VPC config ให้ใช้ private subnets ใน AZs ที่มี Neptune connectivity, security group อนุญาต Lambda-to-Neptune port และเพิ่ม DynamoDB gateway endpoint ใน route tables ที่เกี่ยวข้อง; หากฟังก์ชันเรียก public services อื่นจึงเพิ่ม NAT egress",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Lambda** ใน **VPC** เข้า **Neptune** ที่อยู่ใน **VPC** ได้\n• **NAT gateway** ให้ **private subnet** ออกอินเทอร์เน็ตไปยัง **DynamoDB** ได้\n• **VPC endpoint** ของ **DynamoDB** เข้า **DynamoDB** โดยไม่ออกอินเทอร์เน็ต\n• ตัวหลอก: **public subnet**, **Lambda** นอก **VPC**, **VPC endpoint** ของ **Neptune**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ Lambda อยู่ใน VPC เดียวกับ Neptune:\n1) วาง Lambda ใน private subnet ของ VPC\n2) เข้า Neptune ภายใน VPC ได้โดยตรง\n3) เข้า DynamoDB ผ่าน NAT gateway หรือ VPC endpoint\nภาพด้านล่างแบ่งเป็นสามชั้น: Lambda ใน private subnet → Neptune ใน VPC และ DynamoDB ผ่าน NAT หรือ endpoint",
     "overviewFlow": [
-      "Lambda ENI in private VPC subnet",
-      "Security group path to Neptune cluster",
-      "DynamoDB gateway endpoint route",
-      "Neptune + DynamoDB resources"
+      "Lambda ทำงานใน private subnet ของ VPC",
+      "Lambda เรียก Neptune ภายใน VPC",
+      "Lambda เรียก DynamoDB ผ่าน NAT gateway หรือ VPC endpoint",
+      "ทั้งสองบริการเข้าถึงได้"
     ],
-    "memoryTipTh": "Lambda ต้องใช้ VPC database และ DynamoDB: วาง Lambda ใน private VPC subnets + DDB gateway endpoint; NAT เฉพาะเมื่อออก internet",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Compute",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Lambda functions",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เรียก Neptune และ DynamoDB",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เครือข่าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Private subnet ใน VPC + NAT gateway หรือ VPC endpoint",
+              "tag": "ตามคำตอบ B และ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่ใช่ public subnet",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Neptune (ใน VPC) + Amazon DynamoDB",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เข้าถึงได้ทั้งสองตัว",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda เข้า Neptune ภายใน VPC โดยตรง",
+        "Lambda เข้า DynamoDB ผ่าน NAT gateway หรือ VPC endpoint"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "Lambda ต้องเข้า Neptune ใน VPC และ DynamoDB → วาง Lambda ใน private subnet + NAT gateway หรือ VPC endpoint ของ DynamoDB (ไม่ใช่ public subnet, Lambda นอก VPC หรือ endpoint ของ Neptune)",
     "references": [
       {
-        "label": "Lambda VPC networking",
+        "label": "Lambda: configuring VPC access",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
       },
       {
-        "label": "DynamoDB gateway endpoint",
-        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/vpc-endpoints-dynamodb.html"
-      },
-      {
-        "label": "Neptune network access",
-        "url": "https://docs.aws.amazon.com/neptune/latest/userguide/access-graph-db.html"
+        "label": "DynamoDB: gateway VPC endpoints",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/vpc-gateway-endpoints.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon DynamoDB",
-      "Private subnet",
-      "Security group",
-      "VPC endpoint",
-      "NAT Gateway",
       "AWS Lambda",
-      "serverless",
-      "Serverless",
-      "DynamoDB",
-      "Amazon",
-      "Lambda",
-      "AWS",
-      "aws",
-      "NAT",
-      "VPC",
-      "DB",
-      "IP"
+      "Amazon DynamoDB",
+      "Amazon Neptune",
+      "public subnets",
+      "private subnets",
+      "NAT gateway",
+      "VPC endpoint",
+      "isolated subnets"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Private subnet",
-        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
-      },
-      {
-        "term": "Security group",
-        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
+        "term": "NAT gateway",
+        "meaning": "บริการที่ให้ทรัพยากรใน private subnet ออกอินเทอร์เน็ตได้โดยไม่รับการเชื่อมต่อขาเข้า"
       },
       {
         "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-      },
-      {
-        "term": "NAT Gateway",
-        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "NAT",
-        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "meaning": "ทางเข้าส่วนตัวไปยังบริการ AWS บางบริการจากภายใน VPC โดยไม่ผ่านอินเทอร์เน็ต"
       }
-    ]
+    ],
+    "format": 2
   }
 }
