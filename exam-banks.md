@@ -17116,7 +17116,7 @@ centralized application must be accessible from client applications running in t
 business units. The centralized application front end is configured with a Network Load Balancer
 (NLB) for scalability.
 Up to 10 business unit VPCs will need to be connected to the shared VPC. Some of the business
-unit VPC CIDR blocks overlap with the shared VPC, and some overlap with each other Network
+unit VPC CIDR blocks overlap with the shared VPC, and some overlap with each other. Network
 connectivity to the centralized application in the shared VPC should be allowed from authorized
 business unit VPCs only. Which network configuration should a solutions architect use to provide
 connectivity from the client applications in the business unit VPCs to the centralized application
@@ -17262,7 +17262,7 @@ proxy software.
 B Add a rule to the security group that is assigned to the proxy EC2 instances to allow all
 traffic between instances that have this security group. Assign this security group to
 all EC2 instances in the VPC.
-C Change the VPCs DHCP options set. Set the DNS server options to point to the
+C Change the VPC's DHCP options set. Set the DNS server options to point to the
 addresses of the proxy EC2 instances.
 D Assign one additional elastic network interface to each proxy EC2 instance. Ensure
 that one of these network interfaces has a route to the private subnets. Ensure that
