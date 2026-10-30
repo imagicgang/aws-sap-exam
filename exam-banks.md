@@ -4174,7 +4174,7 @@ A company is running applications on AWS in a multi-account environment. The com
 sales team and marketing team use separate AWS accounts in AWS Organizations.
 The sales team stores petabytes of data in an Amazon S3 bucket. The marketing team uses
 Amazon QuickSight for data visualizations. The marketing team needs access to data that the
-sates team stores in the S3 bucket. The company has encrypted the S3 bucket with an AWS Key
+sales team stores in the S3 bucket. The company has encrypted the S3 bucket with an AWS Key
 Management Service (AWS KMS) key. The marketing team has already created the IAM service
 role for QuickSight to provide QuickSight access in the marketing AWS account. The company
 needs a solution that will provide secure access to the data in the S3 bucket across AWS
@@ -4185,7 +4185,7 @@ sales account to copy the objects to the new S3 bucket in the marketing account.
 Update the QuickSight permissions in the marketing account to grant access to the
 new S3 bucket.
 B Create an SCP to grant access to the S3 bucket to the marketing account. Use AWS
-Resource Access Manager (AWS RAM) to share the KMS key from the sates account
+Resource Access Manager (AWS RAM) to share the KMS key from the sales account
 with the marketing account. Update the QuickSight permissions in the marketing
 account to grant access to the S3 bucket.
 C Update the S3 bucket policy in the marketing account to grant access to the
@@ -4194,7 +4194,7 @@ bucket. Grant decrypt access to the QuickSight role. Update the QuickSight
 permissions in the marketing account to grant access to the S3 bucket.
 D Create an IAM role in the sales account and grant access to the S3
 bucket. From the marketing account, assume the IAM role in the sales
-account to access the S3 bucket. Update the QuickSight rote, to
+account to access the S3 bucket. Update the QuickSight role, to
 create a trust relationship with the new IAM role in the sales account.
 
 **Suggested answer: D**
@@ -4262,13 +4262,13 @@ A In the production account, create a new IAM policy that allows read
 and write access to the S3 bucket.
 B In the development account, create a new IAM policy that allows read and write access
 to the S3 bucket.
-C In the production account, create a role Attach the new policy to the
+C In the production account, create a role. Attach the new policy to the
 role. Define the development account as a trusted entity.
-D In the development account, create a role. Attach the new policy to the role Define the
+D In the development account, create a role. Attach the new policy to the role. Define the
 production account as a trusted entity.
 E In the development account, create a group that contains all the IAM
 users of the design team Attach a different IAM policy to the group to
-allow the sts:AssumeRole action on the role In the production account.
+allow the sts:AssumeRole action on the role. In the production account.
 F In the development account, create a group that contains all the IAM users of the
 design team Attach a different IAM policy to the group to allow the sts:AssumeRole
 action on the role in the development account.
@@ -4306,8 +4306,7 @@ A Create a new Elastic Beanstalk application. Select a load-balanced environment
 Select all Availability Zones. Add a scale-out rule that will run if the maximum CPU
 utilization is over 85% for 5 minutes.
 B Create a second Elastic Beanstalk environment. Apply the traffic-splitting deployment
-policy. Specify a percentage of incoming traffic to direct to the new environment in the
-average CPU utilization is over 85% for 5 minutes.
+policy. Specify a percentage of incoming traffic to direct to the new environment if the average CPU utilization is over 85% for 5 minutes.
 C Modify the existing environmentʼs capacity configuration to use a
 load-balanced environment type. Select all Availability Zones. Add a
 scale-out rule that will run if the average CPU utilization is over 85%
@@ -4368,14 +4367,14 @@ month-end reporting.
 ### Question 106
 
 A company runs a Java application that has complex dependencies on VMs that are in the
-company's data center. The application is stable. but the company wants to modernize the
+company's data center. The application is stable, but the company wants to modernize the
 technology stack. The company wants to migrate the application to AWS and minimize the
 administrative overhead to maintain the servers.
 Which solution will meet these requirements with the LEAST code changes?
 A Migrate the application to Amazon Elastic Container Service (Amazon
 ECS) on AWS Fargate by using AWS App2Container. Store container
 images in Amazon Elastic Container Registry (Amazon ECR). Grant the
-ECS task execution role permission 10 access the ECR image
+ECS task execution role permission to access the ECR image
 repository. Configure Amazon ECS to use an Application Load
 Balancer (ALB). Use the ALB to interact with the application.
 B Migrate the application code to a container that runs in AWS Lambda. Build an Amazon
@@ -4420,7 +4419,7 @@ B Create an Amazon Simple Queue Service (Amazon SQS) queue. Configure API
 Gateway to direct traffic to the SQS queue instead of to the Lambda function.
 Configure the Lambda function to pull messages from the queue for processing.
 C Deploy the Lambda function to the us-west-2 Region. Create an API Gateway endpoint
-in us-west-2 10 direct traffic to the Lambda function in us-west-2. Configure AWS
+in us-west-2 to direct traffic to the Lambda function in us-west-2. Configure AWS
 Global Accelerator and an Application Load Balancer to manage traffic across the two
 API Gateway endpoints.
 D Deploy the Lambda function and an API Gateway endpoint to the us-
@@ -4454,10 +4453,9 @@ Which solution will meet these requirements?
 A In the AWS Billing and Cost Management console for the HR department's production
 account turn off RI sharing.
 B Remove the HR department's production AWS account from the organization. Add the
-account 10 the consolidating billing configuration only.
+account to the consolidated billing configuration only.
 C In the AWS Billing and Cost Management console. use the
-organizationʼs management account 10 turn off RI Sharing for the HR
-departments production AWS account.
+organizationʼs management account to turn off RI Sharing for the HR department's production AWS account.
 D Create an SCP in the organization to restrict access to the RIs. Apply the SCP to the
 OUs of the other departments.
 
@@ -4491,7 +4489,7 @@ to log in to an instance that is marked as unhealthy.
 B Enable EC2 instance termination protection. Use Session Manager to log in to an
 instance that is marked as unhealthy.
 C Set the termination policy to OldestInstance on the Auto Scaling group. Use Session
-Manager to log in to an instance that is marked an unhealthy.
+Manager to log in to an instance that is marked as unhealthy.
 D Suspend the Auto Scaling groupʼs Terminate process. Use Session
 Manager to log in to an instance that is marked as unhealthy.
 

@@ -172,6 +172,23 @@
 
 หมายเหตุ: ข้อ 96 อ้างถึง IAM policy ที่สร้างไว้ แต่ข้อความต้นฉบับไม่ได้แสดงเนื้อหา policy จึงตอบจากหลักการของ client-side encryption ด้วย KMS (ไม่สามารถตรวจกับ policy จริงได้)
 
+### B10. typo รอบ 101–110 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 101 | โจทย์ `sates team` และตัวเลือก B `sates account` | `sales team` / `sales account` |
+| 101 | ตัวเลือก D `Update the QuickSight rote, to` | `QuickSight role, to` |
+| 103 | ตัวเลือก C `create a role Attach` | `create a role. Attach` |
+| 103 | ตัวเลือก D `to the role Define` | `to the role. Define` |
+| 103 | ตัวเลือก E `on the role In the production account` | `on the role. In the production account` |
+| 104 | ตัวเลือก B `in the average CPU utilization` | `if the average CPU utilization` |
+| 106 | โจทย์ `is stable. but` | `is stable, but` |
+| 106 | ตัวเลือก A `permission 10 access` | `permission to access` |
+| 107 | ตัวเลือก C `in us-west-2 10 direct traffic` | `in us-west-2 to direct traffic` |
+| 108 | ตัวเลือก B `account 10 the consolidating billing` | `account to the consolidated billing` |
+| 108 | ตัวเลือก C `management account 10 turn off` และ `HR departments production` | `management account to turn off` และ `HR department's production` |
+| 109 | ตัวเลือก C `marked an unhealthy` | `marked as unhealthy` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
