@@ -1,670 +1,763 @@
 {
   "6": {
-    "stemTh": "บริษัทค้าปลีกจำเป็นต้องจัดเตรียมไฟล์ข้อมูลชุดหนึ่งให้กับบริษัทอื่นซึ่งก็คือบริษัทของตน\nพันธมิตรทางธุรกิจ ไฟล์เหล่านี้จะถูกบันทึกไว้ในที่เก็บข้อมูล Amazon S3 ภายใต้บัญชี A ซึ่ง\nเป็นของบริษัทค้าปลีก บริษัทพันธมิตรทางธุรกิจต้องการผู้ใช้ IAM หนึ่งราย\nUser_DataProcessor เพื่อเข้าถึงไฟล์จากบัญชี AWS ของตัวเอง (บัญชี B)\nบริษัทต้องทำการรวมขั้นตอนใดเพื่อให้ User_DataProcessor สามารถเข้าถึงได้\nS3 bucket สำเร็จหรือไม่ (เลือกสองรายการ)",
+    "stemTh": "บริษัทค้าปลีกต้องส่งชุดไฟล์ข้อมูลให้บริษัทคู่ค้า ไฟล์เก็บใน **Amazon S3** bucket ภายใต้ **Account A** ซึ่งเป็นของบริษัทค้าปลีก คู่ค้าต้องการให้ IAM user หนึ่งชื่อ User_DataProcessor จาก AWS account ของตัวเอง (Account B) เข้าถึงไฟล์ได้\nบริษัททั้งสองต้องดำเนินการขั้นตอนใดบ้างจึงจะทำให้ User_DataProcessor เข้าถึง S3 bucket ได้สำเร็จ? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "เปิดคุณลักษณะการแชร์ทรัพยากรข้าม origin (CORS) สำหรับ S3 bucket ในบัญชี\nA.",
-      "B": "ในบัญชี A ให้ตั้งค่า S3 bucket policy ดังต่อไปนี้:\n\n```json\n{\n  \"เอฟเฟกต์\": \"อนุญาต\",\n  \"การกระทำ\": [\"s3:GetObject\", \"s3:ListBucket\"],\n  \"ทรัพยากร\": \"arn:aws:s3:::AccountABucketName/*\"\n}\n```",
-      "C": "ในบัญชี A ให้ตั้งค่า S3 bucket policy ดังต่อไปนี้:\n\n```json\n{\n  \"เอฟเฟกต์\": \"อนุญาต\",\n  \"อาจารย์ใหญ่\": {\n    \"AWS\": \"arn:aws:iam::AccountB:user/User_DataProcessor\"\n  },\n  \"การกระทำ\": [\"s3:GetObject\", \"s3:ListBucket\"],\n  \"ทรัพยากร\": [\"arn:aws:s3:::AccountABucketName/*\"]\n}\n```",
-      "D": "ในบัญชี B ให้ตั้งค่าการอนุญาตของ User_DataProcessor เป็น\nต่อไปนี้:\n\n```json\n{\n  \"เอฟเฟกต์\": \"อนุญาต\",\n  \"การกระทำ\": [\"s3:GetObject\", \"s3:ListBucket\"],\n  \"ทรัพยากร\": \"arn:aws:s3:::AccountABucketName/*\"\n}\n```",
-      "E": "ในบัญชี B ให้ตั้งค่าการอนุญาตของ User_DataProcessor เป็นดังนี้:\n\n```json\n{\n  \"เอฟเฟกต์\": \"อนุญาต\",\n  \"อาจารย์ใหญ่\": {\n    \"AWS\": \"arn:aws:iam::AccountB:user/User_DataProcessor\"\n  },\n  \"การกระทำ\": [\"s3:GetObject\", \"s3:ListBucket\"],\n  \"ทรัพยากร\": [\"arn:aws:s3:::AccountABucketName/*\"]\n}\n```"
+      "A": "เปิด **cross-origin resource sharing** (**CORS**) สำหรับ **S3 bucket** ใน **Account A**",
+      "B": "ใน **Account A** ตั้ง **S3 bucket policy** ให้อนุญาต `**s3:GetObject**` และ `**s3:ListBucket**` บน `**arn:aws:s3:::AccountABucketName/***` (ไม่ระบุ **principal**)",
+      "C": "ใน **Account A** ตั้ง **S3 bucket policy** ที่อนุญาต **principal** เป็น `**arn:aws:iam::AccountB:user/User_DataProcessor**` ให้ `**s3:GetObject**` และ `**s3:ListBucket**`",
+      "D": "ใน **Account B** ตั้ง **permission** ของ **User_DataProcessor** ให้อนุญาต `**s3:GetObject**` และ `**s3:ListBucket**` บน `**arn:aws:s3:::AccountABucketName/***`",
+      "E": "ใน **Account B** ตั้ง **permission** ของ **User_DataProcessor** โดยระบุ **Principal** เป็น **User_DataProcessor** และอนุญาต `**s3:GetObject**` และ `**s3:ListBucket**`"
     },
-    "answerTh": "เฉลยตาม answer key คือ C และ D: การเข้าถึงข้ามบัญชีต้องอนุญาตทั้งสองฝั่ง—bucket policy ใน Account A ต้องเชื่อถือ principal จาก Account B และ IAM identity policy ใน Account B ต้องให้สิทธิ์แก่ User_DataProcessor\nข้อควรระวังจากการตรวจ PDF: JSON ในตัวเลือก C และ D ใส่ s3:ListBucket ไว้กับ ARN แบบ object (bucket/*) ซึ่งไม่ใช่ resource type ที่ถูกต้องสำหรับ ListBucket ตามเอกสาร AWS ควรแยก statement: s3:ListBucket ใช้ ARN ของ bucket โดยตรง และ s3:GetObject ใช้ ARN ของ object เช่น bucket/* ดังนั้น C,D เป็นคำตอบตามเจตนาข้อสอบเรื่อง cross-account แต่ JSON ตามต้นฉบับยังต้องแก้ก่อนใช้จริง",
+    "answerTh": "คำตอบ **C**, **D** — การเข้าถึงข้ามบัญชีต้องได้รับอนุญาตจาก สองฝั่ง ฝั่ง **Account A** ต้องมี **bucket policy** ที่ระบุ **principal** ของ **User_DataProcessor** (**C**) และฝั่ง **Account B** ต้องมี **IAM policy** บน **user** ที่อนุญาต **action** เดียวกัน (**D**) เมื่อผ่านทั้งสองฝั่งแล้ว **user** จึงเข้าถึงไฟล์ได้",
     "distractorsTh": {
-      "A": "CORS ควบคุมว่าเว็บจาก origin ใดเรียก S3 ผ่าน browser ได้ ไม่ได้ให้ IAM user จากอีก account มีสิทธิ์อ่าน bucket",
-      "B": "Bucket policy เป็น resource-based policy จึงต้องระบุ Principal ที่ได้รับอนุญาต; JSON นี้ไม่มี Principal และจึงไม่กำหนดว่าบัญชี/user ใดจะได้รับสิทธิ์ อีกทั้ง resource ของ ListBucket ในต้นฉบับไม่ถูกชนิด",
-      "E": "IAM identity policy ที่ผูกกับ user ไม่ใช้ Principal เพื่อระบุผู้รับสิทธิ์ เพราะตัว policy ถูก attach กับ user อยู่แล้ว การใส่ Principal เป็นรูปแบบของ resource-based policy ไม่ใช่ identity-based policy และ Resource ในต้นฉบับยังมีข้อผิดพลาดเรื่อง ListBucket ด้วย"
+      "A": "**CORS** ควบคุมคำขอข้าม **origin** ที่มาจาก **browser** ไม่ได้ให้สิทธิ์ **IAM user** จากอีกบัญชี",
+      "B": "**bucket policy** ต้องระบุ **Principal** ซึ่งตัวเลือกนี้ไม่มี และยังใช้ `/*` กับ `**s3:ListBucket**` ซึ่งต้องอ้าง **ARN** ของ **bucket** เองไม่ใช่ **object**",
+      "E": "**identity policy** บน **IAM user** ไม่มีฟิลด์ **Principal** ตัวเลือกนี้จึงไม่ถูกต้องตามรูปแบบ **policy**"
     },
-    "shortNoteTh": "• Cross-account access: ต้องให้สิทธิ์ฝั่ง identity ใน Account B และ resource policy ฝั่ง bucket ใน Account A สอดคล้องกัน\n• IAM identity-based policy: ผูกกับ user/role/group และโดยทั่วไปไม่มี Principal\n• S3 bucket policy: resource-based policy ที่ระบุ Principal\n• CORS: กฎสำหรับ browser ที่ควบคุม cross-origin requests ไม่ใช่ระบบ authorization ของ IAM\n• s3:GetObject: อ่าน object; Resource ต้องเป็น object ARN เช่น arn:aws:s3:::bucket-name/*\n• s3:ListBucket: แสดงรายการ object; Resource ต้องเป็น bucket ARN เช่น arn:aws:s3:::bucket-name\n• Effect Allow: อนุญาต action ที่ระบุเมื่อ policy และ policy อื่น ๆ ไม่ได้ปฏิเสธ",
-    "overviewTh": "Account A ให้ bucket policy เชื่อถือ IAM user จาก Account B; Account B ให้ identity policy กับ user เพื่อเรียก action ที่ต้องใช้ แล้วตรวจว่า action และ resource ARN จับคู่ชนิดกัน—ListBucket กับ bucket ARN, GetObject กับ object ARN",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon S3 bucket** ที่เก็บ **object**\n• **Account A** / **Account B** บัญชี **AWS** สองบัญชีที่เป็นเจ้าของคนละฝั่ง\n• **Bucket policy policy** ที่ติดกับ **bucket** และระบุ **Principal** ได้\n• **Identity-based policy** (**IAM policy**) **policy** ที่ติดกับ **user** หรือ **role** ในบัญชีตัวเอง\n• **Principal** ผู้ที่ได้รับ (หรือถูกปฏิเสธ) สิทธิ์ใน **resource policy**\n• **CORS** การควบคุม **request** ข้าม **origin** ของ **browser**\n• ตัวหลอก: **CORS**, **bucket policy** ที่ไม่มี **Principal** และ **Principal** ใน **identity policy**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ความเชื่อใจสองทาง:\n1) Account A อนุญาต principal ของ Account B ผ่าน bucket policy\n2) Account B อนุญาต user ของตัวเองผ่าน IAM policy\n3) เมื่อทั้งสองฝั่งอนุญาต User_DataProcessor จึงอ่าน object ได้\nภาพด้านล่างแบ่งเป็นสามชั้น: bucket → การยืนยันสิทธิ์ของสองบัญชี → ผู้ใช้",
     "overviewFlow": [
-      "User_DataProcessor (Account B)",
-      "IAM identity policy",
-      "Cross-account request",
-      "S3 bucket policy (Account A)"
+      "Account A ตั้ง bucket policy ให้ principal ของ Account B",
+      "Account B ตั้ง IAM policy ให้ user",
+      "User_DataProcessor ส่งคำขอ S3",
+      "S3 อนุญาตเมื่อผ่านทั้งสองฝั่ง"
     ],
-    "memoryTipTh": "ข้าม account ต้องมี allow สองด้าน: ฝั่ง user ให้สิทธิ์ตัวเอง และฝั่ง resource เชื่อถือ user; จำคู่ ARN: ListBucket = bucket, GetObject = object",
-    "sourceCaveatTh": "ต้นฉบับ PDF มี policy JSON ครบ แต่ ARN ของ ListBucket ในเฉลยที่เสนอไม่ตรงกับ resource type ที่ AWS กำหนด จึงควรถือว่าเฉลยเป็นเจตนาข้อสอบและแก้ policy ก่อนใช้จริง",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Account A (เจ้าของข้อมูล)",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Account A",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บไฟล์ข้อมูล"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การอนุญาตสองฝั่ง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Account A",
+              "tag": "ตั้งตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Bucket policy",
+                  "detail": "อนุญาต principal ของ Account B"
+                }
+              ]
+            },
+            {
+              "label": "Account B",
+              "tag": "ตั้งตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "IAM policy ของ User_DataProcessor",
+                  "detail": "อนุญาต GetObject และ ListBucket"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้จากคู่ค้า",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Account B",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "User_DataProcessor",
+                  "detail": "อ่านไฟล์เมื่อผ่านทั้งสองฝั่ง"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้จาก Account B ส่งคำขอไปยัง S3 ของ Account A",
+        "S3 ตรวจ bucket policy และ IAM policy ร่วมกัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ข้ามบัญชีต้องอนุญาตสองฝั่ง → bucket policy ฝั่งเจ้าของ (มี Principal) + IAM policy ฝั่งผู้ขอ",
     "references": [
       {
-        "label": "How Amazon S3 works with IAM",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html"
-      },
-      {
-        "label": "Required permissions for Amazon S3 API operations",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-with-s3-policy-actions.html"
+        "label": "S3 cross-account access",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-walkthroughs-managing-access-example2.html"
       }
     ],
+    "sourceCaveatTh": "เฉลยตามข้อสอบ (C, D) ถูกต้องในเชิงโครงสร้าง แต่ในทางปฏิบัติ `s3:ListBucket` ต้องอ้าง ARN ของ bucket เอง (`arn:aws:s3:::AccountABucketName`) ไม่ใช่ `/*` ของ object ตามที่ policy ในโจทย์เขียนไว้",
     "sourceTermsEn": [
-      "S3 bucket policy",
-      "Bucket policy",
-      "ListBucket",
-      "Amazon S3",
-      "GetObject",
-      "S3 bucket",
-      "Amazon",
-      "Origin",
-      "CORS",
-      "JSON",
-      "ARN",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "S3"
+      "Amazon S3 bucket",
+      "Account A",
+      "Account B",
+      "IAM user",
+      "User_DataProcessor",
+      "bucket policy",
+      "Principal",
+      "s3:GetObject",
+      "s3:ListBucket",
+      "cross-origin resource sharing (CORS)"
     ],
     "sourceGlossaryTh": [
       {
+        "term": "IAM user",
+        "meaning": "ตัวตนของผู้ใช้ในบัญชี AWS ที่ถูกให้สิทธิ์ผ่าน policy"
+      },
+      {
         "term": "S3 bucket policy",
-        "meaning": "resource-based policy ที่ระบุ Principal"
+        "meaning": "resource policy ที่ติดกับ bucket และระบุ Principal ที่ได้สิทธิ์"
       },
       {
-        "term": "Bucket policy",
-        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
+        "term": "Principal",
+        "meaning": "ผู้ที่ถูกอนุญาตหรือปฏิเสธใน resource policy"
       },
       {
-        "term": "ListBucket",
-        "meaning": "permission ระดับ bucket สำหรับ list keys"
+        "term": "s3:GetObject",
+        "meaning": "สิทธิ์อ่าน object จาก S3"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "GetObject",
-        "meaning": "อ่าน object ใน source bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
+        "term": "s3:ListBucket",
+        "meaning": "สิทธิ์ดูรายการ object ใน bucket (ต้องอ้าง ARN ของ bucket)"
       },
       {
         "term": "CORS",
-        "meaning": "กฎ browser ที่ควบคุมว่าเว็บ origin ใดเรียก resource/API ข้าม origin ได้"
-      },
-      {
-        "term": "JSON",
-        "meaning": "รูปแบบข้อความสำหรับแลกเปลี่ยนข้อมูลแบบ key/value และ arrays"
-      },
-      {
-        "term": "ARN",
-        "meaning": "Amazon Resource Name คือรหัสระบุ AWS resource แบบเฉพาะ รวม account/Region/resource ตามชนิดบริการ"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "meaning": "กลไกของ browser ที่ควบคุมการเรียก API ข้าม origin"
       }
-    ]
+    ],
+    "format": 2
   },
   "7": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้งานเว็บแอปพลิเคชันแบบดั้งเดิมบนอินสแตนซ์ Amazon EC2 บริษัท\nจำเป็นต้องปรับโครงสร้างแอปพลิเคชันใหม่เป็นไมโครเซอร์วิสที่ทำงานบน containers แยกเวอร์ชันของ\nแอปพลิเคชันมีอยู่ในสภาพแวดล้อมที่แตกต่างกันสองแบบ: การผลิตและการทดสอบ โหลดสำหรับ\nแอปพลิเคชันเป็นตัวแปร แต่ทราบโหลดขั้นต่ำและโหลดสูงสุด โซลูชั่น\nสถาปนิกจำเป็นต้องออกแบบแอปพลิเคชันที่อัปเดตด้วยสถาปัตยกรรม serverless ที่ย่อให้เล็กสุด\nความซับซ้อนในการดำเนินงาน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "stemTh": "บริษัทรันเว็บแอปพลิเคชันแบบดั้งเดิมบน EC2 และต้องการ refactor เป็น **microservices ที่รันบน container** โดยมีสองสภาพแวดล้อมคือ production และ testing โหลดของแอปแปรผันแต่รู้ค่าต่ำสุดและสูงสุด สถาปนิกต้องออกแบบให้เป็น **serverless** และลดความซับซ้อนในการดูแล\nโซลูชันใดตรงตามข้อกำหนดนี้อย่างคุ้มค่าที่สุด?",
     "optionsTh": {
-      "A": "อัปโหลดคอนเทนเนอร์อิมเมจไปยัง AWS Lambda เป็นฟังก์ชัน กำหนดค่าการทำงานพร้อมกัน\nขีดจำกัดสำหรับฟังก์ชัน Lambda ที่เกี่ยวข้องเพื่อจัดการกับโหลดสูงสุดที่คาดไว้ กำหนดค่า\nการผสานรวม Lambda สองรายการแยกกันภายใน Amazon API Gateway: หนึ่งรายการสำหรับการผลิตและ\nหนึ่งรายการสำหรับการทดสอบ",
-      "B": "อัปโหลดอิมเมจคอนเทนเนอร์ไปยัง Amazon Elastic Container Registry\n(Amazon ECR) กำหนดค่า Amazon Elastic Container ที่ปรับขนาดอัตโนมัติสองรายการ\nคลัสเตอร์บริการ (Amazon ECS) ที่มีประเภทการเรียกทำงาน Fargate ที่จะจัดการ\nโหลดที่คาดหวัง ปรับใช้งานจากอิมเมจ ECR กำหนดค่าสอง\nApplication Load Balancer แยกกันเพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง ECS\nคลัสเตอร์",
-      "C": "อัปโหลดอิมเมจคอนเทนเนอร์ไปยัง Amazon Elastic Container Registry (Amazon ECR)\nกำหนดค่าคลัสเตอร์ Amazon Elastic Kubernetes Service (Amazon EKS) ที่ปรับขนาดอัตโนมัติสองคลัสเตอร์\nด้วยประเภทการเปิดตัว Fargate เพื่อรองรับโหลดที่คาดหวัง ปรับใช้งานจาก ECR\nภาพ กำหนดค่า Application Load Balancer สองตัวแยกกันเพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง EKS\nคลัสเตอร์",
-      "D": "อัปโหลดอิมเมจคอนเทนเนอร์ไปยัง AWS Elastic Beanstalk ใน Elastic Beanstalk ให้สร้าง\nสภาพแวดล้อมและการปรับใช้ที่แยกจากกันสำหรับการผลิตและการทดสอบ กำหนดค่าสอง\nApplication Load Balancer แยกกันเพื่อกำหนดเส้นทางการรับส่งข้อมูลไปยัง Elastic Beanstalk\nการใช้งาน"
+      "A": "อัปโหลด **container image** ไปยัง **AWS Lambda** เป็น **function** ตั้ง **concurrency limit** ให้ **Lambda** รองรับโหลดสูงสุด และตั้ง **Lambda integration** สองตัวใน **API Gateway** หนึ่งสำหรับ **production** และหนึ่งสำหรับ **testing**",
+      "B": "อัปโหลด **container image** ไปยัง **Amazon ECR** ตั้งสอง **Amazon ECS cluster** ที่ใช้ **Fargate launch type** และ **auto scale** ตามโหลด **deploy task** จาก **ECR image** และตั้ง **Application Load Balancer** สองตัวชี้ไปยัง **ECS cluster**",
+      "C": "อัปโหลด **container image** ไปยัง **Amazon ECR** ตั้งสอง **Amazon EKS cluster** ที่ใช้ **Fargate auto scale deploy task** จาก **ECR image** และตั้ง **ALB** สองตัวชี้ไปยัง **EKS cluster**",
+      "D": "อัปโหลด **container image** ไปยัง **AWS Elastic Beanstalk** สร้าง **environment** แยกสำหรับ **production** และ **testing** และตั้ง **ALB** สองตัวชี้ไปยัง **Elastic Beanstalk**"
     },
-    "answerTh": "คำตอบ B ใช้ ECS บน Fargate: ECR เก็บ container images, ECS จัดการ tasks/services และ Fargate ดูแลเครื่องที่รัน container โดยไม่ต้องจัดการ EC2 เอง แยก cluster/environment สำหรับ production กับ testing แล้วปรับจำนวน tasks ตามโหลด วิธีนี้รองรับงานต่อเนื่องแบบ microservices โดยมีภาระจัดการน้อยกว่า EKS",
+    "answerTh": "คำตอบ **B** — เก็บ **image** ใน **Amazon ECR** และรันเป็น **microservices** บน **ECS** กับ **Fargate** ซึ่งไม่มีเซิร์ฟเวอร์ให้ดูแล และ **auto scale** ตามโหลดที่รู้ขอบเขต แยกสภาพแวดล้อม **production** และ **testing** ด้วยสอง **cluster** และ **ALB** ของตัวเอง ทางเลือกนี้จึงเป็น **serverless** แบบ **container** ที่ดูแลง่ายและคุ้มค่า",
     "distractorsTh": {
-      "A": "Lambda รองรับ container image ได้ แต่รูปแบบ function invocation และข้อจำกัดเวลา/การทำงานเหมาะกับงาน event-driven หรือ request สั้น ๆ มากกว่า service ที่รันเป็น container tasks ต่อเนื่อง และ concurrency cap ไม่ได้ทำให้ได้ ECS-style service autoscaling",
-      "C": "EKS บน Fargate เป็นตัวเลือกที่ใช้ได้ แต่ยังเพิ่มภาระ Kubernetes control plane, cluster configuration และการจัดการ Kubernetes objects ซึ่งเกินความจำเป็นเมื่อโจทย์เน้น operational complexity ต่ำ",
-      "D": "Elastic Beanstalk จัดการ environment ได้ แต่โดยทั่วไปสร้างและดูแล EC2/Auto Scaling resources อยู่เบื้องหลัง จึงไม่ใช่ serverless container architecture ที่ลดการจัดการ host ได้เท่า ECS Fargate"
+      "A": "**Lambda** ออกแบบสำหรับ **event-driven function** ไม่ใช่ **microservices** ที่ทำงานต่อเนื่องแบบ **container** และการตั้ง **concurrency limit** จะทำให้เกิด **throttling** แทนการขยายตามโหลด",
+      "C": "**EKS** มีค่าใช้จ่าย **control plane** และความซับซ้อนในการดูแลสูงกว่า **ECS** สำหรับโจทย์ที่ต้องการ **serverless** และคุ้มค่า",
+      "D": "**Elastic Beanstalk** รันบน **EC2 instance** ที่ต้องดูแลเอง จึงไม่ใช่ **serverless** และไม่ตรงกับเป้าหมายลดความซับซ้อน"
     },
-    "shortNoteTh": "• Container image: package แอปและ dependency สำหรับรันเป็น container\n• ECR: registry สำหรับเก็บและดึง container images\n• ECS: orchestrator ของ AWS สำหรับจัดการ container tasks/services\n• Fargate: compute แบบ serverless สำหรับ ECS/EKS ไม่ต้อง provision EC2 worker nodes\n• EKS: Kubernetes managed control plane; ยืดหยุ่นแต่มีองค์ประกอบ Kubernetes ให้ดูแล\n• Auto scaling: เพิ่ม/ลด tasks ตาม metric/โหลด\n• ALB: กระจาย HTTP/HTTPS traffic ไปยัง service targets\n• Elastic Beanstalk: managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด",
-    "overviewTh": "สร้าง image ครั้งเดียวใน ECR → แยก ECS services/cluster ตาม environment → Fargate รัน tasks → Application Load Balancer ส่งคำขอเข้า service → autoscaling ปรับจำนวน tasks ตามโหลด",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Container** แพ็กเกจแอปที่รันได้เหมือนกันทุกที่\n• **Amazon ECR** รีจิสทรีเก็บ **container image**\n• **Amazon ECS** บริการจัดการ **container** ของ **AWS**\n• **AWS Fargate compute** แบบ **serverless** สำหรับ **container**\n• **Application Load Balancer** ตัวกระจายโหลดระดับ **HTTP**\n• **Amazon EKS Kubernetes** แบบ **managed**\n• ตัวหลอก: **Lambda** สำหรับ **container**, **EKS** และ **Elastic Beanstalk**",
+    "overviewTh": "ดีไซน์ที่ชนะเป็น serverless container แยกสภาพแวดล้อม:\n1) build image แล้วเก็บใน ECR\n2) ECS บน Fargate รัน task ของแต่ละ service และ auto scale\n3) ALB แยกสำหรับ production และ testing ทำให้ traffic ไม่ปนกัน\nภาพด้านล่างแบ่งเป็นสามชั้น: ECR → ECS cluster ของสองสภาพแวดล้อม → ALB",
     "overviewFlow": [
-      "ECR images",
-      "ECS services แยก environment",
-      "Fargate tasks",
-      "Application Load Balancer"
+      "Build image และ push ไป ECR",
+      "ECS บน Fargate deploy task จาก image",
+      "Auto scale ตามโหลดที่รู้ขอบเขต",
+      "ALB แยกชี้ไปยัง cluster ของแต่ละสภาพแวดล้อม"
     ],
-    "memoryTipTh": "Container service ที่ต้องการลดงานดูแลและไม่ต้องการ Kubernetes features ให้เริ่มที่ ECS + Fargate; เลือก EKS เมื่อจำเป็นต้องใช้ ecosystem/API ของ Kubernetes",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Build และเก็บ image",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon ECR",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Container images",
+                  "detail": "เก็บ image ของ microservices"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Compute แยกสภาพแวดล้อม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ECS cluster production (Fargate)",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Fargate tasks",
+                  "detail": "auto scale"
+                }
+              ]
+            },
+            {
+              "label": "ECS cluster testing (Fargate)",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Fargate tasks",
+                  "detail": "auto scale"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · รับ traffic",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ALB แยกสองตัว",
+              "tag": "สร้างตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ALB production",
+                  "detail": "ชี้ไป cluster production"
+                },
+                {
+                  "title": "ALB testing",
+                  "detail": "ชี้ไป cluster testing"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ECR ส่ง image ให้ ECS task ของแต่ละ cluster",
+        "ALB ของแต่ละสภาพแวดล้อมกระจายคำขอไป task ของตัวเอง"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "container + serverless + ไม่อยากดูแลเซิร์ฟเวอร์ → ECS บน Fargate (ไม่ใช่ Lambda, ไม่ใช่ EKS หรือ Beanstalk)",
+    "references": [
+      {
+        "label": "AWS Fargate",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+      }
+    ],
     "sourceTermsEn": [
-      "Application Load Balancer",
-      "Amazon API Gateway",
-      "Elastic Beanstalk",
-      "Container image",
-      "API Gateway",
       "Amazon EC2",
+      "microservices",
+      "containers",
+      "production",
+      "testing",
+      "serverless",
       "Amazon ECR",
       "Amazon ECS",
-      "Amazon EKS",
-      "AWS Lambda",
-      "Containers",
-      "deployment",
-      "serverless",
-      "Serverless",
-      "container",
       "Fargate",
-      "Amazon",
-      "Lambda",
-      "MOST",
-      "API",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "ECR",
-      "ECS",
-      "EKS"
+      "Application Load Balancer",
+      "AWS Lambda",
+      "API Gateway",
+      "Amazon EKS",
+      "AWS Elastic Beanstalk"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "Elastic Beanstalk",
-        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
-      },
-      {
-        "term": "Container image",
-        "meaning": "package แอปและ dependency สำหรับรันเป็น container"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "Microservices",
+        "meaning": "การแบ่งแอปเป็นบริการเล็ก ๆ ที่ deploy แยกกันได้"
       },
       {
         "term": "Amazon ECR",
-        "meaning": "container image registry แบบ managed สำหรับจัดเก็บและดึง Docker/OCI images"
+        "meaning": "รีจิสทรีของ container image ที่ AWS จัดการ"
       },
       {
         "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
+        "meaning": "บริการจัดการ container ที่ AWS ออกแบบเอง"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "compute แบบ serverless สำหรับ container บน ECS และ EKS"
       },
       {
         "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
+        "meaning": "Kubernetes แบบ managed ที่มีค่า control plane"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "AWS Elastic Beanstalk",
+        "meaning": "บริการ deploy แอปบน EC2 ที่ยังต้องดูแล instance"
       },
       {
-        "term": "Containers",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "Fargate",
-        "meaning": "compute engine แบบ serverless สำหรับ container ไม่ต้องดูแลเครื่อง EC2 เอง"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Concurrency limit",
+        "meaning": "จำนวนการรัน Lambda พร้อมกันสูงสุดที่กำหนดไว้"
       }
-    ]
+    ],
+    "format": 2
   },
   "8": {
-    "stemTh": "บริษัทมีเว็บแอปพลิเคชันหลายระดับที่ทำงานบนกลุ่มอินสแตนซ์ Amazon EC2 ที่อยู่เบื้องหลัง\nApplication Load Balancer (ALB) อินสแตนซ์อยู่ใน Auto Scaling group ALB และ\nAuto Scaling group ถูกเรพลิเคตในการสำรองข้อมูล AWS Region ค่าต่ำสุดและ\nค่าสูงสุดสำหรับ Auto Scaling group ถูกตั้งค่าเป็นศูนย์ ฐานข้อมูล Amazon RDS Multi-AZ\nอินสแตนซ์เก็บข้อมูลของแอปพลิเคชัน อินสแตนซ์ DB มี read replica ใน Region สำรอง\nแอปพลิเคชันแสดงจุดสิ้นสุดแก่ผู้ใช้โดยใช้บันทึก Amazon Route 53\nบริษัทจำเป็นต้องลดเวลา RTO ให้เหลือน้อยกว่า 15 นาที โดยให้แอปพลิเคชัน\nความสามารถในการเฟลโอเวอร์ไปยังการสำรองข้อมูล Region โดยอัตโนมัติ บริษัทไม่ได้มีขนาดใหญ่\nงบประมาณเพียงพอสำหรับกลยุทธ์ active-active\nสถาปนิกโซลูชันควรแนะนำอะไรเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทมีเว็บแอปแบบ multi-tier รันบน EC2 หลาย instance หลัง **Application Load Balancer (ALB)** instance อยู่ใน Auto Scaling group ทั้ง ALB และ Auto Scaling group ถูก replicate ไปยัง backup Region โดย min และ max ของ Auto Scaling group ตั้งเป็น 0 ฐานข้อมูล **Amazon RDS Multi-AZ** มี read replica ใน backup Region แอปเข้าถึงผู้ใช้ผ่าน Route 53 record\nบริษัทต้องลด **RTO** ให้น้อยกว่า 15 นาทีโดยให้แอป failover ไป backup Region อัตโนมัติ และงบไม่พอสำหรับ active-active\nสถาปนิกควรแนะนำอะไรเพื่อให้ตรงตามข้อกำหนด?",
     "optionsTh": {
-      "A": "กำหนดค่าบันทึก Route 53 ของแอปพลิเคชันใหม่ด้วยนโยบาย latency-based routing ที่\nโหลดจะปรับสมดุลการรับส่งข้อมูลระหว่าง ALB ทั้งสอง สร้างฟังก์ชัน AWS Lambda ในไฟล์\nสำรองข้อมูล Region เพื่อเลื่อนระดับ read replica และแก้ไขค่า Auto Scaling group\nสร้าง Amazon CloudWatch alarm ที่ยึดตาม\nHTTPCode_Target_5XX_Count เมทริกสำหรับ ALB ใน Region หลัก กำหนดค่า\nCloudWatch alarm เพื่อเรียกใช้ฟังก์ชัน Lambda",
-      "B": "สร้างฟังก์ชัน AWS Lambda ใน Region สำรองเพื่อเลื่อนระดับ\nread replica และแก้ไขค่า Auto Scaling group กำหนดค่า\nRoute 53 พร้อมด้วย health check ที่ตรวจสอบเว็บแอปพลิเคชันและ\nส่งบริการแจ้งเตือนอย่างง่าย Amazon (Amazon SNS)\nแจ้งเตือนฟังก์ชัน Lambda เมื่อสถานะ health check เป็น\nไม่แข็งแรง อัปเดตบันทึก Route 53 ของแอปพลิเคชันด้วยความล้มเหลว\nนโยบายที่กำหนดเส้นทางการรับส่งข้อมูลไปยัง ALB ในการสำรองข้อมูล Region เมื่อ\nความล้มเหลวของ health check เกิดขึ้น",
-      "C": "กำหนดค่า Auto Scaling group ในการสำรองข้อมูล Region เพื่อให้มีค่าเดียวกันกับ\nAuto Scaling group ใน Region หลัก กำหนดค่า Route 53 ของแอปพลิเคชันใหม่\nบันทึกด้วยนโยบาย latency-based routing ที่โหลดสมดุลการรับส่งข้อมูลระหว่างทั้งสอง\nALB ลบ read replica แทนที่ read replica ด้วย RDS DB แบบสแตนด์อโลน\nตัวอย่าง กำหนดค่า Cross-Region Replication ระหว่างอินสแตนซ์ RDS DB โดยใช้\nสแน็ปช็อตและ Amazon S3.",
-      "D": "กำหนดค่าจุดปลายใน AWS Global Accelerator โดยให้ ALB สองตัวมีน้ำหนักเท่ากัน\nเป้าหมาย สร้างฟังก์ชัน AWS Lambda ในการสำรองข้อมูล Region เพื่อส่งเสริมการอ่าน\nจำลองและแก้ไขค่า Auto Scaling group สร้าง Amazon CloudWatch\n\nสัญญาณเตือนที่อิงตามเมตริก HTTPCode_Target_5XX_Count สำหรับ ALB ใน\nRegion หลัก กำหนดค่า CloudWatch alarm เพื่อเรียกใช้ฟังก์ชัน Lambda"
+      "A": "ตั้ง **Route** 53 **record** เป็น **latency-based routing** ที่กระจายทราฟฟิกไปยังสอง **ALB** สร้าง **Lambda** ใน **backup Region** เพื่อ **promote read replica** และปรับค่า **Auto Scaling group** สร้าง **CloudWatch alarm** จาก **metric HTTPCode_Target_5XX_Count** ของ **ALB** หลัก และให้ **alarm** เรียก **Lambda**",
+      "B": "สร้าง **Lambda** ใน **backup Region** เพื่อ **promote read replica** และปรับค่า **Auto Scaling group** ตั้ง **health check** ของ **Route** 53 ที่ส่ง **Amazon SNS notification** ไปยัง **Lambda** เมื่อ **unhealthy** และอัปเดต **Route** 53 **record** เป็น **failover policy** ที่ชี้ไปยัง **ALB** ใน **backup Region** เมื่อ **health check** ล้มเหลว",
+      "C": "ตั้ง **Auto Scaling group** ใน **backup Region** ให้เท่ากับ **primary** เปลี่ยน **Route** 53 เป็น **latency-based routing** ระหว่างสอง **ALB** ลบ **read replica** แทนด้วย **RDS instance** แยก และตั้ง **Cross-Region Replication** ผ่าน **snapshot** และ **S3**",
+      "D": "ตั้ง **endpoint** ใน **AWS Global Accelerator** ให้ชี้สอง **ALB** ด้วยน้ำหนักเท่ากัน สร้าง **Lambda** ใน **backup Region** เพื่อ **promote read replica** และปรับ **Auto Scaling group** และสร้าง **CloudWatch alarm** จาก **HTTPCode_Target_5XX_Count** ที่เรียก **Lambda**"
     },
-    "answerTh": "คำตอบ B เป็นรูปแบบ pilot light/warm standby: ให้แอปใน Region สำรองหยุดไว้เพื่อลดค่าใช้จ่าย แต่เตรียม ALB และ read replica ไว้ Health check ตรวจ Region หลัก เมื่อผิดปกติ Lambda promote replica และปรับ Auto Scaling capacity ส่วน Route 53 failover ส่งผู้ใช้ไป ALB สำรอง จึงได้ automatic failover โดยไม่ต้องจ่าย active-active ตลอดเวลา",
+    "answerTh": "คำตอบ **B** — สร้าง **health check** ของ **Route** 53 ที่เมื่อ **unhealthy** จะส่ง **SNS** ไปเรียก **Lambda** ใน **backup Region** ซึ่ง **promote read replica** เป็น **primary** และปรับ **Auto Scaling group** จาก 0 ให้มี **instance** พร้อมรับทราฟฟิก ส่วน **Route** 53 **failover policy** ย้ายทราฟฟิกไป **ALB** ของ **backup Region** อัตโนมัติ วิธีนี้เป็น **warm/pilot-light** แบบ **active-passive** ที่ **RTO** ต่ำและไม่ต้องจ่ายค่าโครงสร้าง **active-active**",
     "distractorsTh": {
-      "A": "Latency-based routing กระจายผู้ใช้ไปทั้งสอง Region ตั้งแต่ปกติ และ CloudWatch 5XX ไม่ได้แทนการตรวจ primary health พร้อมสั่ง Route 53 failover ตามที่ต้องการ จึงไม่ใช่ standby แบบชัดเจนและอาจส่ง traffic ไปฝั่งที่ยังปิด capacity",
-      "C": "ตั้ง capacity เต็มทั้งสอง Region และกระจาย traffic เป็น active-active ทำให้มีค่าใช้จ่ายสูงกว่า งบไม่พอ และการทำสำเนาด้วย snapshots ไม่เหมาะกับการจำลองใกล้ real time เพื่อ RTO ต่ำกว่า 15 นาที",
-      "D": "Global Accelerator ที่กำหนดน้ำหนักเท่ากันส่ง traffic เข้า endpoint ทั้งสองในภาวะปกติ จึงเป็น active-active แทน standby และส่วน CloudWatch alarm ยังไม่ใช่ Route 53 failover routing ตามคำขอ"
+      "A": "**latency-based routing** ส่งทราฟฟิกไปทั้งสอง **Region** พร้อมกัน จึงเป็น **active-active** ที่งบไม่รองรับ และ **backup** ที่ **ASG** เป็น 0 จะรับทราฟฟิกไม่ได้ก่อนมีการ **scale**",
+      "C": "ตั้ง **Auto Scaling group** ให้เท่ากับ **primary** เป็นการจ่ายค่า **capacity** ตลอดเวลาเท่ากับ **active-active** และการแทนที่ **replica** ด้วย **snapshot** และ **S3** ทำให้ **RTO** และ **RPO** ไม่เหมาะกับเป้าหมาย 15 นาที",
+      "D": "**Global Accelerator** กับ **ALB** ที่ **weight** เท่ากันเป็น **active-active** อีกแบบหนึ่ง ซึ่งเกินงบและไม่ใช่การ **failover** อัตโนมัติแบบ **active-passive**"
     },
-    "shortNoteTh": "• RTO: เวลาสูงสุดที่ยอมให้บริการหยุดก่อนกลับมาใช้งาน\n• RDS Multi-AZ: high availability ภายใน Region ไม่ใช่การทำ disaster recovery ข้าม Region โดยตัวมันเอง\n• Read replica: สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover\n• Auto Scaling min/max = 0: มี configuration พร้อมแต่ไม่รัน EC2 จนกว่าจะปรับ capacity\n• Route 53 health check + failover routing: ตรวจ primary แล้วเลือก primary/secondary record\n• Lambda: ทำ automation เช่น promote replica และปรับ Auto Scaling group\n• SNS: ส่ง notification ไปยัง subscriber; ใช้ส่งสัญญาณให้ Lambda ทำงานผ่าน integration/subscription\n• Active-active: สอง Region รับ traffic พร้อมกัน; standby ลดค่าใช้จ่ายปกติแต่ต้องเพิ่ม capacity ตอน failover\n• CloudWatch 5XX metric: วัด server errors จาก target ไม่จำเป็นต้องแปลว่า Region ใช้งานไม่ได้ทั้งหมด",
-    "overviewTh": "ปกติผู้ใช้ไป primary และ EC2 ฝั่งสำรองยังปิดอยู่ → Route 53 health check พบ primary ล้มเหลว → SNS/Lambda สั่ง promote RDS replica และเพิ่ม ASG capacity → Route 53 failover เปลี่ยน traffic ไป ALB สำรอง",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **RTO** (**Recovery Time Objective**) เวลาที่ยอมให้ระบบกลับมาทำงานหลังล้มเหลว\n• **Route** 53 **failover routing** ย้ายทราฟฟิกไปยัง **secondary** เมื่อ **primary** ไม่ **healthy**\n• **Health check** การตรวจว่า **endpoint** พร้อมใช้งานหรือไม่\n• **Amazon SNS** บริการ **publish/subscribe** ที่ส่ง **notification** ไปยัง **Lambda** ได้\n• **RDS read replica** สำเนาอ่านอย่างเดียวที่ **promote** เป็น **primary** ได้\n• **Auto Scaling group** กลุ่ม **instance** ที่ปรับจำนวนตาม **min/max/desired**\n• ตัวหลอก: **latency routing**, **Global Accelerator** และ **Cross-Region Replication** ด้วย **snapshot**",
+    "overviewTh": "ดีไซน์ที่ชนะเป็น pilot light อัตโนมัติ:\n1) Route 53 health check ตรวจ ALB หลัก\n2) เมื่อ unhealthy มีการแจ้ง SNS ไปยัง Lambda ใน backup Region\n3) Lambda promote read replica และตั้ง ASG ให้มี instance ทำให้ failover ย้ายทราฟฟิกไป ALB สำรองได้ภายในเวลาที่กำหนด\nภาพด้านล่างแบ่งเป็นสามชั้น: Route 53 → สอง Region → ข้อมูล",
     "overviewFlow": [
-      "Primary Region รับ traffic",
-      "Route 53 health check",
-      "Lambda promote DB + เพิ่ม ASG",
-      "Route 53 failover ไป standby"
+      "Route 53 health check พบว่า primary ไม่ healthy",
+      "SNS แจ้ง Lambda ใน backup Region",
+      "Lambda promote read replica และตั้ง ASG",
+      "Route 53 failover ย้ายทราฟฟิกไป ALB สำรอง"
     ],
-    "memoryTipTh": "ถ้างบไม่พอ active-active แต่ต้อง fail over เร็ว ให้เตรียม data/โครงสร้างไว้และปิด compute สำรอง; health check ตัดสินเส้นทาง ส่วน automation เปิด capacity",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · DNS และการตรวจสุขภาพ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Route 53",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Health check + failover policy",
+                  "detail": "ย้ายทราฟฟิกเมื่อ primary ล้มเหลว"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Application ในสอง Region",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Primary Region",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB + ASG (ทำงานอยู่)",
+                  "detail": "รับทราฟฟิกปกติ"
+                }
+              ]
+            },
+            {
+              "label": "Backup Region",
+              "tag": "ตั้งค่าตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ALB + ASG (min/max = 0)",
+                  "detail": "Lambda ปรับจำนวนเมื่อ failover",
+                  "via": "ตื่นขึ้น"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "RDS Multi-AZ (primary)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DB หลัก",
+                  "detail": "เขียนข้อมูลปกติ"
+                }
+              ]
+            },
+            {
+              "label": "Backup Region",
+              "tag": "promote ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Read replica",
+                  "detail": "ถูก promote เป็น primary โดย Lambda",
+                  "via": "promote"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Health check แจ้ง SNS ให้ Lambda ทำงาน",
+        "Route 53 ชี้ไป ALB ของ backup Region หลังมีการ promote"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "RTO ต่ำแต่ไม่อยากจ่าย active-active → Route 53 failover + SNS + Lambda ที่ promote replica และ scale ASG",
+    "references": [
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
+      },
+      {
+        "label": "RDS cross-Region read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      }
+    ],
     "sourceTermsEn": [
       "Application Load Balancer",
-      "Cross-Region Replication",
-      "Latency-based routing",
       "Auto Scaling group",
-      "Global Accelerator",
-      "Amazon CloudWatch",
-      "CloudWatch alarm",
-      "Amazon Route 53",
-      "Instance store",
-      "Active-active",
-      "Auto Scaling",
-      "Auto scaling",
-      "cross-Region",
-      "health check",
-      "Health check",
-      "RDS Multi-AZ",
-      "Read replica",
       "Amazon EC2",
-      "Amazon RDS",
-      "Amazon SNS",
-      "AWS Lambda",
-      "CloudWatch",
-      "Amazon S3",
-      "Multi-AZ",
+      "Amazon RDS Multi-AZ",
+      "read replica",
       "Route 53",
-      "Snapshot",
-      "Amazon",
-      "Lambda",
-      "RDS DB",
-      "Region",
-      "ALARM",
-      "ALB",
-      "aws",
-      "AWS",
-      "EC2",
-      "ec2",
-      "RDS",
+      "failover",
       "RTO",
-      "SNS",
-      "AZ",
-      "DB",
-      "S3"
+      "Amazon CloudWatch",
+      "HTTPCode_Target_5XX_Count",
+      "AWS Lambda",
+      "Amazon SNS",
+      "AWS Global Accelerator",
+      "Cross-Region Replication"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "term": "RTO",
+        "meaning": "Recovery Time Objective เวลาสูงสุดที่ยอมให้ระบบกลับมาใช้งานได้"
       },
       {
-        "term": "Cross-Region Replication",
-        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
+        "term": "Route 53 failover policy",
+        "meaning": "routing ที่ตอบ secondary เมื่อ primary ล้มเหลว"
       },
       {
-        "term": "Latency-based routing",
-        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Global Accelerator",
-        "meaning": "ใช้ static anycast IP และพา traffic เข้า AWS edge/network ไม่ใช่ Lambda API integration"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "CloudWatch alarm",
-        "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Instance store",
-        "meaning": "block storage ชั่วคราวของ host; ข้อมูลไม่ทนทานเมื่อ instance ถูกหยุด/ย้าย"
-      },
-      {
-        "term": "Active-active",
-        "meaning": "สอง Region รับ traffic พร้อมกัน; standby ลดค่าใช้จ่ายปกติแต่ต้องเพิ่ม capacity ตอน failover"
-      },
-      {
-        "term": "Auto Scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-      },
-      {
-        "term": "health check",
-        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
-      },
-      {
-        "term": "RDS Multi-AZ",
-        "meaning": "high availability ภายใน Region ไม่ใช่การทำ disaster recovery ข้าม Region โดยตัวมันเอง"
-      },
-      {
-        "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
+        "term": "Health check",
+        "meaning": "การตรวจสุขภาพ endpoint ของ Route 53"
       },
       {
         "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
+        "meaning": "บริการ publish/subscribe ที่ส่งข้อความไปยัง subscriber เช่น Lambda"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "Read replica (RDS)",
+        "meaning": "สำเนาอ่านอย่างเดียวของฐานข้อมูล promote เป็น primary ได้"
       },
       {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการเร่งทราฟฟิกผ่าน network ของ AWS ไปยัง endpoint หลายตัว"
       },
       {
-        "term": "Multi-AZ",
-        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "RDS DB",
-        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "ALARM",
-        "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "RTO",
-        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
-      },
-      {
-        "term": "AZ",
-        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "HTTPCode_Target_5XX_Count",
+        "meaning": "metric ของ ALB ที่นับ response 5xx จาก target"
       }
-    ]
+    ],
+    "format": 2
   },
   "9": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังโฮสต์แอปพลิเคชันที่สำคัญบนอินสแตนซ์ Amazon EC2 เดียว ใบสมัคร\nใช้ Amazon ElastiCache สำหรับคลัสเตอร์โหนดเดียว Redis สำหรับที่เก็บข้อมูลในหน่วยความจำ ที่\nแอปพลิเคชันใช้ Amazon RDS สำหรับอินสแตนซ์ MariaDB DB สำหรับฐานข้อมูลเชิงสัมพันธ์ สำหรับ\nการประยุกต์ใช้งานโครงสร้างพื้นฐานแต่ละชิ้นจะต้องมีสุขภาพที่ดีและต้องอยู่ใน\nสถานะใช้งานอยู่\nสถาปนิกโซลูชันจำเป็นต้องปรับปรุงสถาปัตยกรรมของแอปพลิเคชันเพื่อให้โครงสร้างพื้นฐาน\nสามารถกู้คืนจากความล้มเหลวได้โดยอัตโนมัติโดยมีเวลาหยุดทำงานน้อยที่สุด\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "stemTh": "บริษัทรันแอปสำคัญบน EC2 instance เดียว แอปใช้ **Amazon ElastiCache for Redis** แบบ single-node สำหรับ in-memory store และใช้ **Amazon RDS for MariaDB** สำหรับฐานข้อมูลเชิงสัมพันธ์ ระบบจะทำงานได้ต่อเมื่อทุกส่วนของโครงสร้างพื้นฐานสุขภาพดีและอยู่ในสถานะ active\nสถาปนิกต้องปรับสถาปัตยกรรมให้โครงสร้างพื้นฐานกู้คืนจากความล้มเหลวได้เองโดยมี downtime น้อยที่สุด\nชุดขั้นตอนใดสามข้อตรงตามข้อกำหนดนี้? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "ใช้ Elastic Load Balancer เพื่อกระจายการรับส่งข้อมูลไปยัง EC2 หลายรายการ\nอินสแตนซ์ ตรวจสอบให้แน่ใจว่าอินสแตนซ์ EC2 เป็นส่วนหนึ่งของ Auto Scaling\nกลุ่มที่มีความจุขั้นต่ำสองอินสแตนซ์",
-      "B": "ใช้ Elastic Load Balancer เพื่อกระจายการรับส่งข้อมูลไปยังอินสแตนซ์ EC2 หลายอินสแตนซ์\nตรวจสอบให้แน่ใจว่าอินสแตนซ์ EC2 ได้รับการกำหนดค่าใน unlimited mode.",
-      "C": "แก้ไขอินสแตนซ์ DB เพื่อสร้าง read replica ใน Availability Zone เดียวกัน โปรโมท\nread replica จะเป็นอินสแตนซ์ DB หลักในสถานการณ์ความล้มเหลว",
-      "D": "ปรับเปลี่ยนอินสแตนซ์ DB เพื่อสร้างการปรับใช้ Multi-AZ ที่ขยาย\nระหว่างสอง Availability Zones.",
-      "E": "สร้าง replication group สำหรับ ElastiCache for Redis cluster แล้วกำหนดให้ cluster ใช้ Auto Scaling group ที่มีความจุขั้นต่ำสอง instances",
-      "F": "สร้าง replication group สำหรับ ElastiCache for Redis cluster แล้วเปิดใช้ Multi-AZ บน cluster"
+      "A": "ใช้ **Elastic Load Balancer** กระจายทราฟฟิกไปยัง **EC2** หลาย **instance** และให้ **instance** อยู่ใน **Auto Scaling group** ที่มี **capacity** ขั้นต่ำสองตัว",
+      "B": "ใช้ **Elastic Load Balancer** กระจายทราฟฟิกไปยัง **EC2** หลาย **instance** และตั้ง **instance** ให้อยู่ใน **unlimited mode**",
+      "C": "ปรับ **DB instance** ให้สร้าง **read replica** ใน **Availability Zone** เดียวกัน และ **promote replica** เป็น **primary** เมื่อเกิดความล้มเหลว",
+      "D": "ปรับ **DB instance** ให้เป็น **Multi-AZ deployment** ที่กระจายข้าม **Availability Zone** สองแห่ง",
+      "E": "สร้าง **replication group** ของ **ElastiCache for Redis** และตั้ง **cluster** ให้ใช้ **Auto Scaling group** ที่มี **capacity** ขั้นต่ำสองตัว",
+      "F": "สร้าง **replication group** ของ **ElastiCache for Redis** และเปิด **Multi-AZ** บน **cluster**"
     },
-    "answerTh": "คำตอบ A, D, F ทำให้แต่ละชั้นมีการสำรองและ failover อัตโนมัติ: EC2 อย่างน้อยสองเครื่องหลัง load balancer, RDS Multi-AZ มี standby สำหรับ DB failover และ Redis replication group แบบ Multi-AZ มี replica ให้ failover เมื่อ primary node หรือ AZ มีปัญหา",
+    "answerTh": "คำตอบ **A**, **D**, **F** — **A: Auto Scaling group** ที่มีอย่างน้อยสองตัวอยู่หลัง **ELB** ทำให้ **instance** ที่ล้มเหลวถูกแทนที่และแอปยังรับทราฟฟิกได้ **D: RDS Multi-AZ** มี **standby** ใน **AZ** อื่นที่ **failover** อัตโนมัติ **F: ElastiCache replication group** ที่เปิด **Multi-AZ** มี **replica** ใน **AZ** อื่นและ **failover** อัตโนมัติ ทั้งสามรวมกันทำให้ทุกชั้นกู้คืนได้เองโดย **downtime** ต่ำ",
     "distractorsTh": {
-      "B": "Unlimited mode เป็นเรื่อง CPU credit ของ EC2 burstable instance ช่วยให้ใช้ CPU เกิน baseline ได้ แต่ไม่ได้สร้าง instance สำรองหรือกู้คืนจาก host/AZ failure",
-      "C": "Read replica ใน AZ เดียวกันยังมีความเสี่ยงร่วมกับ DB หลักและการ promote เป็นขั้นตอนที่ต้องจัดการ ไม่ใช่ RDS Multi-AZ automatic failover ที่โจทย์ต้องการ",
-      "E": "ElastiCache nodes ไม่ได้ผูกกับ EC2 Auto Scaling group แบบนี้ การทำ high availability ใช้ replication group และ Multi-AZ/failover ของ ElastiCache เอง"
+      "B": "**unlimited mode** เป็นฟีเจอร์ของ **instance** แบบ **burstable** ที่ให้ **CPU** เกินเครดิต ไม่เพิ่มความทนทานต่อความล้มเหลว",
+      "C": "**read replica** ใน **AZ** เดียวกันจะล้มไปพร้อมกันหาก **AZ** นั้นล้มเหลว และการ **promote** ต้องทำเอง จึงไม่ใช่การกู้คืนอัตโนมัติ",
+      "E": "**ElastiCache** ไม่ได้ใช้ **EC2 Auto Scaling group** ในการขยาย **node** จึงตั้งค่าแบบนี้ไม่ได้ ความทนทานควรใช้ **replication group** ที่เปิด **Multi-AZ**"
     },
-    "shortNoteTh": "• Elastic Load Balancer: กระจายคำขอไปยังหลาย EC2 instances\n• EC2 Auto Scaling minimum capacity 2: รักษา instance อย่างน้อยสองเครื่องไว้\n• Unlimited mode: อนุญาต burst CPU ต่อเนื่องโดยคิดค่า surplus credits ไม่ใช่ HA\n• RDS Multi-AZ: synchronous standby ในอีก AZ และจัดการ DB failover อัตโนมัติ\n• Read replica: สำเนาอ่านที่ promote ได้ แต่ไม่ได้เท่ากับ Multi-AZ standby\n• ElastiCache Redis replication group: primary/replicas สำหรับทำซ้ำข้อมูลและ failover\n• Multi-AZ: วาง nodes ข้าม AZ เพื่อลด single-AZ failure domain",
-    "overviewTh": "แอป EC2: ALB → ASG อย่างน้อย 2 instances; relational DB: RDS Multi-AZ; cache: Redis replication group Multi-AZ → แต่ละ tier มีเส้นทางสำรองของตัวเอง",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon ElastiCache for Redis** บริการ **in-memory store** ที่มี **replication group** ได้\n• **Replication group** กลุ่ม **primary** กับ **replica** ของ **Redis**\n• **Amazon RDS for MariaDB** ฐานข้อมูลเชิงสัมพันธ์แบบ **managed**\n• **Multi-AZ** การมี **standby** ใน **AZ** อื่นที่ **failover** อัตโนมัติ\n• **Availability Zone** (**AZ**) ศูนย์ข้อมูลแยกภายใน **Region** เดียวกัน\n• **Burstable instance** / **unlimited mode instance** ที่ใช้เครดิต **CPU** เพื่อบูสต์ชั่วคราว\n• ตัวหลอก: **unlimited mode**, **read replica** ใน **AZ** เดียว และ **ASG** ของ **ElastiCache**",
+    "overviewTh": "ดีไซน์ที่ชนะกระจายทุกชั้นข้าม AZ:\n1) ชั้นแอปมี ELB กับ Auto Scaling group อย่างน้อยสอง instance\n2) ฐานข้อมูล RDS มี Multi-AZ\n3) ElastiCache มี replication group ที่เปิด Multi-AZ\nภาพด้านล่างแบ่งเป็นสามชั้น: ELB → EC2 ใน ASG → RDS และ ElastiCache",
     "overviewFlow": [
-      "ALB + EC2 Auto Scaling",
-      "RDS Multi-AZ",
-      "Redis replication group",
-      "Automatic failover"
+      "ELB กระจายทราฟฟิกไป EC2 ใน ASG สองตัวขึ้นไป",
+      "RDS Multi-AZ failover อัตโนมัติ",
+      "ElastiCache replication group failover ใน Multi-AZ",
+      "ระบบกู้คืนได้เองโดย downtime น้อย"
     ],
-    "memoryTipTh": "แยกคิดทีละชั้น: compute ใช้ ASG + load balancer, RDS ใช้ Multi-AZ, Redis ใช้ replication group + Multi-AZ; CPU unlimited ไม่ใช่การสำรองระบบ",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Elastic Load Balancing",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ELB",
+                  "detail": "กระจายทราฟฟิก"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ชั้นแอป",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Auto Scaling group (ขั้นต่ำ 2)",
+              "tag": "ตั้งตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EC2 หลายตัว",
+                  "detail": "แทนที่ตัวที่ล้มเหลวอัตโนมัติ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "RDS for MariaDB Multi-AZ",
+              "tag": "ตั้งตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Primary + standby",
+                  "detail": "failover ข้าม AZ"
+                }
+              ]
+            },
+            {
+              "label": "ElastiCache replication group Multi-AZ",
+              "tag": "ตั้งตามคำตอบ F",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Primary + replica",
+                  "detail": "failover ข้าม AZ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ELB ส่งคำขอไป EC2 ใน ASG",
+        "EC2 เชื่อมไปยัง RDS และ ElastiCache ที่มี standby อีก AZ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ให้ระบบกู้เองได้ → ASG ขั้นต่ำ 2 ตัว + RDS Multi-AZ + ElastiCache replication group ที่เปิด Multi-AZ (ไม่ใช่ read replica ใน AZ เดียว)",
+    "references": [
+      {
+        "label": "RDS Multi-AZ",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+      },
+      {
+        "label": "ElastiCache replication",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/Replication.html"
+      }
+    ],
     "sourceTermsEn": [
-      "Elastic Load Balancer",
-      "Amazon ElastiCache",
-      "Auto Scaling group",
-      "Availability Zones",
-      "Availability Zone",
-      "Unlimited mode",
-      "Auto scaling",
-      "Auto Scaling",
-      "Read replica",
-      "ElastiCache",
       "Amazon EC2",
-      "Amazon RDS",
-      "deployment",
+      "Amazon ElastiCache for Redis",
+      "single-node cluster",
+      "Amazon RDS for MariaDB",
+      "Elastic Load Balancer",
+      "Auto Scaling group",
+      "unlimited mode",
+      "read replica",
+      "Availability Zone",
       "Multi-AZ",
-      "Amazon",
-      "Redis",
-      "ec2",
-      "EC2",
-      "RDS",
-      "AZ",
-      "DB"
+      "replication group"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Elastic Load Balancer",
-        "meaning": "กระจายคำขอไปยังหลาย EC2 instances"
+        "term": "Single-node cluster",
+        "meaning": "cluster ที่มี node เดียว ไม่มี replica สำหรับ failover"
       },
       {
-        "term": "Amazon ElastiCache",
-        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
+        "term": "Replication group (ElastiCache)",
+        "meaning": "กลุ่ม primary กับ replica ของ Redis ที่ failover ได้"
       },
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "term": "Multi-AZ",
+        "meaning": "การมี standby หรือ replica ใน Availability Zone อื่นเพื่อความทนทาน"
       },
       {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
+        "term": "Availability Zone (AZ)",
+        "meaning": "ศูนย์ข้อมูลแยกที่อยู่ภายใน Region เดียวกัน"
       },
       {
         "term": "Unlimited mode",
-        "meaning": "อนุญาต burst CPU ต่อเนื่องโดยคิดค่า surplus credits ไม่ใช่ HA"
+        "meaning": "โหมดของ instance แบบ burstable ที่ใช้ CPU เกินเครดิตได้ ไม่เกี่ยวกับความทนทาน"
       },
       {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "Multi-AZ",
-        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
-      },
-      {
-        "term": "Redis",
-        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
-      },
-      {
-        "term": "AZ",
-        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Read replica (RDS)",
+        "meaning": "สำเนาอ่านอย่างเดียวของฐานข้อมูล"
       }
-    ]
+    ],
+    "format": 2
   },
   "10": {
-    "stemTh": "บริษัทค้าปลีกแห่งหนึ่งกำลังดำเนินการแอปพลิเคชันอีคอมเมิร์ซบน AWS แอปพลิเคชันทำงานอยู่\nอินสแตนซ์ Amazon EC2 ที่อยู่หลัง Application Load Balancer (ALB) บริษัทใช้\nอินสแตนซ์ Amazon RDS DB เป็นแบ็กเอนด์ฐานข้อมูล Amazon CloudFront ได้รับการกำหนดค่าด้วยหนึ่งรายการ\norigin ที่ชี้ไปที่ ALB เนื้อหาแบบสแตติกถูกแคชไว้ Amazon Route 53 ใช้เพื่อโฮสต์ทั้งหมด\nโซนสาธารณะ\nหลังจากอัปเดตแอปพลิเคชัน ALB จะส่งคืนรหัสสถานะ 502 เป็นครั้งคราว (Bad\nเกตเวย์) เกิดข้อผิดพลาด สาเหตุหลักคือส่วนหัว HTTP ที่มีรูปแบบไม่ถูกต้องซึ่งส่งคืนไปยัง ALB ที่\nหน้าเว็บส่งคืนได้สำเร็จเมื่อสถาปนิกโซลูชันโหลดหน้าเว็บซ้ำทันทีหลังจากนั้น\nเกิดข้อผิดพลาด\nในขณะที่บริษัทกำลังแก้ไขปัญหา สถาปนิกโซลูชันจำเป็นต้องจัดเตรียมแบบกำหนดเอง\nหน้าข้อผิดพลาดแทนหน้าข้อผิดพลาด ALB มาตรฐานสำหรับผู้เยี่ยมชม\nการรวมกันของขั้นตอนใดจะเป็นไปตามข้อกำหนดนี้โดยมีจำนวนการปฏิบัติงานน้อยที่สุด\nค่าใช้จ่าย? (เลือกสองรายการ)",
+    "stemTh": "บริษัทค้าปลีกรันแอป ecommerce บน EC2 ที่อยู่หลัง **Application Load Balancer (ALB)** ใช้ RDS เป็นฐานข้อมูล **Amazon CloudFront** มี origin เดียวชี้ไปยัง ALB และแคช static content ส่วน **Amazon Route 53** โฮสต์ public zone ทั้งหมด\nหลังอัปเดตแอป ALB บางครั้งตอบ 502 (Bad Gateway) สาเหตุคือ HTTP header ที่ผิดรูปแบบถูกส่งกลับมายัง ALB หน้าเว็บกลับมาปกติเมื่อโหลดซ้ำ\nระหว่างแก้ปัญหา สถาปนิกต้องแสดง **หน้า error แบบกำหนดเอง** แทนหน้า error มาตรฐานของ ALB โดยใช้ความพยายามดูแลน้อยที่สุด\nชุดขั้นตอนใดสองข้อตรงตามข้อกำหนด? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "สร้างที่เก็บข้อมูล Amazon S3 กำหนดค่า S3 bucket เพื่อโฮสต์สแตติก\nหน้าเว็บ อัปโหลดหน้าข้อผิดพลาดที่กำหนดเองไปที่ Amazon S3.",
-      "B": "สร้าง Amazon CloudWatch alarm เพื่อเรียกใช้ฟังก์ชัน AWS Lambda หาก ALB\nการตอบสนอง health check Target.FailedHealthChecks มากกว่า 0 กำหนดค่า\nฟังก์ชัน Lambda เพื่อแก้ไขกฎการส่งต่อที่ ALB ให้ชี้ไปที่\nเว็บเซิร์ฟเวอร์ที่สามารถเข้าถึงได้",
-      "C": "แก้ไขบันทึก Amazon Route 53 ที่มีอยู่โดยเพิ่มการตรวจสอบสภาพ กำหนดค่าก\nเป้าหมายทางเลือกหาก health check ล้มเหลว แก้ไขระเบียน DNS ให้ชี้ไปที่สาธารณะ\nหน้าเว็บที่สามารถเข้าถึงได้",
-      "D": "สร้าง Amazon CloudWatch alarm เพื่อเรียกใช้ฟังก์ชัน AWS Lambda ถ้า ALB\nการตอบสนองของ health check Elb.InternalError มากกว่า 0 กำหนดค่า Lambda\nฟังก์ชั่นแก้ไขกฎการส่งต่อที่ ALB ให้ชี้ไปยังเว็บสาธารณะที่เข้าถึงได้\nserver.",
-      "E": "เพิ่มการตอบสนองข้อผิดพลาดแบบกำหนดเองโดยการกำหนดค่า CloudFront แบบกำหนดเอง\nหน้าข้อผิดพลาด แก้ไขระเบียน DNS ให้ชี้ไปยังเว็บที่เข้าถึงได้แบบสาธารณะ\nหน้า"
+      "A": "สร้าง **Amazon S3 bucket** และตั้งให้โฮสต์เว็บแบบ **static** อัปโหลดหน้า **error** แบบกำหนดเองไปยัง **S3**",
+      "B": "สร้าง **CloudWatch alarm** ที่เรียก **Lambda** เมื่อ **ALB health check response** `**Target.FailedHealthChecks**` มากกว่า 0 และให้ **Lambda** แก้ **forwarding rule** ของ **ALB** ไปยังเว็บเซิร์ฟเวอร์สาธารณะ",
+      "C": "เพิ่ม **health check** ให้ **Route** 53 **record** ที่มีอยู่ ตั้ง **fallback target** เมื่อ **health check** ล้มเหลว และแก้ **DNS record** ให้ชี้ไปยังหน้าเว็บสาธารณะ",
+      "D": "สร้าง **CloudWatch alarm** ที่เรียก **Lambda** เมื่อ **ALB health check response** `**Elb.InternalError**` มากกว่า 0 และให้ **Lambda** แก้ **forwarding rule** ของ **ALB** ไปยังเว็บเซิร์ฟเวอร์สาธารณะ",
+      "E": "เพิ่ม **custom error response** ใน **CloudFront** โดยกำหนดหน้า **error** แบบกำหนดเอง และแก้ **DNS record** ให้ชี้ไปยังหน้าเว็บสาธารณะ"
     },
-    "answerTh": "Answer key เลือก A และ E: เก็บหน้า error แบบ static ใน S3 แล้วกำหนด CloudFront custom error response ให้ส่งหน้า error นั้นเมื่อ origin (ALB) ตอบ 502 วิธีนี้ให้ CloudFront จัดการ error response โดยไม่ต้องสร้าง Lambda/CloudWatch automation เพื่อเปลี่ยน routing ทุกครั้งที่เกิดเหตุ\nหมายเหตุ: ข้อความในตัวเลือก E เรื่องแก้ DNS ให้ชี้ไปยังหน้าเว็บสาธารณะไม่ค่อยสอดคล้องกับกลไก CloudFront custom error page; ส่วนหลักที่ตรงโจทย์คือ S3 เป็นที่เก็บไฟล์และ CloudFront map 502 ไปหน้า error นั้น",
+    "answerTh": "คำตอบ **A**, **E** — **A:** เก็บหน้า **error** แบบ **static** ไว้ใน **S3** ซึ่งไม่ต้องดูแลเซิร์ฟเวอร์ **E:** ตั้ง **CloudFront custom error response** ให้แสดงหน้า **error** แบบกำหนดเองเมื่อ **origin** ตอบ **error** 5**xx** เช่น 502 ทำให้ผู้เยี่ยมชมเห็นหน้ากำหนดเองโดยไม่ต้องใช้ **Lambda** หรือ **alarm** ซึ่งเป็นทางที่ดูแลน้อยที่สุด",
     "distractorsTh": {
-      "B": "Target.FailedHealthChecks วัดการตรวจสุขภาพ target และการเปลี่ยน ALB forwarding rule ผ่าน Lambda เพิ่ม automation ที่ซับซ้อน ไม่ได้ใช้กลไก custom error page โดยตรง",
-      "C": "Route 53 health check/failover เปลี่ยน endpoint หรือ DNS answer แทนการแสดง error page ใน CloudFront และ DNS caching อาจทำให้การสลับไม่ทันที",
-      "D": "การใช้ CloudWatch alarm และ Lambda เพื่อแก้ forwarding rule มีงานดูแลสูงกว่า และ metric เฉพาะนี้ไม่ได้จัดหน้า 502 ที่ผู้ใช้เห็นโดยตรง"
+      "B": "ต้องใช้ **alarm**, **Lambda** และการแก้ **forwarding rule** ซึ่งซับซ้อนกว่า และ **health check** ที่ล้มเหลวไม่ได้แปลว่า **header** ผิดรูปแบบ",
+      "C": "การเปลี่ยน **DNS** และ **fallback** ต้องรอการ **propagate** และ **TTL** ของ **DNS** จึงช้า และไม่ได้เป็นการแสดงหน้า **error** แบบกำหนดเองโดยตรงเหมือน **CloudFront**",
+      "D": "ตัวเลือกนี้ใช้ **metric** `**Elb.InternalError**` ซึ่งไม่ตรงกับสาเหตุ 502 จาก **header** ผิดรูป และยังมีค่าใช้จ่ายการดูแล **Lambda** เหมือนตัวเลือก **B**"
     },
-    "shortNoteTh": "• HTTP 502 Bad Gateway: gateway/proxy ได้ response ที่ใช้ไม่ได้จาก upstream เช่น ALB พบ malformed headers\n• S3 static website: ใช้โฮสต์ไฟล์ HTML error page แบบคงที่\n• CloudFront custom error response: กำหนด status code เช่น 502 ให้แสดงหน้า error จาก origin/page path ที่เลือก\n• Origin: แหล่งที่ CloudFront ดึงเนื้อหา เช่น ALB หรือ S3\n• Route 53 DNS: แปลงชื่อโดเมนไป endpoint; การเปลี่ยน DNS ไม่ใช่การแก้ response ใน request ปัจจุบัน\n• CloudWatch alarm + Lambda: ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components\n• Target health check: ตรวจว่า target ใช้งานได้ ไม่เหมือนการแทนเนื้อหา error response",
-    "overviewTh": "ผู้ใช้ → Route 53 → CloudFront → ALB; เมื่อ origin ตอบ 502 CloudFront custom error response เลือกไฟล์หน้า error ที่เก็บใน S3 แล้วส่งหน้าแทนให้ผู้ใช้",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• 502 **Bad Gateway response** ที่ **proxy** ได้รับ **response** ผิดรูปจาก **upstream**\n• **Application Load Balancer** ตัวกระจายโหลดระดับ **HTTP**\n• **Amazon CloudFront CDN** ที่รองรับ **custom error response** สำหรับ 4**xx/5xx**\n• **Custom error response** การให้ **CloudFront** ตอบหน้า **error** ที่กำหนดเองเมื่อ **origin** ตอบ **error**\n• **Amazon Route** 53 **DNS** ที่มี **health check** และ **failover**\n• **Amazon S3 static website hosting** การโฮสต์เว็บแบบ **static** จาก **bucket**\n• ตัวหลอก: **alarm** + **Lambda** แก้ **forwarding rule**, **Route** 53 **fallback**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ CloudFront ดูแลหน้า error:\n1) เก็บหน้า error แบบ static ใน S3\n2) ตั้ง CloudFront custom error response สำหรับ 5xx\n3) เมื่อ ALB ตอบ 502 ผู้เยี่ยมชมจะเห็นหน้าที่กำหนดเองแทนหน้า ALB มาตรฐาน\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → CloudFront → ALB/S3",
     "overviewFlow": [
-      "Visitor",
-      "CloudFront distribution",
-      "ALB origin returns 502",
-      "Custom error page from S3"
+      "ผู้ใช้เข้า CloudFront",
+      "ALB ตอบ 502 เพราะ header ผิดรูป",
+      "CloudFront ตรวจพบ error 5xx จาก origin",
+      "CloudFront แสดงหน้า error ที่กำหนดเองจาก S3"
     ],
-    "memoryTipTh": "ถ้าต้องเปลี่ยนหน้า error ที่ผู้ใช้เห็นผ่าน CDN ให้คิด CloudFront custom error response + ที่เก็บไฟล์ static; DNS failover ใช้เปลี่ยนปลายทาง ไม่ได้แต่งหน้า 502",
-    "sourceCaveatTh": "คำอธิบายต้นฉบับบอกว่าใช้ CloudFront custom error page แต่ถ้อยคำเรื่องแก้ DNS ในตัวเลือก E ไม่ชัดว่าเกี่ยวกับการ map error อย่างไร ให้ยึดกลไก custom error response เป็นแกนและตรวจ DNS requirement ก่อนนำไปใช้จริง",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้เยี่ยมชม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Route 53 + อินเทอร์เน็ต",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้เยี่ยมชม",
+                  "detail": "เข้าเว็บผ่าน DNS ที่ชี้ไป CloudFront"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Custom error response (5xx)",
+                  "detail": "แสดงหน้า error กำหนดเอง",
+                  "via": "ตอบแทน origin"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ALB + EC2 (origin)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB",
+                  "detail": "ตอบ 502 เมื่อ header ผิดรูป"
+                }
+              ]
+            },
+            {
+              "label": "S3 static error page",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "หน้า error แบบกำหนดเอง",
+                  "detail": "ไฟล์ HTML ที่แสดงให้ผู้ใช้"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้เยี่ยมชมเข้า CloudFront แล้วส่งต่อไป origin",
+        "เมื่อเกิด 5xx CloudFront ดึงหน้า error จาก S3 แทน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ต้องแสดงหน้า error เองเมื่อ origin พัง → CloudFront custom error response + หน้า static ใน S3 (ไม่ต้องทำ Lambda หรือ alarm)",
+    "references": [
+      {
+        "label": "CloudFront custom error pages",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/GeneratingCustomErrorResponses.html"
+      },
+      {
+        "label": "S3 static website hosting",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html"
+      }
+    ],
+    "sourceCaveatTh": "เฉลยตามข้อสอบ (A, E) ใช้ได้ การแสดงหน้า error ใน CloudFront ไม่จำเป็นต้องแก้ DNS record เพิ่ม ส่วน 'Modify DNS records' ในตัวเลือก E เป็นส่วนที่ไม่จำเป็นในทางปฏิบัติเมื่อ CloudFront อยู่หน้า ALB อยู่แล้ว",
     "sourceTermsEn": [
       "Application Load Balancer",
-      "FailedHealthChecks",
-      "Amazon CloudFront",
-      "Amazon CloudWatch",
-      "CloudWatch alarm",
-      "Amazon Route 53",
-      "InternalError",
-      "health check",
-      "Health check",
       "Amazon EC2",
       "Amazon RDS",
+      "Amazon CloudFront",
+      "origin",
+      "Amazon Route 53",
+      "public zones",
+      "502 Bad Gateway",
+      "HTTP headers",
+      "custom error page",
+      "Target.FailedHealthChecks",
+      "Elb.InternalError",
       "AWS Lambda",
-      "CloudFront",
-      "CloudWatch",
-      "Amazon S3",
-      "S3 bucket",
-      "Route 53",
-      "Amazon",
-      "Lambda",
-      "Origin",
-      "RDS DB",
-      "ALARM",
-      "LEAST",
-      "HTTP",
-      "ALB",
-      "AWS",
-      "aws",
-      "DNS",
-      "ec2",
-      "EC2",
-      "ELB",
-      "RDS",
-      "DB",
-      "S3"
+      "Amazon S3"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "term": "502 Bad Gateway",
+        "meaning": "response ที่ proxy ได้รับ response ผิดรูปจาก upstream"
       },
       {
-        "term": "FailedHealthChecks",
-        "meaning": "ตรวจว่า endpoint ตอบสนองหรือไม่"
+        "term": "Origin (CloudFront)",
+        "meaning": "ต้นทางที่ CloudFront ส่งคำขอไปดึงเนื้อหา"
       },
       {
-        "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "term": "Custom error response",
+        "meaning": "การกำหนดหน้า error ที่ CloudFront ตอบแทน origin"
       },
       {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
+        "term": "Target.FailedHealthChecks",
+        "meaning": "metric ของ ALB ที่นับ health check ของ target ที่ล้มเหลว"
       },
       {
-        "term": "CloudWatch alarm",
-        "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
+        "term": "Elb.InternalError",
+        "meaning": "รหัส error ภายในของ ELB ที่ไม่เกี่ยวกับ header ผิดรูป"
       },
       {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+        "term": "Public hosted zone",
+        "meaning": "โซน DNS ที่ resolve ได้จากอินเทอร์เน็ต"
       },
       {
-        "term": "InternalError",
-        "meaning": "ข้อผิดพลาดภายใน service; ผู้เรียกมัก retry แบบ exponential backoff เมื่อ operation ปลอดภัยต่อการ retry"
-      },
-      {
-        "term": "health check",
-        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Origin",
-        "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
-      },
-      {
-        "term": "RDS DB",
-        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
-      },
-      {
-        "term": "ALARM",
-        "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-      },
-      {
-        "term": "HTTP",
-        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-      },
-      {
-        "term": "ELB",
-        "meaning": "Elastic Load Balancing กระจายคำขอไปยัง targets หลายตัวและตรวจสุขภาพปลายทาง"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Amazon S3 static website",
+        "meaning": "การโฮสต์ไฟล์ HTML แบบ static จาก bucket"
       }
-    ]
+    ],
+    "format": 2
   }
 }

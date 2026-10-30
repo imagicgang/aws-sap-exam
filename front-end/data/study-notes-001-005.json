@@ -1,496 +1,746 @@
 {
   "1": {
-    "stemTh": "บริษัทต้องออกแบบระบบ DNS แบบไฮบริด โดยใช้ private hosted zone ของ Amazon Route 53 สำหรับโดเมน cloud.example.com ซึ่งใช้กับทรัพยากรใน VPC บริษัทมีข้อกำหนดดังนี้\n• ระบบภายในองค์กร (on-premises) ต้องค้นหา DNS และเชื่อมต่อไปยัง cloud.example.com ได้\n• ทุก VPC ต้องค้นหา cloud.example.com ได้\n• บริษัทมีการเชื่อมต่อ AWS Direct Connect ระหว่างเครือข่ายองค์กรกับ AWS Transit Gateway อยู่แล้ว\nควรใช้สถาปัตยกรรมใดจึงจะตอบโจทย์และให้ประสิทธิภาพสูงที่สุด?",
+    "stemTh": "บริษัทต้องออกแบบโซลูชัน DNS แบบไฮบริดโดยใช้ **Amazon Route 53** private hosted zone สำหรับโดเมน cloud.example.com ที่ใช้กับทรัพยากรใน VPC ข้อกำหนด: ระบบ on-premises ต้อง resolve และเชื่อมต่อ cloud.example.com ได้ และทุก VPC ต้อง resolve cloud.example.com ได้ ปัจจุบันมี **AWS Direct Connect** เชื่อม corporate network กับ **AWS Transit Gateway** อยู่แล้ว\nโซลูชันใดควรใช้เพื่อให้ตรงกับข้อกำหนดนี้ด้วยประสิทธิภาพสูงที่สุด?",
     "optionsTh": {
-      "A": "ผูก private hosted zone เข้ากับทุก VPC สร้าง Route 53 inbound resolver ใน shared services VPC แล้วเชื่อม VPC ทั้งหมดเข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง inbound resolver",
-      "B": "ผูก private hosted zone เข้ากับทุก VPC ติดตั้ง conditional forwarder บน Amazon EC2 ใน shared services VPC แล้วเชื่อม VPC ทั้งหมดเข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง conditional forwarder",
-      "C": "ผูก private hosted zone เข้ากับ shared services VPC เท่านั้น สร้าง Route 53 outbound resolver ใน VPC นี้ แล้วเชื่อม VPC ทั้งหมดเข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง outbound resolver",
-      "D": "ผูก private hosted zone เข้ากับ shared services VPC เท่านั้น สร้าง Route 53 inbound resolver ใน VPC นี้ แล้วเชื่อม shared services VPC เข้ากับ transit gateway จากนั้นตั้ง forwarding rule บน DNS server ภายในองค์กรให้ส่งคำถามของ cloud.example.com ไปยัง inbound resolver"
+      "A": "**Associate private hosted zone** กับทุก **VPC** สร้าง **Route** 53 **inbound resolver** ใน **shared services VPC** แนบทุก **VPC** เข้ากับ **Transit Gateway** และสร้าง **forwarding rule** บน **DNS** ของ **on-premises** สำหรับ **cloud.example.com** ที่ชี้ไปยัง **inbound resolver**",
+      "B": "**Associate private hosted zone** กับทุก **VPC** ติดตั้ง **EC2 conditional forwarder** ใน **shared services VPC** แนบทุก **VPC** เข้ากับ **Transit Gateway** และสร้าง **forwarding rule** บน **DNS** ของ **on-premises** ที่ชี้ไปยัง **conditional forwarder**",
+      "C": "**Associate private hosted zone** กับ **shared services VPC** เท่านั้น สร้าง **Route** 53 **outbound resolver** ใน **shared services VPC** แนบทุก **VPC** เข้ากับ **Transit Gateway** และสร้าง **forwarding rule** บน **DNS** ของ **on-premises** ที่ชี้ไปยัง **outbound resolver**",
+      "D": "**Associate private hosted zone** กับ **shared services VPC** เท่านั้น สร้าง **inbound resolver** ใน **shared services VPC** แนบเฉพาะ **shared services VPC** เข้ากับ **Transit Gateway** และสร้าง **forwarding rule** บน **DNS** ของ **on-premises** ที่ชี้ไปยัง **inbound resolver**"
     },
-    "answerTh": "คำตอบ A เหมาะที่สุด เพราะต้องทำให้ครบทั้งสองทิศทาง: ทุก VPC ต้องอ่าน private hosted zone ได้ และ DNS ภายในองค์กรต้องส่งคำถามเข้ามาใน AWS ได้ด้วย การผูก zone กับทุก VPC แก้ข้อแรก ส่วน inbound resolver รับคำถามจาก on-premises ผ่านเครือข่ายที่เชื่อมถึง shared services VPC",
+    "answerTh": "คำตอบ **A** — **on-premises** ส่ง **query** ของ **cloud.example.com** ไปยัง **Route** 53 **inbound resolver** ใน **shared services VPC** ผ่านการเชื่อมต่อ **Direct Connect** และ **Transit Gateway** ส่วนการที่ทุก **VPC resolve** ชื่อนี้ได้ทำโดยการ **associate private hosted zone** กับทุก **VPC** และแนบทุก **VPC** เข้ากับ **Transit Gateway** ทางเลือกนี้เป็น **managed service** ที่ **throughput** สูงและไม่ต้องดูแลเซิร์ฟเวอร์ จึงตรงกับเงื่อนไข **performance** สูงสุด",
     "distractorsTh": {
-      "B": "EC2 conditional forwarder เพิ่มเครื่องที่ต้องดูแลเอง ทั้งการทำงานสำรอง การอัปเดต และการขยายระบบ ขณะที่ Route 53 Resolver รองรับงาน DNS นี้โดยตรงและลดภาระดูแล",
-      "C": "Outbound resolver ใช้ส่งคำถาม DNS จาก VPC ออกไปยัง DNS server ปลายทาง เช่น on-premises ไม่ใช่จุดรับคำถามที่ส่งจาก on-premises เข้ามาหา private hosted zone",
-      "D": "ผูก private hosted zone แค่ shared services VPC ทำให้ VPC อื่นไม่สามารถใช้ zone นี้ได้โดยอัตโนมัติ การมีเส้นทางผ่าน transit gateway อย่างเดียวไม่ทำให้ VPC อื่น resolve ชื่อใน private hosted zone ได้"
+      "B": "ใช้ **EC2 conditional forwarder** ที่ต้องดูแล **patch** และ **scale** เอง มี **throughput** จำกัดกว่า **managed resolver** จึงไม่ตรงกับเป้าหมาย **performance** สูงสุด",
+      "C": "**outbound resolver** ส่ง **query** จาก **VPC** ออกไปยัง **DNS** ของ **on-premises** ซึ่งกลับทิศทางกับที่ต้องการ (**on-premises** ต้องหา **cloud.example.com**) และการ **associate PHZ** เพียง **VPC** เดียวทำให้ **VPC** อื่น **resolve** ชื่อนี้ไม่ได้",
+      "D": "**associate PHZ** กับ **shared services VPC** เท่านั้น ทำให้ **VPC** อื่นไม่สามารถ **resolve cloud.example.com** ได้ตามข้อกำหนดข้อที่สอง ทั้งที่ **inbound resolver** ทำงานถูกทิศทาง"
     },
-    "shortNoteTh": "• Private hosted zone: zone ของ Route 53 สำหรับชื่อ DNS ที่ต้อง resolve จาก VPC ที่ผูกไว้\n• Inbound Resolver endpoint: รับคำถาม DNS จากเครือข่ายนอก VPC เช่น on-premises แล้ว resolve ด้วยกฎ/zone ใน AWS\n• Outbound Resolver endpoint: ส่งคำถามจาก VPC ไปยัง DNS server ภายนอก\n• AWS Direct Connect: ลิงก์เครือข่ายส่วนตัวจากองค์กรไป AWS\n• Transit Gateway: hub เชื่อมต่อและกำหนดเส้นทางระหว่างหลาย VPC และเครือข่ายองค์กร\n• Conditional forwarding: ส่งคำถามเฉพาะโดเมนไปยัง DNS ปลายทางที่กำหนด",
-    "overviewTh": "เครื่องในองค์กรส่งคำถาม cloud.example.com ไปยัง inbound resolver ผ่าน Direct Connect และ Transit Gateway; resolver ตอบจาก private hosted zone ส่วน workload ในแต่ละ VPC อ่าน zone ได้โดยตรงเพราะผูก zone ไว้กับทุก VPC",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Private hosted zone** (**PHZ**) โซนที่ตอบชื่อ **DNS** เฉพาะภายใน **VPC** ที่ **associate** ไว้\n• **Route** 53 **Resolver inbound endpoint** จุดรับ **DNS query** จากภายนอก (**on-premises**) เข้ามายัง **VPC**\n• **Route** 53 **Resolver outbound endpoint** จุดส่ง **DNS query** จาก **VPC** ออกไปยัง **DNS** ภายนอก\n• **Forwarding rule** กฎที่ส่ง **query** ของโดเมนที่กำหนดไปยังปลายทาง\n• **Transit Gateway** ศูนย์กลางเครือข่ายที่เชื่อม **VPC** หลายตัวกับ **Direct Connect**\n• **Conditional forwarder DNS server** ที่ส่งต่อ **query** ตามโดเมน (ต้องดูแลเอง)\n• ตัวหลอก: **outbound endpoint**, **PHZ** ที่ **associate** ไม่ครบ และ **EC2 forwarder**",
+    "overviewTh": "ดีไซน์ที่ชนะแบ่งเป็นสามทิศทาง:\n1) on-premises → cloud: DNS ขององค์กรส่ง query ไปยัง inbound resolver ผ่าน Direct Connect และ TGW\n2) ภายใน AWS: PHZ ที่ associate กับทุก VPC ตอบชื่อ cloud.example.com\n3) ผลคือทั้งสองฝั่ง resolve และเชื่อมต่อได้โดยไม่ต้องดูแล DNS forwarder เอง\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → การเชื่อมต่อและ resolver → VPC ปลายทาง",
     "overviewFlow": [
-      "On-premises DNS",
-      "Direct Connect + Transit Gateway",
-      "Route 53 inbound resolver",
-      "Private hosted zone"
+      "DNS องค์กรส่ง query ไปยัง inbound resolver",
+      "Query เดินทางผ่าน Direct Connect และ Transit Gateway",
+      "Resolver ตอบจาก private hosted zone",
+      "VPC ทุกตัวได้ผลลัพธ์เดียวกัน"
     ],
-    "memoryTipTh": "จำทิศทางก่อนเลือก: inbound = DNS จากข้างนอกเข้ามาใน AWS; outbound = DNS จาก VPC ออกไปหา DNS ข้างนอก และ VPC จะเห็น private hosted zone เมื่อ associate zone กับ VPC นั้น",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Corporate network",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DNS ขององค์กร",
+                  "detail": "มี forwarding rule ของ cloud.example.com",
+                  "via": "query cloud.example.com"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเชื่อมต่อและ resolver",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect + Transit Gateway",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Transit Gateway",
+                  "detail": "เชื่อมทุก VPC เข้าด้วยกัน",
+                  "via": "ส่งต่อ query"
+                }
+              ]
+            },
+            {
+              "label": "Shared services VPC",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Route 53 inbound resolver",
+                  "detail": "รับ query จาก on-premises",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · VPC ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ทุก VPC",
+              "tag": "associate PHZ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Private hosted zone cloud.example.com",
+                  "detail": "ตอบชื่อภายในของโดเมน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DNS query จาก on-premises ผ่าน Direct Connect เข้า Transit Gateway",
+        "Resolver ส่งต่อไปยัง PHZ ที่ associate กับ VPC"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "on-premises ต้องหา AWS → inbound resolver · AWS ต้องหา on-premises → outbound resolver",
+    "references": [
+      {
+        "label": "Amazon Route 53 Resolver",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Route 53",
+      "private hosted zone",
+      "VPC",
+      "Direct Connect",
+      "Transit Gateway",
+      "inbound resolver",
+      "outbound resolver",
+      "conditional forwarder",
+      "forwarding rules"
+    ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Transit Gateway",
-        "meaning": "regional hub เชื่อม VPCs, VPNs และ Direct Connect ผ่าน attachments"
+        "term": "Private hosted zone",
+        "meaning": "โซน DNS ที่ตอบเฉพาะจาก VPC ที่ associate ไว้"
       },
       {
-        "term": "Private hosted zone",
-        "meaning": "zone ของ Route 53 สำหรับชื่อ DNS ที่ต้อง resolve จาก VPC ที่ผูกไว้"
+        "term": "Route 53 Resolver inbound endpoint",
+        "meaning": "จุดให้ DNS ภายนอกส่ง query เข้ามายัง VPC"
+      },
+      {
+        "term": "Route 53 Resolver outbound endpoint",
+        "meaning": "จุดให้ VPC ส่ง query ออกไปยัง DNS ภายนอก"
+      },
+      {
+        "term": "Forwarding rule",
+        "meaning": "กฎที่ส่ง query ของโดเมนที่กำหนดไปยังปลายทางที่ระบุ"
       },
       {
         "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
+        "meaning": "การเชื่อมต่อเครือข่ายเฉพาะจาก on-premises เข้า AWS"
       },
       {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+        "term": "AWS Transit Gateway",
+        "meaning": "ศูนย์กลางเครือข่ายที่เชื่อม VPC และ on-premises หลายตัว"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+        "term": "Conditional forwarder",
+        "meaning": "DNS server ที่ส่งต่อ query ตามโดเมน ต้องดูแลเอง"
+      }
+    ],
+    "format": 2
+  },
+  "2": {
+    "stemTh": "บริษัทให้บริการข้อมูลสภาพอากาศผ่าน REST API แก่ลูกค้าหลายราย API โฮสต์บน **Amazon API Gateway** และเชื่อมกับ **AWS Lambda** แยกตามแต่ละ operation บริษัทใช้ Route 53 และมี resource record ชื่อ weather.example.com ข้อมูลของ API เก็บใน **Amazon DynamoDB**\nบริษัทต้องการโซลูชันที่ทำให้ API failover ไปยัง AWS Region อื่นได้\nโซลูชันใดตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "**Deploy** ชุด **Lambda** ใหม่ใน **Region** ใหม่ อัปเดต **API Gateway** ให้ใช้ **edge-optimized endpoint** ที่มี **Lambda** ทั้งสอง **Region** เป็น **target** และแปลงตาราง **DynamoDB** เป็น **global tables**",
+      "B": "**Deploy API Gateway API** และ **Lambda** ใหม่ใน **Region** อื่น เปลี่ยน **Route** 53 **record** เป็น **multivalue answer** เพิ่ม **API Gateway** ทั้งสองตัวในคำตอบ เปิด **target health monitoring** และแปลงตาราง **DynamoDB** เป็น **global tables**",
+      "C": "**Deploy API Gateway API** และ **Lambda** ใหม่ใน **Region** อื่น เปลี่ยน **Route** 53 **record** เป็น **failover record** เปิด **target health monitoring** และแปลงตาราง **DynamoDB** เป็น **global tables**",
+      "D": "**Deploy API Gateway API** ใหม่ใน **Region** ใหม่ เปลี่ยน **Lambda** เป็น \"**global functions**\" เปลี่ยน **Route** 53 **record** เป็น **multivalue answer** เพิ่ม **API Gateway** ทั้งสองตัว เปิด **target health monitoring** และแปลงตาราง **DynamoDB** เป็น **global tables**"
+    },
+    "answerTh": "คำตอบ **C** — ใช้ **Route** 53 **failover record** แบบ **primary/secondary** ที่ตรวจสุขภาพของ **endpoint:** เมื่อ **Region** หลักไม่ **healthy Route** 53 จะตอบ **endpoint** ของ **Region** สำรอง ส่วนข้อมูลถูกซิงก์ด้วย **DynamoDB global tables** ทำให้ **Region** สำรองมีข้อมูลพร้อมใช้งาน ทั้งสองส่วนรวมกันทำให้ **API** ย้ายไป **Region** อื่นได้",
+    "distractorsTh": {
+      "A": "**edge-optimized endpoint** ใช้ **CloudFront** เป็นหน้าด่านและไม่ได้ให้ **DNS failover** ระหว่าง **Region** ที่เป็นอิสระ ประกอบกับ **API** หนึ่งตัวไม่ได้ชี้ **Lambda** ของอีก **Region** ได้โดยตรงตามแนวทางนี้",
+      "B": "**multivalue answer** คืนหลาย **record** ที่ยังทำงานอยู่พร้อมกัน เหมาะกับการกระจายโหลดแบบ **active-active** มากกว่า **failover** แบบหลัก/สำรอง และไม่เหมาะกับการใช้ **API Gateway endpoint** ที่เป็น **alias**",
+      "D": "\"**Global functions**\" ไม่ใช่ฟีเจอร์ของ **AWS Lambda** และการใช้ **multivalue answer** ก็มีเหตุผลเดียวกับตัวเลือก **B**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon API Gateway** บริการสร้างและเปิด **REST API**\n• **Edge-optimized endpoint endpoint** ที่เข้าผ่าน **CloudFront**\n• **Route** 53 **failover routing** ตอบ **primary** เมื่อ **healthy** และ **secondary** เมื่อ **primary** ล้มเหลว\n• **Multivalue answer** คืนหลาย **record** ที่ **healthy** พร้อมกัน\n• **Health check** / **target health** การตรวจว่า **endpoint** ยังทำงานอยู่\n• **DynamoDB global tables** ซิงก์ตารางระหว่างหลาย **Region**\n• ตัวหลอก: **edge-optimized**, **multivalue** และ \"**global functions**\"",
+    "overviewTh": "ดีไซน์ที่ชนะเป็น active-passive ระดับ Region:\n1) Region หลักและ Region สำรองแต่ละตัวมี API Gateway + Lambda ของตัวเอง\n2) Route 53 failover record ตรวจ health ของ endpoint หลัก\n3) เมื่อหลักล้มเหลว DNS ชี้ไป Region สำรองซึ่งมีข้อมูลจาก global tables\nภาพด้านล่างแบ่งเป็นสามชั้น: DNS → API ในสอง Region → ข้อมูลที่ซิงก์",
+    "overviewFlow": [
+      "Route 53 ตรวจ health ของ Region หลัก",
+      "ปกติ DNS ตอบ endpoint หลัก",
+      "เมื่อหลักล้มเหลว DNS ตอบ endpoint สำรอง",
+      "Lambda ใน Region สำรองอ่านเขียนตาราง global tables"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · DNS",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Route 53",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Failover record weather.example.com",
+                  "detail": "health check เลือก Region ที่ตอบ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · API ในสอง Region",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Region หลัก",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API Gateway + Lambda",
+                  "detail": "รับคำขอปกติ"
+                }
+              ]
+            },
+            {
+              "label": "Region สำรอง",
+              "tag": "สร้างตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "API Gateway + Lambda",
+                  "detail": "รับคำขอเมื่อหลักล้มเหลว"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB global tables",
+              "tag": "แปลงตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตารางซิงก์ข้าม Region",
+                  "detail": "ข้อมูลพร้อมทั้งสอง Region"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 ตอบ endpoint ของ Region ที่ healthy",
+        "Lambda อ่านและเขียนตาราง replica ใน Region ของตัวเอง"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "API ต้องย้าย Region อัตโนมัติ → Route 53 failover record + health check + DynamoDB global tables",
+    "references": [
+      {
+        "label": "Route 53 failover routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "label": "DynamoDB global tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables-HowItWorks.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Transit Gateway",
-      "Private hosted zone",
-      "AWS Direct Connect",
-      "Amazon Route 53",
-      "Transit Gateway",
-      "Direct Connect",
-      "on-premises",
-      "Amazon EC2",
+      "Amazon API Gateway",
+      "AWS Lambda",
       "Route 53",
-      "SOLUTION",
-      "HIGHEST",
-      "Amazon",
-      "VPCs",
-      "ALL",
-      "AWS",
-      "aws",
-      "DNS",
-      "ec2",
-      "EC2",
-      "VPC"
-    ]
-  },
-  "2": {
-    "stemTh": "บริษัทให้บริการข้อมูลสภาพอากาศผ่าน REST API แก่ลูกค้าหลายราย API อยู่บน Amazon API Gateway และเชื่อมกับ AWS Lambda แยกตามการทำงานแต่ละ API บริษัทใช้ Amazon Route 53 และสร้าง DNS record ชื่อ weather.example.com ไว้แล้ว ข้อมูล API เก็บในตาราง Amazon DynamoDB บริษัทต้องการให้ API สลับไปทำงานใน AWS Region อื่นได้เมื่อ Region หลักมีปัญหา ควรเลือกแนวทางใด?",
-    "optionsTh": {
-      "A": "ติดตั้ง Lambda ชุดใหม่ใน Region อื่น แล้วแก้ API Gateway เดิมให้ใช้ edge-optimized endpoint โดยกำหนด Lambda จากทั้งสอง Region เป็นเป้าหมาย จากนั้นเปลี่ยนตาราง DynamoDB เป็น global tables",
-      "B": "ติดตั้ง API Gateway API และ Lambda ชุดใหม่ในอีก Region เปลี่ยน Route 53 record เป็น multivalue answer ใส่ API Gateway ทั้งสองแห่งไว้ในคำตอบ และเปิดการตรวจสุขภาพเป้าหมาย จากนั้นเปลี่ยน DynamoDB เป็น global tables",
-      "C": "ติดตั้ง API Gateway API และ Lambda ชุดใหม่ในอีก Region เปลี่ยน Route 53 record เป็น failover record และเปิดการตรวจสุขภาพเป้าหมาย จากนั้นเปลี่ยน DynamoDB เป็น global tables",
-      "D": "ติดตั้ง API Gateway API ใหม่ใน Region อื่น เปลี่ยน Lambda ให้เป็น global functions เปลี่ยน Route 53 record เป็น multivalue answer ใส่ API Gateway ทั้งสองแห่งและเปิดการตรวจสุขภาพ จากนั้นเปลี่ยน DynamoDB เป็น global tables"
-    },
-    "answerTh": "คำตอบ C ใช้ Regional API Gateway และ Lambda ในแต่ละ Region แล้วให้ Route 53 failover routing ส่งผู้ใช้ไปยัง endpoint สำรองเมื่อ health check ของ endpoint หลักไม่ผ่าน DynamoDB global tables ทำให้มีข้อมูลตารางในหลาย Region สำหรับรองรับการทำงานหลังสลับ Region",
-    "distractorsTh": {
-      "A": "Edge-optimized endpoint ใช้ CloudFront ช่วยนำผู้ใช้เข้าถึง API แต่ไม่ได้ทำให้ API Gateway ตัวเดียวกระจายการประมวลผลไปยัง Lambda สอง Region และตัดสินใจ failover ระหว่าง Region ตามที่โจทย์ต้องการ",
-      "B": "Multivalue answer ช่วยส่งหลาย endpoint ที่ผ่าน health check กลับไปได้ แต่ไม่ได้กำหนด primary/secondary แบบ failover routing จึงไม่ตรงกับการสลับไป Region สำรองเมื่อ Region หลักล้มเหลว",
-      "D": "Lambda ไม่มีโหมด global function ตามที่ระบุ ต้อง deploy function ในแต่ละ Region ส่วน Route 53 multivalue ก็ไม่ได้กำหนดลำดับ primary/standby แบบ failover record"
-    },
-    "shortNoteTh": "• Regional API Gateway: API endpoint ที่อยู่ใน Region เฉพาะ ต้องสร้าง API แยกใน Region สำรอง\n• Route 53 failover routing: กำหนด primary และ secondary แล้วสลับเมื่อ health check แจ้งว่า primary ใช้งานไม่ได้\n• Multivalue answer: ส่งหลายค่าที่ผ่าน health check กลับให้ resolver ไม่ได้ทำหน้าที่เป็น primary/standby โดยตรง\n• Health check: ตรวจว่า endpoint ตอบสนองหรือไม่\n• DynamoDB global tables: ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้\n• Lambda ทำงานภายใน Region และต้อง deploy แยกใน Region ที่ต้องการใช้",
-    "overviewTh": "Route 53 health check ตรวจ API หลัก → ถ้าล้มเหลว failover record ส่งผู้ใช้ไป API Gateway ใน Region สำรอง → Lambda ทำงานใน Region นั้น → DynamoDB global tables มีสำเนาข้อมูลพร้อมใช้งาน",
-    "overviewFlow": [
-      "Health check ของ Region หลัก",
-      "Route 53 failover",
-      "API Gateway + Lambda สำรอง",
-      "DynamoDB global tables"
+      "resource record",
+      "Amazon DynamoDB",
+      "failover",
+      "edge-optimized endpoint",
+      "multivalue answer",
+      "target health monitoring",
+      "global tables",
+      "global functions"
     ],
-    "memoryTipTh": "โจทย์พูดถึง primary/standby และสลับเมื่อเสีย ให้คิดถึง Route 53 failover; ถ้าต้องมีข้อมูลพร้อมในหลาย Region ให้คิดถึง DynamoDB global tables",
     "sourceGlossaryTh": [
       {
-        "term": "Edge-optimized API endpoint",
-        "meaning": "CloudFront distribution ที่ API Gateway จัดการให้สำหรับ clients ทั่วโลก"
+        "term": "API Gateway",
+        "meaning": "บริการสร้าง ดูแล และเปิด REST/HTTP API"
       },
       {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+        "term": "Lambda",
+        "meaning": "บริการรันโค้ดแบบ serverless ตาม event หรือคำขอ"
+      },
+      {
+        "term": "Route 53 failover record",
+        "meaning": "record ที่ตอบ primary เมื่อ healthy และ secondary เมื่อ primary ล้มเหลว"
       },
       {
         "term": "Multivalue answer",
-        "meaning": "ส่งหลายค่าที่ผ่าน health check กลับให้ resolver ไม่ได้ทำหน้าที่เป็น primary/standby โดยตรง"
+        "meaning": "routing ที่คืนหลาย record ที่ healthy พร้อมกัน"
       },
       {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
+        "term": "Health check",
+        "meaning": "การตรวจว่า endpoint ยังทำงานอยู่หรือไม่"
       },
       {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
+        "term": "DynamoDB global tables",
+        "meaning": "ตารางที่ซิงก์ข้อมูลอัตโนมัติระหว่างหลาย Region"
       },
       {
-        "term": "Route 53 DNS",
-        "meaning": "แปลงชื่อโดเมนไป endpoint; การเปลี่ยน DNS ไม่ใช่การแก้ response ใน request ปัจจุบัน"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "APIs",
-        "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
-      },
-      {
-        "term": "REST",
-        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
+        "term": "Edge-optimized endpoint",
+        "meaning": "endpoint ของ API Gateway ที่เข้าผ่าน CloudFront"
       }
     ],
-    "sourceTermsEn": [
-      "Edge-optimized API endpoint",
-      "Amazon API Gateway",
-      "Multivalue answer",
-      "Amazon DynamoDB",
-      "Amazon Route 53",
-      "Route 53 DNS",
-      "API Gateway",
-      "AWS Lambda",
-      "DynamoDB",
-      "Route 53",
-      "SOLUTION",
-      "Regions",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "APIs",
-      "REST",
-      "API",
-      "AWS",
-      "aws",
-      "DNS"
-    ]
+    "format": 2
   },
   "3": {
-    "stemTh": "บริษัทใช้ AWS Organizations ซึ่งมี OU ชื่อ Production เพียง OU เดียวสำหรับจัดการหลายบัญชี ทุกบัญชีอยู่ใน Production ผู้ดูแลใช้ Service Control Policy (SCP) แบบ deny list ที่ root ขององค์กรเพื่อจำกัดบริการบางอย่าง\nบริษัทเพิ่งซื้อหน่วยธุรกิจใหม่และเชิญ AWS account เดิมของหน่วยธุรกิจนั้นเข้ามาในองค์กร หลังเข้าร่วม ผู้ดูแลพบว่าแก้ไข AWS Config rules ที่มีอยู่ให้ตรงกับนโยบายบริษัทไม่ได้ วิธีใดช่วยให้ผู้ดูแลแก้ไขได้ และยังบังคับใช้นโยบายเดิมโดยไม่เพิ่มงานดูแลระยะยาว?",
+    "stemTh": "บริษัทใช้ **AWS Organizations** โดยมี OU เดียวชื่อ Production ซึ่งมีทุกบัญชี ผู้ดูแลใช้ **deny list SCP** ที่ root ขององค์กรเพื่อจำกัดการเข้าถึงบริการบางตัว\nบริษัทเพิ่งซื้อหน่วยธุรกิจใหม่และเชิญบัญชี AWS ที่มีอยู่แล้วเข้าองค์กร เมื่อเข้ามาแล้ว ผู้ดูแลของหน่วยใหม่ไม่สามารถแก้ไข **AWS Config** rule ที่มีอยู่ได้\nตัวเลือกใดช่วยให้ผู้ดูแลแก้ไขได้และยังคงนโยบายปัจจุบันไว้ โดยไม่เพิ่มภาระการดูแลระยะยาว?",
     "optionsTh": {
-      "A": "นำ SCP ที่ root ซึ่งจำกัด AWS Config ออก สร้างผลิตภัณฑ์ AWS Service Catalog สำหรับกฎ AWS Config มาตรฐานของบริษัท แล้ว deploy ไปทั่วองค์กรรวมถึงบัญชีใหม่",
-      "B": "สร้าง OU ชั่วคราวชื่อ Onboarding สำหรับบัญชีใหม่ ใช้ SCP ที่ OU นี้เพื่ออนุญาตการทำงานของ AWS Config เมื่อแก้ไขเสร็จให้ย้ายบัญชีกลับไป Production",
-      "C": "เปลี่ยน SCP ที่ root จาก deny list เป็น allow list เพื่ออนุญาตเฉพาะบริการที่ต้องใช้ จากนั้นใส่ SCP ชั่วคราวที่ root เพื่ออนุญาต AWS Config เฉพาะ principal ในบัญชีใหม่",
-      "D": "สร้าง OU ชั่วคราวชื่อ Onboarding สำหรับบัญชีใหม่ ใช้ SCP ที่ OU นี้เพื่ออนุญาต AWS Config ย้าย SCP เดิมจาก root ไปไว้ที่ Production แล้วเมื่อแก้ไขเสร็จให้ย้ายบัญชีใหม่เข้า Production"
+      "A": "ลบ **SCP** ที่ **root** ที่จำกัด **AWS Config** สร้าง **AWS Service Catalog product** สำหรับ **AWS Config rule** มาตรฐาน แล้ว **deploy** ทั้งองค์กรรวมบัญชีใหม่",
+      "B": "สร้าง **OU** ชั่วคราวชื่อ **Onboarding** สำหรับบัญชีใหม่ ใช้ **SCP** กับ **OU Onboarding** เพื่ออนุญาต **AWS Config** และย้ายบัญชีใหม่ไป **OU Production** เมื่อปรับ **AWS Config** เสร็จ",
+      "C": "เปลี่ยน **SCP** ที่ **root** จาก **deny list** เป็น **allow list** เพื่ออนุญาตเฉพาะบริการที่จำเป็น และใช้ **SCP** ชั่วคราวที่ **root** ที่อนุญาต **AWS Config** เฉพาะ **principal** ในบัญชีใหม่",
+      "D": "สร้าง **OU** ชั่วคราวชื่อ **Onboarding** สำหรับบัญชีใหม่ ใช้ **SCP** กับ **OU Onboarding** เพื่ออนุญาต **AWS Config** ย้าย **SCP** ของ **root** ไปผูกกับ **OU Production** และย้ายบัญชีใหม่ไป **OU Production** เมื่อปรับ **AWS Config** เสร็จ"
     },
-    "answerTh": "คำตอบ D แยกบัญชีใหม่ไว้ใน OU ชั่วคราวที่อนุญาต AWS Config และย้าย SCP แบบ deny list เดิมจาก root ไปผูกกับ Production จากนั้นย้ายบัญชีใหม่เข้า Production เมื่อปรับกฎเสร็จ วิธีนี้คงข้อจำกัดเดิมให้บัญชี Production และไม่ต้องยกเลิกแนวทาง deny list ขององค์กร",
+    "answerTh": "คำตอบ **D** — สร้าง **OU** ชั่วคราว สำหรับบัญชีใหม่และ **attach SCP** ที่อนุญาต **AWS Config** ให้กับ **OU** นั้น จากนั้นย้าย **deny SCP** จาก **root** ไปผูกที่ **OU Production** แทน เพราะ **SCP** ที่ **root** จะส่งผลกับทุกบัญชีรวมถึง **OU Onboarding** และ **deny** ไม่สามารถถูกยกเลิกด้วย **allow** ที่ระดับล่างได้ เมื่อย้ายแล้ว **OU Onboarding** ไม่ถูกจำกัด จึงแก้ **AWS Config** ได้ ขณะที่ **OU Production** ยังคงนโยบายเดิม เมื่อเสร็จให้ย้ายบัญชีกลับไป **Production**",
     "distractorsTh": {
-      "A": "ลบข้อจำกัดจาก root ทำให้ผลกระทบกว้างกว่าบัญชีใหม่ และเปลี่ยนโจทย์ไปสร้าง/กระจายกฎผ่าน Service Catalog ซึ่งเป็นงานเพิ่ม ไม่ได้แก้การรับบัญชีเข้าโครงสร้างนโยบายเดิมโดยตรง",
-      "B": "การย้ายบัญชีเข้า OU ชั่วคราวอย่างเดียวไม่พอ เพราะ SCP deny list ที่ root ยังถูกสืบทอดลงมาที่บัญชีและยังปฏิเสธ AWS Config อยู่",
-      "C": "การแปลงทุก SCP เป็น allow list เป็นการเปลี่ยนรูปแบบนโยบายวงกว้างและเพิ่มความเสี่ยงด้านสิทธิ์ อีกทั้ง SCP ที่ root ไม่สามารถใช้ grant permission ให้ IAM principal ได้; SCP เป็นเพดานข้อจำกัด ไม่ใช่ policy ที่ให้สิทธิ์"
+      "A": "การลบ **SCP** ที่ **root** ทำให้บริการทั้งองค์กรขาดการป้องกัน ขัดกับโจทย์ที่ต้องการคงนโยบายปัจจุบัน และ **Service Catalog** เพิ่มภาระการดูแลระยะยาว",
+      "B": "**SCP** ที่ **root** แบบ **deny** ยังส่งผลกับ **OU Onboarding** และบัญชีที่อยู่ข้างใน ดังนั้นการ **allow** ที่ **OU** ใหม่จึงไม่พอที่จะเปิดให้แก้ **AWS Config** ได้",
+      "C": "การเปลี่ยนทั้งองค์กรเป็น **allow list** ต้องกำหนดบริการที่อนุญาตทั้งหมดใหม่ เพิ่มภาระการดูแลระยะยาวมาก และ **SCP** ไม่ได้ให้สิทธิ์ (**grant**) เอง การ **allow** ที่ **root** จึงไม่ได้ช่วยแก้ปัญหาตรง ๆ"
     },
-    "shortNoteTh": "• AWS Organizations: จัดการหลาย AWS account แบบรวมศูนย์\n• OU: กลุ่มบัญชีที่รับนโยบายจากระดับองค์กร\n• SCP: กำหนดขอบเขตสูงสุดของสิทธิ์ที่บัญชีในองค์กรใช้ได้ แต่ไม่ได้ให้สิทธิ์ด้วยตัวเอง\n• Deny list: ปฏิเสธบริการ/การกระทำที่ระบุ; SCP จาก root ถูกสืบทอดลงมาที่ OU และ account\n• Allow list: ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list\n• AWS Config rules: ตรวจว่าทรัพยากรสอดคล้องกับกฎกำกับดูแลหรือไม่\n• OU ชั่วคราว: ใช้แยกบัญชีระหว่าง onboarding แล้วค่อยย้ายเข้าหน่วยงานที่รับนโยบายปกติ",
-    "overviewTh": "บัญชีใหม่ → OU Onboarding ที่ยกเว้นจาก SCP deny list ระดับ Production → ผู้ดูแลแก้ AWS Config → ย้าย SCP ไปผูก Production เพื่อคงนโยบาย → ย้ายบัญชีใหม่เข้า Production",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Organizations** บริการจัดการหลายบัญชีภายใต้ **root** เดียว\n• **Organizational Unit** (**OU**) กลุ่มบัญชีที่ใช้ผูก **policy** ร่วมกัน\n• **Service control policy** (**SCP**) **policy** ที่กำหนดขอบเขตสูงสุดของสิทธิ์ ไม่ได้ให้สิทธิ์เอง\n• **Deny list** / **allow list SCP** นโยบายแบบบล็อกบางบริการ หรืออนุญาตเฉพาะบริการที่ระบุ\n• **AWS Config** บริการบันทึกและประเมินการตั้งค่าทรัพยากร\n• **AWS Service Catalog** บริการจัดกลุ่มทรัพยากรที่อนุมัติแล้วเป็น **product**\n• ตัวหลอก: การลบ **SCP**, **allow list** ทั้งองค์กร และ **SCP** ที่ **root** แบบ **allow**",
+    "overviewTh": "ดีไซน์ที่ชนะแยกบัญชีใหม่ไว้ในที่ที่ไม่ถูกจำกัดระหว่างปรับแต่ง:\n1) สร้าง OU Onboarding และผูก SCP ที่อนุญาต AWS Config\n2) ย้าย deny SCP จาก root ไปผูกที่ OU Production เพื่อคงนโยบายเดิมเฉพาะบัญชีที่ควรถูกจำกัด\n3) เมื่อปรับ AWS Config เสร็จ ย้ายบัญชีไป OU Production\nภาพด้านล่างแบ่งเป็นสามชั้น: root → OU → บัญชี",
     "overviewFlow": [
-      "AWS account ใหม่",
-      "OU Onboarding + อนุญาต AWS Config",
-      "ย้าย SCP เดิมไป Production",
-      "บัญชีเข้าร่วม Production"
+      "สร้าง OU Onboarding ชั่วคราว",
+      "ผูก SCP ที่อนุญาต AWS Config กับ OU นั้น",
+      "ย้าย deny SCP ไปผูกที่ OU Production",
+      "ย้ายบัญชีกลับไป Production เมื่อปรับเสร็จ"
     ],
-    "memoryTipTh": "SCP เป็นเพดานสิทธิ์และ deny ที่ root มีผลสืบทอดลงลูก ถ้าต้องยกเว้นบัญชีหนึ่งชั่วคราว ให้จัด OU/SCP ใหม่ให้ขอบเขตชัด แทนการรื้อ policy ทั้งองค์กร",
-    "sourceGlossaryTh": [
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Root ขององค์กร",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Organization root",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Deny SCP (เดิม)",
+                  "detail": "บล็อก AWS Config สำหรับทุกบัญชี",
+                  "via": "ย้ายออก"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Organizational Units",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "OU Production",
+              "tag": "ผูก SCP ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Deny SCP",
+                  "detail": "ยังคงนโยบายเดิมสำหรับบัญชีใน Production"
+                }
+              ]
+            },
+            {
+              "label": "OU Onboarding",
+              "tag": "สร้างชั่วคราว",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Allow SCP สำหรับ AWS Config",
+                  "detail": "ให้แก้ไข rule ได้ระหว่างปรับ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บัญชี",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "บัญชีที่เชิญเข้ามา",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บัญชีใหม่",
+                  "detail": "อยู่ใน Onboarding ชั่วคราว",
+                  "via": "ย้ายเมื่อปรับเสร็จ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Root ย้าย deny SCP ลงไปที่ OU Production",
+        "บัญชีใหม่อยู่ใน OU Onboarding จนกว่าจะปรับ AWS Config เสร็จ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "บัญชีใหม่แก้ไม่ได้เพราะ deny ที่ root → ย้าย deny SCP ไปที่ OU Production แล้วให้บัญชีอยู่ OU Onboarding ชั่วคราว",
+    "references": [
       {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "AWS Config rules",
-        "meaning": "ตรวจว่าทรัพยากรสอดคล้องกับกฎกำกับดูแลหรือไม่"
-      },
-      {
-        "term": "Allow list",
-        "meaning": "ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-      },
-      {
-        "term": "Deny list",
-        "meaning": "ปฏิเสธบริการ/การกระทำที่ระบุ; SCP จาก root ถูกสืบทอดลงมาที่ OU และ account"
-      },
-      {
-        "term": "CONTINUE",
-        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
+        "label": "Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
       }
     ],
     "sourceTermsEn": [
       "AWS Organizations",
-      "AWS Config rules",
-      "AWS Config rule",
-      "Organizations",
-      "Allow list",
+      "OU",
+      "Production",
+      "SCP",
+      "deny list",
+      "allow list",
       "AWS Config",
-      "Deny list",
-      "CONTINUE",
-      "ALL",
-      "AWS",
-      "aws",
-      "SCP"
-    ]
-  },
-  "4": {
-    "stemTh": "บริษัทมีเว็บแอปสองชั้นในศูนย์ข้อมูล on-premises ชั้นแอปเป็นเซิร์ฟเวอร์เดียวที่เก็บ state และเชื่อมต่อ PostgreSQL บนอีกเซิร์ฟเวอร์หนึ่ง บริษัทคาดว่าผู้ใช้จะเพิ่มขึ้นมาก จึงย้ายแอปและฐานข้อมูลไป AWS โดยจะใช้ Amazon Aurora PostgreSQL, Amazon EC2 Auto Scaling และ Elastic Load Balancing วิธีใดช่วยให้ประสบการณ์ผู้ใช้สม่ำเสมอ พร้อมรองรับการขยายทั้งชั้นแอปและฐานข้อมูล?",
-    "optionsTh": {
-      "A": "เปิด Aurora Auto Scaling สำหรับ Aurora Replicas ใช้ Network Load Balancer โดยเลือกการส่งต่อแบบ least outstanding requests และเปิด sticky sessions",
-      "B": "เปิด Aurora Auto Scaling สำหรับ Aurora writers ใช้ Application Load Balancer โดยเลือก round robin และเปิด sticky sessions",
-      "C": "เปิด Aurora Auto Scaling สำหรับ Aurora Replicas ใช้ Application Load Balancer โดยเลือก round robin และเปิด sticky sessions",
-      "D": "เปิด Aurora Scaling สำหรับ Aurora writers ใช้ Network Load Balancer โดยเลือก least outstanding requests และเปิด sticky sessions"
-    },
-    "answerTh": "ตามเฉลยในชุดข้อสอบคือ C: Aurora Auto Scaling เพิ่มหรือลด read replicas ตามภาระอ่าน ส่วน Application Load Balancer กระจายคำขอ HTTP/HTTPS ไปยัง EC2 instances และ sticky sessions ช่วยส่งผู้ใช้กลับไปยัง instance เดิมในช่วง session เดียวกัน",
-    "distractorsTh": {
-      "A": "Aurora replicas เหมาะกับการขยายการอ่าน แต่ Network Load Balancer ทำงานชั้นเครือข่าย ไม่ได้จัดการ HTTP session cookie แบบ Application Load Balancer และคำว่า least outstanding requests เป็นอัลกอริทึมของ ALB target group ไม่ใช่ NLB",
-      "B": "Aurora Auto Scaling รองรับการปรับจำนวน Aurora Replicas ไม่ได้เพิ่มจำนวน writer ตามที่ตัวเลือกนี้กล่าวไว้ จึงเลือกส่วนขยายฐานข้อมูลผิดชนิด",
-      "D": "Aurora Auto Scaling ใช้กับ read replicas ไม่ใช่ writer และ Network Load Balancer ไม่ใช่ตัวเลือกที่เหมาะสำหรับ sticky session ระดับ HTTP ของเว็บแอป"
-    },
-    "shortNoteTh": "• Aurora PostgreSQL: relational database ที่เข้ากันได้กับ PostgreSQL\n• Aurora Replica: สำเนาสำหรับอ่าน; Aurora Auto Scaling ปรับจำนวน replica ตามภาระอ่าน\n• Writer: instance หลักที่รับการเขียนข้อมูล\n• EC2 Auto Scaling: เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ\n• Application Load Balancer: load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie\n• Network Load Balancer: load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ\n• Round robin: กระจายคำขอวนตามลำดับ; sticky session ทำให้ผู้ใช้เดิมกลับไปยัง target เดิมตามช่วงเวลาที่กำหนด",
-    "overviewTh": "ALB กระจายคำขอ HTTP ไปยัง EC2 Auto Scaling group; cookie stickiness ช่วยคง session ของผู้ใช้ ส่วน Aurora Auto Scaling เพิ่ม read replicas เพื่อรองรับการอ่านที่เพิ่มขึ้น",
-    "overviewFlow": [
-      "ผู้ใช้ HTTP/HTTPS",
-      "ALB + sticky session",
-      "EC2 Auto Scaling fleet",
-      "Aurora PostgreSQL + read replicas"
+      "AWS Service Catalog",
+      "root"
     ],
-    "memoryTipTh": "เว็บที่ต้องจำ session ใช้ ALB + stickiness; ถ้าคอขวดเป็นการอ่าน Aurora ให้เพิ่ม Aurora Replicas ไม่ใช่เพิ่ม writer",
     "sourceGlossaryTh": [
       {
+        "term": "AWS Organizations",
+        "meaning": "บริการรวมและจัดการหลายบัญชี AWS ภายใต้ root เดียว"
+      },
+      {
+        "term": "Organizational Unit (OU)",
+        "meaning": "กลุ่มบัญชีที่ใช้ policy ร่วมกัน"
+      },
+      {
+        "term": "Service control policy (SCP)",
+        "meaning": "policy ที่กำหนดขอบเขตสูงสุดของสิทธิ์ในบัญชีที่อยู่ภายใต้ OU หรือ root นั้น"
+      },
+      {
+        "term": "Deny list SCP",
+        "meaning": "SCP ที่บล็อกบริการหรือ action ที่ระบุ และอนุญาตส่วนที่เหลือ"
+      },
+      {
+        "term": "Allow list SCP",
+        "meaning": "SCP ที่อนุญาตเฉพาะบริการหรือ action ที่ระบุ"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการบันทึกการตั้งค่าและประเมินการปฏิบัติตาม rule"
+      },
+      {
+        "term": "AWS Service Catalog",
+        "meaning": "บริการจัดการ product ที่อนุมัติแล้วสำหรับผู้ใช้ในองค์กร"
+      }
+    ],
+    "format": 2
+  },
+  "4": {
+    "stemTh": "บริษัทรันแอปเว็บสองชั้นใน data center ของตัวเอง ชั้นแอปมี server เดียวที่รัน application แบบ **stateful** และเชื่อมกับฐานข้อมูล PostgreSQL อีกเครื่องหนึ่ง ผู้ใช้จะเพิ่มขึ้นมาก จึงย้ายแอปและฐานข้อมูลไป AWS โดยใช้ **Amazon Aurora PostgreSQL**, **Amazon EC2 Auto Scaling** และ **Elastic Load Balancing**\nโซลูชันใดให้ประสบการณ์ผู้ใช้ที่สม่ำเสมอและให้ทั้งชั้นแอปและชั้นฐานข้อมูล scale ได้?",
+    "optionsTh": {
+      "A": "เปิด **Aurora Auto Scaling** สำหรับ **Aurora Replicas** ใช้ **Network Load Balancer** ที่มี **algorithm** แบบ **least outstanding requests** และเปิด **sticky sessions**",
+      "B": "เปิด **Aurora Auto Scaling** สำหรับ **Aurora writers** ใช้ **Application Load Balancer** แบบ **round robin** และเปิด **sticky sessions**",
+      "C": "เปิด **Aurora Auto Scaling** สำหรับ **Aurora Replicas** ใช้ **Application Load Balancer** แบบ **round robin** และเปิด **sticky sessions**",
+      "D": "เปิด **Aurora Scaling** สำหรับ **Aurora writers** ใช้ **Network Load Balancer** แบบ **least outstanding requests** และเปิด **sticky sessions**"
+    },
+    "answerTh": "คำตอบ **C** — **Aurora Auto Scaling** เพิ่มหรือลด **Aurora Replicas** ตามโหลดการอ่าน ส่วน **writer** มีได้ตัวเดียว จึง **scale** ด้วย **auto scaling** ไม่ได้ ชั้นแอปใช้ **Application Load Balancer** ที่ทำงานระดับ **HTTP** และรองรับ **sticky sessions** ผ่าน **cookie** ซึ่งทำให้ผู้ใช้คนเดิมกลับไปยัง **instance** เดิม ตรงกับแอปแบบ **stateful** และให้ประสบการณ์ที่สม่ำเสมอ",
+    "distractorsTh": {
+      "A": "**Aurora Auto Scaling** ถูกต้องสำหรับ **replicas** แต่ **Network Load Balancer** ไม่มี **algorithm** แบบ **least outstanding requests** (ใช้ **flow hash**) ทำให้ไม่ตรงกับการกระจายโหลดตามคำขอที่ค้างอยู่",
+      "B": "**Aurora writers scale** ด้วย **Aurora Auto Scaling** ไม่ได้ เพราะมี **writer** เพียงตัวเดียว และ **round robin** ไม่ได้เพิ่มความสม่ำเสมอของการเข้าถึง",
+      "D": "ทั้ง **writer** ที่ **scale** ไม่ได้ และการใช้ **Network Load Balancer** กับ **least outstanding requests** ที่ไม่รองรับ ทำให้ตัวเลือกนี้ผิดสองจุด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon Aurora PostgreSQL** ฐานข้อมูล **PostgreSQL** แบบ **managed** ที่มี **writer** กับ **replica**\n• **Aurora Replicas instance** สำหรับอ่าน เพิ่มลดได้ด้วย **Aurora Auto Scaling**\n• **Application Load Balancer** (**ALB**) ตัวกระจายโหลดระดับ **HTTP**\n• **Network Load Balancer** (**NLB**) ตัวกระจายโหลดระดับ **TCP/UDP**\n• **Sticky sessions** การส่งคำขอของผู้ใช้เดิมไปยัง **target** เดิมผ่าน **cookie**\n• **Least outstanding requests** / **round robin** วิธีเลือก **target** ตามคำขอที่ค้างอยู่หรือหมุนเวียน\n• ตัวหลอก: **scale writer** และ **NLB** ที่ใช้ **least outstanding requests**",
+    "overviewTh": "ดีไซน์ที่ชนะ scale ทั้งสองชั้นที่ทำได้จริง:\n1) ALB กระจายคำขอไปยัง EC2 ใน Auto Scaling group และ sticky sessions ทำให้ผู้ใช้คนเดิมคงอยู่ที่ instance เดิม\n2) Aurora Auto Scaling เพิ่ม replica เมื่อการอ่านเพิ่มขึ้น\n3) writer ยังเป็นตัวเดียวและต้องทำงานตามปกติ\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → ALB และ Auto Scaling group → Aurora cluster",
+    "overviewFlow": [
+      "ผู้ใช้เข้าผ่าน ALB",
+      "ALB ส่งคำขอไป EC2 ใน Auto Scaling group พร้อม sticky sessions",
+      "แอปอ่านข้อมูลจาก Aurora Replicas ที่ scale ได้",
+      "writer ทำงานการเขียนตามปกติ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อินเทอร์เน็ต",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ใช้",
+                  "detail": "เข้าแอปผ่าน ALB"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Application tier",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Elastic Load Balancing",
+              "tag": "ตั้งค่าตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Application Load Balancer",
+                  "detail": "round robin + sticky sessions",
+                  "via": "กระจายคำขอ"
+                }
+              ]
+            },
+            {
+              "label": "EC2 Auto Scaling group",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instances",
+                  "detail": "รันแอปแบบ stateful"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Database tier",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora PostgreSQL",
+              "tag": "scale replica ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Writer",
+                  "detail": "รับการเขียน (scale ไม่ได้)",
+                  "via": "ส่งข้อมูล"
+                },
+                {
+                  "title": "Aurora Replicas",
+                  "detail": "scale ตามการอ่าน",
+                  "via": "อ่านข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เข้า ALB แล้วส่งต่อไป EC2 พร้อม sticky session",
+        "EC2 อ่านจาก Replica ที่ scale ได้ และเขียนไป writer"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "scale Aurora ทำได้เฉพาะ replica (อ่าน) · ใช้ ALB + sticky sessions เมื่อแอปเป็น stateful",
+    "references": [
+      {
+        "label": "Aurora Auto Scaling",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-auto-scaling.html"
+      },
+      {
+        "label": "ALB sticky sessions",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Aurora PostgreSQL",
+      "Amazon EC2 Auto Scaling",
+      "Elastic Load Balancing",
+      "Aurora Auto Scaling",
+      "Aurora Replicas",
+      "Aurora writers",
+      "Network Load Balancer",
+      "least outstanding requests",
+      "Application Load Balancer",
+      "round robin",
+      "sticky sessions",
+      "stateful application"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Aurora Replica",
+        "meaning": "instance อ่านอย่างเดียวของ Aurora cluster"
+      },
+      {
+        "term": "Aurora writer",
+        "meaning": "instance หลักที่รับการเขียนข้อมูล มีได้ตัวเดียว"
+      },
+      {
         "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "meaning": "ตัวกระจายโหลดระดับ HTTP/HTTPS ที่ตัดสินใจจาก path และ header"
       },
       {
         "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
+        "meaning": "ตัวกระจายโหลดระดับ TCP/UDP ที่ประสิทธิภาพสูง"
       },
       {
-        "term": "Aurora PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
+        "term": "Sticky sessions",
+        "meaning": "การส่งคำขอของผู้ใช้เดิมไปยัง target เดิมตลอดช่วง session"
       },
       {
-        "term": "EC2 Auto Scaling",
-        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
+        "term": "Least outstanding requests",
+        "meaning": "algorithm ที่เลือก target ที่มีคำขอค้างน้อยที่สุด (ใช้ได้กับ ALB)"
       },
       {
-        "term": "Aurora Replicas",
-        "meaning": "เพิ่ม read capacity และ availability; ไม่ได้เพิ่ม writer capacity โดยตรง"
+        "term": "Stateful application",
+        "meaning": "แอปที่เก็บสถานะของผู้ใช้ไว้บนเซิร์ฟเวอร์"
+      }
+    ],
+    "format": 2
+  },
+  "5": {
+    "stemTh": "บริษัทใช้บริการเก็บ metadata จากแอปที่โฮสต์ on-premises อุปกรณ์ผู้บริโภค เช่น TV และวิทยุอินเทอร์เน็ต เข้าถึงแอป อุปกรณ์รุ่นเก่าหลายตัวไม่รองรับ HTTP header บางตัวและเกิด error เมื่อ header เหล่านี้อยู่ใน response load balancer ที่ on-premises ถูกตั้งค่าให้ลบ header ที่ไม่รองรับออกจาก response ที่ส่งไปยังอุปกรณ์รุ่นเก่า โดยระบุจากค่า **User-Agent** header\nบริษัทต้องการย้ายบริการไป AWS ใช้ serverless และยังรองรับอุปกรณ์รุ่นเก่า แอปทั้งหมดถูกย้ายเป็นชุด **AWS Lambda** แล้ว\nโซลูชันใดตรงตามข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "สร้าง **CloudFront distribution** สำหรับ **metadata service** สร้าง **ALB** และตั้ง **CloudFront** ให้ส่งคำขอไปยัง **ALB** ตั้ง **ALB** ให้เรียก **Lambda** ที่ถูกต้องตามประเภทคำขอ และสร้าง **CloudFront function** เพื่อลบ **header** ที่มีปัญหาตามค่า **User-Agent**",
+      "B": "สร้าง **API Gateway REST API** สำหรับ **metadata service** ตั้งให้เรียก **Lambda** ที่ถูกต้อง และแก้ **default gateway responses** เพื่อลบ **header** ที่มีปัญหาตามค่า **User-Agent**",
+      "C": "สร้าง **API Gateway HTTP API** สำหรับ **metadata service** ตั้งให้เรียก **Lambda** ที่ถูกต้อง สร้าง **response mapping template** เพื่อลบ **header** ตาม **User-Agent** และผูกกับ **HTTP API**",
+      "D": "สร้าง **CloudFront distribution** สำหรับ **metadata service** สร้าง **ALB** ตั้ง **CloudFront** ให้ส่งไป **ALB** ตั้ง **ALB** ให้เรียก **Lambda** ที่ถูกต้อง และสร้าง **Lambda**@**Edge** ที่ลบ **header** ที่มีปัญหาใน **viewer request** ตามค่า **User-Agent**"
+    },
+    "answerTh": "คำตอบ **A** — ใช้ **CloudFront** เป็นหน้าด่านและส่งคำขอไปยัง **ALB** ที่เรียก **Lambda** ตามประเภทคำขอ ส่วนการลบ **header** ทำด้วย **CloudFront function** ที่รันที่ **edge** ตรวจค่า **User-Agent** แล้วแก้ **header** ของ **response** ได้ทันที ทางเลือกนี้ไม่มีเซิร์ฟเวอร์ที่ต้องดูแลและตรงกับข้อกำหนด **serverless** และ **backward compatibility**",
+    "distractorsTh": {
+      "B": "**default gateway responses** ของ **API Gateway** ใช้กับการตอบกลับที่ **API Gateway** สร้างเองเช่น **error** ไม่ได้ใช้แก้ **header** ของ **response** จาก **Lambda** ตามค่า **User-Agent**",
+      "C": "**response mapping template** เป็นฟีเจอร์ของ **REST API** ไม่ใช่ **HTTP API** ดังนั้น **HTTP API** ตามตัวเลือกนี้ไม่สามารถทำการแก้ **header** นี้ได้",
+      "D": "**Lambda**@**Edge** ใน **viewer request** ทำงานก่อนที่ **response** จะถูกสร้าง จึงแก้ **header** ของ **response** ไม่ได้ และการใช้ **Lambda**@**Edge** ซับซ้อนกว่า **CloudFront function** สำหรับงานแบบนี้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **User-Agent header** ค่าที่บอกชนิดอุปกรณ์หรือ **client**\n• **Amazon CloudFront CDN** ที่อยู่หน้า **origin** และรันโค้ดที่ **edge** ได้\n• **CloudFront function** โค้ดเบาที่รันที่ **edge** ใน **viewer request** หรือ **viewer response**\n• **Lambda**@**Edge** โค้ด **Lambda** ที่รันที่ **edge** มีหลาย **event** รวม **origin request/response**\n• **API Gateway REST API** / **HTTP API** บริการ **API** สองรูปแบบที่ต่างกันเรื่องฟีเจอร์\n• ตัวหลอก: **default gateway responses**, **response mapping template** และ **Lambda**@**Edge viewer request**",
+    "overviewTh": "ดีไซน์ที่ชนะรวม edge กับ serverless backend:\n1) อุปกรณ์เข้า CloudFront และถูกส่งไป ALB\n2) ALB เรียก Lambda ที่ถูกต้องตามเส้นทาง\n3) CloudFront function ตรวจ User-Agent และลบ header ที่มีปัญหาจาก response ที่ส่งกลับ\nภาพด้านล่างแบ่งเป็นสามชั้น: อุปกรณ์ → CloudFront → ALB และ Lambda",
+    "overviewFlow": [
+      "อุปกรณ์ส่งคำขอพร้อม User-Agent",
+      "CloudFront ส่งไป ALB",
+      "ALB เรียก Lambda ตามประเภทคำขอ",
+      "CloudFront function ลบ header ใน response ตามค่า User-Agent"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · อุปกรณ์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อุปกรณ์ผู้บริโภค",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "TV / วิทยุอินเทอร์เน็ต",
+                  "detail": "ส่ง User-Agent มาด้วย"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "tag": "สร้างตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudFront function (viewer response)",
+                  "detail": "ลบ header ตาม User-Agent",
+                  "via": "กรอง response"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Backend แบบ serverless",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ALB + Lambda",
+              "tag": "ตั้งค่าตามคำตอบ A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB",
+                  "detail": "ส่งคำขอไป Lambda ที่ถูกต้อง"
+                },
+                {
+                  "title": "AWS Lambda",
+                  "detail": "ประมวลผล metadata"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "อุปกรณ์ส่งคำขอผ่าน CloudFront มายัง ALB",
+        "ALB เรียก Lambda ที่ตรงกับประเภทคำขอ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "แก้ response ตามอุปกรณ์ที่ edge → CloudFront function (viewer response) · Lambda@Edge viewer request แก้ response ไม่ได้",
+    "references": [
+      {
+        "label": "CloudFront functions",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cf-functions.html"
       },
       {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Round robin",
-        "meaning": "กระจายคำขอวนตามลำดับ; sticky session ทำให้ผู้ใช้เดิมกลับไปยัง target เดิมตามช่วงเวลาที่กำหนด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
-        "term": "Stateful",
-        "meaning": "response traffic ของ allowed connection ได้รับอนุญาตกลับอัตโนมัติ"
-      },
-      {
-        "term": "Writer",
-        "meaning": "instance หลักที่รับการเขียนข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "label": "Lambda@Edge",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-the-edge.html"
       }
     ],
     "sourceTermsEn": [
-      "Application Load Balancer",
-      "Network Load Balancer",
-      "Aurora PostgreSQL",
-      "EC2 Auto Scaling",
-      "Aurora Replicas",
-      "Aurora Replica",
-      "Amazon Aurora",
-      "Auto scaling",
-      "Auto Scaling",
+      "metadata service",
       "on-premises",
-      "Round robin",
-      "Amazon EC2",
-      "PostgreSQL",
-      "SOLUTION",
-      "Stateful",
-      "Amazon",
-      "Aurora",
-      "Writer",
-      "LEAST",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2"
-    ]
-  },
-  "5": {
-    "stemTh": "บริษัทใช้บริการรวบรวม metadata จากแอปที่โฮสต์ในศูนย์ข้อมูล on-premises อุปกรณ์ผู้บริโภค เช่น ทีวีและวิทยุอินเทอร์เน็ต เรียกใช้แอป อุปกรณ์รุ่นเก่าหลายเครื่องไม่รองรับ HTTP headers บางรายการและทำงานผิดพลาดเมื่อได้รับ header เหล่านั้น บริษัทจึงใช้ load balancer ภายในองค์กรลบ header ที่ไม่รองรับจาก response โดยตรวจรุ่นอุปกรณ์จาก User-Agent\nบริษัทต้องการย้ายบริการไป AWS ใช้เทคโนโลยี serverless และยังรองรับอุปกรณ์รุ่นเก่า บริษัทได้ย้ายแอปเป็น AWS Lambda functions แล้ว ควรเลือกวิธีใด?",
-    "optionsTh": {
-      "A": "สร้าง CloudFront distribution สำหรับ metadata service และสร้าง Application Load Balancer (ALB) ให้ CloudFront ส่งคำขอไป ALB ตั้ง ALB ให้เรียก Lambda ที่ตรงกับชนิดคำขอ แล้วสร้าง CloudFront function เพื่อลบ header ที่มีปัญหาตามค่า User-Agent",
-      "B": "สร้าง API Gateway REST API และตั้งให้เรียก Lambda ที่ตรงกับชนิดคำขอ แก้ default gateway responses ให้ลบ header ที่มีปัญหาตามค่า User-Agent",
-      "C": "สร้าง API Gateway HTTP API และตั้งให้เรียก Lambda ที่ตรงกับชนิดคำขอ สร้าง response mapping template เพื่อลบ header ตามค่า User-Agent แล้วผูก mapping กับ HTTP API",
-      "D": "สร้าง CloudFront distribution และ ALB ให้ CloudFront ส่งคำขอไป ALB ตั้ง ALB ให้เรียก Lambda ที่ตรงกับคำขอ แล้วสร้าง Lambda@Edge เพื่อลบ header ที่มีปัญหาใน response ตาม User-Agent"
-    },
-    "answerTh": "ตาม answer key คือ A: CloudFront function ทำงานใกล้ผู้ใช้และเหมาะกับการแก้ request/response แบบเบา ๆ โดยตรวจ User-Agent แล้วลบ response header ที่อุปกรณ์เก่าไม่รองรับ การใช้ CloudFront Functions ยังมีภาระและความซับซ้อนน้อยกว่า Lambda@Edge สำหรับงานแก้ header สั้น ๆ\nข้อควรสังเกต: คำอธิบายภาษาอังกฤษใน PDF ระบุว่าทางเลือกนี้หลีกเลี่ยง ALB แต่ตัวเลือก A เองมี ALB อยู่ จึงมีข้อความขัดกันในต้นฉบับ",
-    "distractorsTh": {
-      "B": "Default gateway response ใช้ปรับ response ที่ API Gateway สร้างจากกรณี gateway error บางชนิด ไม่ใช่กลไกทั่วไปสำหรับตรวจ User-Agent แล้วแก้ header ของ response ที่ Lambda ส่งกลับทุกคำขอ",
-      "C": "HTTP API data mapping ใช้แปลงข้อมูล request/response ตามรูปแบบที่รองรับ แต่ตัวเลือกนี้อ้าง response mapping template เพื่อทำเงื่อนไขแก้ header ตาม User-Agent ซึ่งไม่ใช่กลไกที่ตรงและตรงไปตรงมาเท่า CloudFront Function",
-      "D": "Lambda@Edge ทำงานได้กับ CloudFront แต่เป็นฟังก์ชัน Lambda ที่กระจายไป edge locations และมีความซับซ้อนในการ deploy/ดูแลมากกว่า CloudFront Function สำหรับการแก้ header แบบเบา ๆ"
-    },
-    "shortNoteTh": "• Metadata: ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป\n• User-Agent: HTTP request header ที่บอกชนิดเบราว์เซอร์หรืออุปกรณ์\n• CloudFront: CDN ที่กระจายเนื้อหาและรับส่งคำขอผ่าน edge locations\n• CloudFront Functions: โค้ดขนาดเล็ก latency ต่ำ สำหรับปรับ request/response ที่ viewer events\n• Lambda@Edge: Lambda ที่ CloudFront เรียกตาม event ที่เลือก มีความสามารถและขั้นตอน deploy มากกว่า Functions\n• ALB: load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้\n• API Gateway REST API / HTTP API: สร้างและจัดการ API ที่เชื่อมต่อ Lambda; ความสามารถด้าน mapping และ gateway responses ต่างกัน\n• Serverless: ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล",
-    "overviewTh": "ผู้ใช้ → CloudFront → ALB → Lambda; ระหว่าง response กลับ CloudFront Function อ่าน User-Agent และลบ header ที่อุปกรณ์รุ่นเก่าไม่รองรับก่อนส่งถึงเครื่องผู้ใช้",
-    "overviewFlow": [
-      "อุปกรณ์ + User-Agent",
-      "CloudFront Function",
-      "CloudFront distribution",
-      "ALB → Lambda"
+      "TVs",
+      "internet radios",
+      "HTTP headers",
+      "load balancer",
+      "User-Agent",
+      "AWS Lambda",
+      "serverless",
+      "Amazon CloudFront",
+      "Application Load Balancer",
+      "CloudFront function",
+      "Amazon API Gateway REST API",
+      "HTTP API",
+      "Lambda@Edge"
     ],
-    "memoryTipTh": "งานแก้ header แบบเบา ๆ ที่ขอบ CloudFront ให้คิดถึง CloudFront Functions; ถ้าต้องใช้ runtime/ความสามารถของ Lambda มากขึ้นค่อยพิจารณา Lambda@Edge",
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "CloudFront distribution",
-        "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
-      },
-      {
-        "term": "API Gateway HTTP API",
-        "meaning": "ชนิด API Gateway ที่เน้น HTTP proxy/integration และมี feature set เรียบง่ายกว่า REST API"
-      },
-      {
-        "term": "API Gateway REST API",
-        "meaning": "ชนิด API Gateway ที่รองรับ REST API features เช่น resource/method, authorization และ API key usage plan"
-      },
-      {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
+        "term": "User-Agent header",
+        "meaning": "header ที่ client ส่งมาบอกชนิดของอุปกรณ์หรือซอฟต์แวร์"
       },
       {
         "term": "Amazon CloudFront",
-        "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
+        "meaning": "CDN ที่รับคำขอที่ edge และส่งต่อไป origin"
+      },
+      {
+        "term": "CloudFront function",
+        "meaning": "โค้ดเบาที่รันที่ edge ใน viewer request/response"
       },
       {
         "term": "Lambda@Edge",
-        "meaning": "Lambda ที่ CloudFront เรียกตาม event ที่เลือก มีความสามารถและขั้นตอน deploy มากกว่า Functions"
+        "meaning": "โค้ด Lambda ที่รันที่ edge หลาย event"
       },
       {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
+        "term": "Application Load Balancer",
+        "meaning": "ตัวกระจายโหลดระดับ HTTP ที่เรียก Lambda เป็น target ได้"
       },
       {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
+        "term": "API Gateway REST API",
+        "meaning": "API รูปแบบ REST ที่มีฟีเจอร์ครบ รวม mapping template"
       },
       {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "User-Agent",
-        "meaning": "HTTP request header ที่บอกชนิดเบราว์เซอร์หรืออุปกรณ์"
-      },
-      {
-        "term": "Metadata",
-        "meaning": "ข้อมูลประกอบที่อธิบายหรือบอกคุณลักษณะของข้อมูล/แอป"
-      },
-      {
-        "term": "REST API",
-        "meaning": "API ที่ใช้ HTTP methods/resources"
-      },
-      {
-        "term": "HTTP",
-        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
-      },
-      {
-        "term": "REST",
-        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "API Gateway HTTP API",
+        "meaning": "API รูปแบบ HTTP ที่เบากว่าและมีฟีเจอร์น้อยกว่า REST API"
       }
     ],
-    "sourceTermsEn": [
-      "Application Load Balancer",
-      "CloudFront distribution",
-      "API Gateway HTTP API",
-      "API Gateway REST API",
-      "Amazon API Gateway",
-      "Amazon CloudFront",
-      "API Gateway",
-      "Lambda@Edge",
-      "on-premises",
-      "AWS Lambda",
-      "CloudFront",
-      "serverless",
-      "Serverless",
-      "User-Agent",
-      "Metadata",
-      "REST API",
-      "SOLUTION",
-      "Amazon",
-      "Lambda",
-      "Retain",
-      "HTTP",
-      "REST",
-      "ALB",
-      "API",
-      "AWS",
-      "aws"
-    ]
+    "format": 2
   }
 }
