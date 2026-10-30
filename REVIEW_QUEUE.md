@@ -32,6 +32,7 @@
 | 298 | A | D (AWS Backup hourly cross-Region) | ตัวเลือก D (AWS Backup ตั้งเวลารายชั่วโมงและคัดลอกข้าม Region) อาจถูกกว่าและตรงกับ RPO ที่โจทย์กำหนดมากกว่าตัวเลือก A ต้องตรวจโจทย์ต้นฉบับอีกครั้ง | รอตรวจ (ข้ามไม่มี note) |
 | 317 | A, B, F | A, B, C (ตัวเลือก C: replicate Secrets Manager secret และเลือก KMS key) | ตัวเลือก F อ้างถึง `multi-Region option` ของ API ที่ตั้งให้ Lambda backend ทำงานหลาย Region ซึ่งไม่มีใน API Gateway จริง ส่วนตัวเลือก C เป็นขั้นตอนที่จำเป็นกับ active-active (secret เป็น regional) และสอดคล้องกับตัวเลือก B | รอตรวจ (ข้ามไม่มี note) |
 | 327 | B | D (RDS สำหรับ product และ DynamoDB global table สำหรับ session) | ตัวเลือก B ใช้ `global datastore` กับ ElastiCache for Memcached แต่ global datastore รองรับเฉพาะ Redis ถ้าต้นฉบับหมายถึง Redis ตัวเลือก B ถูก แต่ถ้าเป็น Memcached ตัวเลือก D ที่ใช้ DynamoDB global table เหมาะกับ performance สูงสุดกว่า ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
+| 333 | D | B (RDS snapshot ทุก 8 ชั่วโมงคัดลอกข้าม Region + ECR สองภูมิภาค + CloudFormation ตอนล้ม) | โจทย์ถามทางเลือกที่ถูกที่สุด (cost-effective) และ RPO 8 ชั่วโมง/RTO 24 ชั่วโมง ตัวเลือก B ตอบข้อกำหนดนี้โดยไม่ต้องรัน ALB, EC2 และ RDS ค้างไว้ในภูมิภาครอง ขณะที่ตัวเลือก D (pilot light) รัน ALB/EC2/RDS replica ตลอดเวลาและมีค่าใช้จ่ายสูงกว่า ต้องตรวจเฉลยกับ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
