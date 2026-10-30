@@ -9767,7 +9767,7 @@ The company wants to monitor which EC2 instances are connected to the databases 
 real time. The company already has a monitoring solution that uses Splunk on premises. A
 solutions architect needs to determine how to send networking traffic to Splunk.
 How should the solutions architect meet these requirements?
-A Enable VPC flows logs, and send them to CloudWatch. Create an AWS Lambda
+A Enable VPC flow logs, and send them to CloudWatch. Create an AWS Lambda
 function to periodically export the CloudWatch logs to an Amazon S3 bucket by using
 the pre-defined export function. Generate ACCESS_KEY and SECRET_KEY AWS
 credentials. Configure Splunk to pull the logs from the S3 bucket by using those
@@ -9776,7 +9776,7 @@ B Create an Amazon Kinesis Data Firehose delivery stream with Splunk
 as the destination. Configure a pre-processing AWS Lambda function
 with a Kinesis Data Firehose stream processor that extracts individual
 log events from records sent by CloudWatch Logs subscription filters.
-Enable VPC flows logs, and send them to CloudWatch. Create a
+Enable VPC flow logs, and send them to CloudWatch. Create a
 CloudWatch Logs subscription that sends log events to the Kinesis
 Data Firehose delivery stream.
 C Ask the company to log every request that is made to the databases along with the

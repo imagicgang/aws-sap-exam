@@ -1,1025 +1,1221 @@
 {
   "241": {
-    "stemTh": "บริษัทแห่งหนึ่งผลิตยานพาหนะอัจฉริยะ บริษัทใช้แอปพลิเคชันที่กำหนดเองในการรวบรวม\nข้อมูลยานพาหนะ ยานพาหนะใช้โปรโตคอล MQTT เพื่อเชื่อมต่อกับแอปพลิเคชัน บริษัท\nประมวลผลข้อมูลในช่วงเวลา 5 นาที จากนั้นบริษัทจะคัดลอกข้อมูลเทเลเมติกส์ของยานพาหนะไปที่\nที่เก็บข้อมูล on-premises แอปพลิเคชันแบบกำหนดเองจะวิเคราะห์ข้อมูลนี้เพื่อตรวจจับความผิดปกติ\nจำนวนยานพาหนะที่ส่งข้อมูลเพิ่มขึ้นอย่างต่อเนื่อง ยานพาหนะรุ่นใหม่มีปริมาณการผลิตสูง\nของข้อมูล โซลูชันพื้นที่จัดเก็บข้อมูล on-premises ไม่สามารถปรับขนาดสำหรับการรับส่งข้อมูลสูงสุดได้ ซึ่งส่งผลให้เกิด\nข้อมูลสูญหาย บริษัทจะต้องปรับปรุงโซลูชันให้ทันสมัย และย้ายโซลูชันไปยัง AWS เพื่อแก้ไข\nความท้าทายในการปรับขนาด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "stemTh": "บริษัทผลิตยานพาหนะอัจฉริยะ รถส่งข้อมูลเทเลเมทรีผ่านโปรโตคอล **MQTT** เข้าแอปพลิเคชันที่กำหนดเอง ข้อมูลถูกประมวลผลทุก 5 นาที แล้วคัดลอกไปยัง on-premises storage ซึ่งรองรับ peak traffic ไม่ได้จึงเกิดข้อมูลสูญหาย\nจำนวนรถเพิ่มขึ้นต่อเนื่อง และรุ่นใหม่ส่งข้อมูลปริมาณมาก\nต้องย้ายและปรับปรุงไปยัง AWS โดยใช้ **การดูแลระบบน้อยที่สุด**\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "ใช้ AWS IoT Greengrass เพื่อส่งข้อมูลยานพาหนะไปยัง Amazon Managed Streaming สำหรับ\nอาปาเช่ Kafka (Amazon MSK) สร้างแอปพลิเคชัน Apache Kafka เพื่อจัดเก็บข้อมูล\nAmazon S3. ใช้โมเดลที่ได้รับการฝึกล่วงหน้าใน Amazon SageMaker เพื่อตรวจจับความผิดปกติ",
-      "B": "ใช้ AWS IoT Core เพื่อรับข้อมูลยานพาหนะ กำหนดค่ากฎเพื่อกำหนดเส้นทาง\nข้อมูลไปยัง Amazon Kinesis Data Firehose สตรีมการจัดส่งที่จัดเก็บ\nข้อมูลใน Amazon S3 สร้างการวิเคราะห์ข้อมูล Amazon Kinesis\nแอปพลิเคชันที่อ่านจากสตรีมการจัดส่งเพื่อตรวจจับความผิดปกติ",
-      "C": "ใช้ AWS IoT FleetWise เพื่อรวบรวมข้อมูลยานพาหนะ ส่งข้อมูลไปยัง Amazon\nสตรีมข้อมูล Kinesis ใช้สตรีมการนำส่ง Amazon Kinesis Data Firehose เพื่อจัดเก็บ\nข้อมูลใน Amazon S3 ใช้การแปลงแมชชีนเลิร์นนิงในตัวใน AWS Glue เป็น\nตรวจจับความผิดปกติ",
-      "D": "ใช้ Amazon MQ สำหรับ RabbitMQ เพื่อรวบรวมข้อมูลยานพาหนะ ส่งข้อมูลไปยัง Amazon\nKinesis Data สตรีมการจัดส่ง Firehose เพื่อจัดเก็บข้อมูลใน Amazon S3 ใช้ Amazon\nมองหาเมตริกเพื่อตรวจจับความผิดปกติ"
+      "A": "ใช้ **AWS IoT Greengrass** ส่งข้อมูลไป **Amazon MSK** สร้างแอป **Kafka** เก็บข้อมูลใน **S3** และใช้โมเดล **pretrained** ใน **SageMaker** ตรวจ **anomaly**",
+      "B": "ใช้ **AWS IoT Core** รับข้อมูล ตั้ง **rule** ส่งเข้า **Kinesis Data Firehose** ที่เก็บลง **S3** และสร้าง **Kinesis Data Analytics** ที่อ่านจาก **delivery stream** เพื่อตรวจ **anomaly**",
+      "C": "ใช้ **AWS IoT FleetWise** เก็บข้อมูลรถ ส่งเข้า **Kinesis data stream** แล้วใช้ **Firehose** เก็บลง **S3** และใช้ **built-in ML transforms** ของ **AWS Glue** ตรวจ **anomaly**",
+      "D": "ใช้ **Amazon MQ for RabbitMQ** รับข้อมูล ส่งเข้า **Firehose** เก็บลง **S3** และใช้ **Amazon Lookout for Metrics** ตรวจ **anomaly**"
     },
-    "answerTh": "คำตอบ B ใช้ AWS IoT Core managed MQTT ingestion, IoT rules route telemetry เข้า Firehose เพื่อ buffer/deliver ไป S3 และใช้ streaming analytics service ประมวลผล/ตรวจ anomaly ลดภาระจัดการ broker/storage เอง",
+    "answerTh": "คำตอบ **B** — **IoT Core** รับ **MQTT** จากรถจำนวนมากแบบ **managed** และ **scale** ได้ **Firehose** เก็บลง **S3** โดยไม่ต้องดูแลเซิร์ฟเวอร์ และ **Kinesis Data Analytics** ตรวจ **anomaly** จาก **stream** ได้โดยตรง ลดภาระการดูแลระบบมากที่สุด",
     "distractorsTh": {
-      "A": "MSK ต้องดูแล streaming cluster มากกว่า managed ingestion/delivery และ model inference เพิ่มขั้นตอน",
-      "C": "IoT FleetWise เป็น automotive-specific service ที่อาจไม่เหมาะกับ custom MQTT protocol; Glue ไม่ใช่ anomaly detection transform โดยอัตโนมัติ",
-      "D": "Amazon MQ broker ต้องดูแล capacity และ Lookout for Metrics ไม่ได้เป็น primary stream processing path"
+      "A": "**Greengrass** เป็นซอฟต์แวร์ฝั่งอุปกรณ์ (**edge**) และ **MSK** + แอป **Kafka** ที่ดูแลเองเพิ่มภาระการดำเนินงาน",
+      "C": "**FleetWise** และ **Glue ML transforms** ไม่ใช่เส้นทาง **ingest** + **anomaly** ที่ตรงกับ **MQTT** และเพิ่มขั้นตอนที่ไม่จำเป็น",
+      "D": "**Amazon MQ** (**RabbitMQ**) ไม่ใช่บริการรับ **MQTT** ที่ **scale** กับรถจำนวนมาก และ **Lookout for Metrics** ไม่ใช่เครื่องมือตรวจ **anomaly** ที่เหมาะกับ **stream** นี้"
     },
-    "shortNoteTh": "• IoT Core รับ MQTT connections และ rules engine route messages\n• Firehose scales buffer/delivery to S3; Lambda can transform records\n• Stream analytics service names/features evolve; use a supported Kinesis Data Streams/Flink architecture today\n• Partition S3 output by vehicle/time and monitor delivery failures",
-    "overviewTh": "Vehicle MQTT → IoT Core → IoT rule → Firehose buffering to S3 → stream analytics processor emits anomaly events/results",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS IoT Core** รับ **MQTT** จากอุปกรณ์จำนวนมาก\n• **Kinesis Data Firehose** ส่งข้อมูลลง **S3** แบบ **managed**\n• **Kinesis Data Analytics** ตรวจ **anomaly** จาก **stream**\n• ตัวหลอก: **Greengrass** + **MSK**, **FleetWise** + **Glue** และ **MQ** + **Lookout for Metrics**",
+    "overviewTh": "ดีไซน์ที่ชนะรับข้อมูลรถแบบ managed ทั้งหมด:\n1) รถส่ง MQTT เข้า IoT Core\n2) IoT Core route ข้อมูลไป Firehose แล้วเก็บลง S3\n3) Kinesis Data Analytics อ่านจาก delivery stream ตรวจ anomaly\nภาพด้านล่างแบ่งเป็นสามชั้น: รถ → IoT Core → Firehose + Kinesis Data Analytics → S3",
     "overviewFlow": [
-      "Vehicles MQTT",
-      "AWS IoT Core",
-      "Firehose to S3",
-      "Streaming analytics detects anomalies"
+      "รถส่งข้อมูล MQTT เข้า IoT Core",
+      "IoT Core route ข้อมูลไป Kinesis Data Firehose",
+      "Firehose เก็บข้อมูลลง S3",
+      "Kinesis Data Analytics ตรวจ anomaly จาก delivery stream"
     ],
-    "memoryTipTh": "MQTT telemetry โตและต้องเก็บ data lake = IoT Core + Firehose + S3; analytics ประมวลผล stream แยก",
-    "sourceCaveatTh": "ชื่อ Kinesis Data Analytics ในข้อสอบเป็นชื่อเดิมและตัวเลือกผูก Firehose เป็น source อย่างคลุมเครือ; ปัจจุบัน streaming analytics มักใช้ Kinesis Data Streams หรือ Managed Service for Apache Flink แล้วส่งผลไป S3",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ยานพาหนะ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "รถส่งเทเลเมทรีผ่าน MQTT",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "จำนวนรถเพิ่มขึ้นต่อเนื่อง",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การรับและ route",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS IoT Core + rules",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับ MQTT แบบ managed",
+                  "detail": "scale ได้"
+                },
+                {
+                  "title": "route ไป Firehose",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บและการตรวจ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Kinesis Data Firehose → Amazon S3",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บข้อมูลทนทาน",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            },
+            {
+              "label": "Kinesis Data Analytics",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตรวจ anomaly",
+                  "detail": "จาก delivery stream"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "รถส่ง MQTT เข้า IoT Core",
+        "IoT Core route ไป Firehose เก็บลง S3 และให้ Kinesis Data Analytics ตรวจ anomaly"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ข้อมูล MQTT จากอุปกรณ์จำนวนมากที่ต้องการดูแลน้อยที่สุด → IoT Core + Firehose + S3 + Kinesis Data Analytics (ไม่ใช่ Greengrass + MSK, FleetWise + Glue หรือ MQ + Lookout)",
     "references": [
       {
-        "label": "AWS IoT rules",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
+        "label": "AWS IoT Core: rules and Firehose action",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-firehose-rule.html"
       },
       {
-        "label": "Kinesis Data Firehose",
-        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
-      },
-      {
-        "label": "Managed Service for Apache Flink",
+        "label": "Amazon Managed Service for Apache Flink (Kinesis Data Analytics)",
         "url": "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
       }
     ],
     "sourceTermsEn": [
-      "Least operational overhead",
-      "Operational overhead",
-      "Amazon Kinesis",
+      "MQTT protocol",
+      "LEAST operational overhead",
+      "AWS IoT Greengrass",
       "AWS IoT Core",
-      "on-premises",
-      "Amazon MQ",
+      "Amazon Kinesis Data Firehose",
       "Amazon S3",
-      "FleetWise",
-      "SageMaker",
-      "AWS Glue",
-      "Firehose",
-      "Kinesis",
-      "Amazon",
-      "Kafka",
-      "LEAST",
-      "Glue",
-      "MQTT",
-      "AWS",
-      "aws",
-      "MSK",
-      "MQ",
-      "S3"
+      "Kinesis Data Analytics",
+      "Amazon MSK",
+      "AWS IoT FleetWise",
+      "Amazon Lookout for Metrics"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
-      },
-      {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-      },
-      {
-        "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon MQ",
-        "meaning": "บริการ message broker แบบ managed ที่รองรับ broker engines และ protocols ที่นิยมใช้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "FleetWise",
-        "meaning": "บริการเก็บและจัดโครงสร้างข้อมูลจากยานพาหนะเพื่อใช้วิเคราะห์ fleet"
-      },
-      {
-        "term": "SageMaker",
-        "meaning": "บริการสร้าง ฝึก และ deploy machine-learning models"
-      },
-      {
-        "term": "AWS Glue",
-        "meaning": "บริการ integration แบบ serverless สำหรับค้นหา เตรียม และแปลงข้อมูล"
-      },
-      {
-        "term": "Firehose",
-        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
-      },
-      {
-        "term": "Kafka",
-        "meaning": "แพลตฟอร์ม distributed event streaming ที่จัดเก็บ event streams และให้ consumer อ่าน"
-      },
-      {
         "term": "MQTT",
-        "meaning": "โปรโตคอลส่งข้อความแบบ publish/subscribe ขนาดเล็ก นิยมใช้กับ IoT"
+        "meaning": "โปรโตคอลข้อความเบาสำหรับ IoT ที่ใช้ publish/subscribe"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "MSK",
-        "meaning": "Amazon Managed Streaming for Apache Kafka คือบริการ Kafka แบบ managed บน AWS"
+        "term": "Telemetry",
+        "meaning": "ข้อมูลการวัดค่าจากอุปกรณ์ เช่น สถานะและการทำงานของรถ"
       }
-    ]
+    ],
+    "format": 2
   },
   "242": {
-    "stemTh": "ในระหว่างการตรวจสอบ ทีมรักษาความปลอดภัยพบว่าทีมพัฒนากำลังใส่ผู้ใช้ IAM\nเข้าถึงคีย์ secret ในโค้ด จากนั้นส่งไปยังที่เก็บ AWS CodeCommit ที่\nทีมรักษาความปลอดภัยต้องการค้นหาและแก้ไขอินสแตนซ์ของช่องโหว่ด้านความปลอดภัยนี้โดยอัตโนมัติ\nโซลูชันใดที่จะทำให้แน่ใจว่าข้อมูลรับรองได้รับการรักษาความปลอดภัยอย่างเหมาะสมโดยอัตโนมัติ",
+    "stemTh": "ระหว่างการตรวจสอบ ทีมรักษาความปลอดภัยพบว่าทีมพัฒนาใส่ **IAM user secret access keys** ไว้ในโค้ดแล้ว commit ไปยัง **AWS CodeCommit** repository\nทีมรักษาความปลอดภัยต้องการค้นหาและแก้ไขช่องโหว่นี้ **โดยอัตโนมัติ**\nโซลูชันใดทำให้ credential ได้รับการป้องกันอย่างเหมาะสมโดยอัตโนมัติ?",
     "optionsTh": {
-      "A": "เรียกใช้สคริปต์ทุกคืนโดยใช้ AWS Systems Manager Run Command เพื่อค้นหา\nข้อมูลประจำตัวในอินสแตนซ์การพัฒนา หากพบให้ใช้ AWS Secrets Manager เพื่อ\nหมุนข้อมูลประจำตัว",
-      "B": "ใช้ฟังก์ชัน AWS Lambda ที่กำหนดเวลาไว้เพื่อดาวน์โหลดและสแกนโค้ดแอปพลิเคชัน\nจาก CodeCommit หากพบข้อมูลประจำตัว ให้สร้างข้อมูลรับรองใหม่และเก็บไว้\nใน AWS KMS.",
-      "C": "กำหนดค่า Amazon Macie เพื่อสแกนหาข้อมูลประจำตัวในที่เก็บ CodeCommit ถ้า\nพบข้อมูลรับรอง ให้ทริกเกอร์ฟังก์ชัน AWS Lambda เพื่อปิดใช้งานข้อมูลรับรองและ\nแจ้งให้ผู้ใช้ทราบ",
-      "D": "กำหนดค่าทริกเกอร์ CodeCommit เพื่อเรียกใช้ฟังก์ชัน AWS Lambda\nสแกนการส่งรหัสใหม่เพื่อรับข้อมูลรับรอง หากพบข้อมูลรับรอง\nปิดการใช้งานใน AWS IAM และแจ้งให้ผู้ใช้ทราบ"
+      "A": "รัน **script** ทุกคืนผ่าน **AWS Systems Manager Run Command** เพื่อค้นหา **credential** บน **development instance** และถ้าพบ ให้ใช้ **Secrets Manager** หมุนเวียน **credential**",
+      "B": "ใช้ **Lambda** ที่กำหนดเวลาดาวน์โหลดและสแกนโค้ดจาก **CodeCommit** ถ้าพบ **credential** ให้สร้างชุดใหม่และเก็บใน **KMS**",
+      "C": "ตั้งค่า **Amazon Macie** ให้สแกน **credential** ใน **CodeCommit repository** และถ้าพบ ให้เรียก **Lambda** ปิด **credential** และแจ้งผู้ใช้",
+      "D": "ตั้ง **CodeCommit trigger** ให้เรียก **Lambda** เพื่อสแกนโค้ดใหม่ที่ส่งเข้ามา ถ้าพบ **credential** ให้ปิดใช้งานใน **IAM** และแจ้งผู้ใช้"
     },
-    "answerTh": "คำตอบ D ใช้ repository trigger บน commit/push เรียก Lambda ให้ตรวจ source change; หากพบ access key ให้ disable/deactivate credential ทันทีและแจ้งเจ้าของ/ทีม security เพื่อ rotate และลบ secret จาก repository history ตามขั้นตอน",
+    "answerTh": "คำตอบ **D** — **CodeCommit trigger** ตรวจทุก **commit** ใหม่ทันทีที่ส่งเข้ามา และ **Lambda** ปิด **access key** ใน **IAM** พร้อมแจ้งผู้ใช้ได้โดยอัตโนมัติ ป้องกันก่อนที่ **credential** จะหลุดไปยัง **repository** ต่อไป",
     "distractorsTh": {
-      "A": "nightly scan ปล่อยให้ secret ใช้ได้หลายชั่วโมงก่อนตรวจพบ",
-      "B": "เก็บ generated credentials ใน KMS ไม่ใช่วิธี scan/disable leaked key และ scheduled scan ช้ากว่า event trigger",
-      "C": "Macie ตรวจ sensitive data ใน S3 ไม่ได้ scan CodeCommit repository โดยตรง"
+      "A": "ทำงานบน **development instance** ไม่ใช่บน **CodeCommit** และ **Secrets Manager** หมุนเวียนค่าไม่ได้ป้องกันการ **commit** ที่เกิดขึ้นแล้ว",
+      "B": "สร้าง **credential** ใหม่แล้วเก็บใน **KMS** ไม่ได้ปิด **key** เดิม และ **KMS** ไม่ใช่ที่เก็บ **access key** ของ **IAM**",
+      "C": "**Macie** สแกนข้อมูลใน **S3** เป็นหลัก ไม่ได้สแกน **CodeCommit repository** สำหรับ **credential** ตามที่โจทย์ต้องการ"
     },
-    "shortNoteTh": "• CodeCommit trigger/Lambda สามารถตอบสนองหลัง repository events\n• ควรป้องกันก่อน commit ด้วย secret scanning hooks/CI checks ด้วย\n• Disable exposed key ก่อน แล้ว rotate credential และ purge history; deleting commit ไม่ invalidate secret\n• ใช้ IAM Access Analyzer/CloudTrail ตรวจการใช้งาน key หลัง exposure",
-    "overviewTh": "CodeCommit push trigger → Lambda ตรวจ diff/commit ด้วย secret patterns → disable compromised IAM key → SNS แจ้งเจ้าของ/security → rotate และ scrub repository history",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CodeCommit trigger** เรียก **Lambda** เมื่อมี **commit** ใหม่\n• **IAM access key** ปิดใช้งานได้ทันทีเมื่อพบว่าหลุด\n• **Automatically** ทำงานโดยไม่ต้องมีคนสั่ง\n• ตัวหลอก: **Run Command** + **Secrets Manager**, **Lambda** ที่สร้าง **key** ใหม่ และ **Macie**",
+    "overviewTh": "ดีไซน์ที่ชนะตรวจก่อนที่ credential จะอยู่ใน repository:\n1) นักพัฒนา push โค้ดเข้า CodeCommit\n2) CodeCommit trigger เรียก Lambda ตรวจโค้ดใหม่\n3) ถ้าพบ credential ให้ปิด access key ใน IAM และแจ้งผู้ใช้\nภาพด้านล่างแบ่งเป็นสามชั้น: นักพัฒนา → CodeCommit trigger → Lambda ตรวจและปิด key",
     "overviewFlow": [
-      "New commit pushed",
-      "CodeCommit trigger → scanner Lambda",
-      "Disable exposed access key",
-      "Notify and rotate/remove secret"
+      "นักพัฒนา commit โค้ดที่มี access key",
+      "CodeCommit trigger เรียก Lambda",
+      "Lambda สแกนหา credential",
+      "พบแล้วปิด key ใน IAM และแจ้งผู้ใช้"
     ],
-    "memoryTipTh": "พบ access key หลัง commit = trigger scan ทันทีและ deactivate key; อย่ารอ nightly job",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การพัฒนา",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "นักพัฒนา commit โค้ดที่มี key",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "IAM access key อยู่ในโค้ด",
+                  "detail": "ปัญหา"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การตรวจอัตโนมัติ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CodeCommit trigger + Lambda",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สแกนโค้ดใหม่ทุกครั้งที่ push",
+                  "detail": "ตามคำตอบ D"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การแก้ไข",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "IAM + การแจ้งเตือน",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ปิด access key ที่พบ",
+                  "detail": "ทันที"
+                },
+                {
+                  "title": "แจ้งผู้ใช้",
+                  "detail": "อัตโนมัติ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CodeCommit trigger เรียก Lambda ตรวจ commit ใหม่",
+        "พบ credential แล้ว Lambda ปิด key ใน IAM และแจ้งผู้ใช้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ป้องกัน access key ที่หลุดเข้า CodeCommit อัตโนมัติ → CodeCommit trigger + Lambda ปิด key ใน IAM (ไม่ใช่ Run Command, Lambda สร้าง key ใหม่ หรือ Macie)",
     "references": [
       {
-        "label": "CodeCommit triggers",
+        "label": "AWS CodeCommit: triggers",
         "url": "https://docs.aws.amazon.com/codecommit/latest/userguide/how-to-notify-lambda.html"
       },
       {
-        "label": "Deactivate IAM access keys",
+        "label": "IAM: managing access keys",
         "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Secrets Manager",
-      "AWS Systems Manager",
-      "Systems Manager",
-      "AWS Lambda",
-      "CodeCommit",
-      "repository",
-      "AWS IAM",
-      "AWS KMS",
-      "Amazon",
-      "Lambda",
-      "Secret",
-      "Macie",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "KMS"
+      "IAM user secret access keys",
+      "AWS CodeCommit repository",
+      "automatically",
+      "CodeCommit trigger",
+      "AWS Lambda function",
+      "disable them in AWS IAM",
+      "Amazon Macie",
+      "AWS Systems Manager Run Command",
+      "AWS Secrets Manager"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Secrets Manager",
-        "meaning": "จัดเก็บ secrets และมี native rotation workflow สำหรับ credentials"
+        "term": "Secret access key",
+        "meaning": "รหัสลับคู่กับ access key ID ที่ใช้ยืนยันตัวตนกับ AWS API"
       },
       {
-        "term": "AWS Systems Manager",
-        "meaning": "shell/session access ผ่าน SSM โดยไม่ต้องเปิด inbound SSH หรือดูแล key pair"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "CodeCommit",
-        "meaning": "CodeCommit เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
-      },
-      {
-        "term": "repository",
-        "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
-      },
-      {
-        "term": "AWS IAM",
-        "meaning": "บริการจัดการตัวตนและสิทธิ์เข้าถึง AWS resources"
-      },
-      {
-        "term": "AWS KMS",
-        "meaning": "บริการสร้างและควบคุม cryptographic keys ที่ใช้เข้ารหัสและถอดรหัสข้อมูล"
-      },
-      {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
-      },
-      {
-        "term": "Macie",
-        "meaning": "บริการค้นหาและช่วยปกป้องข้อมูลอ่อนไหวใน Amazon S3"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Remediate",
+        "meaning": "แก้ไขช่องโหว่หรือการตั้งค่าที่ไม่ปลอดภัยให้ถูกต้อง"
       }
-    ]
+    ],
+    "format": 2
   },
   "243": {
-    "stemTh": "บริษัทแห่งหนึ่งมี Data Lake ใน Amazon S3 ที่ต้องมีการเข้าถึงโดยคนหลายร้อยคน\nแอปพลิเคชันในบัญชี AWS จำนวนมาก นโยบายการรักษาความปลอดภัยของข้อมูลของบริษัทระบุไว้ว่า\nต้องไม่เข้าถึง S3 bucket ผ่านอินเทอร์เน็ตสาธารณะ และแต่ละแอปพลิเคชันควรเข้าถึง\nมีสิทธิ์ขั้นต่ำที่จำเป็นในการทำงาน\nเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้ สถาปนิกโซลูชันจึงวางแผนที่จะใช้จุดเข้าใช้งาน S3\nจำกัดเฉพาะ VPCs สำหรับแต่ละแอปพลิเคชัน\nสถาปนิกโซลูชันควรใช้ขั้นตอนใดร่วมกันเพื่อใช้โซลูชันนี้\n(เลือกสองรายการ)",
+    "stemTh": "Data lake ของบริษัทอยู่ใน **Amazon S3** และต้องให้แอปพลิเคชันหลายร้อยตัวจากหลายบัญชี AWS เข้าถึงได้\nนโยบายความปลอดภัยกำหนดว่า bucket **ต้องไม่ถูกเข้าถึงผ่านอินเทอร์เน็ตสาธารณะ** และแต่ละแอปต้องมี **minimum permissions** ที่จำเป็น\nสถาปนิกวางแผนใช้ **S3 access point** ที่จำกัดเฉพาะบาง VPC สำหรับแต่ละแอป\nขั้นตอนใดสองข้อที่สถาปนิกควรทำเพื่อใช้โซลูชันนี้? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "สร้างจุดเข้าใช้งาน S3 สำหรับแต่ละแอปพลิเคชันในบัญชี AWS\nที่เป็นเจ้าของ S3 bucket กำหนดค่าจุดเข้าใช้งานแต่ละจุดให้เป็น\nเข้าถึงได้จาก VPC ของแอปพลิเคชันเท่านั้น อัพเดต bucket policy\nเพื่อต้องการการเข้าถึงจากจุดเข้าใช้งาน",
-      "B": "สร้าง interface endpoint สำหรับ Amazon S3 ใน VPC ของแต่ละแอปพลิเคชัน กำหนดค่า\nendpoint policy เพื่ออนุญาตการเข้าถึงจุดเชื่อมต่อ S3 สร้างเกตเวย์ VPC\nไฟล์แนบสำหรับปลายทาง S3",
-      "C": "สร้าง gateway endpoint สำหรับ Amazon S3 ในแต่ละแอปพลิเคชัน\nVPConfigure endpoint policy เพื่ออนุญาตการเข้าถึงการเข้าถึง S3\nจุด ระบุ route table ที่ใช้ในการเข้าถึงจุดเข้าใช้งาน",
-      "D": "สร้างจุดเข้าใช้งาน S3 สำหรับแต่ละแอปพลิเคชันในแต่ละบัญชี AWS และแนบ\nจุดเข้าใช้งาน S3 bucket กำหนดค่าจุดเข้าใช้งานแต่ละจุดให้สามารถเข้าถึงได้เท่านั้น\nจาก VPC ของแอปพลิเคชัน อัพเดต bucket policy เพื่อต้องการการเข้าถึงจากการเข้าถึง\npoint.",
-      "E": "สร้าง gateway endpoint สำหรับ Amazon S3 ใน VPC ของ Data Lake แนบจุดสิ้นสุด\nนโยบายการอนุญาตการเข้าถึง S3 bucket ระบุ route table ที่ใช้ในการเข้าถึง\nถัง"
+      "A": "สร้าง **S3 access point** สำหรับแต่ละแอปในบัญชีที่เป็นเจ้าของ **bucket** จำกัดให้เข้าได้เฉพาะจาก **VPC** ของแอป และอัปเดต **bucket policy** ให้ต้องเข้าถึงผ่าน **access point**",
+      "B": "สร้าง **interface endpoint** ของ **S3** ในแต่ละ **VPC** ของแอป ตั้ง **endpoint policy** ให้เข้า **access point** ได้ และสร้าง **VPC gateway attachment** สำหรับ **S3 endpoint**",
+      "C": "สร้าง **gateway endpoint** ของ **S3** ในแต่ละ **VPC** ของแอป ตั้ง **endpoint policy** ให้เข้า **access point** ได้ และระบุ **route table** ที่ใช้เข้าถึง **access point**",
+      "D": "สร้าง **S3 access point** สำหรับแต่ละแอปในทุกบัญชี แนบ **access point** เข้ากับ **bucket** จำกัดให้เข้าได้เฉพาะจาก **VPC** ของแอป และอัปเดต **bucket policy** ให้ต้องเข้าผ่าน **access point**",
+      "E": "สร้าง **gateway endpoint** ของ **S3** ใน **VPC** ของ **data lake** ตั้ง **endpoint policy** ให้เข้า **bucket** ได้ และระบุ **route table** ที่ใช้เข้าถึง **bucket**"
     },
-    "answerTh": "คำตอบ A และ C สร้าง access point ในบัญชีเจ้าของ bucket ต่อ application และตั้ง VPC restriction; ในแต่ละ consumer VPC สร้าง S3 gateway endpoint พร้อม endpoint policy จำกัด access point และผูก route tables ที่ใช้",
+    "answerTh": "คำตอบ **A**, **C** — **access point** ต่อแอปที่จำกัดเฉพาะ **VPC** ทำให้สิทธิ์แคบ และ **gateway endpoint** ในแต่ละ **VPC** พร้อม **endpoint policy** ที่ชี้ไปยัง **access point** ทำให้แอปเข้าถึงโดยไม่ผ่านอินเทอร์เน็ตสาธารณะ",
     "distractorsTh": {
-      "B": "S3 gateway endpoint เหมาะกับ S3 private access และ interface endpoint ไม่ได้มี gateway attachment แบบนั้น",
-      "D": "S3 access point ต้องสร้างโดย bucket owner account (หรือ delegated management model ตามบริการ) ไม่ใช่สร้างแยกใน consumer accounts แล้ว attach",
-      "E": "endpoint ใน data lake VPC ไม่ครอบคลุม traffic จาก application VPCs"
+      "B": "**S3** ใช้ **gateway endpoint** ไม่ใช่ **interface endpoint** สำหรับเส้นทางนี้ และ **VPC gateway attachment** ไม่ใช่ขั้นตอนที่ถูกต้อง",
+      "D": "**access point** ต้องสร้างในบัญชีที่เป็นเจ้าของ **bucket** ไม่ใช่ทุกบัญชี และ **access point** ไม่ได้แนบเข้า **bucket** โดยตรง",
+      "E": "**endpoint** เดียวใน **VPC** ของ **data lake** ไม่ได้จำกัดสิทธิ์ต่อแอปแต่ละตัว และไม่ได้ใช้ **access point** ตามที่นโยบายกำหนด"
     },
-    "shortNoteTh": "• Access point policy แยก permissions ต่อ application และจำกัด VPC origin\n• Bucket policy สามารถบังคับ requests ให้ผ่าน access point ARN\n• Gateway endpoint route tables/private path ช่วยไม่ให้ออก public Internet\n• Cross-account IAM + endpoint + access point/bucket policies ต้องอนุญาตสอดคล้องกัน",
-    "overviewTh": "สร้าง access point ต่อ application ที่ bucket-owning account → จำกัด VPC และ permissions → consumer VPCs เพิ่ม gateway endpoint/policy/routes → bucket policy บังคับ access point path",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 access point** สิทธิ์แยกต่อแอปและจำกัดตาม **VPC** ได้\n• **Gateway endpoint** ให้เส้นทางส่วนตัวไป **S3** ภายใน **VPC**\n• **Endpoint policy** กำหนดว่า **endpoint** เข้าถึง **access point** ใดได้\n• ตัวหลอก: **interface endpoint** + **attachment**, **access point** ในทุกบัญชี และ **endpoint** เดียวใน **data lake**",
+    "overviewTh": "ดีไซน์ที่ชนะให้แต่ละแอปเข้าถึง S3 ผ่านเส้นทางส่วนตัว:\n1) S3 access point ต่อแอป จำกัดเฉพาะ VPC\n2) gateway endpoint ในแต่ละ VPC พร้อม endpoint policy ชี้ไป access point\n3) bucket policy บังคับให้เข้าถึงผ่าน access point\nภาพด้านล่างแบ่งเป็นสามชั้น: แอปใน VPC → gateway endpoint → S3 access point → S3 bucket",
     "overviewFlow": [
-      "App VPC gateway endpoint",
-      "Per-app S3 access point",
-      "Bucket policy allows approved access points",
-      "S3 data lake privately accessed"
+      "แอปอยู่ใน VPC ของตนเอง",
+      "gateway endpoint ส่งคำขอผ่านเส้นทางส่วนตัว",
+      "S3 access point ของแอปตรวจสิทธิ์",
+      "แอปเข้าถึง bucket ตาม minimum permissions"
     ],
-    "memoryTipTh": "S3 data lake หลายแอปแบบ private/least privilege = access point ต่อแอป + gateway endpoint ต่อ VPC",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอปพลิเคชัน",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปหลายร้อยตัวใน VPC ของตน",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เข้าถึงโดยไม่ผ่านอินเทอร์เน็ต",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เส้นทางส่วนตัว",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 gateway endpoint ในแต่ละ VPC",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "endpoint policy ชี้ไป access point",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเข้าถึงข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 access point ต่อแอป + bucket",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "จำกัดเฉพาะ VPC ของแอป",
+                  "detail": "ตามคำตอบ A"
+                },
+                {
+                  "title": "สิทธิ์ minimum permissions",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเข้า S3 ผ่าน gateway endpoint ในแต่ละ VPC",
+        "S3 access point ต่อแอปตรวจสิทธิ์และจำกัดตาม VPC"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "S3 ที่ต้องเข้าถึงแบบส่วนตัวและแยกสิทธิ์ต่อแอป → access point ต่อแอปจำกัด VPC + gateway endpoint ใน VPC แต่ละอัน (ไม่ใช่ interface endpoint, access point ในทุกบัญชี หรือ endpoint เดียว)",
     "references": [
       {
-        "label": "S3 access points for VPCs",
-        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-vpc.html"
+        "label": "Amazon S3 access points: VPC origin",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-restrictions-limitations-vpc.html"
       },
       {
-        "label": "S3 gateway endpoints",
+        "label": "Amazon S3 gateway endpoints",
         "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
       }
     ],
     "sourceTermsEn": [
-      "Interface endpoint",
-      "Gateway endpoint",
-      "Endpoint policy",
-      "Bucket policy",
-      "Route table",
       "Amazon S3",
-      "S3 bucket",
-      "Amazon",
+      "public internet",
+      "minimum permissions",
+      "S3 access point",
       "VPCs",
-      "AWS",
-      "aws",
-      "VPC",
-      "S3"
+      "gateway endpoint",
+      "interface endpoint",
+      "endpoint policy",
+      "bucket policy",
+      "route table"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Interface endpoint",
-        "meaning": "private access ไป S3 API endpoint แต่ไม่รองรับ S3 website endpoint"
+        "term": "S3 access point",
+        "meaning": "จุดเข้าถึง bucket ที่มี policy และเงื่อนไขของตัวเอง เช่น จำกัด VPC"
       },
       {
         "term": "Gateway endpoint",
-        "meaning": "SourceVpce; s3:DataAccessPointArn จำกัดผ่าน access point • โจทย์คำตอบ E พูดถึง DataAccessPointArn แต่ไม่ได้สร้าง access point ในตัวเลือก จึงอาจมีความไม่ครบของต้นฉบับ; current secure design ใช้ SourceVpce หรือสร้าง access point จริงให้ครบ"
-      },
-      {
-        "term": "Endpoint policy",
-        "meaning": "จำกัด S3 principals/actions/resources ที่ผ่าน endpoint; ยังต้องสอดคล้องกับ IAM และ bucket policies"
-      },
-      {
-        "term": "Bucket policy",
-        "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
-      },
-      {
-        "term": "Route table",
-        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "meaning": "endpoint ผ่าน route table ที่ให้เข้าถึง S3 โดยไม่ผ่านอินเทอร์เน็ต"
       }
-    ]
+    ],
+    "format": 2
   },
   "244": {
-    "stemTh": "บริษัทแห่งหนึ่งได้พัฒนาโซลูชันแบบไฮบริดระหว่างศูนย์ข้อมูลและ AWS บริษัท\nใช้อินสแตนซ์ Amazon VPC และ Amazon EC2 ที่ส่งบันทึกแอปพลิเคชันไปที่ Amazon\nCloudWatch. อินสแตนซ์ EC2 อ่านข้อมูลจากฐานข้อมูลเชิงสัมพันธ์หลายฐานข้อมูลที่โฮสต์อยู่\nสถานที่\nบริษัทต้องการตรวจสอบว่าอินสแตนซ์ EC2 ใดเชื่อมต่อกับฐานข้อมูลในบริเวณใกล้เคียง\nเวลาจริง บริษัทมีโซลูชันการตรวจสอบที่ใช้ Splunk ในสถานที่อยู่แล้ว ก\nสถาปนิกโซลูชันจำเป็นต้องกำหนดวิธีส่งการรับส่งข้อมูลเครือข่ายไปยัง Splunk\nสถาปนิกโซลูชันควรปฏิบัติตามข้อกำหนดเหล่านี้อย่างไร",
+    "stemTh": "บริษัทมีโซลูชันแบบ hybrid ระหว่าง data center กับ AWS โดยใช้ Amazon VPC และ **EC2 instances** ที่ส่ง application logs ไปยัง **Amazon CloudWatch** แล้วอ่านข้อมูลจากฐานข้อมูลเชิงสัมพันธ์ที่โฮสต์บน on-premises\nบริษัทต้องการติดตามว่า EC2 instance ใดเชื่อมต่อกับฐานข้อมูลบ้างแบบ near-real time และมีระบบมอนิเตอร์ที่ใช้ **Splunk** บน on-premises อยู่แล้ว\nสถาปนิกต้องกำหนดวิธีส่งข้อมูล networking traffic ไปยัง Splunk\nควรทำอย่างไร?",
     "optionsTh": {
-      "A": "เปิดใช้งานบันทึกโฟลว์ VPC และส่งไปที่ CloudWatch สร้าง AWS Lambda\nฟังก์ชั่นเพื่อส่งออก CloudWatch logs ไปยังบัคเก็ต Amazon S3 เป็นระยะโดยใช้\nฟังก์ชั่นการส่งออกที่กำหนดไว้ล่วงหน้า สร้าง ACCESS_KEY และ SECRET_KEY AWS\nข้อมูลรับรอง กำหนดค่า Splunk เพื่อดึงบันทึกจาก S3 bucket โดยใช้บันทึกเหล่านั้น\nข้อมูลรับรอง",
-      "B": "สร้างสตรีมการจัดส่ง Amazon Kinesis ข้อมูล Firehose ด้วย Splunk\nเป็นจุดหมายปลายทาง กำหนดค่าฟังก์ชัน AWS Lambda การประมวลผลล่วงหน้า\nด้วยตัวประมวลผลสตรีม Kinesis Data Firehose ที่แยกแต่ละส่วน\nบันทึกเหตุการณ์จากบันทึกที่ส่งโดยตัวกรองการสมัคร CloudWatch Logs\nเปิดใช้งานบันทึกโฟลว์ VPC และส่งไปที่ CloudWatch สร้างก\nการสมัครสมาชิก CloudWatch Logs ที่ส่งเหตุการณ์บันทึกไปยัง Kinesis\nข้อมูลสตรีมการจัดส่ง Firehose",
-      "C": "ขอให้บริษัทบันทึกทุกคำขอที่ทำกับฐานข้อมูลพร้อมกับ\nอินสแตนซ์ EC2 ที่อยู่ IP ส่งออก CloudWatch logs ไปยังบัคเก็ต Amazon S3 ใช้\nAmazon Athena เพื่อสืบค้นบันทึกที่จัดกลุ่มตามชื่อฐานข้อมูล ส่งออกผลลัพธ์ Athena ไปที่\nS3 bucket อีกอัน เรียกใช้ฟังก์ชัน AWS Lambda เพื่อส่งไฟล์ใหม่โดยอัตโนมัติ\nที่ใส่ไว้ใน S3 bucket ไปยัง Splunk.",
-      "D": "ส่ง CloudWatch logs ไปยังสตรีมข้อมูล Amazon Kinesis ด้วย Amazon Kinesis\nการวิเคราะห์ข้อมูลสำหรับแอปพลิเคชัน SQL กำหนดค่าหน้าต่างเลื่อน 1 นาทีเพื่อรวบรวม\nเหตุการณ์ต่างๆ สร้างเคียวรี SQL ที่ใช้เทมเพลตการตรวจจับความผิดปกติเพื่อมอนิเตอร์\nความผิดปกติของการรับส่งข้อมูลเครือข่ายใด ๆ ในเวลาใกล้เคียงเรียลไทม์ ส่งผลลัพธ์ไปที่ Amazon\nสตรีมการส่งข้อมูล Kinesis ข้อมูล Firehose โดยมี Splunk เป็นปลายทาง"
+      "A": "เปิด **VPC flow logs** ส่งไป **CloudWatch** สร้าง **Lambda** ส่งออกไป **S3** เป็นระยะด้วยฟังก์ชันส่งออก สร้าง **access key** แล้วให้ **Splunk** ดึง **log** จาก **S3** ด้วย **credential** นั้น",
+      "B": "สร้าง **Kinesis Data Firehose delivery stream** ที่มี **Splunk** เป็นปลายทาง ตั้ง **Lambda** ประมวลผลก่อนเพื่อแยก **log event** จาก **CloudWatch Logs subscription filter** เปิด **VPC flow logs** ส่งไป **CloudWatch** และสร้าง **subscription** ส่ง **log event** เข้า **Firehose**",
+      "C": "ให้บริษัท **log** ทุกคำขอไปยังฐานข้อมูลพร้อม **IP** ของ **EC2** ส่ง **CloudWatch logs** ไป **S3** ใช้ **Athena query** แล้วให้ **Lambda** ส่งไฟล์ใหม่ไป **Splunk**",
+      "D": "ส่ง **CloudWatch logs** ไป **Kinesis data stream** ใช้ **Kinesis Data Analytics for SQL Applications** ตั้ง **sliding window** 1 นาทีพร้อม **anomaly detection** แล้วส่งผลไป **Firehose** ที่มี **Splunk** เป็นปลายทาง"
     },
-    "answerTh": "คำตอบ B เปิด VPC Flow Logs เพื่อบันทึก 5-tuple/network connection metadata แล้วส่งเข้า CloudWatch Logs; subscription filter ป้อน Kinesis Data Firehose และ Lambda processor จัดรูปแบบก่อนส่ง Splunk destination แบบ near real-time",
+    "answerTh": "คำตอบ **B** — **VPC flow logs** ไป **CloudWatch** แล้ว **subscription filter** ส่ง **log event** เข้า **Firehose** ที่มี **Splunk** เป็นปลายทาง ให้ข้อมูล **networking traffic** ใกล้เคียง **real time** และ **Lambda** แยก **log event** ให้ **Splunk** อ่านได้",
     "distractorsTh": {
-      "A": "export S3 เป็นระยะช้าและใช้ long-lived access keys ให้ Splunk ไม่เหมาะ security",
-      "C": "ต้องแก้ทุกแอป/DB และไม่ใช่ network flow-level observability",
-      "D": "โจทย์ต้องส่ง flow logs ไป Splunk ไม่ได้ต้องทำ anomaly analytics; เพิ่ม service ที่ไม่จำเป็น"
+      "A": "ส่งออกเป็นไฟล์ไป **S3** ทำให้ไม่ใช่ **near-real time** และต้องจัดการ **access key** เองซึ่งไม่ปลอดภัยเท่ากับการใช้ **Firehose**",
+      "C": "ให้แอปบันทึกทุกคำขอไปฐานข้อมูลไม่ใช่วิธีที่ให้ข้อมูล **networking traffic** และ **Athena** + **Lambda** ทำให้เกิดความหน่วงเป็นชั่วโมง",
+      "D": "**Kinesis Data Analytics** ใช้ตรวจ **anomaly** ซึ่งไม่ใช่ความต้องการ และเพิ่มความซับซ้อนโดยไม่จำเป็นในการส่งข้อมูลไป **Splunk**"
     },
-    "shortNoteTh": "• VPC Flow Logs บันทึก source/destination IP, ports, protocol, action และ interface metadata\n• Logs ไม่บันทึก packet payload และไม่ระบุ SQL semantics\n• CloudWatch Logs subscription filter ส่งข้อมูล streaming ไป Firehose\n• Firehose/Splunk endpoint ทำ batching/retries; กำหนด IAM/TLS และ data retention",
-    "overviewTh": "เปิด Flow Logs สำหรับ VPC/subnets/ENIs ไป CloudWatch Logs → subscription filter to Firehose → Lambda decompress/parse → Splunk destination",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC flow logs** บันทึก **networking traffic** ของ **VPC**\n• **CloudWatch Logs subscription filter** ส่ง **log event** แบบ **stream** ไปปลายทาง\n• **Kinesis Data Firehose** ที่มี **Splunk** เป็นปลายทาง ส่งข้อมูลเข้า **Splunk**\n• ตัวหลอก: **export** + **access key**, บันทึกทุกคำขอ + **Athena** และ **Kinesis Data Analytics anomaly**",
+    "overviewTh": "ดีไซน์ที่ชนะส่ง VPC flow logs เข้า Splunk แบบ stream:\n1) VPC flow logs ส่งไป CloudWatch Logs\n2) subscription filter ส่ง log event เข้า Firehose\n3) Lambda แยก log event และ Firehose ส่งเข้า Splunk\nภาพด้านล่างแบ่งเป็นสามชั้น: VPC → CloudWatch Logs → Firehose + Lambda → Splunk",
     "overviewFlow": [
-      "EC2 ↔ on-prem database flows",
-      "VPC Flow Logs",
-      "CloudWatch subscription → Firehose",
-      "Lambda processor → Splunk"
+      "VPC flow logs ส่งไป CloudWatch Logs",
+      "subscription filter ส่ง log event เข้า Firehose",
+      "Lambda แยก log event ระหว่างทาง",
+      "Firehose ส่งข้อมูลเข้า Splunk"
     ],
-    "memoryTipTh": "รู้ว่า instance ไหนคุยกับ DB จาก network level = VPC Flow Logs แล้ว stream เข้า Splunk",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC flow logs ของ EC2 และฐานข้อมูล on-premises",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ติดตาม networking traffic",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การส่งต่อ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudWatch Logs subscription filter + Lambda",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "แยก log event",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Kinesis Data Firehose → Splunk",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ส่งเข้า Splunk on-premises",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "VPC flow logs ส่งไป CloudWatch Logs แล้ว subscription filter ส่งเข้า Firehose",
+        "Firehose ส่ง log event ที่แยกแล้วเข้า Splunk"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ส่ง VPC flow logs เข้า Splunk แบบ near-real time → CloudWatch Logs subscription + Firehose ที่มี Splunk เป็นปลายทาง (ไม่ใช่ export ไป S3, บันทึกทุกคำขอ หรือ Kinesis Data Analytics)",
     "references": [
       {
-        "label": "VPC Flow Logs",
-        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
+        "label": "VPC flow logs to CloudWatch Logs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-cloudwatch.html"
       },
       {
-        "label": "CloudWatch Logs subscription to Firehose",
-        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters.html"
+        "label": "Amazon Data Firehose: Splunk destination",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html"
       }
     ],
     "sourceTermsEn": [
-      "CloudWatch Logs",
-      "Amazon Kinesis",
-      "Amazon Athena",
-      "Amazon EC2",
       "Amazon VPC",
-      "AWS Lambda",
-      "CloudWatch",
-      "Amazon S3",
-      "S3 bucket",
-      "Firehose",
-      "Kinesis",
-      "Amazon",
-      "Athena",
-      "Lambda",
-      "Secret",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "SQL",
-      "VPC",
-      "IP",
-      "S3"
+      "Amazon EC2 instances",
+      "Amazon CloudWatch",
+      "Splunk on premises",
+      "VPC flow logs",
+      "CloudWatch Logs subscription",
+      "Amazon Kinesis Data Firehose",
+      "AWS Lambda function",
+      "Amazon S3 bucket",
+      "Amazon Athena",
+      "Kinesis Data Analytics"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "CloudWatch Logs",
-        "meaning": "บริการเก็บ ค้นหา และตั้ง retention ให้ log จาก applications และ AWS services"
+        "term": "VPC flow logs",
+        "meaning": "บันทึกข้อมูล IP traffic ที่เข้าและออกจากอินเทอร์เฟซเครือข่ายใน VPC"
       },
       {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-      },
-      {
-        "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS ใช้กำหนด subnet, route และ security controls"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "CloudWatch",
-        "meaning": "บริการติดตาม metrics/logs และสร้าง alarm สำหรับทรัพยากรและแอปพลิเคชัน"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Firehose",
-        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
-      },
-      {
-        "term": "Secret",
-        "meaning": "ข้อมูลลับ เช่น username/password ที่แอปดึงเมื่อจำเป็น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "Subscription filter",
+        "meaning": "กฎใน CloudWatch Logs ที่ส่ง log event แบบ stream ไปยังปลายทาง เช่น Firehose"
       }
-    ]
+    ],
+    "format": 2
   },
   "245": {
-    "stemTh": "บริษัทหนึ่งมีทีมพัฒนาห้าทีมซึ่งแต่ละทีมสร้างบัญชี AWS ห้าบัญชีเพื่อพัฒนา\nและแอปพลิเคชันโฮสต์ เพื่อติดตามการใช้จ่าย ทีมพัฒนาจะล็อกอินเข้าแต่ละบัญชีทุกครั้ง\nเดือน บันทึกต้นทุนปัจจุบันจากคอนโซลการเรียกเก็บเงินและการจัดการต้นทุน AWS และ\nให้ข้อมูลแก่ทีมงานการเงินของบริษัท\nบริษัทมีข้อกำหนดการปฏิบัติตามที่เข้มงวดและจำเป็นต้องตรวจสอบให้แน่ใจว่ามีทรัพยากรอยู่\nสร้างเฉพาะใน AWS Regions ในสหรัฐอเมริกา อย่างไรก็ตาม มีการสร้างทรัพยากรบางส่วนแล้ว\nใน Regions อื่นๆ\nสถาปนิกโซลูชันจำเป็นต้องใช้โซลูชันที่ช่วยให้ทีมการเงินสามารถดำเนินการได้\nติดตามและรวมค่าใช้จ่ายสำหรับบัญชีทั้งหมด การแก้ปัญหายังต้องมั่นใจว่า\nบริษัทสามารถสร้างทรัพยากรได้เฉพาะใน Regions ในสหรัฐอเมริกาเท่านั้น\nการรวมกันของขั้นตอนใดจะเป็นไปตามข้อกำหนดเหล่านี้ในประสิทธิภาพการดำเนินงานสูงสุด\nทาง? (เลือกสามข้อ)",
+    "stemTh": "บริษัทมีห้าทีมพัฒนา แต่ละทีมสร้างห้าบัญชี AWS ทุกเดือนทีมเข้าแต่ละบัญชีเพื่อบันทึกค่าใช้จ่ายปัจจุบันจาก Billing and Cost Management console แล้วส่งให้ทีมการเงิน\nบริษัทมีข้อกำหนดการปฏิบัติตามกฎที่เข้มงวดและต้องให้สร้างทรัพยากรได้**เฉพาะใน Region ของสหรัฐอเมริกา** แต่ก็มีทรัพยากรบาง Region อยู่นอกสหรัฐแล้ว\nสถาปนิกต้องให้ทีมการเงินติดตามและรวมค่าใช้จ่ายของทุกบัญชี และให้สร้างทรัพยากรได้เฉพาะ Region ในสหรัฐ\nชุดขั้นตอนใดสามข้อที่ตอบโจทย์นี้ **อย่างมีประสิทธิภาพในการดำเนินงานมากที่สุด**? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "สร้างบัญชีใหม่เพื่อใช้เป็น management account สร้าง Amazon S3\nถังสำหรับทีมการเงิน ใช้รายงานต้นทุนและการใช้งาน AWS เพื่อสร้างรายเดือน\nรายงานและจัดเก็บข้อมูลไว้ในทีมการเงิน S3 bucket.",
-      "B": "สร้างบัญชีใหม่เพื่อใช้เป็น management account ปรับใช้\nองค์กรใน AWS Organizations พร้อมเปิดใช้งานคุณสมบัติทั้งหมด เรียนเชิญทุกท่าน\nบัญชีที่มีอยู่กับองค์กร รับรองว่าแต่ละบัญชี\nยอมรับคำเชิญ",
-      "C": "สร้าง OU ที่รวมทีมพัฒนาทั้งหมด สร้าง SCP ที่อนุญาตให้\nการสร้างทรัพยากรเฉพาะใน Regions ที่อยู่ในสหรัฐอเมริกา ใช้ SCP กับ\nOU.",
-      "D": "สร้าง OU ที่รวมทีมพัฒนาทั้งหมด สร้าง SCP\nที่ปฏิเสธการสร้างทรัพยากรใน Regions ที่อยู่ภายนอก\nสหรัฐอเมริกา. ใช้ SCP กับ OU.",
-      "E": "สร้าง IAM role ใน management account แนบนโยบายว่า\nรวมถึงสิทธิ์ในการดูการเรียกเก็บเงินและการจัดการต้นทุน\nคอนโซล อนุญาตให้ผู้ใช้ทีมการเงินรับบทบาท ใช้ AWS\nCost Explorer และคอนโซลการเรียกเก็บเงินและการจัดการต้นทุนเพื่อวิเคราะห์\ncost.",
-      "F": "สร้าง IAM role ในแต่ละบัญชี AWS แนบนโยบายที่มีสิทธิ์ในการ\nดูคอนโซลการเรียกเก็บเงินและการจัดการต้นทุน อนุญาตให้ผู้ใช้ทีมการเงินสามารถ\nสมมติบทบาท"
+      "A": "สร้างบัญชีใหม่เป็น **management account** สร้าง **S3 bucket** ให้ทีมการเงิน และใช้ **AWS Cost and Usage Reports** สร้างรายงานรายเดือนเก็บไว้ใน **bucket** นั้น",
+      "B": "สร้างบัญชีใหม่เป็น **management account** ตั้ง **organization** ที่เปิด **all features** เชิญทุกบัญชีที่มีอยู่เข้า **organization** และให้ทุกบัญชียอมรับคำเชิญ",
+      "C": "สร้าง **OU** ที่รวมทีมพัฒนาทั้งหมด สร้าง **SCP** ที่อนุญาตให้สร้างทรัพยากรได้เฉพาะใน **Region** ของสหรัฐ และ **attach SCP** กับ **OU**",
+      "D": "สร้าง **OU** ที่รวมทีมพัฒนาทั้งหมด สร้าง **SCP** ที่ปฏิเสธการสร้างทรัพยากรใน **Region** นอกสหรัฐ และ **attach SCP** กับ **OU**",
+      "E": "สร้าง **IAM role** ใน **management account** แนบ **policy** ที่ให้ดู **Billing and Cost Management console** อนุญาตให้ผู้ใช้ทีมการเงิน **assume role** และใช้ **Cost Explorer** วิเคราะห์ค่าใช้จ่าย",
+      "F": "สร้าง **IAM role** ในทุกบัญชี **AWS** แนบ **policy** ที่ให้ดู **Billing and Cost Management console** และอนุญาตให้ผู้ใช้ทีมการเงิน **assume role**"
     },
-    "answerTh": "คำตอบ B, D, E รวม accounts เข้า Organizations เพื่อ consolidated billing, ผูก OU ของ development teams กับ SCP explicit deny ต่อ Regions นอกสหรัฐ และสร้าง role ให้ finance team ดู consolidated Billing/Cost Explorer จาก management account",
+    "answerTh": "คำตอบ **B**, **D**, **E** — **organization** ที่เปิด **all features** รวมบัญชีทั้งหมดไว้ที่เดียว, **SCP** แบบ **deny** ที่ **OU** ของทีมพัฒนาป้องกันการสร้างทรัพยากรนอกสหรัฐ และ **IAM role** ใน **management account** ให้ทีมการเงินดูค่าใช้จ่ายรวมได้โดยไม่ต้องเข้าทีละบัญชี",
     "distractorsTh": {
-      "A": "CUR/S3 มีข้อมูลละเอียดแต่ไม่จำเป็นสำหรับการรวมยอดรายเดือนพื้นฐาน และตัวเลือกไม่ครอบคลุม Organizations guardrail",
-      "C": "SCP allow-list อาจปิดกั้น actions/global services ที่ไม่ได้อนุญาต; explicit deny นอก approved Regions เป็น pattern ที่ปลอดภัยกว่า",
-      "F": "สร้าง role ทุกบัญชีเพิ่มงานและไม่ได้จำเป็นสำหรับ consolidated billing view"
+      "A": "**Cost and Usage Reports** ไม่ได้รวมบัญชีเข้าด้วยกันโดยไม่มี **organization** และไม่ได้บังคับเรื่อง **Region**",
+      "C": "**SCP** แบบ **allow** ไม่จำกัดได้จริงเมื่อ **FullAWSAccess** ยังติดอยู่ และไม่ได้ป้องกันการสร้างทรัพยากรนอกสหรัฐ",
+      "F": "ทีมการเงินต้องเข้าทีละบัญชีแยกกันซึ่งไม่ตรงกับการรวมค่าใช้จ่าย และสร้างงานซ้ำจำนวนมาก"
     },
-    "shortNoteTh": "• Organizations consolidated billing รวม usage/cost จาก member accounts\n• SCP deny aws:RequestedRegion not-in allowlist; global service exceptions ต้องวางแผน\n• SCP ไม่ลบ/ย้าย resources ที่มีอยู่ใน Regions ต้อง inventory/remediate แยก\n• Finance role ใช้ Billing/Cost Explorer read-only และ MFA/SSO",
-    "overviewTh": "สร้าง Organization all features → invite accounts → จัดเข้า dev OU → แนบ SCP deny non-US Regions → สร้าง finance read-only role ใน management และใช้ Cost Explorer",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Organizations** (**all features**) รวมบัญชีและจัดการจากที่เดียว\n• **SCP** แบบ **deny** ที่ **OU** จำกัด **Region** ของทุกบัญชีในกลุ่มนั้น\n• **IAM role** ใน **management account** ให้ทีมการเงินดูค่าใช้จ่ายรวม\n• ตัวหลอก: **Cost and Usage Reports** เดี่ยว, **SCP** แบบ **allow** และ **role** ในทุกบัญชี",
+    "overviewTh": "ดีไซน์ที่ชนะรวม organization และควบคุม Region:\n1) management account ใหม่ + organization all features เชิญทุกบัญชี\n2) OU ของทีมพัฒนาและ SCP deny นอกสหรัฐ\n3) IAM role ใน management account ให้ทีมการเงินดูค่าใช้จ่ายรวม\nภาพด้านล่างแบ่งเป็นสามชั้น: management account → OU + SCP → บัญชีทีมพัฒนา และทีมการเงิน",
     "overviewFlow": [
-      "Organizations consolidated billing",
-      "Development OU",
-      "SCP deny non-US Regions",
-      "Finance role reads consolidated costs"
+      "สร้าง management account และ organization all features",
+      "เชิญทั้งห้าทีมที่มีห้าบัญชีเข้า organization",
+      "SCP deny Region นอกสหรัฐที่ OU ของทีมพัฒนา",
+      "ทีมการเงิน assume role ใน management account ดูค่าใช้จ่ายรวม"
     ],
-    "memoryTipTh": "รวมค่าใช้จ่ายและบังคับ Region = Organizations + SCP ที่ OU; finance ดู consolidated billing จาก management account",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · องค์กร",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ห้าทีมพัฒนา ทีมละห้าบัญชี",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บัญชีที่สร้าง resource นอกสหรัฐ",
+                  "detail": "ปัญหา"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจัดการ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Management account + Organization (all features)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เชิญทุกบัญชีเข้า org",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            },
+            {
+              "label": "OU ทีมพัฒนา + SCP deny นอกสหรัฐ",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "จำกัด Region",
+                  "detail": "ตามคำตอบ D"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเงิน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "IAM role ใน management account",
+              "tag": "ตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทีมการเงิน assume role",
+                  "detail": "ดูค่าใช้จ่ายรวม"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "management account รวมทุกบัญชีและ SCP deny Region นอกสหรัฐที่ OU",
+        "ทีมการเงิน assume role ใน management account เพื่อดูค่าใช้จ่ายรวม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "หลายบัญชีต้องรวมค่าใช้จ่ายและจำกัด Region → Organization (all features) + SCP deny ที่ OU + IAM role ใน management account (ไม่ใช่ CUR เดี่ยว, SCP allow หรือ role ในทุกบัญชี)",
     "references": [
       {
-        "label": "Organizations consolidated billing",
-        "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html"
+        "label": "AWS Organizations: all features",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_create-feature-set.html"
       },
       {
-        "label": "aws:RequestedRegion",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-requestedregion"
+        "label": "AWS Organizations: SCP examples (deny Regions)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Cost and Usage Report",
-      "Management account",
-      "AWS Organizations",
-      "Cost Explorer",
-      "Organizations",
-      "Amazon S3",
-      "S3 bucket",
-      "IAM role",
-      "Regions",
-      "Amazon",
-      "Region",
-      "MOST",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "SCP",
+      "five development teams",
+      "five AWS accounts",
+      "Billing and Cost Management console",
+      "AWS Regions in the United States",
+      "track and consolidate expenditures",
+      "management account",
+      "all features enabled",
+      "Service control policy",
       "OU",
-      "S3"
+      "Cost Explorer",
+      "IAM role"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS Cost and Usage Report",
-        "meaning": "รายละเอียดการใช้งานและค่าใช้จ่ายระดับ line item ส่งออกไป S3"
+        "term": "All features enabled",
+        "meaning": "โหมด organization ที่รวมความสามารถทั้งหมด รวมถึง SCP และการควบคุมร่วม"
       },
       {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Cost Explorer",
-        "meaning": "วิเคราะห์ cost/usage ย้อนหลังและสร้าง forecast"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "IAM role",
-        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
-      },
-      {
-        "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
-      },
-      {
-        "term": "OU",
-        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+        "term": "OU (Organizational unit)",
+        "meaning": "กลุ่มของบัญชีใน organization ที่ใช้นำ SCP ไป attach ร่วมกันได้"
       }
-    ]
+    ],
+    "format": 2
   },
   "246": {
-    "stemTh": "บริษัทจำเป็นต้องสร้างและจัดการบัญชี AWS หลายบัญชีสำหรับหลายแผนก\nจากตำแหน่งศูนย์กลาง ทีมรักษาความปลอดภัยต้องการการเข้าถึงบัญชีทั้งหมดแบบอ่านอย่างเดียวจากทีมของตนเอง\nบัญชี AWS บริษัทใช้ AWS Organizations และสร้างบัญชีเพื่อความปลอดภัย\nทีม\nสถาปนิกโซลูชันควรปฏิบัติตามข้อกำหนดเหล่านี้อย่างไร",
+    "stemTh": "บริษัทต้องสร้างและจัดการหลายบัญชี AWS สำหรับหลายแผนกจากศูนย์กลาง\nทีมรักษาความปลอดภัยต้องการสิทธิ์ **read-only** ไปยังทุกบัญชีจากบัญชี AWS ของตนเอง บริษัทใช้ **AWS Organizations** และสร้างบัญชีให้ทีมรักษาความปลอดภัยแล้ว\nสถาปนิกควรทำอย่างไร?",
     "optionsTh": {
-      "A": "ใช้ OrganizationAccountAccessRole IAM role เพื่อสร้าง IAM policy ใหม่ด้วย\nการเข้าถึงแบบอ่านอย่างเดียวในแต่ละบัญชีสมาชิก สร้างความสัมพันธ์ที่ไว้วางใจระหว่าง\nIAM policy ในแต่ละบัญชีสมาชิกและบัญชีความปลอดภัย ขอให้ทีมงานรักษาความปลอดภัย\nใช้ IAM policy เพื่อเข้าถึง",
-      "B": "ใช้ OrganizationAccountAccessRole IAM role เพื่อสร้าง IAM ใหม่\nบทบาทที่มีสิทธิ์การเข้าถึงแบบอ่านอย่างเดียวในแต่ละบัญชีสมาชิก สร้างความไว้วางใจ\nความสัมพันธ์ระหว่าง IAM role ในแต่ละบัญชีสมาชิกและ\nบัญชีความปลอดภัย ขอให้ทีมรักษาความปลอดภัยใช้ IAM role เพื่อรับ\naccess.",
-      "C": "ขอให้ทีมรักษาความปลอดภัยใช้ AWS Security Token Service (AWS STS) เพื่อเรียก\nสมมติว่าบทบาท API สำหรับ OrganizationAccountAccessRole IAM role ในการจัดการ\nบัญชีจากบัญชีความปลอดภัย ใช้ข้อมูลรับรองชั่วคราวที่สร้างขึ้นเพื่อรับ\naccess.",
-      "D": "ขอให้ทีมรักษาความปลอดภัยใช้ AWS Security Token Service (AWS STS) เพื่อเรียก\nAssumeRole API สำหรับ OrganizationAccountAccessRole IAM role ในสมาชิก\nบัญชีจากบัญชีความปลอดภัย ใช้ข้อมูลรับรองชั่วคราวที่สร้างขึ้นเพื่อรับ\nการเข้าถึง"
+      "A": "ใช้ **IAM role OrganizationAccountAccessRole** สร้าง **IAM policy** แบบ **read-only** ในแต่ละบัญชีสมาชิก สร้าง **trust relationship** ระหว่าง **IAM policy** กับบัญชีรักษาความปลอดภัย แล้วให้ทีมใช้ **policy** นั้น",
+      "B": "ใช้ **IAM role OrganizationAccountAccessRole** สร้าง **IAM role** แบบ **read-only** ในแต่ละบัญชีสมาชิก สร้าง **trust relationship** ระหว่าง **IAM role** กับบัญชีรักษาความปลอดภัย แล้วให้ทีมใช้ **role** นั้น",
+      "C": "ให้ทีมรักษาความปลอดภัยเรียก **AWS STS AssumeRole** สำหรับ **OrganizationAccountAccessRole** ใน **management account** จากบัญชีรักษาความปลอดภัย แล้วใช้ **credential** ชั่วคราวเข้าถึง",
+      "D": "ให้ทีมรักษาความปลอดภัยเรียก **AWS STS AssumeRole** สำหรับ **OrganizationAccountAccessRole** ในบัญชีสมาชิก จากบัญชีรักษาความปลอดภัย แล้วใช้ **credential** ชั่วคราวเข้าถึง"
     },
-    "answerTh": "คำตอบ B ใช้ OrganizationAccountAccessRole ที่ management account assume เข้า member account เพื่อสร้าง role ใหม่ที่มี read-only policy และ trust security account; จากนั้น security team ใช้ role นี้ข้ามบัญชี",
+    "answerTh": "คำตอบ **B** — สร้าง **IAM role** แบบ **read-only** ในแต่ละบัญชีสมาชิกและกำหนด **trust** กับบัญชีรักษาความปลอดภัย ทำให้ได้สิทธิ์แคบตามต้องการ โดยใช้ **OrganizationAccountAccessRole** เพื่อตั้งค่าเริ่มต้นเท่านั้น",
     "distractorsTh": {
-      "A": "IAM policies ไม่ใช่ principals และไม่สามารถตั้ง trust relationship ระหว่าง policies",
-      "C": "role ใน management account ไม่ได้ให้ read access เข้า member accounts",
-      "D": "OrganizationAccountAccessRole โดยปกติ trust management account ไม่ใช่ security member account; สร้าง dedicated role ที่ trust security account"
+      "A": "**IAM policy** ไม่สามารถกำหนด **trust relationship** ได้ ความสัมพันธ์ข้ามบัญชีต้องใช้ **role**",
+      "C": "**OrganizationAccountAccessRole** ใน **management account** ไม่ได้ให้สิทธิ์เข้าถึงบัญชีสมาชิก และไม่ใช่สิ่งที่โจทย์ต้องการ",
+      "D": "การ **assume OrganizationAccountAccessRole** ในบัญชีสมาชิกให้สิทธิ์ **admin** เต็มรูปแบบ ไม่ใช่ **read-only** ตามที่ต้องการ"
     },
-    "shortNoteTh": "• Cross-account read-only role อยู่ในแต่ละ member account\n• Trust security account principal และ grant sts:AssumeRole permission ให้ security users/roles\n• ใช้ IAM Identity Center/permission sets เป็นทางเลือก workforce access สมัยใหม่\n• Centralize audit ด้วย CloudTrail organization trail",
-    "overviewTh": "ใช้ OrganizationAccountAccessRole เพื่อ provision read-only role ในทุก member account → trust security account → assign security users → assume roles และ audit access",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **OrganizationAccountAccessRole role** เริ่มต้นในบัญชีสมาชิกที่ใช้ตั้งค่า\n• **Read-only IAM role** + **trust** ให้บัญชีรักษาความปลอดภัย **assume** ได้\n• **AWS STS AssumeRole** ให้ **credential** ชั่วคราว\n• ตัวหลอก: **policy** กับ **trust**, **role** ใน **management** และ **OrganizationAccountAccessRole** แบบ **admin**",
+    "overviewTh": "ดีไซน์ที่ชนะสร้าง role read-only ในแต่ละบัญชี:\n1) ใช้ OrganizationAccountAccessRole ในแต่ละบัญชีสมาชิกเพื่อสร้าง role\n2) role read-only มี trust กับบัญชีรักษาความปลอดภัย\n3) ทีมรักษาความปลอดภัย assume role เพื่อเข้าถึงแบบ read-only\nภาพด้านล่างแบ่งเป็นสามชั้น: บัญชีรักษาความปลอดภัย → trust → role read-only ในแต่ละบัญชีสมาชิก",
     "overviewFlow": [
-      "Security account users",
-      "Assume member-account read-only role",
-      "Member account resources",
-      "Organization CloudTrail audit"
+      "ทีมรักษาความปลอดภัยอยู่ในบัญชีของตน",
+      "assume role read-only ในแต่ละบัญชีสมาชิก",
+      "role มี trust กับบัญชีรักษาความปลอดภัย",
+      "เข้าถึงแบบ read-only ทุกบัญชี"
     ],
-    "memoryTipTh": "security account อ่านทุก member = role read-only อยู่ใน member accounts และ trust security account",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · บัญชีรักษาความปลอดภัย",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "บัญชีของทีมรักษาความปลอดภัย",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องการ read-only",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · trust",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Trust relationship ของ role",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ยอมให้บัญชีรักษาความปลอดภัย assume",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บัญชีสมาชิก",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "IAM role read-only ในแต่ละบัญชี",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สร้างจาก OrganizationAccountAccessRole",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "บัญชีรักษาความปลอดภัย assume role ที่มี trust",
+        "role read-only ในแต่ละบัญชีสมาชิกให้สิทธิ์ตามที่ต้องการ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ทีมรักษาความปลอดภัยต้องการ read-only ข้ามบัญชีสมาชิก → สร้าง IAM role read-only ในแต่ละบัญชีผ่าน OrganizationAccountAccessRole แล้ว trust บัญชีรักษาความปลอดภัย (ไม่ใช่ policy, role ใน management หรือ assume OrganizationAccountAccessRole ตรง)",
     "references": [
       {
-        "label": "Cross-account roles in Organizations",
+        "label": "AWS Organizations: OrganizationAccountAccessRole",
         "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_accounts_access.html"
       },
       {
-        "label": "IAM cross-account role tutorial",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+        "label": "IAM: cross-account access with roles",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html"
       }
     ],
     "sourceTermsEn": [
-      "OrganizationAccountAccessRole",
       "AWS Organizations",
-      "Organizations",
-      "AssumeRole",
-      "IAM policy",
+      "read-only access to all accounts",
+      "security team",
+      "OrganizationAccountAccessRole",
       "IAM role",
-      "API",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "STS"
+      "trust relationship",
+      "AWS Security Token Service",
+      "AssumeRole API",
+      "member account",
+      "management account"
     ],
     "sourceGlossaryTh": [
       {
         "term": "OrganizationAccountAccessRole",
-        "meaning": "จัดการหลาย AWS account แบบรวมศูนย์"
+        "meaning": "role ที่ AWS Organizations สร้างในบัญชีสมาชิก ให้สิทธิ์เต็มแก่บัญชี management"
       },
       {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "AssumeRole",
-        "meaning": "การเรียก STS เพื่อรับ temporary credentials ของ IAM role ที่อนุญาตให้เรียกใช้"
-      },
-      {
-        "term": "IAM policy",
-        "meaning": "เอกสาร JSON ที่ระบุ principal ทำ action ใดกับ resource ภายใต้เงื่อนไขใดได้"
-      },
-      {
-        "term": "IAM role",
-        "meaning": "ตัวตน IAM ที่รับ temporary credentials ได้โดยผู้ใช้หรือบริการที่ trust policy อนุญาต"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
-      },
-      {
-        "term": "STS",
-        "meaning": "AWS Security Token Service ใช้ออก temporary security credentials"
+        "term": "Trust relationship",
+        "meaning": "ส่วนของ role ที่ระบุว่าบัญชีหรือ principal ใดสามารถ assume role นี้ได้"
       }
-    ]
+    ],
+    "format": 2
   },
   "247": {
-    "stemTh": "บริษัทขนาดใหญ่ดำเนินการปริมาณงานใน VPCs ที่ถูกปรับใช้กับบัญชี AWS หลายร้อยบัญชี\nVPC แต่ละตัวประกอบด้วยซับเน็ตสาธารณะและซับเน็ตส่วนตัวที่ครอบคลุมความพร้อมใช้งานหลายรายการ\nโซน เกตเวย์ NAT ได้รับการปรับใช้ในซับเน็ตสาธารณะและอนุญาตการเชื่อมต่อขาออกไปยัง\nอินเทอร์เน็ตจากซับเน็ตส่วนตัว\nสถาปนิกโซลูชันกำลังทำงานเกี่ยวกับการออกแบบแบบฮับและพูด ซับเน็ตส่วนตัวทั้งหมดในการพูด\nVPCs ต้องกำหนดเส้นทางการรับส่งข้อมูลไปยังอินเทอร์เน็ตผ่านทางออก VPC สถาปนิกโซลูชั่นอยู่แล้ว\nได้ปรับใช้ NAT gateway ในทางออก VPC ในบัญชี AWS ส่วนกลาง\nชุดขั้นตอนเพิ่มเติมใดที่สถาปนิกโซลูชันควรใช้เพื่อให้เป็นไปตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทขนาดใหญ่มี workload ใน VPC จำนวนหลายร้อยบัญชี แต่ละ VPC มี public subnet และ private subnet ที่กระจายหลาย Availability Zone โดยมี **NAT gateway** ใน public subnet สำหรับ outbound ไปอินเทอร์เน็ต\nสถาปนิกกำลังออกแบบ **hub-and-spoke** โดยให้ private subnet ของ spoke VPC ทุกตัวออกอินเทอร์เน็ตผ่าน egress VPC\nสถาปนิกได้ deploy NAT gateway ใน egress VPC ของบัญชีกลางแล้ว\nขั้นตอนเพิ่มเติมใดที่ต้องทำเพื่อให้ตรงกับข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "สร้างการเชื่อมต่อแบบเพียร์ระหว่างทางออก VPC และ VPCs แบบพูด กำหนดค่า\nเส้นทางที่จำเป็นเพื่ออนุญาตการเข้าถึงอินเทอร์เน็ต",
-      "B": "สร้าง transit gateway และแบ่งปันกับบัญชี AWS ที่มีอยู่\nแนบ VPCs ที่มีอยู่เข้ากับ transit gateway กำหนดค่าที่จำเป็น\nการกำหนดเส้นทางเพื่อให้สามารถเข้าถึงอินเทอร์เน็ตได้",
-      "C": "สร้าง transit gateway ในทุกบัญชี ติด NAT gateway เข้ากับการขนส่ง\nเกตเวย์ กำหนดค่าเส้นทางที่จำเป็นเพื่ออนุญาตการเข้าถึงอินเทอร์เน็ต",
-      "D": "สร้างการเชื่อมต่อ AWS PrivateLink ระหว่างทางออก VPC และ VPCs แบบพูด\nกำหนดค่าเส้นทางที่จำเป็นเพื่ออนุญาตการเข้าถึงอินเทอร์เน็ต"
+      "A": "สร้าง **peering connection** ระหว่าง **egress VPC** กับ **spoke VPC** ทุกตัว และกำหนด **routing** ที่จำเป็นเพื่อให้เข้าถึงอินเทอร์เน็ตได้",
+      "B": "สร้าง **transit gateway** แล้วแชร์กับบัญชี **AWS** ที่มีอยู่ **attach VPC** ที่มีอยู่เข้ากับ **transit gateway** และกำหนด **routing** ที่จำเป็นเพื่อให้เข้าถึงอินเทอร์เน็ตได้",
+      "C": "สร้าง **transit gateway** ในทุกบัญชี **attach NAT gateway** เข้ากับ **transit gateway** เหล่านั้น และกำหนด **routing** ที่จำเป็นเพื่อให้เข้าถึงอินเทอร์เน็ตได้",
+      "D": "สร้าง **AWS PrivateLink** ระหว่าง **egress VPC** กับ **spoke VPC** ทุกตัว และกำหนด **routing** ที่จำเป็นเพื่อให้เข้าถึงอินเทอร์เน็ตได้"
     },
-    "answerTh": "คำตอบ B ใช้ Transit Gateway เป็น hub เชื่อม spoke VPCs และ central egress VPC จากนั้นเปลี่ยน private subnet default routes ให้ไป TGW และ egress VPC route table ส่งต่อผ่าน NAT Gateway ไป IGW",
+    "answerTh": "คำตอบ **B** — **transit gateway** ที่แชร์ผ่าน **AWS RAM** ให้ **spoke VPC** หลายร้อยตัวเชื่อมกับ **egress VPC** ได้ในศูนย์กลางเดียว และ **routing** ผ่าน **NAT gateway** ใน **egress VPC** ทำให้ออกอินเทอร์เน็ตตามแบบ **hub-and-spoke**",
     "distractorsTh": {
-      "A": "peering จำนวนมากจัดการยากและไม่รองรับ transitive routing",
-      "C": "NAT Gateway attach กับ TGW ไม่ได้โดยตรง และ TGW ซ้ำทุกบัญชีไม่ใช่ central hub",
-      "D": "PrivateLink แชร์ service endpoints ไม่ใช่ general internet egress routing"
+      "A": "**peering** ไม่ **transitive** และต้องจัดการเป็นคู่ ๆ ทำให้ไม่ **scale** กับหลายร้อยบัญชีในรูปแบบ **hub-and-spoke**",
+      "C": "**NAT gateway** ไม่สามารถ **attach** เข้ากับ **transit gateway** ได้ และไม่จำเป็นต้องมี **transit gateway** ในทุกบัญชี",
+      "D": "**PrivateLink** ให้เข้าถึงบริการเฉพาะจุด ไม่ได้ให้เส้นทาง **egress** ทั่วไปไปยังอินเทอร์เน็ต"
     },
-    "shortNoteTh": "• Centralized egress pattern: spoke → TGW → egress VPC → NAT GW → IGW\n• Return routing/security inspection ต้อง symmetric และกำหนด routes ทั้งสองทาง\n• แชร์ TGW ด้วย RAM ข้ามบัญชี\n• เลือก NAT per AZ เพื่อ availability และพิจารณา data processing/cross-AZ costs",
-    "overviewTh": "สร้าง/share Transit Gateway → attach spoke และ egress VPC → private route tables default route ไป TGW → egress TGW attachment route ไป NAT subnet → NAT ไป IGW",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Transit gateway** เป็นศูนย์กลาง **routing** ของ **VPC** หลายตัว\n• **AWS RAM** แชร์ **transit gateway** ข้ามบัญชี\n• **Egress VPC** มี **NAT gateway** สำหรับออกอินเทอร์เน็ต\n• ตัวหลอก: **VPC peering**, **transit gateway** ในทุกบัญชี และ **PrivateLink**",
+    "overviewTh": "ดีไซน์ที่ชนะรวม egress ไว้ที่ egress VPC เดียว:\n1) สร้าง transit gateway แล้วแชร์ผ่าน RAM\n2) attach spoke VPC ที่มีอยู่เข้ากับ transit gateway\n3) routing ส่ง traffic ของ spoke ไปยัง egress VPC และ NAT gateway\nภาพด้านล่างแบ่งเป็นสามชั้น: spoke VPC → transit gateway → egress VPC (NAT gateway) → อินเทอร์เน็ต",
     "overviewFlow": [
-      "Spoke private subnet",
-      "Transit Gateway",
-      "Central egress VPC",
-      "NAT Gateway → Internet"
+      "spoke VPC ส่ง traffic ออกอินเทอร์เน็ตเข้า transit gateway",
+      "transit gateway route ไป egress VPC",
+      "NAT gateway ใน egress VPC ออกอินเทอร์เน็ต",
+      "spoke VPC ทุกตัวใช้เส้นทางเดียวกัน"
     ],
-    "memoryTipTh": "internet egress รวมศูนย์หลาย account = TGW hub + egress VPC NAT",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · spoke VPC",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "หลายร้อยบัญชีที่มี spoke VPC",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "private subnet ต้องออกอินเทอร์เน็ต",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · hub",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Transit gateway (แชร์ผ่าน RAM)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "attach spoke VPC ที่มีอยู่",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · egress",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Egress VPC + NAT gateway",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ออกอินเทอร์เน็ต",
+                  "detail": "ผ่าน NAT เดิม"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "spoke VPC ส่ง traffic เข้า transit gateway",
+        "transit gateway route ไป egress VPC เพื่อออกอินเทอร์เน็ต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "hub-and-spoke หลายร้อยบัญชีที่ต้องออกอินเทอร์เน็ตผ่าน egress VPC → transit gateway แชร์ด้วย RAM + attach VPC (ไม่ใช่ peering, transit gateway ในทุกบัญชี หรือ PrivateLink)",
     "references": [
       {
-        "label": "Centralized egress with Transit Gateway",
-        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-nat-gateway.html"
+        "label": "Transit gateway: sharing with AWS RAM",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-sharing.html"
       },
       {
-        "label": "Share Transit Gateway",
-        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/working-with-transit-gateways.html"
+        "label": "Centralized egress with transit gateway",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/centralized-egress-to-internet.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS PrivateLink",
-      "Transit Gateway",
-      "Private subnet",
-      "NAT Gateway",
-      "PrivateLink",
-      "VPCs",
-      "AWS",
-      "aws",
-      "NAT",
-      "VPC"
+      "AWS accounts",
+      "public subnets and private subnets",
+      "NAT gateways",
+      "hub-and-spoke design",
+      "egress VPC",
+      "NAT gateway in an egress VPC",
+      "transit gateway",
+      "VPC peering",
+      "AWS PrivateLink"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "AWS PrivateLink",
-        "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
+        "term": "Hub-and-spoke",
+        "meaning": "รูปแบบเครือข่ายที่มีศูนย์กลาง (hub) เชื่อม VPC ปลายทาง (spoke) ทั้งหมด"
       },
       {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-      },
-      {
-        "term": "Private subnet",
-        "meaning": "subnet ที่ไม่มี direct route รับส่งจาก Internet Gateway โดยตรง"
-      },
-      {
-        "term": "NAT Gateway",
-        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "NAT",
-        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
+        "term": "Egress VPC",
+        "meaning": "VPC ศูนย์กลางที่รวมจุดออกอินเทอร์เน็ตของทุก spoke ไว้ที่เดียว"
       }
-    ]
+    ],
+    "format": 2
   },
   "248": {
-    "stemTh": "บริษัทด้านการศึกษาแห่งหนึ่งกำลังใช้งานแอปพลิเคชันเว็บที่นักศึกษาวิทยาลัยทั่วโลกใช้\nแอปพลิเคชันทำงานในคลัสเตอร์ Amazon Elastic Container Service (Amazon ECS) ในโหมดอัตโนมัติ\nกลุ่มมาตราส่วนเบื้องหลัง Application Load Balancer (ALB) ผู้ดูแลระบบตรวจพบก\nจำนวนการพยายามเข้าสู่ระบบที่ล้มเหลวเพิ่มขึ้นทุกสัปดาห์ ซึ่งทำให้แอปพลิเคชันมีมากเกินไป\nบริการตรวจสอบความถูกต้อง ความพยายามเข้าสู่ระบบที่ล้มเหลวทั้งหมดมาจาก IP ที่แตกต่างกันประมาณ 500 รายการ\nที่อยู่ที่เปลี่ยนแปลงในแต่ละสัปดาห์ สถาปนิกโซลูชันต้องป้องกันการพยายามเข้าสู่ระบบที่ล้มเหลว\nจากบริการตรวจสอบความถูกต้องอย่างล้นหลาม\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้พร้อมประสิทธิภาพการดำเนินงานสูงสุด?",
+    "stemTh": "บริษัทด้านการศึกษาเปิดเว็บแอปพลิเคชันให้นักศึกษาทั่วโลกใช้งาน แอปรันบน **Amazon ECS** cluster ใน Auto Scaling group อยู่หลัง **Application Load Balancer (ALB)**\nผู้ดูแลระบบพบการพยายามเข้าสู่ระบบที่ล้มเหลวเพิ่มขึ้นทุกสัปดาห์ จนระบบยืนยันตัวตนรับไม่ไหว การพยายามทั้งหมดมาจากประมาณ **500 IP address** ที่เปลี่ยนทุกสัปดาห์\nสถาปนิกต้องป้องกันไม่ให้การพยายามเข้าสู่ระบบที่ล้มเหลวทำให้บริการยืนยันตัวตนล่ม\nโซลูชันใดตอบโจทย์นี้ด้วย **ประสิทธิภาพการดำเนินงานมากที่สุด**?",
     "optionsTh": {
-      "A": "ใช้ AWS Firewall Manager เพื่อสร้างนโยบาย security group และ security group เพื่อ\nปฏิเสธการเข้าถึงจากที่อยู่ IP",
-      "B": "สร้าง AWS WAF web ACL ด้วยกฎที่อิงตามอัตรา และตั้งค่ากฎ\nการดำเนินการเพื่อบล็อก เชื่อมต่อ web ACL กับ ALB.",
-      "C": "ใช้ AWS Firewall Manager เพื่อสร้างนโยบาย security group และ security group เพื่อ\nอนุญาตให้เข้าถึงเฉพาะช่วง CIDR ที่ระบุเท่านั้น",
-      "D": "สร้าง AWS WAF web ACL ด้วยกฎการจับคู่ที่ตั้งค่า IP และตั้งค่าการทำงานของกฎเป็น\nบล็อก เชื่อมต่อ web ACL กับ ALB"
+      "A": "ใช้ **AWS Firewall Manager** สร้าง **security group** และ **security group policy** ที่ **deny** การเข้าถึงจาก **IP address** เหล่านั้น",
+      "B": "สร้าง **AWS WAF web ACL** ที่มี **rate-based rule** ตั้ง **action** เป็น **Block** และเชื่อม **web ACL** กับ **ALB**",
+      "C": "ใช้ **AWS Firewall Manager** สร้าง **security group** และ **security group policy** ที่อนุญาตเฉพาะ **CIDR range** ที่กำหนด",
+      "D": "สร้าง **AWS WAF web ACL** ที่มี **IP set match rule** ตั้ง **action** เป็น **Block** และเชื่อม **web ACL** กับ **ALB**"
     },
-    "answerTh": "คำตอบ B ใช้ WAF rate-based rule นับ requests ต่อ source ตามช่วงเวลาและ block clients ที่เกิน threshold โดยไม่ต้องดูแล IP list ที่เปลี่ยนทุกสัปดาห์",
+    "answerTh": "คำตอบ **B** — **rate-based rule** ของ **WAF** บล็อก **IP** ที่ส่งคำขอมากเกินเกณฑ์โดยอัตโนมัติ ไม่ต้องรู้รายชื่อ **IP** ล่วงหน้า จึงรองรับการเปลี่ยน **IP** ทุกสัปดาห์ได้โดยไม่ต้องดูแลรายการ",
     "distractorsTh": {
-      "A": "security groups ไม่ใช่เครื่องมือ rate-based application-layer blocking และ IPs dynamic",
-      "C": "allow-list CIDR อาจตัด legitimate global student users",
-      "D": "ต้องอัปเดต IP set ตลอดและ attack addresses เปลี่ยน จึงมี manual overhead"
+      "A": "**security group** ไม่มี **action deny** และ **Firewall Manager** ไม่ได้ทำให้ **IP** ที่เปลี่ยนทุกสัปดาห์ถูกบล็อกได้อัตโนมัติ",
+      "C": "การอนุญาตเฉพาะ **CIDR** ไม่เหมาะกับนักศึกษาทั่วโลก และ **security group** ไม่ได้กรองตามอัตราการส่งคำขอ",
+      "D": "**IP set** ต้องอัปเดตทุกสัปดาห์ที่ **IP** เปลี่ยน ทำให้ดูแลรักษายาก และไม่สามารถจับการโจมตีจาก **IP** ใหม่ได้ทันที"
     },
-    "shortNoteTh": "• WAF rate-based rules aggregate requests by source IP or configured aggregation keys\n• ตั้ง threshold/measurement window ให้เหมาะกับ login endpoint และ user behavior\n• CAPTCHA/challenge, bot controls, account lockout/backoff อาจเสริมสำหรับ credential stuffing\n• ตรวจ false positives โดยใช้ Count mode ก่อน Block",
-    "overviewTh": "สร้าง WAF ACL → เพิ่ม rate-based rule scoped to login paths → เริ่ม Count, calibrate threshold → เปลี่ยน Block และ monitor authentication service load",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS WAF rate-based rule** บล็อก **IP** ที่เกินเกณฑ์คำขอ\n• **Web ACL** ที่เชื่อมกับ **ALB** กรองก่อนถึงแอป\n• **IP set match** ต้องรู้รายชื่อ **IP** ล่วงหน้า\n• ตัวหลอก: **Firewall Manager** + **security group deny**, **Firewall Manager** + **CIDR** และ **IP set**",
+    "overviewTh": "ดีไซน์ที่ชนะบล็อกตามอัตราการส่งคำขอ:\n1) สร้าง WAF web ACL พร้อม rate-based rule\n2) action เป็น Block\n3) เชื่อม web ACL กับ ALB\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้และ IP ที่โจมตี → WAF web ACL (rate-based) → ALB → ECS",
     "overviewFlow": [
-      "Login requests to ALB",
-      "WAF rate-based aggregation",
-      "Block abusive sources",
-      "Authentication service protected"
+      "คำขอจาก IP จำนวนมากเข้าสู่ ALB",
+      "WAF web ACL ตรวจอัตราคำขอของแต่ละ IP",
+      "IP ที่เกินเกณฑ์ถูก Block",
+      "คำขอปกติผ่านไปยัง ECS"
     ],
-    "memoryTipTh": "IP attack เปลี่ยนตลอดและต้องลด request rate = WAF rate-based rule ไม่ใช่ maintain IP set",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "นักศึกษาทั่วโลก + IP โจมตี 500 ตัว",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "login ล้มเหลวจำนวนมาก",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การกรอง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS WAF web ACL + rate-based rule",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Block IP ที่เกินเกณฑ์",
+                  "detail": "อัตโนมัติ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · แอป",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ALB → ECS (Auto Scaling group)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บริการยืนยันตัวตนไม่ล่ม",
+                  "detail": "ผลลัพธ์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอจากผู้ใช้ผ่าน WAF web ACL ที่ตรวจอัตรา",
+        "IP ที่เกินเกณฑ์ถูก Block ก่อนถึง ALB"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "การโจมตี login จาก IP ที่เปลี่ยนทุกสัปดาห์ → WAF rate-based rule เชื่อมกับ ALB (ไม่ใช่ Firewall Manager + SG หรือ IP set ที่ต้องอัปเดต)",
     "references": [
       {
-        "label": "AWS WAF rate-based rules",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+        "label": "AWS WAF: rate-based rules",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-rate-based.html"
       },
       {
-        "label": "AWS WAF on ALB",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html"
+        "label": "AWS WAF: associating with Application Load Balancer",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-associating-with-alb.html"
       }
     ],
     "sourceTermsEn": [
-      "Application Load Balancer",
-      "Firewall Manager",
+      "Amazon Elastic Container Service (Amazon ECS)",
+      "Application Load Balancer (ALB)",
+      "failed login attempts",
+      "about 500 different IP addresses",
+      "change each week",
+      "MOST operational efficiency",
+      "AWS Firewall Manager",
       "AWS WAF web ACL",
-      "Security group",
-      "Amazon ECS",
-      "container",
-      "AWS WAF",
-      "web ACL",
-      "Amazon",
-      "CIDR",
-      "MOST",
-      "ACL",
-      "ALB",
-      "AWS",
-      "aws",
-      "ECS",
-      "WAF",
-      "IP"
+      "rate-based rule",
+      "IP set match rule"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "term": "Rate-based rule",
+        "meaning": "กฎของ WAF ที่บล็อก IP ที่ส่งคำขอเกินจำนวนที่กำหนดในช่วงเวลาหนึ่ง"
       },
       {
-        "term": "Firewall Manager",
-        "meaning": "centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ"
-      },
-      {
-        "term": "AWS WAF web ACL",
-        "meaning": "ชุด rules สำหรับตรวจและจัดการ HTTP(S) requests"
-      },
-      {
-        "term": "Security group",
-        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
-      },
-      {
-        "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
-      },
-      {
-        "term": "container",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "AWS WAF",
-        "meaning": "ไฟร์วอลล์ระดับเว็บที่ตรวจ HTTP(S) requests ด้วย rules ก่อนถึง application"
-      },
-      {
-        "term": "web ACL",
-        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
-      },
-      {
-        "term": "CIDR",
-        "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
-      },
-      {
-        "term": "ACL",
-        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "Web ACL",
+        "meaning": "ชุดกฎของ AWS WAF ที่เชื่อมกับทรัพยากร เช่น ALB"
       }
-    ]
+    ],
+    "format": 2
   },
   "249": {
-    "stemTh": "บริษัทแห่งหนึ่งดำเนินการโซลูชันซอฟต์แวร์ as-a-service (SaaS) on-premises ที่นำเข้าข้อมูลหลายรายการ\nไฟล์ทุกวัน บริษัทได้จัดเตรียมปลายทาง SFTP สาธารณะหลายจุดให้กับลูกค้าเพื่ออำนวยความสะดวก\nการถ่ายโอนไฟล์ ลูกค้าเพิ่มที่อยู่ปลายทาง SFTP IP ให้กับไฟร์วอลล์ของตน allow list\nสำหรับการจราจรขาออก ไม่อนุญาตให้เปลี่ยนแปลงที่อยู่ปลายทาง SFTP IP\nบริษัทต้องการย้ายโซลูชัน SaaS ไปยัง AWS และลดการปฏิบัติงาน\nค่าใช้จ่ายของบริการถ่ายโอนไฟล์\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทมีซอฟต์แวร์ SaaS on-premises ที่รับไฟล์ทุกวัน และเปิด **SFTP endpoint สาธารณะ** หลายตัวให้ลูกค้า\nลูกค้าเพิ่ม IP address ของ SFTP endpoint ลงใน allow list ของไฟร์วอลล์ขาออก และ **ไม่อนุญาตให้เปลี่ยน IP address** ของ endpoint\nบริษัทต้องการย้าย SaaS ไป AWS และลด **operational overhead** ของบริการการโอนไฟล์\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "ลงทะเบียนบล็อกที่อยู่ IP ที่ลูกค้าเป็นเจ้าของในบริษัท\nบัญชี AWS สร้างที่อยู่ Elastic IP จากพูลที่อยู่และ\nกำหนดให้กับการถ่ายโอน AWS สำหรับปลายทาง SFTP ใช้การถ่ายโอน AWS\nเพื่อจัดเก็บไฟล์ใน Amazon S3.",
-      "B": "เพิ่มซับเน็ตที่มีบล็อกของลูกค้าที่อยู่ IP ไปยัง VPC สร้าง\nที่อยู่ Elastic IP จากพูลที่อยู่และกำหนดให้กับ Application Load\nบาลานเซอร์ (ALB) เปิดใช้งานอินสแตนซ์ EC2 ที่โฮสต์บริการ FTP ใน Auto Scaling group\nด้านหลัง ALStore ไฟล์ใน Amazon Elastic Block Store ที่แนบมา (Amazon EBS)\nไดรฟ์ข้อมูล",
-      "C": "ลงทะเบียนบล็อกของลูกค้าของที่อยู่ IP กับ Amazon Route 53 สร้าง\nบันทึกนามแฝงใน Route 53 ที่ชี้ไปที่ Network Load Balancer (NLB) เปิด EC2\nอินสแตนซ์ที่โฮสต์บริการ FTP ใน Auto Scaling group หลัง NLB เก็บของ\nไฟล์ใน Amazon S3.",
-      "D": "ลงทะเบียนบล็อกที่อยู่ IP ที่ลูกค้าเป็นเจ้าของในบัญชี AWS ของบริษัท\nสร้างที่อยู่ Elastic IP จากพูลที่อยู่และกำหนดให้กับ Amazon S3\nVPC endpoint. เปิดใช้งานการสนับสนุน SFTP บน S3 bucket"
+      "A": "ลงทะเบียน **block** ของ **IP address** ที่ลูกค้าเป็นเจ้าของในบัญชี **AWS** สร้าง **Elastic IP addresses** จาก **address pool** และกำหนดให้ **AWS Transfer for SFTP endpoint** แล้วเก็บไฟล์ใน **Amazon S3**",
+      "B": "เพิ่ม **subnet** ที่มี **block** ของ **IP address** ที่ลูกค้าเป็นเจ้าของเข้า **VPC** สร้าง **Elastic IP** จาก **address pool** กำหนดให้ **ALB** รัน **EC2** ที่โฮสต์ **FTP** ใน **Auto Scaling group** และเก็บไฟล์ใน **EBS**",
+      "C": "ลงทะเบียน **block** ของ **IP address** ที่ลูกค้าเป็นเจ้าของกับ **Amazon Route** 53 สร้าง **alias record** ชี้ไป **NLB** รัน **EC2** ที่โฮสต์ **FTP** ใน **Auto Scaling group** และเก็บไฟล์ใน **S3**",
+      "D": "ลงทะเบียน **block** ของ **IP address** ที่ลูกค้าเป็นเจ้าของในบัญชี **AWS** สร้าง **Elastic IP** จาก **address pool** กำหนดให้ **S3 VPC endpoint** และเปิด **SFTP support** บน **S3 bucket**"
     },
-    "answerTh": "คำตอบ A ใช้ Bring Your Own IP (BYOIP) ลงทะเบียน address range ของบริษัทใน AWS แล้ว allocate Elastic IPs จาก pool และผูกกับ AWS Transfer Family endpoint เพื่อคง IPs ที่ลูกค้า allow-list ไว้ พร้อมใช้ S3 เป็น managed storage",
+    "answerTh": "คำตอบ **A** — นำ **IP block** ของบริษัทเข้า **AWS** (**BYOIP**) แล้วใช้ **Elastic IP** จาก **pool** กับ **AWS Transfer for SFTP** ทำให้ **IP** คงเดิมตามที่ลูกค้าอนุญาต และ **Transfer** ดูแลเซิร์ฟเวอร์ **SFTP** ให้ จึงลดภาระการดำเนินงานมากที่สุด",
     "distractorsTh": {
-      "B": "ALB ไม่รองรับ EIP assign โดยตรงและยังต้องดูแล FTP server fleet",
-      "C": "DNS name ไม่ทำให้ IP ที่ลูกค้า allow-list คงที่ และต้องบริหาร EC2 FTP servers",
-      "D": "S3 VPC endpoint ไม่มี Elastic IP assignment และ S3 bucket ไม่เปิด SFTP native endpoint โดยตรง"
+      "B": "**ALB** ไม่รองรับ **FTP/SFTP** และการรัน **EC2** เองทำให้ภาระการดูแลระบบสูงขึ้น",
+      "C": "**Route** 53 ไม่ทำให้ **IP** ที่ลูกค้าอนุญาตไว้ยังคงเดิม และ **NLB** กับ **EC2** ที่โฮสต์ **FTP** ต้องดูแลเองมาก",
+      "D": "**S3 VPC endpoint** ไม่มี **IP** สาธารณะให้กำหนด และ **S3** ไม่มีการเปิด **SFTP support** บน **bucket**"
     },
-    "shortNoteTh": "• Transfer Family managed SFTP supports S3/EFS storage backends\n• BYOIP process requires address ownership validation, prefix size/eligibility and lead time\n• EIP assignment keeps endpoint addresses static\n• Plan user identity provider, home directories, logging, encryption and client migration",
-    "overviewTh": "Register IPv4 block with AWS BYOIP → allocate EIPs → create Transfer Family SFTP endpoint using addresses → configure S3 backend/users → notify clients to retain allow-list IPs",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **BYOIP** นำ **IP block** ที่เป็นของบริษัทเข้า **AWS** เพื่อให้ **IP** คงเดิม\n• **Elastic IP** จาก **address pool** กำหนดให้ **endpoint** ได้\n• **AWS Transfer for SFTP** เป็นบริการ **SFTP** แบบ **managed** เก็บลง **S3**\n• ตัวหลอก: **ALB** + **EC2 FTP**, **Route** 53 + **NLB** + **EC2** และ **S3 VPC endpoint**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ IP คงเดิมและไม่ต้องดูแลเซิร์ฟเวอร์เอง:\n1) นำ IP block เข้า AWS และสร้าง Elastic IP จาก pool\n2) กำหนด Elastic IP ให้ AWS Transfer for SFTP endpoint\n3) Transfer เก็บไฟล์ใน S3\nภาพด้านล่างแบ่งเป็นสามชั้น: ลูกค้า → Elastic IP (IP เดิม) → AWS Transfer for SFTP → S3",
     "overviewFlow": [
-      "Customer SFTP clients allow-list fixed IPs",
-      "BYOIP address pool",
-      "Transfer Family SFTP endpoint EIPs",
-      "Amazon S3 file storage"
+      "ลูกค้าเชื่อมต่อ SFTP ด้วย IP เดิมที่อนุญาตไว้",
+      "Elastic IP จาก BYOIP ชี้ไป Transfer endpoint",
+      "AWS Transfer for SFTP รับไฟล์",
+      "ไฟล์ถูกเก็บลง S3"
     ],
-    "memoryTipTh": "SFTP managed service แต่ IP ต้องคงเดิม = Transfer Family + BYOIP EIPs",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ลูกค้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้าที่ allow list IP เดิม",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ห้ามเปลี่ยน IP",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · IP และ endpoint",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "BYOIP block + Elastic IP จาก pool",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "IP คงเดิม",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            },
+            {
+              "label": "AWS Transfer for SFTP endpoint",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ดูแล SFTP แบบ managed",
+                  "detail": "ลด overhead"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บไฟล์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บไฟล์ที่รับเข้ามา",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ลูกค้าเชื่อมต่อผ่าน Elastic IP ที่เป็น BYOIP",
+        "AWS Transfer for SFTP รับไฟล์และเก็บลง S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ต้องคง IP สาธารณะเดิมไว้ให้ลูกค้าและลด overhead ของ SFTP → BYOIP + Elastic IP กับ AWS Transfer for SFTP + S3 (ไม่ใช่ ALB/EC2 FTP, Route 53 หรือ S3 VPC endpoint)",
     "references": [
       {
-        "label": "Transfer Family BYOIP static IPs",
-        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/requirements-static-ip.html"
+        "label": "Bring your own IP addresses (BYOIP)",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/byoip.html"
       },
       {
-        "label": "Transfer Family SFTP",
-        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+        "label": "AWS Transfer Family: static IP for SFTP endpoints",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/create-server-in-vpc.html"
       }
     ],
     "sourceTermsEn": [
-      "Network Load Balancer",
-      "Auto Scaling group",
-      "Amazon Route 53",
-      "Auto scaling",
-      "Auto Scaling",
-      "VPC endpoint",
-      "on-premises",
-      "Allow list",
-      "Amazon EBS",
-      "Elastic IP",
-      "Amazon S3",
-      "S3 bucket",
-      "Route 53",
-      "Amazon",
-      "SaaS",
-      "SFTP",
-      "ALB",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "FTP",
-      "NLB",
-      "VPC",
-      "IP",
-      "S3"
+      "on-premises software-as-a-service (SaaS)",
+      "public SFTP endpoints",
+      "firewall allow list",
+      "IP addresses are not permitted",
+      "decrease the operational overhead",
+      "customer-owned block of IP addresses",
+      "Elastic IP addresses",
+      "AWS Transfer for SFTP",
+      "Application Load Balancer (ALB)",
+      "Network Load Balancer (NLB)",
+      "Amazon S3 VPC endpoint"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Allow list",
-        "meaning": "ต้องอนุญาตการกระทำที่ต้องการอย่างชัดเจน จึงเข้มงวดและจัดการต่างจาก deny list"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Elastic IP",
-        "meaning": "IPv4 public address คงที่ที่เลือกผูกให้ NLB ต่อ subnet/AZ"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "SaaS",
-        "meaning": "software ที่ผู้ให้บริการดูแลและลูกค้าใช้ผ่าน network/API"
+        "term": "BYOIP",
+        "meaning": "การนำ block ของ IP address ที่องค์กรเป็นเจ้าของเข้ามาใช้กับ AWS"
       },
       {
         "term": "SFTP",
-        "meaning": "โปรโตคอลโอนไฟล์ผ่านช่องทาง SSH ที่เข้ารหัส"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "ec2",
-        "meaning": "บริการเครื่องเสมือนบน AWS (Elastic Compute Cloud)"
-      },
-      {
-        "term": "FTP",
-        "meaning": "File Transfer Protocol คือโปรโตคอลโอนไฟล์เก่าที่ไม่เข้ารหัสข้อมูลโดยตัวมันเอง"
-      },
-      {
-        "term": "NLB",
-        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "meaning": "โปรโตคอลถ่ายโอนไฟล์ผ่าน SSH ที่ปลอดภัย"
       }
-    ]
+    ],
+    "format": 2
   },
   "250": {
-    "stemTh": "บริษัทมีแอปพลิเคชันใหม่ที่ต้องรันบนอินสแตนซ์ Amazon EC2 ห้าอินสแตนซ์ในอินสแตนซ์เดียว\nAWS Region. แอปพลิเคชันต้องการการเชื่อมต่อเครือข่ายที่มีปริมาณงานสูงและมีเวลาแฝงต่ำ\nระหว่างอินสแตนซ์ EC2 ทั้งหมดที่แอปพลิเคชันจะทำงาน ไม่มีข้อกำหนดสำหรับ\nการประยุกต์ใช้ให้ทนทานต่อข้อผิดพลาด\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "แอปพลิเคชันใหม่ต้องรันบน **EC2 instance ห้าตัว** ใน Region เดียว\nแอปต้องการการเชื่อมต่อเครือข่ายระหว่าง instance ทั้งหมด **throughput สูงและ latency ต่ำ**\nไม่ต้องการให้แอปทนต่อความผิดพลาด (fault tolerant)\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "เปิดตัวอินสแตนซ์ EC2 ใหม่ห้าอินสแตนซ์ในกลุ่มการจัดวางคลัสเตอร์ มั่นใจ\nว่าประเภทอินสแตนซ์ EC2 รองรับเครือข่ายที่ได้รับการปรับปรุง",
-      "B": "เปิดตัวอินสแตนซ์ EC2 ใหม่ห้าอินสแตนซ์ลงใน Auto Scaling group ในความพร้อมใช้งานเดียวกัน\nโซน. แนบอินเทอร์เฟซเครือข่ายที่ยืดหยุ่นพิเศษเข้ากับอินสแตนซ์ EC2 แต่ละตัว",
-      "C": "เปิดตัวอินสแตนซ์ EC2 ใหม่ห้าอินสแตนซ์ในกลุ่มการวางพาร์ติชัน ตรวจสอบให้แน่ใจว่า EC2\nประเภทอินสแตนซ์รองรับเครือข่ายที่ได้รับการปรับปรุง",
-      "D": "เปิดตัวอินสแตนซ์ EC2 ใหม่ห้าอินสแตนซ์ในกลุ่มตำแหน่งแบบกระจาย ติดยางยืดพิเศษ\nอินเทอร์เฟซเครือข่ายไปยังแต่ละอินสแตนซ์ EC2"
+      "A": "เปิด **EC2 instance** ใหม่ห้าตัวใน **cluster placement group** และตรวจว่า **instance type** รองรับ **enhanced networking**",
+      "B": "เปิด **EC2 instance** ใหม่ห้าตัวใน **Auto Scaling group** ใน **Availability Zone** เดียวกัน และแนบ **elastic network interface** เพิ่มให้แต่ละ **instance**",
+      "C": "เปิด **EC2 instance** ใหม่ห้าตัวใน **partition placement group** และตรวจว่า **instance type** รองรับ **enhanced networking**",
+      "D": "เปิด **EC2 instance** ใหม่ห้าตัวใน **spread placement group** และแนบ **elastic network interface** เพิ่มให้แต่ละ **instance**"
     },
-    "answerTh": "คำตอบ A cluster placement group วาง instances ใกล้กันทาง physical/network ใน AZ เดียว เพื่อ low-latency, high-throughput communication; เลือก instance types ที่รองรับ enhanced networking/ENA ตาม workload",
+    "answerTh": "คำตอบ **A** — **cluster placement group** วาง **instance** ใกล้กันใน **AZ** เดียวเพื่อ **latency** ต่ำและ **throughput** สูง ร่วมกับ **enhanced networking** ที่ **instance type** รองรับ เหมาะกับแอปที่ไม่ต้องการ **fault tolerance**",
     "distractorsTh": {
-      "B": "เพิ่ม ENI ไม่ได้ทำให้ placement/network latency ระหว่างเครื่องดีขึ้นเท่า cluster placement",
-      "C": "partition placement group แยกกลุ่มเพื่อ fault isolation ของ distributed systems ไม่ได้ optimize tight low-latency networking",
-      "D": "spread placement กระจาย instances เพื่อ fault isolation ซึ่งสวนทางกับการวางใกล้กัน"
+      "B": "การแนบ **ENI** เพิ่มไม่ได้เพิ่ม **bandwidth** ระหว่าง **instance** และ **Auto Scaling group** ไม่ได้จัดให้ **instance** อยู่ใกล้กันบนฮาร์ดแวร์",
+      "C": "**partition placement group** กระจาย **instance** ไปยังกลุ่ม **rack** ที่แยกกัน ทำให้ **latency** สูงกว่า **cluster placement group**",
+      "D": "**spread placement group** แยก **instance** ทุกตัวบนฮาร์ดแวร์คนละชุด เพื่อความทนทาน ทำให้ **latency** สูงกว่า และไม่ใช่สิ่งที่โจทย์ต้องการ"
     },
-    "shortNoteTh": "• Cluster placement group เหมาะกับ tightly coupled HPC/high-throughput low-latency traffic\n• ใช้ภายใน Availability Zone เดียวและ instance types ที่รองรับ enhanced networking\n• Capacity availability/launch order อาจมี constraints; ใช้ placement group strategy ตาม priority\n• No fault tolerance requirement ทำให้เลือก cluster strategy ได้ตรง performance goal",
-    "overviewTh": "สร้าง cluster placement group → launch instances ใน AZ เดียวด้วย compatible instance types/ENA → benchmark inter-instance bandwidth/latency",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cluster placement group** วาง **instance** ใกล้กันเพื่อ **latency** ต่ำ\n• **Enhanced networking** เพิ่ม **throughput** และลด **latency** ของ **instance**\n• **Partition** / **spread** เน้นความทนทานมากกว่าความเร็ว\n• ตัวหลอก: **ASG** + **ENI**, **partition** และ **spread**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ instance อยู่ใกล้กันและมี networking เร็ว:\n1) เปิด instance ห้าตัวใน cluster placement group\n2) เลือก instance type ที่รองรับ enhanced networking\n3) instance สื่อสารกันด้วย latency ต่ำและ throughput สูง\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2 ห้าตัว → cluster placement group → enhanced networking",
     "overviewFlow": [
-      "Five EC2 instances",
-      "Single-AZ cluster placement group",
-      "Enhanced networking",
-      "High-throughput low-latency links"
+      "เปิด EC2 instance ห้าตัว",
+      "วางใน cluster placement group ใน AZ เดียว",
+      "instance type รองรับ enhanced networking",
+      "instance สื่อสารกันด้วย throughput สูงและ latency ต่ำ"
     ],
-    "memoryTipTh": "EC2 คุยกันเร็วที่สุดใน AZ เดียว = cluster placement group + enhanced networking",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอปพลิเคชัน",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 instance ห้าตัว",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องการ throughput สูง latency ต่ำ",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การวาง instance",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Cluster placement group",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "วาง instance ใกล้กันใน AZ เดียว",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เครือข่าย",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Enhanced networking",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "throughput สูงระหว่าง instance",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "EC2 ห้าตัวถูกวางใน cluster placement group",
+        "enhanced networking ให้การสื่อสารระหว่าง instance เร็ว"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "EC2 หลายตัวที่ต้อง latency ต่ำและ throughput สูงโดยไม่ต้อง fault tolerant → cluster placement group + enhanced networking (ไม่ใช่ ASG + ENI, partition หรือ spread)",
     "references": [
       {
-        "label": "EC2 placement groups",
+        "label": "EC2 placement groups: cluster",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
       },
       {
-        "label": "Enhanced networking",
+        "label": "EC2 enhanced networking",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking.html"
       }
     ],
     "sourceTermsEn": [
+      "five Amazon EC2 instances",
+      "single AWS Region",
+      "high-throughput, low-latency network connections",
+      "fault tolerant",
+      "cluster placement group",
+      "enhanced networking",
       "Auto Scaling group",
-      "Auto scaling",
-      "Auto Scaling",
-      "Amazon EC2",
-      "Amazon",
-      "Region",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2"
+      "elastic network interface",
+      "partition placement group",
+      "spread placement group"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "term": "Cluster placement group",
+        "meaning": "กลุ่มที่วาง instance ใกล้กันใน AZ เดียวเพื่อ latency ต่ำและ throughput สูง"
       },
       {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Enhanced networking",
+        "meaning": "ฟีเจอร์ที่เพิ่มประสิทธิภาพเครือข่ายของ instance ด้วย SR-IOV"
       }
-    ]
+    ],
+    "format": 2
   }
 }
