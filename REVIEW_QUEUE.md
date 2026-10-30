@@ -30,6 +30,8 @@
 | 255 | B, E | B, E (อาจต้องรวม C ด้วย) | เฉลย B และ E ตรวจ NACL ของ subnet และ SG ของ NLB แต่ตัวเลือก C (SG ของ EC2 อนุญาต ingress จาก NLB subnets) อาจจำเป็นด้วย เมื่อ NLB ไม่ preserve client IP และไม่แน่ใจว่าเฉลยหมายถึงเงื่อนไขไหนเป็นหลัก https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-target-groups.html#client-ip-preservation | รอตรวจ (ข้ามไม่มี note) |
 | 296 | D | C (AWS Backup) | ตัวเลือก C (AWS Backup) อาจถูกกว่า D ในเชิงค่าใช้จ่ายซึ่งเป็นเงื่อนไขหลักของโจทย์ ต้องเทียบตัวเลือกกับเงื่อนไขโจทย์ต้นฉบับอีกครั้ง | รอตรวจ (ข้ามไม่มี note) |
 | 298 | A | D (AWS Backup hourly cross-Region) | ตัวเลือก D (AWS Backup ตั้งเวลารายชั่วโมงและคัดลอกข้าม Region) อาจถูกกว่าและตรงกับ RPO ที่โจทย์กำหนดมากกว่าตัวเลือก A ต้องตรวจโจทย์ต้นฉบับอีกครั้ง | รอตรวจ (ข้ามไม่มี note) |
+| 317 | A, B, F | A, B, C (ตัวเลือก C: replicate Secrets Manager secret และเลือก KMS key) | ตัวเลือก F อ้างถึง `multi-Region option` ของ API ที่ตั้งให้ Lambda backend ทำงานหลาย Region ซึ่งไม่มีใน API Gateway จริง ส่วนตัวเลือก C เป็นขั้นตอนที่จำเป็นกับ active-active (secret เป็น regional) และสอดคล้องกับตัวเลือก B | รอตรวจ (ข้ามไม่มี note) |
+| 327 | B | D (RDS สำหรับ product และ DynamoDB global table สำหรับ session) | ตัวเลือก B ใช้ `global datastore` กับ ElastiCache for Memcached แต่ global datastore รองรับเฉพาะ Redis ถ้าต้นฉบับหมายถึง Redis ตัวเลือก B ถูก แต่ถ้าเป็น Memcached ตัวเลือก D ที่ใช้ DynamoDB global table เหมาะกับ performance สูงสุดกว่า ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -413,6 +415,22 @@
 | 308 | ตัวเลือก A `as the target resource Use the` | `as the target resource. Use the` |
 
 หมายเหตุ: ข้อ 301–310 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม
+
+### B29. typo รอบ 311–330 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 313 | ตัวเลือก C `attach it to the new Gateway Load Balancer Add each` | `... Gateway Load Balancer. Add each` |
+| 314 | ตัวเลือก C `from the vendor .When the response` | `from the vendor. When the response` |
+| 314 | ตัวเลือก E `to use for all future EC2 stances` | `EC2 instances` |
+| 314 | โจทย์ `network adapter It takes 12 hours` | `network adapter. It takes 12 hours` |
+| 316 | ตัวเลือก C `AWS CioudFormation template` | `AWS CloudFormation template` |
+| 317 | โจทย์ `DynamoDB global table The API key` | `DynamoDB global table. The API key` |
+| 317 | ตัวเลือก D `convert an existing key to a multiRegion key` | `multi-Region key` |
+| 318 | ตัวเลือก C `Network Load Balancer Store sessions` | `Network Load Balancer. Store sessions` |
+| 329 | ตัวเลือก C `CloudF ormation stack` | `CloudFormation stack` |
+
+หมายเหตุ: ข้อ 311–320 ทบทวนเฉลยแล้ว ข้อ 317 ข้ามไว้ (ดู A2) ข้อ 321–330 ยังไม่ได้เขียน note (ข้อ 327 ข้ามไว้ ดู A2)
 
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
