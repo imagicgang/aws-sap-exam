@@ -322,6 +322,17 @@
 
 หมายเหตุ: ข้อ 221–230 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 229 ขั้นสุดท้ายของตัวเลือก B (โหลดจาก S3 เข้า RDS for SQL Server) ไม่ใช่วิธีตรงไปตรงมาที่สุด จึงควรตรวจอีกครั้งเมื่อกลับบ้าน (มี caveat ใน note แล้ว)
 
+### B23. typo รอบ 231–240 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 234 | ตัวเลือก A `During tailback` | `During failback` |
+| 238 | โจทย์ `EC2 instances. Amazon Elastic File System` | `EC2 instances, Amazon Elastic File System` |
+| 239 | โจทย์ `push of genomic data every second` และมีบรรทัดหลุด `` `8 KB` `` แทรกกลางประโยค | `push 8 KB of genomic data every second` (ลบบรรทัดหลุดออก) |
+| 240 | โจทย์ `web. application, and NoSQL` | `web, application, and NoSQL` |
+
+หมายเหตุ: ข้อ 231–240 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 239 ประโยค `push of genomic data` อ่านจาก PDF ได้ไม่ชัด จึงเติม `8 KB` ตามบรรทัดที่หลุด ควรตรวจกับ PDF อีกครั้ง (ดูแถวใน C)
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
@@ -333,6 +344,7 @@
 | 153 | ตัวเลือก E `Set the path pattern to \\ Set the precedence to 0` | สัญลักษณ์ path pattern อ่านไม่ออกจาก PDF | ไม่ได้ใช้เป็นหลักในการตัดสิน (ตัวเลือก E ไม่ใช่เฉลยอยู่แล้ว) ยังไม่แก้ เพราะไม่ทราบค่าจริง |
 | 184 | ตัวเลือก A | `Aurora global tables` | ไม่ใช่ชื่อบริการที่มีจริง (Aurora มี global database) | เป็นตัวหลอกที่ไม่ถูกต้องตั้งแต่ต้น ไม่แก้ในโจทย์ ใช้เป็นตัวหลอกและบันทึกไว้ใน sourceCaveatTh ของ note |
 | 200 | ตัวเลือก B (ซ้ำ) | `B. Test users are not in the AWSFederatedUsers group in the company's IdP.` | ตัวเลือกอักษร B ซ้ำกับตัวเลือก B เดิม (trust policy) | ยังไม่แก้โครงตัวเลือก รอตรวจกับ PDF ต้นฉบับก่อน (ดู A2 ข้อ 200) |
+| 239 | โจทย์ ประโยค `push 8 KB of genomic data` | ไม่แน่ใจว่า PDF ต้นฉบับเขียนว่า `push of genomic data` หรือ `push 8 KB of genomic data` | ลบบรรทัด `8 KB` ที่หลุดออกแล้ว และเติมกลับเข้าประโยค | ตรวจกับ PDF ต้นฉบับอีกครั้ง |
 
 ## D. ข้อที่ถูกข้ามเพราะรอตรวจเฉลย
 

@@ -1,1163 +1,1236 @@
 {
   "231": {
-    "stemTh": "บริษัทแห่งหนึ่งมีฐานข้อมูล on-premises Microsoft SQL Server ที่เขียน 200 GB ทุกคืน\nส่งออกไปยังไดรฟ์ในเครื่อง บริษัทต้องการย้ายข้อมูลสำรองไปยังที่เก็บข้อมูลบนคลาวด์ที่แข็งแกร่งยิ่งขึ้น\nบน Amazon S3 ทางบริษัทได้ตั้งค่าการเชื่อมต่อ Gbps AWS Direct Connect จำนวน 10 จุด ระหว่าง\nศูนย์ข้อมูล on-premises และ AWS\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้และคุ้มค่าที่สุด?",
+    "stemTh": "SQL Server บน on-premises เขียน export ทุกคืนขนาด **200 GB** ลง local drive และต้องการย้าย backup ไป **Amazon S3** ที่ทนทานกว่า\nบริษัทมี **Direct Connect 10 Gbps** เชื่อม data center กับ AWS แล้ว\nโซลูชันใดตอบโจทย์นี้โดย**คุ้มค่าที่สุด**?",
     "optionsTh": {
-      "A": "สร้าง S3 bucket ใหม่ ปรับใช้ AWS Storage Gateway file gateway\nภายใน VPC ที่เชื่อมต่อกับการเชื่อมต่อ Direct Connect\nสร้างการแชร์ไฟล์ SMB ใหม่ เขียนส่งออกฐานข้อมูลทุกคืนไปยัง\nใหม่ การแชร์ไฟล์ SMB",
-      "B": "สร้างระบบไฟล์ Amazon FSx for Windows File Server Single-AZ ภายใน VPC\nที่เชื่อมต่อกับการเชื่อมต่อ Direct Connect สร้างการแชร์ไฟล์ SMB ใหม่\nเขียนการส่งออกฐานข้อมูลทุกคืนไปยังไฟล์ที่ใช้ร่วมกัน SMB บนระบบไฟล์ Amazon FSx\nเปิดใช้งานการสำรองข้อมูลทุกคืน",
-      "C": "สร้างระบบไฟล์ Amazon FSx for Windows File Server Multi-AZ ภายใน VPC\nที่เชื่อมต่อกับการเชื่อมต่อ Direct Connect สร้างการแชร์ไฟล์ SMB ใหม่\nเขียนการส่งออกฐานข้อมูลทุกคืนไปยังไฟล์ที่ใช้ร่วมกัน SMB บนระบบไฟล์ Amazon FSx\nเปิดใช้งานการสำรองข้อมูลทุกคืน",
-      "D": "สร้าง S3 bucket ใหม่ ปรับใช้เกตเวย์วอลุ่ม AWS Storage Gateway ภายใน\nVPC ที่เชื่อมต่อกับการเชื่อมต่อ Direct Connect สร้างการแชร์ไฟล์ SMB ใหม่\nเขียนการส่งออกฐานข้อมูลทุกคืนไปยังการแชร์ไฟล์ SMB ใหม่บนโวลุ่มเกตเวย์ และ\nคัดลอกข้อมูลนี้ไปยัง S3 bucket โดยอัตโนมัติ"
+      "A": "สร้าง **S3 bucket** ใหม่ **deploy AWS Storage Gateway file gateway** ใน **VPC** ที่เชื่อมกับ **Direct Connect** สร้าง **SMB file share** และเขียน **export** ทุกคืนลง **share** นั้น",
+      "B": "สร้าง **FSx for Windows File Server** แบบ **Single-AZ** ใน **VPC** สร้าง **SMB file share** และเปิด **nightly backup**",
+      "C": "สร้าง **FSx for Windows File Server** แบบ **Multi-AZ** ใน **VPC** สร้าง **SMB file share** และเปิด **nightly backup**",
+      "D": "สร้าง **S3 bucket** ใหม่ **deploy volume gateway** สร้าง **SMB file share** เขียน **export** ลงบน **volume gateway** และ **copy** ข้อมูลไป **S3** อัตโนมัติ"
     },
-    "answerTh": "คำตอบ A ใช้ Storage Gateway File Gateway แสดง S3 bucket เป็น SMB file share ให้ SQL Server เขียนไฟล์ผ่าน file protocol เดิม และ gateway upload files ไป S3 ทำให้ได้ cloud object durability โดยไม่ต้องสร้าง/ดูแล file server เต็มรูปแบบ",
+    "answerTh": "คำตอบ **A** — **file gateway** ให้ **SMB share** ที่เขียนไฟล์ **backup** แล้วเก็บลง **S3** โดยตรง เหมาะกับการย้าย **backup** ไฟล์ขนาดใหญ่ทุกคืน และถูกกว่าการเช่าระบบไฟล์ของ **FSx**",
     "distractorsTh": {
-      "B": "FSx for Windows เป็น persistent shared filesystem ที่มีต้นทุนสูงกว่าเมื่อเป้าหมายคือ archive nightly ไป S3",
-      "C": "Multi-AZ เพิ่มความพร้อมใช้งานแต่ไม่จำเป็นสำหรับ nightly exports ที่เก็บใน S3",
-      "D": "Volume Gateway ให้ iSCSI block volumes ไม่ใช่ SMB file share; tape/volume semantics ไม่ตรง"
+      "B": "**FSx** เป็นระบบไฟล์ **Windows** ที่มีค่าใช้จ่ายสูงกว่า และไม่ได้เก็บ **backup** ใน **S3** โดยตรง",
+      "C": "**FSx Multi-AZ** มีค่าใช้จ่ายสูงกว่า **Single-AZ** มากและยังไม่ใช่ **S3**",
+      "D": "**volume gateway** ออกแบบสำหรับ **block storage** และต้องคัดลอกเพิ่มเอง ภาระและค่าใช้จ่ายมากกว่า **file gateway**"
     },
-    "shortNoteTh": "• File Gateway ให้ NFS/SMB interface backed by S3 objects\n• Local cache/staging volume ต้อง sizing ให้รองรับ 200 GB nightly batch\n• Direct Connect ช่วย transfer path แต่ gateway ยังต้อง monitor upload/cache health\n• S3 lifecycle/Glacier tiers ลดค่าเก็บ long-term",
-    "overviewTh": "deploy File Gateway ใน VPC/VM environment → สร้าง SMB share backed by S3 → ให้ SQL export เขียน path นี้ → ตรวจ upload completion และตั้ง S3 lifecycle retention",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **File gateway** ให้ **SMB share** ที่เก็บไฟล์ลง **S3**\n• **Volume gateway** ให้ **block storage** ที่ **backup** เป็น **snapshot** ไป **S3**\n• **FSx for Windows File Server** ระบบไฟล์ **Windows** ที่มีค่าใช้จ่ายสูงกว่า\n• ตัวหลอก: **FSx Single-AZ**, **FSx Multi-AZ** และ **volume gateway**",
+    "overviewTh": "ดีไซน์ที่ชนะส่ง backup ไป S3 ผ่าน SMB:\n1) file gateway ใน VPC ผ่าน Direct Connect\n2) SMB share ที่ SQL Server เขียนไฟล์ export\n3) ไฟล์ถูกเก็บลง S3 ที่ทนทาน\nภาพด้านล่างแบ่งเป็นสามชั้น: SQL Server → SMB share (file gateway) → S3 bucket",
     "overviewFlow": [
-      "SQL Server nightly export",
-      "SMB file share on File Gateway",
-      "Gateway uploads objects to S3",
-      "S3 lifecycle archival"
+      "SQL Server เขียน export ลง SMB share",
+      "file gateway รับไฟล์ผ่าน Direct Connect",
+      "file gateway เก็บไฟล์เป็นออบเจกต์ใน S3",
+      "ไฟล์ backup อยู่ใน S3 ที่ทนทาน"
     ],
-    "memoryTipTh": "legacy app ต้องเขียน SMB แต่ปลายทางคือ S3 = Storage Gateway File Gateway",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · on-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "SQL Server และ export รายคืน 200 GB",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เขียนลง local drive เดิม",
+                  "detail": "ย้ายเป็น SMB"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การส่งผ่าน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Storage Gateway file gateway + SMB share",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับไฟล์ผ่าน Direct Connect",
+                  "detail": "10 Gbps"
+                },
+                {
+                  "title": "แสดงเป็น SMB share",
+                  "detail": "ให้ SQL Server เขียน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ใหม่",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บ backup ทนทาน",
+                  "detail": "คุ้มค่า"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SQL Server เขียนไฟล์ลง SMB share ของ file gateway",
+        "file gateway เก็บไฟล์ลง S3 bucket"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ย้าย backup ไฟล์ขนาดใหญ่จาก on-premises ไป S3 ผ่าน SMB คุ้มค่า → S3 + file gateway (ไม่ใช่ FSx Single/Multi-AZ หรือ volume gateway)",
     "references": [
       {
-        "label": "S3 File Gateway",
-        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/WhatIsStorageGateway.html"
+        "label": "Storage Gateway: file gateway",
+        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
       },
       {
-        "label": "File Gateway SMB shares",
-        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/CreatingAnSMBFileShare.html"
+        "label": "Storage Gateway: file gateway SMB shares",
+        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/create-smb-file-share.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon FSx for Windows File Server",
-      "Storage Gateway File Gateway",
-      "AWS Direct Connect",
-      "Direct Connect",
-      "File Gateway",
-      "on-premises",
-      "Amazon FSx",
-      "SQL Server",
+      "Microsoft SQL Server database",
+      "nightly 200 GB export",
+      "local drive",
       "Amazon S3",
-      "S3 bucket",
+      "10 Gbps AWS Direct Connect connection",
+      "MOST cost-effectively",
+      "Storage Gateway file gateway",
+      "SMB file share",
+      "Amazon FSx for Windows File Server",
       "Single-AZ",
       "Multi-AZ",
-      "Windows",
-      "Amazon",
-      "GBps",
-      "MOST",
-      "AWS",
-      "aws",
-      "FSx",
-      "SMB",
-      "SQL",
-      "VPC",
-      "AZ",
-      "GB",
-      "S3"
+      "volume gateway"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon FSx for Windows File Server",
-        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
+        "term": "File gateway",
+        "meaning": "Storage Gateway ที่แสดงผล S3 เป็น SMB/NFS file share ให้ระบบ on-premises เขียนไฟล์ได้"
       },
       {
-        "term": "Storage Gateway File Gateway",
-        "meaning": "ให้ file interface ไปยัง object storage พร้อม local cache"
-      },
-      {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
-      },
-      {
-        "term": "File Gateway",
-        "meaning": "local file protocol interface กับ S3 พร้อม cache"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon FSx",
-        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
-      },
-      {
-        "term": "SQL Server",
-        "meaning": "ระบบ relational database ของ Microsoft ที่ใช้ T-SQL และรองรับบน RDS หรือ EC2"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Single-AZ",
-        "meaning": "การวาง resource ใน Availability Zone เดียว ซึ่งอาจทนต่อความเสียหายได้น้อยกว่า Multi-AZ"
-      },
-      {
-        "term": "Multi-AZ",
-        "meaning": "เพิ่ม availability และ failover ภายใน Region; ไม่ใช่ backup strategy"
-      },
-      {
-        "term": "Windows",
-        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
-      },
-      {
-        "term": "GBps",
-        "meaning": "กิกะไบต์ต่อวินาที เป็นหน่วยอัตราการรับส่งข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "SMB",
-        "meaning": "โปรโตคอลแชร์ไฟล์และทรัพยากรเครือข่ายที่ใช้ทั่วไปใน Windows"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AZ",
-        "meaning": "Availability Zone หรือกลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน AWS Region"
-      },
-      {
-        "term": "GB",
-        "meaning": "กิกะไบต์ หน่วยวัดปริมาณข้อมูลหรือความจุ"
+        "term": "SMB file share",
+        "meaning": "โปรโตคอลแชร์ไฟล์ของ Windows ที่ระบบ on-premises ใช้เขียนไฟล์"
       }
-    ]
+    ],
+    "format": 2
   },
   "232": {
-    "stemTh": "บริษัทจำเป็นต้องสร้างการเชื่อมต่อจากศูนย์ข้อมูล on-premises ไปยัง AWS ที่\nบริษัทจำเป็นต้องเชื่อมต่อ VPCs ทั้งหมดที่อยู่ใน AWS Regions ที่แตกต่างกันด้วย\nความสามารถในการกำหนดเส้นทางสกรรมกริยาระหว่างเครือข่าย VPC บริษัทก็ต้องลดเครือข่ายลงด้วย\nต้นทุนการรับส่งข้อมูลขาออก เพิ่มปริมาณแบนด์วิธ และมอบเครือข่ายที่สอดคล้องกัน\nประสบการณ์สำหรับผู้ใช้ปลายทาง\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทต้องการเชื่อม on-premises กับ AWS และเชื่อม VPC ทั้งหมดที่อยู่ต่าง Region ด้วย **transitive routing** ระหว่าง VPC\nบริษัทต้องการลดค่า outbound traffic, เพิ่ม bandwidth throughput และให้ประสบการณ์เครือข่ายที่สม่ำเสมอแก่ผู้ใช้ปลายทาง\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "สร้างการเชื่อมต่อ AWS Site-to-Site VPN ระหว่างศูนย์ข้อมูล on-premises และ\nVPC ส่วนกลางใหม่ สร้างการเชื่อมต่อ VPC peering ที่เริ่มต้นจาก VPC ส่วนกลาง\nไปยัง VPCs.",
-      "B": "สร้างการเชื่อมต่อ AWS Direct Connect ระหว่าง on-premises อื่นๆ ทั้งหมด\nศูนย์ข้อมูลและ AWS จัดเตรียม VIF การขนส่งสาธารณะ และเชื่อมต่อกับ Direct\nเชื่อมต่อเกตเวย์ เชื่อมต่อ Direct Connect gateway เข้ากับอุปกรณ์อื่นๆ ทั้งหมด\nVPCs โดยใช้ transit gateway ในแต่ละ Region.",
-      "C": "สร้างการเชื่อมต่อ AWS Site-to-Site VPN ระหว่างศูนย์ข้อมูล on-premises และ\nVP กลางใหม่ใช้ transit gateway พร้อมการกำหนดเส้นทางแบบไดนามิก เชื่อมต่อการขนส่งสาธารณะ\nเกตเวย์ไปยัง VPCs.",
-      "D": "สร้างการเชื่อมต่อ AWS Direct Connect ระหว่างศูนย์ข้อมูล on-premises และ\nAWS. สร้างการเชื่อมต่อ AWS Site-to-Site VPN ระหว่าง VPCs ทั้งหมดในแต่ละ Region\nสร้างการเชื่อมต่อ VPC peering ที่เริ่มต้นจาก VPC ส่วนกลางไปยัง VPCs อื่นๆ ทั้งหมด"
+      "A": "สร้าง **Site-to-Site VPN** ระหว่าง **on-premises** กับ **central VPC** ใหม่ และสร้าง **VPC peering** จาก **central VPC** ไปยังทุก **VPC** อื่น",
+      "B": "สร้าง **Direct Connect** เชื่อม **on-premises**, **provision transit VIF** และเชื่อมกับ **Direct Connect gateway** แล้วเชื่อม **DX gateway** กับทุก **VPC** โดยใช้ **transit gateway** ในแต่ละ **Region**",
+      "C": "สร้าง **Site-to-Site VPN** ระหว่าง **on-premises** กับ **central VPC** ใหม่ ใช้ **transit gateway** กับ **dynamic routing** และเชื่อมทุก **VPC** กับ **transit gateway**",
+      "D": "สร้าง **Direct Connect** เชื่อม **on-premises**, สร้าง **Site-to-Site VPN** ระหว่างทุก **VPC** ในแต่ละ **Region** และสร้าง **VPC peering** จาก **central VPC** ไปทุก **VPC**"
     },
-    "answerTh": "คำตอบ B ใช้ AWS Direct Connect เพื่อ bandwidth/ต้นทุน data transfer ที่เหมาะกว่า, transit VIF เชื่อม DX gateway และ regional Transit Gateways, ซึ่งให้ hub-and-spoke connectivity และ transitive routing ระหว่าง VPCs ข้าม Regions",
+    "answerTh": "คำตอบ **B** — **Direct Connect** ให้ **bandwidth** สูงและค่า **outbound** ต่ำกว่า และ **transit VIF** + **DX gateway** + **TGW** ในแต่ละ **Region** ให้ **transitive routing** ข้าม **Region** ได้โดยไม่ต้องสร้างการเชื่อมต่อจำนวนมาก",
     "distractorsTh": {
-      "A": "VPC peering ไม่รองรับ transitive routing",
-      "C": "VPN ให้ encryption/connectivity แต่ไม่ตอบข้อกำหนดลด outbound costs/เพิ่ม bandwidth เท่า DX และ topology ยังอาจซับซ้อน",
-      "D": "mesh peering เพิ่ม operational overhead และไม่มี transitive routing"
+      "A": "**VPN** และ **VPC peering** ไม่ได้ให้ **transitive routing** ข้าม **Region** ได้ดี และ **bandwidth** ต่ำกว่า **DX**",
+      "C": "**VPN** ให้ **bandwidth** และความหน่วงไม่สม่ำเสมอเท่า **Direct Connect** จึงไม่ตอบโจทย์ประสบการณ์ที่สม่ำเสมอ",
+      "D": "การผสมหลายรูปแบบและ **VPC peering** ที่ไม่ **transitive** ทำให้ซับซ้อน และ **VPN** ระหว่าง **VPC** ไม่ใช่วิธีที่คุ้มค่า"
     },
-    "shortNoteTh": "• Transit VIF → Direct Connect gateway → Transit Gateway associations\n• TGW route tables enable transitive routing between attached VPCs\n• DX redundancy: connections in separate locations, diverse paths/BGP failover\n• Public AWS service access uses public VIF; private VPC paths use transit VIF",
-    "overviewTh": "ตั้ง DX connection กับ transit VIF → associate DXGW กับ regional TGWs → attach VPCs และกำหนด TGW route tables → ตรวจ BGP failover/cross-region routes",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Transit VIF** ของ **Direct Connect** เชื่อมไป **DX gateway**\n• **Direct Connect gateway** เชื่อม **TGW** ข้าม **Region**\n• **Transit gateway routing** แบบ **transitive** ระหว่าง **VPC**\n• ตัวหลอก: **VPN** + **peering**, **VPN** + **TGW** และ **DX** + **VPN** ทุก **VPC**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ on-premises เชื่อมทุก Region ด้วย Direct Connect:\n1) Direct Connect ที่ on-premises ผ่าน transit VIF\n2) DX gateway เชื่อม TGW ในแต่ละ Region\n3) TGW เชื่อม VPC ทั้งหมดใน Region นั้น\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → Direct Connect → DX gateway → TGW ต่อ Region → VPC",
     "overviewFlow": [
-      "On-prem data center",
-      "Direct Connect transit VIF",
-      "DX gateway + regional TGWs",
-      "Transitive VPC-to-VPC routing"
+      "on-premises เชื่อม Direct Connect ผ่าน transit VIF",
+      "DX gateway รับการเชื่อมต่อ",
+      "TGW ในแต่ละ Region เชื่อม VPC ของตน",
+      "transitive routing ทำงานข้าม VPC และ Region"
     ],
-    "memoryTipTh": "หลาย Region ต้อง transitive private routing + bandwidth สูง = Direct Connect transit VIF + DXGW + TGW",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · on-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center on-premises",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ใช้ปลายทาง",
+                  "detail": "ต้องการ latency สม่ำเสมอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเชื่อมต่อ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect + transit VIF + DX gateway",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Bandwidth สูงและ outbound ถูกกว่า",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region และ VPC",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Transit gateway ในแต่ละ Region + VPC",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Transitive routing ข้าม VPC",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "on-premises เชื่อม DX ผ่าน transit VIF เข้า DX gateway",
+        "TGW ในแต่ละ Region เชื่อม VPC และให้ transitive routing"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "on-premises เชื่อมหลาย Region ด้วย transitive routing และ bandwidth สูง → Direct Connect + transit VIF + DX gateway + TGW ต่อ Region (ไม่ใช่ VPN หรือ VPC peering)",
     "references": [
       {
-        "label": "Direct Connect transit gateway connectivity",
-        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-transit-gateways.html"
+        "label": "Direct Connect: transit virtual interfaces",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WhatIsDirectConnect.html"
       },
       {
-        "label": "Transit Gateway routing",
-        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-route-tables.html"
+        "label": "Transit gateway: Direct Connect gateway attachments",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-dcg-attachments.html"
       }
     ],
     "sourceTermsEn": [
-      "Direct Connect gateway",
+      "on-premises data center",
+      "all of its VPCs",
+      "different AWS Regions",
+      "transitive routing",
+      "reduce network outbound traffic costs",
+      "increase bandwidth throughput",
+      "consistent network experience",
       "AWS Direct Connect",
+      "transit VIF",
+      "Direct Connect gateway",
+      "transit gateway",
       "Site-to-Site VPN",
-      "Transit Gateway",
-      "Direct Connect",
-      "on-premises",
-      "VPC peering",
-      "Regions",
-      "Region",
-      "VPCs",
-      "AWS",
-      "aws",
-      "VIF",
-      "VPC",
-      "VPN"
+      "VPC peering"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Direct Connect gateway",
-        "meaning": "เชื่อม DX connections/VIFs ไปยัง virtual private gateways ในหลาย Regions/accounts"
+        "term": "Transit VIF",
+        "meaning": "virtual interface ของ Direct Connect ที่เชื่อมไปยัง DX gateway และ TGW"
       },
       {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
-      },
-      {
-        "term": "Site-to-Site VPN",
-        "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
-      },
-      {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "VPC peering",
-        "meaning": "การเชื่อม VPC สองแห่งแบบ private โดยตรง; ไม่ทำหน้าที่เป็น transitive router"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VIF",
-        "meaning": "Virtual Interface ของ Direct Connect ใช้เชื่อม private/public AWS services หรือ transit gateway ตามชนิด interface"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "VPN",
-        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
+        "term": "Transitive routing",
+        "meaning": "การส่ง traffic ผ่านตัวกลางไปยังปลายทางที่ไม่ได้เชื่อมตรงกัน"
       }
-    ]
+    ],
+    "format": 2
   },
   "233": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังย้ายปริมาณงานด้านการพัฒนาและการผลิตไปยังองค์กรใหม่\nAWS Organizations. บริษัทได้สร้างบัญชีสมาชิกแยกต่างหากสำหรับการพัฒนาและ\nบัญชีสมาชิกแยกต่างหากสำหรับการผลิต การเรียกเก็บเงินรวมเชื่อมโยงกับฝ่ายบริหาร\nบัญชี ใน management account สถาปนิกโซลูชันจำเป็นต้องสร้างผู้ใช้ IAM ที่สามารถทำได้\nหยุดหรือยุติทรัพยากรในบัญชีสมาชิกทั้งสอง\nโซลูชันใดจะตรงตามข้อกำหนดนี้",
+    "stemTh": "บริษัทย้าย workload ของ development และ production ไปยัง organization ใหม่ใน AWS Organizations โดยมี member account แยกสำหรับแต่ละสภาพแวดล้อม และ consolidated billing ผูกกับบัญชี management\nสถาปนิกต้องสร้าง **IAM user ในบัญชี management** ที่หยุดหรือ terminate resource ได้ในทั้งสอง member account\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "สร้างผู้ใช้ IAM และบทบาท cross-account ใน management account กำหนดค่า\nบทบาท cross-account พร้อม least privilege เข้าถึงบัญชีสมาชิก",
-      "B": "สร้างผู้ใช้ IAM ในบัญชีสมาชิกแต่ละบัญชี ใน management account ให้สร้าง\nบทบาท cross-account ที่มีการเข้าถึง least privilege ให้สิทธิ์ผู้ใช้ IAM เข้าถึง\nบทบาท cross-account โดยใช้นโยบายความน่าเชื่อถือ",
-      "C": "สร้าง IAM user ใน management account ส่วนใน member accounts ให้สร้าง IAM group ที่มีสิทธิ์แบบ least privilege แล้วเพิ่ม IAM user จาก management account เข้าไปในแต่ละ IAM group",
-      "D": "สร้างผู้ใช้ IAM ใน management account ในตัวสมาชิก\nบัญชี ให้สร้างบทบาท cross-account ที่มีสิทธิ์เข้าถึง least privilege\nให้สิทธิผู้ใช้ IAM เข้าถึงบทบาทโดยใช้นโยบายความน่าเชื่อถือ"
+      "A": "สร้าง **IAM user** และ **cross-account role** ในบัญชี **management** แล้วกำหนด **least privilege** ให้ **role** เข้าถึง **member account**",
+      "B": "สร้าง **IAM user** ในแต่ละ **member account**, สร้าง **cross-account role** ที่ **management account** และให้ **IAM user** เข้าถึง **role** ผ่าน **trust policy**",
+      "C": "สร้าง **IAM user** ในบัญชี **management**, สร้าง **IAM group** ใน **member account** ที่มี **least privilege** และเพิ่ม **IAM user** เข้าแต่ละ **group**",
+      "D": "สร้าง **IAM user** ในบัญชี **management**, สร้าง **cross-account role** ใน **member account** ที่มี **least privilege** และให้ **IAM user** เข้าถึง **role** ผ่าน **trust policy**"
     },
-    "answerTh": "คำตอบ D สร้าง IAM user ที่ management account แล้วสร้าง cross-account IAM role ในแต่ละ member account พร้อม least-privilege permissions สำหรับ stop/terminate resources และ trust management user; user assume roles เพื่อทำงาน",
+    "answerTh": "คำตอบ **D** — **IAM user** อยู่ในบัญชี **management** และ **assume cross-account role** ที่สร้างในแต่ละ **member account** ซึ่งกำหนด **least privilege** ไว้ได้ ตาม **trust policy** ที่อนุญาต",
     "distractorsTh": {
-      "A": "role ใน management account ไม่ได้ให้สิทธิ์ member resources โดยอัตโนมัติ",
-      "B": "ต้องจัดการ credentials/users ซ้ำในแต่ละ account แทน central identity",
-      "C": "IAM user ของอีกบัญชีไม่สามารถถูกเพิ่มเป็น member ใน group โดยตรงแบบนี้"
+      "A": "**role** ต้องอยู่ในบัญชีที่ต้องการให้เข้าถึง (**member account**) ไม่ใช่บัญชี **management**",
+      "B": "ไม่ต้องสร้าง **IAM user** แยกในทุก **member account** และ **role** อยู่ผิดบัญชี",
+      "C": "**IAM user** จากบัญชี **management** ไม่สามารถเป็นสมาชิกของ **IAM group** ในบัญชีอื่นได้"
     },
-    "shortNoteTh": "• Cross-account access ทำด้วย target-account role + trust policy\n• Caller identity policy ต้องอนุญาต sts:AssumeRole\n• จำกัด actions/resources และใช้ MFA/CloudTrail auditing\n• ใช้ IAM Identity Center แทน IAM user สำหรับ workforce access ใน design ใหม่",
-    "overviewTh": "สร้าง user/identity ที่ management → สร้าง stop-ops role ในแต่ละ member account → trust management principal และจำกัด EC2 actions → user assume role ด้วย MFA",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account role role** ในบัญชีปลายทางที่บัญชีอื่น **assume** ได้\n• **Trust policy** กำหนดว่า **principal** ใดมีสิทธิ์ **assume role**\n• **Least privilege** กำหนดสิทธิ์ให้น้อยที่สุดที่จำเป็น\n• ตัวหลอก: **role** ในบัญชี **management**, **IAM user** ในทุกบัญชี และ **IAM group** ข้ามบัญชี",
+    "overviewTh": "ดีไซน์ที่ชนะให้ IAM user assume role ข้ามบัญชี:\n1) สร้าง IAM user ในบัญชี management\n2) สร้าง cross-account role ในแต่ละ member account พร้อม least privilege\n3) trust policy อนุญาต IAM user assume role\nภาพด้านล่างแบ่งเป็นสามชั้น: IAM user (management) → trust policy → cross-account role (dev/prod)",
     "overviewFlow": [
-      "Management account identity",
-      "AssumeRole into dev role",
-      "AssumeRole into prod role",
-      "Least-privilege stop/terminate actions"
+      "IAM user อยู่ในบัญชี management",
+      "IAM user assume cross-account role ในแต่ละ member account",
+      "role มีสิทธิ์ least privilege สำหรับ stop/terminate",
+      "ทั้ง dev และ prod ควบคุมได้จากที่เดียว"
     ],
-    "memoryTipTh": "คนจาก management ทำงานใน member accounts = role อยู่บัญชีปลายทางและ trust caller",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · บัญชี management",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "IAM user ในบัญชี management",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ผู้ดูแลที่ต้องการสิทธิ์",
+                  "detail": "ข้ามบัญชี"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · trust",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Trust policy ของ cross-account role",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อนุญาตให้ IAM user assume",
+                  "detail": "ตามคำตอบ D"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · member accounts",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Cross-account role ใน dev และ prod",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Least privilege หยุดหรือ terminate",
+                  "detail": "ตามคำตอบ D"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "IAM user ใน management assume role ของ member account",
+        "role ใน member account มีสิทธิ์ least privilege"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "IAM user ในบัญชี management ต้องจัดการ resource ในบัญชีสมาชิก → cross-account role ในแต่ละ member account + trust policy (ไม่ใช่ role ใน management หรือ IAM group ข้ามบัญชี)",
     "references": [
       {
-        "label": "Cross-account IAM roles",
-        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+        "label": "IAM: cross-account access with roles",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html"
       },
       {
-        "label": "IAM Identity Center",
-        "url": "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html"
+        "label": "IAM: role trust policies",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html"
       }
     ],
     "sourceTermsEn": [
-      "Management account",
       "AWS Organizations",
-      "Least privilege",
-      "cross-account",
-      "Organizations",
-      "trust policy",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam"
+      "member account for development",
+      "member account for production",
+      "Consolidated billing",
+      "management account",
+      "IAM user",
+      "stop or terminate resources",
+      "cross-account role",
+      "least privilege",
+      "trust policy"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+        "term": "Consolidated billing",
+        "meaning": "การรวมบิลของทุกบัญชีในองค์กรไปเก็บที่บัญชี management"
       },
       {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Least privilege",
-        "meaning": "จำกัด Actions, Resources, conditions และ resource types ที่ service role provision ได้"
-      },
-      {
-        "term": "cross-account",
-        "meaning": "การเข้าถึงหรือแชร์ resource ระหว่าง AWS accounts โดยใช้ policy และ trust ที่เหมาะสม"
-      },
-      {
-        "term": "trust policy",
-        "meaning": "ส่วนของ IAM role policy ที่กำหนดว่า principal ใดรับ role ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+        "term": "Cross-account role",
+        "meaning": "role ที่บัญชีอื่นสามารถ assume เพื่อทำงานในบัญชีนั้นได้"
       }
-    ]
+    ],
+    "format": 2
   },
   "234": {
-    "stemTh": "บริษัทต้องการใช้ AWS สำหรับการกู้คืนระบบสำหรับแอปพลิเคชัน on-premises ที่\nบริษัทมีเซิร์ฟเวอร์ที่ใช้ Windows หลายร้อยเครื่องที่รันแอปพลิเคชัน เซิร์ฟเวอร์ทั้งหมด\nติดหุ้นสามัญ\nบริษัทมี RTO เป็นเวลา 15 นาที และ RPO เป็นเวลา 5 นาที การแก้ปัญหาจะต้องสนับสนุน\nความสามารถในการเฟลโอเวอร์และทางเลือกสำรองดั้งเดิม\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้อย่างคุ้มค่าที่สุด?",
+    "stemTh": "บริษัทต้องการใช้ AWS เป็น disaster recovery ของแอปบน on-premises ซึ่งมีเซิร์ฟเวอร์ Windows หลายร้อยเครื่องที่ทั้งหมด mount **shared file share** ร่วมกัน\nต้องการ **RTO 15 นาที** และ **RPO 5 นาที** และโซลูชันต้องรองรับ **native failover และ failback**\nโซลูชันใดตอบโจทย์นี้โดย**คุ้มค่าที่สุด**?",
     "optionsTh": {
-      "A": "สร้าง AWS Storage Gateway File Gateway กำหนดเวลาเซิร์ฟเวอร์ Windows รายวัน\nการสำรองข้อมูล บันทึกข้อมูลลงใน Amazon S3 ระหว่างเกิดภัยพิบัติ ให้กู้คืน on-premises\nเซิร์ฟเวอร์จากการสำรองข้อมูล ในระหว่างส่วนท้าย ให้รันเซิร์ฟเวอร์ on-premises บน Amazon EC2\ninstances.",
-      "B": "สร้างชุดเทมเพลต AWS CloudFormation เพื่อสร้างโครงสร้างพื้นฐาน ทำซ้ำทั้งหมด\nข้อมูลไปยัง Amazon Elastic File System (Amazon EFS) โดยใช้ AWS DataSync ระหว่างก\nภัยพิบัติ ให้ใช้ AWS CodePipeline เพื่อปรับใช้เทมเพลตเพื่อกู้คืน on-premises\nเซิร์ฟเวอร์ ล้มเหลวในการสำรองข้อมูลโดยใช้ DataSync.",
-      "C": "สร้างไปป์ไลน์ AWS Cloud Development Kit (AWS CDK) เพื่อรองรับหลายไซต์\nสภาพแวดล้อม active-active บน AWS จำลองข้อมูลลงใน Amazon S3 โดยใช้ s3\nคำสั่งซิงค์ ในระหว่างเกิดภัยพิบัติ ให้สลับตำแหน่งข้อมูล DNS ให้ชี้ไปที่ AWS กลับล้มเหลว\nข้อมูลโดยใช้คำสั่งการซิงค์ s3",
-      "D": "ใช้ AWS Elastic Disaster Recovery เพื่อจำลอง on-premises\nเซิร์ฟเวอร์ จำลองข้อมูลไปยังไฟล์ Amazon FSx for Windows File Server\nระบบโดยใช้ AWS DataSync เมาท์ระบบไฟล์กับ AWS\nเซิร์ฟเวอร์ ในระหว่างเกิดความเสียหาย ให้เฟลโอเวอร์เซิร์ฟเวอร์ on-premises ไปที่ AWS\nล้มเหลวในการกลับไปยังเซิร์ฟเวอร์ใหม่หรือที่มีอยู่โดยใช้ Elastic Disaster Recovery"
+      "A": "สร้าง **Storage Gateway File Gateway**, สำรองเซิร์ฟเวอร์ **Windows** ทุกวันไป **S3**, กู้จาก **backup** เมื่อเกิดเหตุ และรันเซิร์ฟเวอร์บน **EC2** ระหว่าง **failback**",
+      "B": "สร้าง **CloudFormation templates**, **replicate** ข้อมูลไป **EFS** ด้วย **DataSync**, ใช้ **CodePipeline deploy template** เมื่อเกิดเหตุ และ **failback** ด้วย **DataSync**",
+      "C": "สร้าง **CDK pipeline** ให้ **multi-site active-active**, **replicate** ข้อมูลไป **S3** ด้วย **s3 sync**, สลับ **DNS** เมื่อเกิดเหตุ และ **failback** ด้วย **s3 sync**",
+      "D": "ใช้ **AWS Elastic Disaster Recovery replicate** เซิร์ฟเวอร์ **on-premises**, **replicate** ข้อมูลไป **Amazon FSx for Windows File Server** ด้วย **DataSync**, **mount file system** กับเซิร์ฟเวอร์ **AWS**, เมื่อเกิดเหตุ **fail over** และ **fail back** ด้วย **Elastic Disaster Recovery**"
     },
-    "answerTh": "คำตอบ D ใช้ Elastic Disaster Recovery continuous replication สำหรับ Windows servers เพื่อให้ recovery instances พร้อมใช้งานตาม RPO/RTO และ DataSync คัดลอก shared data ไป FSx for Windows File Server ซึ่ง recovery servers mount ใช้ร่วมกัน",
+    "answerTh": "คำตอบ **D** — **Elastic Disaster Recovery replicate** เซิร์ฟเวอร์ต่อเนื่องให้ **RPO/RTO** ต่ำและมี **failover/failback** ในตัว ส่วน **FSx for Windows** ให้ **shared file share** แบบเดิมที่เซิร์ฟเวอร์ **Windows** ทั้งหมดต้องการ",
     "distractorsTh": {
-      "A": "daily backup มี RPO/RTO มากกว่า target และ restore hundreds servers ใช้เวลานาน",
-      "B": "DataSync + EFS ไม่ใช่ Windows SMB/ACL share; IaC deploy ใหม่ไม่ได้ให้ native failover/failback ของ servers",
-      "C": "S3 sync เป็น file copy ไม่ใช่ server-level DR และต้องสร้าง active-active application architecture ใหม่"
+      "A": "**backup** รายวันมี **RPO** ถึง 24 ชั่วโมง ไม่ถึง 5 นาที และการกู้จาก **backup** ไม่ถึง **RTO** 15 นาที",
+      "B": "**CloudFormation** และ **CodePipeline** ไม่ได้ให้ **native failover** และ **EFS** ไม่ตรงกับ **shared file share** ของ **Windows** ทั้งหมด และ **RTO** ไม่แน่นอน",
+      "C": "**active-active** ของหลายร้อยเซิร์ฟเวอร์มีค่าใช้จ่ายสูงและ **s3 sync** ไม่ใช่การ **replicate** ที่ตอบ **RPO** 5 นาที และไม่มี **native failover**"
     },
-    "shortNoteTh": "• DRS replicates block changes continuously and supports failover/failback workflows\n• DataSync transfers common file share to FSx Windows; schedule/continuous sync latency ต้องวัดให้ได้ RPO 5 minutes\n• FSx provides SMB/AD access for Windows recovery instances\n• DR drills ต้องทดสอบ app dependencies, shared data consistency, DNS/network and failback",
-    "overviewTh": "ติดตั้ง DRS agent บน Windows servers → replicate to staging → DataSync replicate common share ไป FSx Windows → recovery servers mount share → ซ้อม failover/failback และวัด RPO/RTO",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Elastic Disaster Recovery** (**DRS**) **replicate** เซิร์ฟเวอร์ต่อเนื่องพร้อม **failover/failback**\n• **FSx for Windows File Server shared file share** สำหรับ **Windows**\n• **RTO** / **RPO** เวลาหยุดที่ยอมได้ / ข้อมูลที่ยอมสูญเสียได้\n• ตัวหลอก: **File gateway backup** รายวัน, **CloudFormation** + **EFS** และ **active-active** + **s3 sync**",
+    "overviewTh": "ดีไซน์ที่ชนะ DR ของเซิร์ฟเวอร์และ file share พร้อมกัน:\n1) Elastic DR replicate เซิร์ฟเวอร์ต่อเนื่อง\n2) FSx for Windows รับข้อมูล shared file share ผ่าน DataSync\n3) เกิดเหตุ fail over และ fail back ด้วย Elastic DR\nภาพด้านล่างแบ่งเป็นสามชั้น: on-premises → Elastic DR + DataSync → AWS (EC2 + FSx)",
     "overviewFlow": [
-      "On-prem Windows servers",
-      "DRS continuous server replication",
-      "DataSync common share → FSx Windows",
-      "Fail over and fail back with DRS"
+      "Elastic DR replicate เซิร์ฟเวอร์ต่อเนื่อง",
+      "DataSync คัดลอก shared file share ไป FSx",
+      "เมื่อเกิดเหตุ fail over เซิร์ฟเวอร์ไป AWS",
+      "fail back ด้วย Elastic DR กลับ on-premises"
     ],
-    "memoryTipTh": "Windows fleet DR พร้อม common SMB share = DRS สำหรับ servers + DataSync ไป FSx Windows",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · on-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เซิร์ฟเวอร์ Windows หลายร้อยเครื่อง + shared file share",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "RTO 15 นาที RPO 5 นาที",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การ replicate",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Elastic Disaster Recovery + DataSync",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Replicate เซิร์ฟเวอร์ต่อเนื่อง",
+                  "detail": "failover/failback"
+                },
+                {
+                  "title": "Replicate ข้อมูลไป FSx",
+                  "detail": "ผ่าน DataSync"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 จาก Elastic DR + FSx for Windows File Server",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Mount shared file system",
+                  "detail": "เมื่อเกิดเหตุ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Elastic DR replicate เซิร์ฟเวอร์ และ DataSync คัดลอก file share",
+        "เมื่อเกิดเหตุ fail over ไป AWS และ fail back ได้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "DR เซิร์ฟเวอร์ Windows หลายร้อยเครื่องที่ใช้ shared file share ด้วย RTO 15 นาที RPO 5 นาที → Elastic DR + DataSync ไป FSx (ไม่ใช่ backup รายวัน, CloudFormation + EFS หรือ active-active)",
     "references": [
       {
         "label": "AWS Elastic Disaster Recovery",
         "url": "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
       },
       {
-        "label": "DataSync to FSx for Windows",
-        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/creating-fsx-location.html"
+        "label": "AWS DataSync: FSx for Windows File Server",
+        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/create-fsx-location.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon FSx for Windows File Server",
-      "Storage Gateway File Gateway",
+      "on-premises application",
+      "hundreds of Windows-based servers",
+      "common share",
+      "RTO of 15 minutes",
+      "RPO of 5 minutes",
+      "native failover and fallback",
+      "MOST cost-effectively",
+      "AWS Storage Gateway File Gateway",
       "AWS CloudFormation",
-      "AWS CodePipeline",
-      "CloudFormation",
-      "Active-active",
+      "Amazon Elastic File System",
       "AWS DataSync",
-      "CodePipeline",
-      "File Gateway",
-      "on-premises",
-      "Amazon EC2",
-      "Amazon EFS",
-      "Amazon FSx",
-      "Amazon S3",
-      "DataSync",
-      "pipeline",
-      "Windows",
-      "Amazon",
-      "MOST",
-      "AWS",
-      "aws",
-      "CDK",
-      "DNS",
-      "ec2",
-      "EC2",
-      "EFS",
-      "FSx",
-      "RPO",
-      "RTO",
-      "S3"
+      "AWS CodePipeline",
+      "AWS Cloud Development Kit (AWS CDK)",
+      "AWS Elastic Disaster Recovery",
+      "Amazon FSx for Windows File Server"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon FSx for Windows File Server",
-        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
-      },
-      {
-        "term": "Storage Gateway File Gateway",
-        "meaning": "ให้ file interface ไปยัง object storage พร้อม local cache"
-      },
-      {
-        "term": "AWS CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "AWS CodePipeline",
-        "meaning": "บริการจัดลำดับและประสานขั้นตอน source, build, test, approval และ deployment"
-      },
-      {
-        "term": "Active-active",
-        "meaning": "สอง Region รับ traffic พร้อมกัน; standby ลดค่าใช้จ่ายปกติแต่ต้องเพิ่ม capacity ตอน failover"
-      },
-      {
-        "term": "AWS DataSync",
-        "meaning": "managed online data transfer/synchronization ระหว่าง on-premises storage และ AWS"
-      },
-      {
-        "term": "File Gateway",
-        "meaning": "local file protocol interface กับ S3 พร้อม cache"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "Amazon FSx",
-        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "pipeline",
-        "meaning": "ลำดับขั้นตอนอัตโนมัติที่ส่ง artifact ผ่าน source, build, test, approval และ deploy"
-      },
-      {
-        "term": "Windows",
-        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CDK",
-        "meaning": "Cloud Development Kit ใช้เขียน infrastructure definition ด้วยภาษาโปรแกรมแล้ว synthesize เป็น template"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-      },
-      {
-        "term": "RPO",
-        "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
-      },
-      {
         "term": "RTO",
-        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
+        "meaning": "เวลาสูงสุดที่ยอมให้ระบบหยุดหลังเกิดเหตุจนกลับมาใช้งานได้"
+      },
+      {
+        "term": "Failback",
+        "meaning": "การย้ายงานกลับไปยัง on-premises หลังเหตุการณ์ผ่านไป"
       }
-    ]
+    ],
+    "sourceCaveatTh": "ตัวเลือก A ของต้นฉบับเขียน 'tailback' ซึ่งน่าจะเป็นคำผิดของ 'failback' ได้แก้ในต้นฉบับแล้ว (ดู REVIEW_QUEUE B23)",
+    "format": 2
   },
   "235": {
-    "stemTh": "บริษัทแห่งหนึ่งได้สร้างคลัสเตอร์การประมวลผลประสิทธิภาพสูง (HPC) ใน AWS สำหรับการเชื่อมต่อที่แน่นแฟ้น\nเวิร์กโหลดที่สร้างไฟล์ที่ใช้ร่วมกันจำนวนมากจัดเก็บไว้ใน Amazon EFS คลัสเตอร์นั้น\nทำงานได้ดีเมื่อจำนวนอินสแตนซ์ Amazon EC2 ในคลัสเตอร์คือ 100 อย่างไรก็ตาม\nเมื่อบริษัทเพิ่มขนาดคลัสเตอร์เป็น 1.000 อินสแตนซ์ EC2 ประสิทธิภาพโดยรวมก็เท่ากับ\nต่ำกว่าความคาดหมายมาก\nคอลเลกชันตัวเลือกการออกแบบใดที่สถาปนิกโซลูชันควรทำเพื่อให้บรรลุผลสูงสุด\nประสิทธิภาพจากคลัสเตอร์ HPC? (เลือกสามรายการ)",
+    "stemTh": "บริษัทสร้างคลัสเตอร์ HPC บน AWS สำหรับ workload ที่ผูกกันแน่น (tightly coupled) ซึ่งสร้างไฟล์ที่ใช้ร่วมกันจำนวนมากบน **Amazon EFS**\nคลัสเตอร์ทำงานได้ดีเมื่อมี 100 instance แต่เมื่อขยายเป็น **1,000 instance** ประสิทธิภาพต่ำกว่าที่คาดมาก\nชุดการออกแบบใดสามข้อที่ให้ประสิทธิภาพสูงสุดของคลัสเตอร์ HPC? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "ตรวจสอบให้แน่ใจว่าคลัสเตอร์ HPC ถูกเปิดใช้งานภายใน Availability Zone เดียว",
-      "B": "เปิดใช้งานอินสแตนซ์ EC2 และแนบอินเทอร์เฟซเครือข่ายแบบยืดหยุ่นเป็นทวีคูณจากสี่รายการ",
-      "C": "เลือกประเภทอินสแตนซ์ EC2 ด้วย Elastic Fabric Adapter (EFA)\nเปิดใช้งาน",
-      "D": "ตรวจสอบให้แน่ใจว่าคลัสเตอร์ถูกเปิดใช้งานในหลาย Availability Zones.",
-      "E": "แทนที่ Amazon EFS ด้วย Amazon EBS หลายวอลุ่มในอาร์เรย์ RAID",
-      "F": "แทนที่ Amazon EFS ด้วย Amazon FSx for Lustre."
+      "A": "ให้คลัสเตอร์ **HPC** เปิดใน**AZ** เดียว",
+      "B": "เปิด **EC2** และแนบ **elastic network interface** เป็นจำนวนทวีคูณของสี่",
+      "C": "เลือกชนิด **EC2 instance** ที่เปิด **Elastic Fabric Adapter** (**EFA**)",
+      "D": "ให้คลัสเตอร์กระจายหลาย **Availability Zone**",
+      "E": "แทนที่ **EFS** ด้วย **EBS volume** หลายตัวที่ทำ **RAID array**",
+      "F": "แทนที่ **EFS** ด้วย **Amazon FSx for Lustre**"
     },
-    "answerTh": "คำตอบ A, C, F วาง tightly coupled HPC cluster ใน AZ เดียวเพื่อลด latency, ใช้ instance types ที่รองรับ EFA สำหรับ high-throughput low-latency inter-node communication และใช้ FSx for Lustre สำหรับ parallel high-performance shared filesystem",
+    "answerTh": "คำตอบ **A**, **C**, **F** — การอยู่ใน **AZ** เดียวลด **latency** ระหว่าง **node**, **EFA** เร่งการสื่อสารระหว่าง **instance** สำหรับ **HPC** และ **FSx for Lustre** ให้ไฟล์ร่วมที่ **throughput** สูงกว่า **EFS** สำหรับงานขนาดนี้",
     "distractorsTh": {
-      "B": "จำนวน ENIs แบบ multiple of four ไม่ใช่หลักการทั่วไปสำหรับ HPC performance",
-      "D": "ข้าม AZ เพิ่ม network latency และไม่เหมาะกับ tightly coupled workloads",
-      "E": "EBS RAID ไม่ใช่ shared filesystem ที่ scale ให้ 1,000 nodes ใช้ร่วมกัน"
+      "B": "จำนวน **ENI** ไม่ใช่ปัจจัยหลักของประสิทธิภาพ **HPC** ที่ขยายจำนวน **instance**",
+      "D": "การกระจายหลาย **AZ** เพิ่ม **latency** ระหว่าง **node** ซึ่งขัดกับงาน **tightly coupled**",
+      "E": "**EBS RAID** ไม่ใช่ **shared file system** ที่ทุก **instance** เข้าถึงพร้อมกันได้ และไม่ตรงกับไฟล์ร่วมที่ต้องการ"
     },
-    "shortNoteTh": "• EFA ใช้ OS-bypass capabilities สำหรับ MPI/HPC traffic\n• Cluster placement group ภายใน AZ ช่วย low-latency network placement\n• FSx for Lustre parallel filesystem เหมาะกับ high-throughput workloads\n• เชื่อม FSx กับ S3 import/export หากต้อง data lake/object storage integration",
-    "overviewTh": "สร้าง FSx for Lustre filesystem → เลือก EC2 HPC instance types ที่รองรับ EFA → launch cluster ใน AZ/placement group เดียว → tune MPI/network/filesystem concurrency",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Elastic Fabric Adapter** (**EFA**) เร่งการสื่อสาร **HPC** ระหว่าง **instance**\n• **FSx for Lustre** ไฟล์ร่วม **throughput** สูงสำหรับ **HPC**\n• **Single AZ** ลด **latency** สำหรับงาน **tightly coupled**\n• ตัวหลอก: หลาย **AZ**, **ENI** ทวีคูณสี่ และ **RAID EBS**",
+    "overviewTh": "ดีไซน์ที่ชนะให้คลัสเตอร์ HPC เร็วที่ขนาด 1,000 instance:\n1) ทุก instance อยู่ใน AZ เดียวเพื่อ latency ต่ำ\n2) ใช้ EFA เร่งการสื่อสารระหว่าง instance\n3) ใช้ FSx for Lustre เป็นไฟล์ร่วมที่ throughput สูง\nภาพด้านล่างแบ่งเป็นสามชั้น: instance HPC ใน AZ เดียว (EFA) → FSx for Lustre",
     "overviewFlow": [
-      "HPC nodes in one AZ",
-      "EFA low-latency interconnect",
-      "FSx for Lustre shared parallel storage",
-      "Tightly coupled compute"
+      "instance ทั้งหมดอยู่ใน AZ เดียว",
+      "EFA เร่งการสื่อสารระหว่าง node",
+      "node เขียนและอ่านไฟล์ร่วมบน FSx for Lustre",
+      "คลัสเตอร์ขยายเป็น 1,000 instance ได้ดี"
     ],
-    "memoryTipTh": "HPC tight coupling: single AZ + EFA + FSx for Lustre",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · คลัสเตอร์ HPC",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 instance 1,000 เครื่องที่ผูกกันแน่น",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ประสิทธิภาพต่ำเมื่อขยาย",
+                  "detail": "ปัญหา"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เครือข่ายและ AZ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ทุก instance ใน AZ เดียว + EFA",
+              "tag": "ตามคำตอบ A และ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Latency ระหว่าง node ต่ำ",
+                  "detail": "ตามคำตอบ A"
+                },
+                {
+                  "title": "สื่อสารเร่งด้วย EFA",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ไฟล์ร่วม",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon FSx for Lustre",
+              "tag": "ตามคำตอบ F",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไฟล์ร่วม throughput สูง",
+                  "detail": "แทน EFS"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ทุก instance อยู่ใน AZ เดียวและใช้ EFA",
+        "node เข้าถึงไฟล์ร่วมบน FSx for Lustre"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "HPC แบบ tightly coupled ที่ขยายเป็นพัน instance → AZ เดียว + EFA + FSx for Lustre (ไม่ใช่หลาย AZ, ENI ทวีคูณสี่ หรือ RAID EBS)",
     "references": [
       {
         "label": "Elastic Fabric Adapter",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
       },
       {
-        "label": "FSx for Lustre performance",
-        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/performance.html"
+        "label": "Amazon FSx for Lustre",
+        "url": "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html"
       }
     ],
     "sourceTermsEn": [
-      "Availability Zones",
-      "Availability Zone",
-      "FSx for Lustre",
-      "Amazon EBS",
-      "Amazon EC2",
+      "high performance computing (HPC) cluster",
+      "tightly coupled workload",
+      "shared files",
       "Amazon EFS",
-      "Amazon FSx",
-      "EBS volume",
-      "Amazon",
-      "RAID",
-      "AWS",
-      "aws",
-      "EBS",
-      "ec2",
-      "EC2",
-      "EFA",
-      "EFS",
-      "FSx",
-      "HPC"
+      "100",
+      "1,000 EC2 instances",
+      "Ensure the HPC cluster is launched within a single Availability Zone",
+      "elastic network interfaces",
+      "Elastic Fabric Adapter (EFA)",
+      "Amazon FSx for Lustre",
+      "Amazon EBS volumes in a RAID array"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "FSx for Lustre",
-        "meaning": "parallel file system ประสิทธิภาพสูงสำหรับงาน HPC/analytics"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "Amazon FSx",
-        "meaning": "บริการ file system ที่ managed โดย AWS โดยมีตัวเลือกตาม workload และ protocol"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "RAID",
-        "meaning": "วิธีรวม disk หลายลูกเพื่อเพิ่มประสิทธิภาพหรือความทนทานตามระดับ RAID"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
         "term": "EFA",
-        "meaning": "Elastic Fabric Adapter คือ network interface สำหรับ HPC workloads ที่ต้องการการสื่อสารประสิทธิภาพสูง"
+        "meaning": "อินเทอร์เฟซเครือข่ายของ EC2 ที่เร่งการสื่อสารระหว่าง instance สำหรับงาน HPC"
       },
       {
-        "term": "HPC",
-        "meaning": "High Performance Computing คือการประมวลผลสมรรถนะสูง มักใช้ cluster และเครือข่าย latency ต่ำ"
+        "term": "Tightly coupled workload",
+        "meaning": "งานที่ node ต้องสื่อสารกันบ่อยและ latency ต่ำมีความสำคัญมาก"
       }
-    ]
+    ],
+    "format": 2
   },
   "236": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังออกแบบโครงสร้าง AWS Organizations บริษัทต้องการสร้างมาตรฐานก\nกระบวนการใช้แท็กทั่วทั้งองค์กร ทางบริษัทจะต้องใช้แท็กที่มีความเฉพาะเจาะจง\nค่าเมื่อผู้ใช้สร้างทรัพยากรใหม่ OUs ของบริษัทแต่ละแห่งจะมีแท็กไม่ซ้ำกัน\nค่านิยม\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทออกแบบโครงสร้าง AWS Organizations และต้องการทำให้การติดแท็กเป็นมาตรฐานทั้งองค์กร\nผู้ใช้ต้องใส่ tag ที่มีค่าเฉพาะเมื่อสร้างทรัพยากรใหม่ และแต่ละ OU มีค่า tag ที่ไม่ซ้ำกัน\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "ใช้ SCP เพื่อปฏิเสธการสร้างทรัพยากรที่ไม่มี\nแท็กที่จำเป็น สร้างนโยบายแท็กที่มีค่าแท็กที่\nบริษัทได้กำหนดให้กับแต่ละ OU แนบนโยบายแท็กเข้ากับ OUs.",
-      "B": "ใช้ SCP เพื่อปฏิเสธการสร้างทรัพยากรที่ไม่มีแท็กที่จำเป็น\nสร้างนโยบายแท็กที่มีค่าแท็กที่บริษัทได้กำหนดไว้\nOU แต่ละตัว แนบนโยบายแท็กเข้ากับ management account.",
-      "C": "ขององค์กรใช้ SCP เพื่ออนุญาตการสร้างทรัพยากรเฉพาะเมื่อทรัพยากรมี\nแท็กที่จำเป็น สร้างนโยบายแท็กที่มีค่าแท็กที่บริษัทมี\nกำหนดให้กับ OU แต่ละตัว แนบนโยบายแท็กเข้ากับ OUs.",
-      "D": "ใช้ SCP เพื่อปฏิเสธการสร้างทรัพยากรที่ไม่มีแท็กที่จำเป็น\nกำหนดรายการแท็ก แนบ SCP เข้ากับ OUs"
+      "A": "ใช้ **SCP** ปฏิเสธการสร้างทรัพยากรที่ไม่มี **tag** ที่กำหนด, สร้าง **tag policy** ที่มีค่า **tag** ที่กำหนดให้แต่ละ **OU** และ **attach tag policy** กับ **OU**",
+      "B": "ใช้ **SCP** ปฏิเสธการสร้างทรัพยากรที่ไม่มี **tag** ที่กำหนด, สร้าง **tag policy** ที่มีค่า **tag** ของแต่ละ **OU** และ **attach tag policy** กับ **management account**",
+      "C": "ใช้ **SCP** อนุญาตการสร้างทรัพยากรเฉพาะเมื่อมี **tag** ที่กำหนด, สร้าง **tag policy** และ **attach** กับ **OU**",
+      "D": "ใช้ **SCP** ปฏิเสธการสร้างทรัพยากรที่ไม่มี **tag**, กำหนดรายการ **tag** และ **attach SCP** กับ **OU**"
     },
-    "answerTh": "คำตอบ A ใช้ SCP ป้องกัน API calls ที่สร้าง resources โดยไม่มี required request tags และใช้ AWS Organizations tag policies กำหนด allowed tag keys/values ต่อ OU เพื่อ standardize tagging",
+    "answerTh": "คำตอบ **A** — **SCP** บังคับให้มี **tag** ตอนสร้างทรัพยากร **tag policy** กำหนดค่าที่ยอมรับได้ของแต่ละ **tag** และ **attach** กับ **OU** ทำให้ **OU** แต่ละอันมีค่าเฉพาะของตนได้",
     "distractorsTh": {
-      "B": "tag policy ที่แนบ management account ไม่ได้กำหนด unique values ตามแต่ละ OU หากต้องการ scope ต่างกัน",
-      "C": "SCP แบบ allow-only อาจ deny APIs ที่ไม่ได้ enumerate และไม่ใช่หลักการที่ง่ายเท่า explicit deny conditions",
-      "D": "SCP คุม permissions ได้แต่ไม่ได้ทำ governance/normalization/reporting ของ tag values แบบ tag policies"
+      "B": "**tag policy** ที่ **attach** กับ **management account** ไม่ได้ใช้กับ **OU** ย่อยโดยตรง และไม่ตรงกับการแยกค่าต่อ **OU**",
+      "C": "**SCP** แบบ **allow** ไม่ได้บังคับให้ทุกการสร้างต้องมี **tag** อย่างถูกต้อง และ **SCP** ไม่ได้ทำหน้าที่ตั้งค่า **tag**",
+      "D": "**SCP** ไม่สามารถกำหนดค่าที่ยอมรับได้ของ **tag** แต่ละ **OU** และไม่มี **tag policy** ที่บังคับค่า"
     },
-    "shortNoteTh": "• Tag policies standardize keys/casing/allowed values and report compliance; they do not enforce creation by themselves\n• SCP explicit deny ใช้ aws:RequestTag/<key> และ ec2:CreateTags/tag-on-create actions ตาม resource type\n• ต้องทำให้บริการ/actions ทั้งหมดที่สร้าง resource ถูกครอบคลุม\n• ทดสอบ StackSets/CloudFormation/Auto Scaling workflows ก่อนบังคับใช้",
-    "overviewTh": "สร้าง tag policy ต่อ OU พร้อม allowed values → สร้าง SCP deny หาก request ไม่มี/ใช้ค่าไม่ถูกต้อง → attach ตาม OU → ตรวจ compliance และ rollout แบบ gradual",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** บังคับให้มี **tag** ตอนสร้างทรัพยากรผ่าน **deny condition**\n• **Tag policy** กำหนดค่าที่ยอมรับได้ของ **tag** ต่อ **OU**\n• **Attach** กับ **OU** ให้แต่ละ **OU** ใช้ค่าของตน\n• ตัวหลอก: **tag policy** ที่ **management**, **SCP allow** และ **SCP** ที่ไม่มีค่า",
+    "overviewTh": "ดีไซน์ที่ชนะบังคับ tag และค่าต่อ OU:\n1) SCP ปฏิเสธการสร้างทรัพยากรที่ไม่มี tag\n2) tag policy กำหนดค่าที่ยอมรับได้ของแต่ละ OU\n3) attach ทั้งสองกับ OU\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้สร้างทรัพยากร → SCP ตรวจการมี tag → tag policy ตรวจค่าตาม OU",
     "overviewFlow": [
-      "Per-OU tag policy",
-      "SCP tag-on-create guardrail",
-      "Resource creation API",
-      "Organization tag compliance"
+      "ผู้ใช้สร้างทรัพยากรใน OU",
+      "SCP ปฏิเสธถ้าไม่มี tag ที่กำหนด",
+      "tag policy ตรวจว่าค่าตรงกับของ OU",
+      "ทรัพยากรที่ผ่านถูกสร้างได้"
     ],
-    "memoryTipTh": "Tag policy ตั้งมาตรฐาน/values; SCP บังคับตอนสร้าง resource",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้สร้างทรัพยากรใหม่",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องใส่ tag ค่าเฉพาะ",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การบังคับใช้",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SCP (deny ทรัพยากรที่ไม่มี tag)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ปฏิเสธการสร้างที่ไม่มี tag",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ค่าต่อ OU",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Tag policy ต่อ OU",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "กำหนดค่า tag เฉพาะ OU",
+                  "detail": "attach กับ OU"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SCP ตรวจการมี tag ตอนสร้าง",
+        "tag policy ตรวจค่าตามที่กำหนดให้ OU นั้น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "บังคับมี tag และค่า tag เฉพาะแต่ละ OU ทั้งองค์กร → SCP (deny) + tag policy ที่ attach กับ OU (ไม่ใช่ tag policy ที่ management หรือ SCP allow)",
     "references": [
       {
-        "label": "Organizations tag policies",
+        "label": "AWS Organizations: tag policies",
         "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
       },
       {
-        "label": "SCP tag examples",
-        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html#example-require-tag-on-create"
+        "label": "AWS Organizations: SCPs",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
       }
     ],
     "sourceTermsEn": [
-      "Management account",
-      "AWS Organizations",
-      "Organizations",
-      "aws",
-      "AWS",
-      "OUs",
+      "AWS Organizations structure",
+      "standardize a process to apply tags",
+      "specific values",
+      "creates a new resource",
+      "unique tag values",
       "SCP",
-      "OU"
+      "tag policy",
+      "OUs"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Management account",
-        "meaning": "สร้าง/บริหาร StackSets สำหรับองค์กร"
+        "term": "Tag policy",
+        "meaning": "นโยบายที่กำหนดชื่อและค่า tag ที่ยอมรับได้ใน organization"
       },
       {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "OUs",
-        "meaning": "พหูพจน์ของ Organizational Unit คือกลุ่ม accounts ใน AWS Organizations"
-      },
-      {
-        "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
-      },
-      {
-        "term": "OU",
-        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+        "term": "Service control policy (SCP)",
+        "meaning": "นโยบายที่จำกัดสิทธิ์สูงสุดของบัญชีใน OU ที่ attach"
       }
-    ]
+    ],
+    "format": 2
   },
   "237": {
-    "stemTh": "บริษัทแห่งหนึ่งมีเซ็นเซอร์มากกว่า 10,000 ตัวที่ส่งข้อมูลไปยัง on-premises Apache Kafka\nเซิร์ฟเวอร์โดยใช้โปรโตคอล Message Queuing Telemetry Transport (MQTT) on-premises\nเซิร์ฟเวอร์ Kafka แปลงข้อมูลแล้วจัดเก็บผลลัพธ์เป็นอ็อบเจ็กต์ในบัคเก็ต Amazon S3\nล่าสุด เซิร์ฟเวอร์ Kafka หยุดทำงาน บริษัทสูญเสียข้อมูลเซ็นเซอร์ในขณะที่เซิร์ฟเวอร์ทำงานอยู่\nบูรณะ สถาปนิกโซลูชันจะต้องสร้างการออกแบบใหม่บน AWS ที่พร้อมใช้งานสูงและ\nปรับขนาดได้เพื่อป้องกันเหตุการณ์ที่คล้ายกัน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "บริษัทมีเซนเซอร์มากกว่า **10,000 ตัว** ส่งข้อมูลผ่านโปรโตคอล **MQTT** เข้า **Apache Kafka** บน on-premises ซึ่งแปลงข้อมูลแล้วเก็บเป็น object ใน S3\nเมื่อเร็ว ๆ นี้ Kafka ล่ม และบริษัทสูญเสียข้อมูลเซนเซอร์ระหว่างการกู้ระบบ\nสถาปนิกต้องออกแบบบน AWS ที่ **highly available และ scalable** เพื่อป้องกันเหตุการณ์คล้ายกัน\nโซลูชันใดตอบโจทย์นี้?",
     "optionsTh": {
-      "A": "เปิดตัวอินสแตนซ์ Amazon EC2 สองตัวเพื่อโฮสต์เซิร์ฟเวอร์ Kafka ในโหมดแอ็คทีฟ/สแตนด์บาย\nการกำหนดค่าระหว่าง Availability Zones สองตัว สร้างชื่อโดเมนในเส้นทาง Amazon\n53. สร้างนโยบาย Route 53 failover กำหนดเส้นทางเซ็นเซอร์เพื่อส่งข้อมูลไปยัง\nชื่อโดเมน",
-      "B": "ย้ายเซิร์ฟเวอร์ on-premises Kafka ไปยัง Amazon Managed Streaming สำหรับ Apache\nKafka (Amazon MSK) สร้าง Network Load Balancer (NLB) ที่ชี้ไปที่\nAmazon MSK โบรกเกอร์ เปิดใช้งานการตรวจสอบสภาพ NLB กำหนดเส้นทางเซ็นเซอร์เพื่อส่งข้อมูลไป\nNLB.",
-      "C": "ปรับใช้ AWS IoT Core และเชื่อมต่อกับข้อมูล Amazon Kinesis\nสตรีมการจัดส่ง Firehose ใช้ฟังก์ชัน AWS Lambda เพื่อจัดการข้อมูล\nการเปลี่ยนแปลง กำหนดเส้นทางเซ็นเซอร์เพื่อส่งข้อมูลไปยัง AWS IoT Core.",
-      "D": "ปรับใช้ AWS IoT Core และเปิดใช้งานอินสแตนซ์ Amazon EC2 เพื่อโฮสต์เซิร์ฟเวอร์ Kafka\nกำหนดค่า AWS IoT Core เพื่อส่งข้อมูลไปยังอินสแตนซ์ EC2 กำหนดเส้นทางเซ็นเซอร์ไปที่\nส่งข้อมูลไปที่ AWS IoT Core"
+      "A": "เปิด **EC2** สองเครื่องเป็น **Kafka** แบบ **active/standby** ข้าม **AZ** สร้าง **Route** 53 **failover** และให้เซนเซอร์ส่งข้อมูลไปยังชื่อโดเมน",
+      "B": "ย้าย **Kafka** ไป **Amazon MSK** และสร้าง **NLB** ชี้ไปยัง **MSK broker** ตั้ง **NLB health check** และให้เซนเซอร์ส่งข้อมูลไป **NLB**",
+      "C": "**Deploy AWS IoT Core** เชื่อมต่อกับ **Kinesis Data Firehose delivery stream**, ใช้ **Lambda** แปลงข้อมูล และให้เซนเซอร์ส่งข้อมูลไป **IoT Core**",
+      "D": "**Deploy AWS IoT Core** และเปิด **EC2** เป็น **Kafka server**, ตั้ง **IoT Core** ส่งข้อมูลไป **EC2** และให้เซนเซอร์ส่งไป **IoT Core**"
     },
-    "answerTh": "คำตอบ C ใช้ AWS IoT Core เป็น managed MQTT ingestion endpoint และ Kinesis Data Firehose เป็น scalable delivery/buffer ไป S3 พร้อม Lambda transformation ช่วยลด single point of failure และ operational work ของ Kafka cluster",
+    "answerTh": "คำตอบ **C** — **IoT Core** รับ **MQTT** จากเซนเซอร์จำนวนมากแบบ **managed** และ **scale** ได้ **Firehose** เก็บข้อมูลลง **S3** อย่างทนทาน และ **Lambda** แปลงข้อมูลได้โดยไม่มีเซิร์ฟเวอร์ที่ต้องดูแลเอง",
     "distractorsTh": {
-      "A": "ต้องดูแล Kafka brokers/replication/operations เองและ failover DNS ไม่ได้แก้ backlog/data handling เท่า managed ingestion",
-      "B": "NLB ไม่ได้แก้ Kafka scaling/replication และไม่ใช่ load-balancing protocol-aware clients โดยตรง",
-      "D": "ยังมี EC2 single point of failure"
+      "A": "**active/standby** บน **EC2** ที่ดูแลเองเพิ่มความเสี่ยงสูญเสียข้อมูลระหว่างการ **failover** และยังไม่ **scale**",
+      "B": "**NLB** ชี้ไป **MSK broker** โดยตรงไม่ใช่รูปแบบที่ถูกต้องของ **MSK** และไม่มี **service** รับ **MQTT** จากเซนเซอร์",
+      "D": "**Kafka** บน **EC2** ยังต้องดูแลเอง และ **IoT Core** ไม่ได้ออกแบบให้ส่งข้อมูลไป **EC2** เป็นส่วนหนึ่งของ **pipeline** ที่ทนทาน"
     },
-    "shortNoteTh": "• IoT Core managed MQTT broker รับ device connections และ IoT rules route messages\n• Firehose buffers/batches delivery to S3; Lambda transform ทำ normalize records\n• Set retries/error backup destination and monitor delivery failures\n• Device QoS, offline buffering, certificate provisioning และ throttling quotas ต้องพิจารณา",
-    "overviewTh": "ย้าย device endpoint ไป IoT Core → rule route ไป Firehose → Lambda transform → S3 destination → ตั้ง backup/error prefix และ alarms",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS IoT Core** รับ **MQTT** จากเซนเซอร์จำนวนมาก\n• **Kinesis Data Firehose** เก็บข้อมูลลง **S3** แบบ **managed**\n• **Lambda** แปลงข้อมูลตามต้องการ\n• ตัวหลอก: **Kafka** บน **EC2 active/standby**, **MSK** + **NLB** และ **IoT Core** + **Kafka** บน **EC2**",
+    "overviewTh": "ดีไซน์ที่ชนะรับ MQTT แบบ managed และไม่สูญเสียข้อมูล:\n1) เซนเซอร์ส่ง MQTT เข้า IoT Core\n2) Firehose รับข้อมูลและเรียก Lambda แปลง\n3) ผลลัพธ์เก็บลง S3\nภาพด้านล่างแบ่งเป็นสามชั้น: เซนเซอร์ → IoT Core → Firehose + Lambda → S3",
     "overviewFlow": [
-      "Sensors MQTT",
-      "AWS IoT Core managed endpoint",
-      "Firehose buffer + Lambda transform",
-      "S3 data lake"
+      "เซนเซอร์ส่ง MQTT ไป IoT Core",
+      "IoT Core ส่งข้อมูลไป Firehose",
+      "Lambda แปลงข้อมูลระหว่างทาง",
+      "ผลลัพธ์ถูกเก็บลง S3"
     ],
-    "memoryTipTh": "MQTT ingestion scale สูงและไม่อยากดูแล Kafka = IoT Core + Firehose + Lambda transform",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · เซนเซอร์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เซนเซอร์มากกว่า 10,000 ตัว",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่งข้อมูลผ่าน MQTT",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การรับและการประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS IoT Core + Lambda แปลงข้อมูล",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับ MQTT แบบ managed",
+                  "detail": "scale ได้"
+                },
+                {
+                  "title": "แปลงข้อมูลด้วย Lambda",
+                  "detail": "ไม่มีเซิร์ฟเวอร์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Kinesis Data Firehose → Amazon S3",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ส่งข้อมูลลง S3",
+                  "detail": "ทนทาน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "เซนเซอร์ส่ง MQTT ไป IoT Core",
+        "Firehose ส่งผลลัพธ์ที่แปลงแล้วลง S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "เซนเซอร์ MQTT จำนวนมากที่ต้องไม่สูญข้อมูลและ scale ได้ → IoT Core + Firehose + Lambda + S3 (ไม่ใช่ Kafka บน EC2, MSK ผ่าน NLB หรือ IoT Core ส่งไป EC2)",
     "references": [
       {
-        "label": "IoT Core rules",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html"
+        "label": "AWS IoT Core: rules and Firehose action",
+        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/iot-firehose-rule.html"
       },
       {
-        "label": "Firehose delivery streams",
-        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+        "label": "Amazon Data Firehose: Lambda transformation",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html"
       }
     ],
     "sourceTermsEn": [
-      "Network Load Balancer",
-      "Availability Zones",
-      "Availability Zone",
-      "Route 53 failover",
-      "Amazon Kinesis",
+      "10,000 sensors",
+      "Message Queuing Telemetry Transport (MQTT) protocol",
+      "Apache Kafka server",
+      "Amazon S3 bucket",
+      "highly available and scalable",
+      "Amazon Managed Streaming for Apache Kafka (Amazon MSK)",
+      "Network Load Balancer (NLB)",
       "AWS IoT Core",
-      "health check",
-      "Health check",
-      "on-premises",
-      "Amazon EC2",
-      "AWS Lambda",
-      "Amazon S3",
-      "S3 bucket",
-      "Firehose",
-      "Route 53",
-      "Kinesis",
-      "Amazon",
-      "Lambda",
-      "Kafka",
-      "MQTT",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "MSK",
-      "NLB",
-      "S3"
+      "Amazon Kinesis Data Firehose",
+      "AWS Lambda function",
+      "AWS IoT Greengrass"
     ],
     "sourceGlossaryTh": [
-      {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "Route 53 failover",
-        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
-      },
-      {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-      },
-      {
-        "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
-      },
-      {
-        "term": "health check",
-        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Firehose",
-        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
-      },
-      {
-        "term": "Route 53",
-        "meaning": "บริการ DNS ของ AWS สำหรับจัดการชื่อโดเมนและ routing policy"
-      },
-      {
-        "term": "Kafka",
-        "meaning": "แพลตฟอร์ม distributed event streaming ที่จัดเก็บ event streams และให้ consumer อ่าน"
-      },
       {
         "term": "MQTT",
-        "meaning": "โปรโตคอลส่งข้อความแบบ publish/subscribe ขนาดเล็ก นิยมใช้กับ IoT"
+        "meaning": "โปรโตคอลข้อความเบาสำหรับ IoT ที่ใช้ publish/subscribe"
       },
       {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "MSK",
-        "meaning": "Amazon Managed Streaming for Apache Kafka คือบริการ Kafka แบบ managed บน AWS"
-      },
-      {
-        "term": "NLB",
-        "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
+        "term": "Apache Kafka",
+        "meaning": "ระบบสตรีมข้อความแบบกระจายสำหรับการรับและประมวลผลข้อมูลจำนวนมาก"
       }
-    ]
+    ],
+    "format": 2
   },
   "238": {
-    "stemTh": "บริษัทแห่งหนึ่งเพิ่งเริ่มโฮสต์ปริมาณงานแอปพลิเคชันใหม่ใน AWS Cloud บริษัท\nกำลังใช้อินสแตนซ์ Amazon EC2 ระบบไฟล์ Amazon Elastic File System (Amazon EFS) และ\nอินสแตนซ์ฐานข้อมูล Amazon RDS\nเพื่อให้เป็นไปตามข้อกำหนดด้านกฎระเบียบและธุรกิจ บริษัทต้องทำการเปลี่ยนแปลงดังต่อไปนี้\nสำหรับการสำรองข้อมูล:\nการสำรองข้อมูลจะต้องได้รับการเก็บรักษาตามความต้องการรายวัน รายสัปดาห์ และรายเดือนที่กำหนดเอง\nการสำรองข้อมูลจะต้องถูกจำลองแบบไปยัง AWS Region อื่นอย่างน้อยหนึ่งรายการทันทีหลังจากการจับภาพ\nโซลูชันการสำรองข้อมูลต้องมีแหล่งเดียวของสถานะการสำรองข้อมูลทั่วทั้ง AWS\nสิ่งแวดล้อม\nโซลูชันการสำรองข้อมูลจะต้องส่งการแจ้งเตือนทันทีเมื่อทรัพยากรใดๆ ล้มเหลว\nการสำรองข้อมูล\nการรวมกันของขั้นตอนใดจะเป็นไปตามข้อกำหนดเหล่านี้โดยมีจำนวนการปฏิบัติงานน้อยที่สุด\nค่าใช้จ่าย? (เลือกสามข้อ)",
+    "stemTh": "บริษัทเริ่มใช้ workload ใหม่บน AWS โดยมี EC2, **Amazon EFS** และ **RDS DB instance** เพื่อให้เป็นไปตามกฎระเบียบและธุรกิจ บริษัทต้อง:\n- เก็บ backup ตามกฎรายวัน รายสัปดาห์ และรายเดือนที่กำหนดเอง\n- คัดลอก backup ไปยัง Region อื่นอย่างน้อยหนึ่งแห่ง**ทันทีหลังสร้าง**\n- มีแหล่งข้อมูลสถานะ backup เดียวทั้งสภาพแวดล้อม\n- ส่งการแจ้งเตือนทันทีเมื่อ backup ของทรัพยากรใดล้มเหลว\nชุดขั้นตอนใดสามข้อที่ตอบโจทย์นี้โดย**ภาระการดำเนินงานน้อยที่สุด**? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "สร้างแผนการสำรองข้อมูล AWS พร้อมด้วยกฎการสำรองข้อมูลสำหรับแต่ละ\nข้อกำหนดการเก็บรักษา",
-      "B": "กำหนดค่าแผนการสำรองข้อมูล AWS เพื่อคัดลอกการสำรองข้อมูลไปยัง Region อื่น",
-      "C": "สร้างฟังก์ชัน AWS Lambda เพื่อจำลองการสำรองข้อมูลไปยัง Region อื่นและส่ง\nการแจ้งเตือนหากเกิดความล้มเหลว",
-      "D": "เพิ่มหัวข้อ Amazon Simple Notification Service (Amazon SNS) ลงใน\nแผนสำรองเพื่อส่งการแจ้งเตือนสำหรับงานที่เสร็จสิ้นแล้วว่ามี\nสถานะยกเว้น BACKUP_JOB_COMPLETED.",
-      "E": "สร้าง snapshot lifecycle policy ใน Amazon Data Lifecycle Manager (Amazon DLM) ให้สอดคล้องกับข้อกำหนดการเก็บรักษาแต่ละข้อ",
-      "F": "ตั้งค่าสแน็ปช็อต RDS ในแต่ละฐานข้อมูล"
+      "A": "สร้าง **AWS Backup plan** ที่มี **backup rule** สำหรับแต่ละกฎการเก็บรักษา",
+      "B": "ตั้ง **AWS Backup plan** ให้ **copy backup** ไปยัง **Region** อื่น",
+      "C": "สร้าง **Lambda function** ที่ **replicate backup** ไป **Region** อื่น และส่งการแจ้งเตือนเมื่อล้มเหลว",
+      "D": "เพิ่ม **SNS topic** ใน **backup plan** เพื่อส่งการแจ้งเตือนสำหรับ **job** ที่เสร็จแล้วซึ่งมีสถานะอื่นที่ไม่ใช่ **BACKUP_JOB_COMPLETED**",
+      "E": "สร้าง **Amazon DLM snapshot lifecycle policy** สำหรับแต่ละกฎการเก็บรักษา",
+      "F": "ตั้ง **RDS snapshot** ให้แต่ละฐานข้อมูล"
     },
-    "answerTh": "คำตอบ A, B, D ใช้ AWS Backup รวม policies/schedules/retention และ cross-Region copy ไว้ศูนย์กลาง พร้อมแจ้งสถานะงานผ่าน SNS เมื่อ job ไม่สำเร็จ ทำให้ไม่ต้องเขียน replication automation เอง",
+    "answerTh": "คำตอบ **A**, **B**, **D** — **AWS Backup plan** รองรับหลาย **rule** สำหรับการเก็บรักษาแบบรายวัน/สัปดาห์/เดือน, **copy** ไป **Region** อื่นได้ในตัว และ **SNS** ในแผนแจ้งเตือนเมื่อ **job** ไม่สำเร็จ โดยมีสถานะรวมเดียวจาก **AWS Backup**",
     "distractorsTh": {
-      "C": "Lambda ทำซ้ำความสามารถ AWS Backup และเพิ่ม maintenance",
-      "E": "DLM ครอบคลุม EBS/EC2 snapshots แต่ไม่รวม EFS/RDS ใน unified backup view",
-      "F": "manual snapshots ต่อ DB แยกการจัดการและไม่ตอบ EC2/EFS"
+      "C": "**Lambda** ที่ **replicate** เองต้องดูแลและจัดการความล้มเหลวเอง ภาระมากกว่า **AWS Backup**",
+      "E": "**DLM** รองรับ **EBS snapshot** เท่านั้น ไม่รองรับ **EFS** และ **RDS** และไม่ให้สถานะรวมเดียว",
+      "F": "**RDS snapshot** แยกทีละฐานข้อมูลไม่มีแหล่งสถานะรวม และไม่ครอบคลุม **EFS** หรือ **EC2** ในแผนเดียว"
     },
-    "shortNoteTh": "• AWS Backup supports centralized backup plans, vaults, copy actions and restore workflows\n• Daily/weekly/monthly rules แยก retention windows ได้\n• Notifications configure ผ่าน AWS Backup events/vault notifications + SNS/EventBridge; ตรวจสถานะ failed/expired jobs\n• Cross-Region copy timing ขึ้นกับ resource/backup completion ไม่ได้เกิดทันทีแบบ synchronous",
-    "overviewTh": "สร้าง backup plan rules ตาม daily/weekly/monthly retention → เพิ่ม copy action ไป vault Region สำรอง → ตั้ง failure notifications ผ่าน SNS/EventBridge → ตรวจ dashboard/report ข้าม resources",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Backup plan** รวม **backup rule** หลายกฎ และ **copy** ข้าม **Region**\n• **Backup job status** ใช้แจ้งเตือนเมื่อไม่สำเร็จผ่าน **SNS**\n• **Single source** สถานะ **backup** ทั้ง **EC2**, **EFS** และ **RDS**\n• ตัวหลอก: **Lambda replicate** เอง, **DLM** และ **RDS snapshot** แยก",
+    "overviewTh": "ดีไซน์ที่ชนะให้ AWS Backup จัดการทั้งหมดในที่เดียว:\n1) backup plan ที่มีกฎรายวัน สัปดาห์ และเดือน\n2) copy ไป Region อื่นทันที\n3) SNS แจ้งเตือนเมื่อ backup job ไม่สำเร็จ\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2, EFS และ RDS → AWS Backup plan → Region หลัก และ Region สำรอง พร้อม SNS",
     "overviewFlow": [
-      "AWS Backup plan rules",
-      "EC2 + EFS + RDS backup jobs",
-      "Cross-Region vault copies",
-      "SNS alert for failed jobs"
+      "AWS Backup สำรอง EC2, EFS และ RDS ตามกฎ",
+      "copy backup ไป Region อื่นทันที",
+      "สถานะรวมอยู่ใน AWS Backup",
+      "SNS แจ้งเตือนเมื่อ job ไม่สำเร็จ"
     ],
-    "memoryTipTh": "backup หลายบริการและ retention หลากหลาย = AWS Backup; region copy อยู่ใน plan; failures แจ้งผ่าน SNS/EventBridge",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทรัพยากร",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2, EFS และ RDS DB instance",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ต้องสำรองตามกฎ",
+                  "detail": "รายวัน สัปดาห์ เดือน"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · แผน backup",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Backup plan + backup rules",
+              "tag": "ตามคำตอบ A และ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "กฎการเก็บรักษาหลายกฎ",
+                  "detail": "ตามคำตอบ A"
+                },
+                {
+                  "title": "Copy ไป Region อื่น",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · สถานะและแจ้งเตือน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS Backup สถานะรวม + SNS",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "แหล่งสถานะเดียว",
+                  "detail": "ทั้งสภาพแวดล้อม"
+                },
+                {
+                  "title": "แจ้งเตือนเมื่อไม่สำเร็จ",
+                  "detail": "ผ่าน SNS"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "AWS Backup สำรองทรัพยากรตามแผนและ copy ไป Region อื่น",
+        "SNS แจ้งเตือนเมื่อ backup job ไม่สำเร็จ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "backup ข้ามบริการหลายตัวด้วยกฎหลายระดับ, copy ไป Region อื่น, สถานะรวมและแจ้งเตือน → AWS Backup plan + copy Region + SNS (ไม่ใช่ Lambda เอง, DLM หรือ RDS snapshot แยก)",
     "references": [
       {
-        "label": "AWS Backup plans",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/about-backup-plans.html"
+        "label": "AWS Backup: creating a backup plan",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup-plan.html"
       },
       {
-        "label": "Cross-Region backup copies",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/cross-region-backup.html"
-      },
-      {
-        "label": "AWS Backup notifications",
-        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/monitoring.html"
+        "label": "AWS Backup: notifications with SNS",
+        "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/sns-notifications.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon EC2",
-      "Amazon EFS",
-      "Amazon RDS",
-      "Amazon SNS",
-      "AWS Lambda",
-      "Snapshot",
-      "Amazon",
-      "Lambda",
-      "RDS DB",
-      "Region",
-      "LEAST",
-      "AWS",
-      "aws",
-      "DLM",
-      "ec2",
-      "EC2",
-      "EFS",
-      "RDS",
-      "SNS",
-      "DB"
+      "Amazon EC2 instances",
+      "Amazon Elastic File System",
+      "Amazon RDS DB instances",
+      "custom daily, weekly, and monthly requirements",
+      "replicated to at least one other AWS Region immediately after capture",
+      "single source of backup status",
+      "immediate notifications upon failure",
+      "AWS Backup plan",
+      "Amazon Data Lifecycle Manager",
+      "BACKUP_JOB_COMPLETED",
+      "Amazon Simple Notification Service"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
+        "term": "AWS Backup plan",
+        "meaning": "ชุดกฎการ backup ที่กำหนดความถี่ การเก็บรักษา และการ copy ข้าม Region"
       },
       {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "RDS DB",
-        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DLM",
-        "meaning": "Data Lifecycle Manager ใช้ automate lifecycle ของ EBS snapshots และ AMIs ตาม policy"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "BACKUP_JOB_COMPLETED",
+        "meaning": "สถานะของ backup job ที่สำเร็จ ใช้ตรวจว่า job ใดไม่สำเร็จ"
       }
-    ]
+    ],
+    "format": 2
   },
   "239": {
-    "stemTh": "บริษัทแห่งหนึ่งกำลังพัฒนาอุปกรณ์รายงานยีนที่จะรวบรวมข้อมูลจีโนมเพื่อช่วย\nนักวิจัยที่รวบรวมข้อมูลตัวอย่างจำนวนมากจากประชากรที่หลากหลาย อุปกรณ์ก็จะ\nผลักดันข้อมูลจีโนมทุกวินาทีไปยังแพลตฟอร์มข้อมูลที่จะต้องดำเนินการและ\n`8 กิโลไบต์`\nวิเคราะห์ข้อมูลและให้ข้อมูลกลับไปยังนักวิจัย แพลตฟอร์มข้อมูลจะต้องเป็นไปตาม\nข้อกำหนดต่อไปนี้:\nให้การวิเคราะห์ข้อมูลจีโนมขาเข้าแบบใกล้เคียงเรียลไทม์\nตรวจสอบให้แน่ใจว่าข้อมูลมีความยืดหยุ่น ขนาน และคงทน\nส่งมอบผลลัพธ์การประมวลผลไปยังคลังข้อมูล\nสถาปนิกโซลูชันควรใช้กลยุทธ์ใดเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทพัฒนาอุปกรณ์รายงานยีนที่เก็บข้อมูลจีโนม โดยอุปกรณ์ส่งข้อมูลจีโนม **8 KB** ทุกวินาทีไปยังแพลตฟอร์มข้อมูลที่ต้องประมวลผลและวิเคราะห์\nแพลตฟอร์มต้องมีข้อกำหนด:\n- ให้การวิเคราะห์แบบ near-real-time ของข้อมูลที่เข้ามา\n- ข้อมูลต้องยืดหยุ่น ทำงานแบบขนาน และทนทาน\n- ส่งผลการประมวลผลไปยัง data warehouse\nสถาปนิกควรใช้กลยุทธ์ใด?",
     "optionsTh": {
-      "A": "ใช้ Amazon Kinesis Data Firehose เพื่อรวบรวมข้อมูลเซ็นเซอร์ขาเข้า วิเคราะห์\nข้อมูลด้วยไคลเอนต์ Kinesis และบันทึกผลลัพธ์ไปยังอินสแตนซ์ Amazon RDS",
-      "B": "ใช้ Amazon Kinesis Data Streams เพื่อรวบรวมข้อมูลเซ็นเซอร์ขาเข้า\nวิเคราะห์ข้อมูลด้วยไคลเอนต์ Kinesis และบันทึกผลลัพธ์ลงใน\nคลัสเตอร์ Amazon Redshift โดยใช้ Amazon EMR.",
-      "C": "ใช้ Amazon S3 เพื่อรวบรวมข้อมูลอุปกรณ์ขาเข้า วิเคราะห์ข้อมูลจาก Amazon\nSQS พร้อมด้วย Kinesis และบันทึกผลลัพธ์ลงในคลัสเตอร์ Amazon Redshift",
-      "D": "ใช้ Amazon API Gateway เพื่อใส่คำขอลงใน Amazon SQS queue วิเคราะห์\nข้อมูลด้วยฟังก์ชัน AWS Lambda และบันทึกผลลัพธ์ลงใน Amazon Redshift\nคลัสเตอร์โดยใช้ Amazon EMR"
+      "A": "ใช้ **Kinesis Data Firehose** รับข้อมูล, วิเคราะห์ด้วย **Kinesis clients** และบันทึกผลลง **RDS instance**",
+      "B": "ใช้ **Kinesis Data Streams** รับข้อมูล, วิเคราะห์ด้วย **Kinesis clients** และบันทึกผลลง **Amazon Redshift cluster** โดยใช้ **EMR**",
+      "C": "ใช้ **S3** รับข้อมูลอุปกรณ์, วิเคราะห์ข้อมูลจาก **SQS** ด้วย **Kinesis** และบันทึกผลลง **Redshift cluster**",
+      "D": "ใช้ **API Gateway** ส่งคำขอเข้า **SQS queue**, วิเคราะห์ด้วย **Lambda function** และบันทึกผลลง **Redshift cluster** โดยใช้ **EMR**"
     },
-    "answerTh": "คำตอบ B ใช้ Kinesis Data Streams เป็น durable, scalable streaming backbone ที่อ่าน parallel ได้หลาย consumers; Kinesis clients ทำ near-real-time processing แล้วส่งผลเข้า Amazon Redshift เพื่อ analytics/warehouse",
+    "answerTh": "คำตอบ **B** — **Kinesis Data Streams** รับข้อมูลแบบ **near-real-time** ขนานและทนทานด้วย **shard** และ **Kinesis clients** ประมวลผลได้ ผลลัพธ์ลง **Redshift** (**data warehouse**) ผ่าน **EMR** ตามโจทย์",
     "distractorsTh": {
-      "A": "Firehose จัดการ delivery ได้ดีแต่ไม่ใช่ source stream สำหรับ multiple parallel consumers/clients ตามโจทย์ และ RDS ไม่ใช่ warehouse",
-      "C": "S3/SQS เป็น architecture คนละรูปแบบและไม่ได้ให้ stream processing ตรงตาม requirement",
-      "D": "SQS/Lambda ทำได้ในบาง workload แต่ตัวเลือกใช้ EMR เพิ่ม overhead และไม่ใช่ Kinesis stream analytics path"
+      "A": "**Firehose** เป็นการส่งต่อข้อมูลแบบ **batch** ไม่ใช่การประมวลผลแบบ **parallel** และ **RDS** ไม่ใช่ **data warehouse**",
+      "C": "**S3** ไม่ได้รับ **stream** จากอุปกรณ์โดยตรงและ **SQS** ไม่ใช่แหล่งข้อมูลของ **Kinesis** ตามโจทย์",
+      "D": "**API Gateway** + **SQS** + **Lambda** ไม่ได้ให้ความขนานและ **throughput** ตามข้อกำหนดนี้ และ **Redshift** ที่ใช้ **EMR** ไม่ตรงกับ **pipeline** ปกติ"
     },
-    "shortNoteTh": "• Kinesis Data Streams retains records and supports multiple consumer applications\n• Shards/On-Demand mode determine throughput; enhanced fan-out gives dedicated consumer bandwidth\n• EMR/Spark can consume and transform stream batches before loading warehouse\n• Exactly-once semantics require careful checkpoints/idempotent Redshift writes",
-    "overviewTh": "devices publish to Kinesis Data Streams → parallel consumers analyze/aggregate → EMR processing writes batch/stream results to Redshift → monitor shard lag and warehouse ingestion",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Kinesis Data Streams** รับข้อมูลสตรีมแบบ **parallel** และทนทาน\n• **Kinesis clients** อ่านและประมวลผลข้อมูลจาก **stream**\n• **Amazon Redshift data warehouse** ปลายทางของผลลัพธ์\n• ตัวหลอก: **Firehose** + **RDS**, **S3** + **SQS** และ **API Gateway** + **SQS** + **Lambda**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ข้อมูลสตรีมแบบ near-real-time แล้วเข้า data warehouse:\n1) อุปกรณ์ส่งข้อมูลเข้า Kinesis Data Streams\n2) Kinesis clients ประมวลผลแบบขนาน\n3) ผลลัพธ์ลง Redshift\nภาพด้านล่างแบ่งเป็นสามชั้น: อุปกรณ์ → Kinesis Data Streams → Kinesis clients (EMR) → Redshift",
     "overviewFlow": [
-      "Genomic devices",
-      "Kinesis Data Streams",
-      "Parallel near-real-time analytics",
-      "EMR load to Redshift"
+      "อุปกรณ์ส่งข้อมูลจีโนมเข้า Kinesis Data Streams",
+      "Kinesis clients ประมวลผลข้อมูลขนาน",
+      "ผลลัพธ์ถูกส่งไป EMR",
+      "ผลลัพธ์บันทึกลง Redshift"
     ],
-    "memoryTipTh": "หลาย consumers ต้อง stream durable/parallel ก่อนส่ง warehouse = Kinesis Data Streams → analytics → Redshift",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · อุปกรณ์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อุปกรณ์รายงานยีน",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่งข้อมูลจีโนม 8 KB ทุกวินาที",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การรับและการประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Kinesis Data Streams + Kinesis clients (EMR)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับแบบขนานและทนทาน",
+                  "detail": "ตามคำตอบ B"
+                },
+                {
+                  "title": "วิเคราะห์แบบ near-real-time",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · คลังข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Redshift (data warehouse)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รับผลลัพธ์การประมวลผล",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "อุปกรณ์ส่งข้อมูลเข้า Kinesis Data Streams",
+        "ผลลัพธ์จากการประมวลผลถูกส่งเข้า Redshift"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ข้อมูลสตรีมจากอุปกรณ์จำนวนมาก วิเคราะห์ near-real-time และส่งเข้า data warehouse → Kinesis Data Streams + Kinesis clients + Redshift (ไม่ใช่ Firehose + RDS, S3 + SQS หรือ API Gateway + SQS + Lambda)",
     "references": [
       {
-        "label": "Kinesis Data Streams overview",
+        "label": "Amazon Kinesis Data Streams",
         "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
       },
       {
-        "label": "Kinesis consumers",
-        "url": "https://docs.aws.amazon.com/streams/latest/dev/building-consumers.html"
+        "label": "Amazon Redshift",
+        "url": "https://docs.aws.amazon.com/redshift/latest/gsg/getting-started.html"
       }
     ],
     "sourceTermsEn": [
+      "gene reporting device",
+      "genomic information",
+      "genomic data every second",
+      "data platform",
+      "near-real-time analytics",
+      "flexible, parallel, and durable",
+      "data warehouse",
+      "Amazon Kinesis Data Firehose",
       "Amazon Kinesis Data Streams",
-      "Amazon API Gateway",
       "Amazon Redshift",
-      "Amazon Kinesis",
-      "API Gateway",
+      "Amazon EMR",
       "Amazon RDS",
-      "Amazon SQS",
-      "AWS Lambda",
-      "Amazon S3",
-      "Firehose",
-      "Redshift",
-      "Kinesis",
-      "Amazon",
-      "Lambda",
-      "queue",
-      "API",
-      "AWS",
-      "aws",
-      "EMR",
-      "RDS",
-      "SQS",
-      "KB",
-      "S3"
+      "Amazon API Gateway",
+      "Amazon SQS"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon Kinesis Data Streams",
-        "meaning": "durable streaming ingestion buffer แยก producers จาก consumers"
+        "term": "Kinesis Data Streams",
+        "meaning": "บริการสตรีมข้อมูลที่รับและอ่านข้อมูลแบบขนานด้วย shard"
       },
       {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "Amazon Redshift",
-        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
-      },
-      {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "Firehose",
-        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
-      },
-      {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "EMR",
-        "meaning": "บริการ managed cluster สำหรับ big data frameworks เช่น Apache Spark"
-      },
-      {
-        "term": "KB",
-        "meaning": "กิโลไบต์ หน่วยวัดขนาดข้อมูล"
+        "term": "Data warehouse",
+        "meaning": "ฐานข้อมูลสำหรับการวิเคราะห์และรายงานข้อมูลจำนวนมาก เช่น Redshift"
       }
-    ]
+    ],
+    "format": 2
   },
   "240": {
-    "stemTh": "สถาปนิกโซลูชันจำเป็นต้องกำหนดสถาปัตยกรรมอ้างอิงสำหรับโซลูชันสำหรับสามระดับ\nแอพพลิเคชั่นกับเว็บ แอปพลิเคชันและชั้นข้อมูล NoSQL สถาปัตยกรรมอ้างอิงจะต้อง\nตรงตามข้อกำหนดต่อไปนี้:\nHigh availability ภายใน AWS Region\nสามารถเฟลโอเวอร์ใน 1 นาทีไปยัง AWS Region อื่นสำหรับการกู้คืนความเสียหาย\nมอบโซลูชันที่มีประสิทธิภาพสูงสุดพร้อมทั้งลดผลกระทบต่อประสบการณ์ผู้ใช้ให้เหลือน้อยที่สุด\nขั้นตอนใดที่จะเป็นไปตามข้อกำหนดเหล่านี้ (เลือกสามรายการ)",
+    "stemTh": "สถาปนิกต้องกำหนด reference architecture สำหรับแอปสามชั้นที่มี web, application และ **NoSQL** data layer ตามข้อกำหนดนี้:\n- High availability ภายใน AWS Region\n- Fail over ไป AWS Region อื่นเพื่อ disaster recovery ภายใน **1 นาที**\n- ให้โซลูชันที่มีประสิทธิภาพสูงสุด และลดผลกระทบต่อประสบการณ์ผู้ใช้\nชุดขั้นตอนใดสามข้อที่ตอบโจทย์นี้? (เลือกสามข้อ)",
     "optionsTh": {
-      "A": "ใช้นโยบาย Amazon Route 53 weighted routing ตั้งค่าเป็น 100/0 สำหรับสองนโยบายที่เลือก\nRegions. ตั้งค่า Time to Live (TTL) เป็น 1 ชั่วโมง",
-      "B": "ใช้นโยบาย Amazon Route 53 failover routing สำหรับการเฟลโอเวอร์จาก\nRegion หลักไปยังการกู้คืนระบบ Region ตั้งเวลาไลฟ์ (TTL)\nสูงสุด 30 วินาที",
-      "C": "ใช้ตารางสากลภายใน Amazon DynamoDB เพื่อให้สามารถเข้าถึงข้อมูลได้\nใน Regions.",
-      "D": "ที่เลือก 2 รายการสำรองข้อมูลจากตาราง Amazon DynamoDB ใน Region หลักทุกๆ 60\nนาที แล้วเขียนข้อมูลไปที่ Amazon S3 ใช้ S3 cross-Region replication เพื่อ\nคัดลอกข้อมูลจาก Region หลักไปยังการกู้คืนระบบ Region มีสคริปต์\nนำเข้าข้อมูลไปยัง DynamoDB ในสถานการณ์การกู้คืนระบบ",
-      "E": "ใช้โมเดล hot standby โดยใช้ Auto Scaling groups สำหรับเว็บ\nและเลเยอร์แอปพลิเคชันใน Availability Zones หลายตัวใน\nRegions. ใช้โซน Reserved Instances สำหรับจำนวนขั้นต่ำ\nเซิร์ฟเวอร์และ On-Demand Instances สำหรับทรัพยากรเพิ่มเติมใดๆ",
-      "F": "ใช้ Auto Scaling groups สำหรับเว็บและเลเยอร์แอปพลิเคชันในหลายความพร้อมใช้งาน\nโซนใน Regions ใช้ Spot Instances สำหรับรีซอร์สที่ต้องการ"
+      "A": "ใช้ **Route** 53 **weighted routing policy** ที่ตั้ง 100/0 ระหว่างสอง **Region** และตั้ง **TTL** เป็น 1 ชั่วโมง",
+      "B": "ใช้ **Route** 53 **failover routing policy** จาก **Region** หลักไป **Region DR** และตั้ง **TTL** เป็น 30 วินาที",
+      "C": "ใช้ **DynamoDB global table** เพื่อให้เข้าถึงข้อมูลได้จากทั้งสอง **Region**",
+      "D": "สำรองข้อมูลจาก **DynamoDB** ทุก 60 นาทีไป **S3**, ใช้ **S3 cross-Region replication** และให้สคริปต์ **import** เข้า **DynamoDB** เมื่อเกิดเหตุ",
+      "E": "ใช้ **hot standby model** ด้วย **Auto Scaling group** ของ **web** และ **application layer** ข้าม **AZ** ใน **Region** ทั้งสอง โดยใช้ **zonal Reserved Instances** สำหรับจำนวนขั้นต่ำและ **On-Demand** สำหรับส่วนที่เพิ่ม",
+      "F": "ใช้ **Auto Scaling group** ของ **web** และ **application layer** ข้าม **AZ** ใน **Region** ทั้งสอง และใช้ **Spot Instances** สำหรับทรัพยากรที่ต้องการ"
     },
-    "answerTh": "คำตอบ B, C, E ใช้ Route 53 health-based failover กับ TTL 30 วินาที, DynamoDB Global Tables เพื่อลด data recovery delay และ hot standby ที่มี minimum ASG capacity ในทั้งสอง Regions เพื่อให้ DR พร้อมตอบ traffic เร็ว",
+    "answerTh": "คำตอบ **B**, **C**, **E** — **Route** 53 **failover** กับ **TTL** สั้นทำให้สลับไป **DR** ได้เร็วภายใน 1 นาที, **DynamoDB global table** ให้ข้อมูลพร้อมในทั้งสอง **Region** และ **hot standby** ด้วย **ASG** ข้าม **AZ** ให้ความพร้อมใช้งานพร้อมประหยัดด้วย **zonal RI**",
     "distractorsTh": {
-      "A": "TTL 1 ชั่วโมงขัดกับ failover ภายใน 1 นาที",
-      "D": "hourly backup มี RPO เกินเป้าหมายและต้อง restore/import data",
-      "F": "Spot interruption เสี่ยงต่อ standby capacity ใน DR"
+      "A": "**weighted** 100/0 ไม่ได้ **failover** อัตโนมัติ และ **TTL** 1 ชั่วโมงทำให้ **DNS** ค้างนานเกิน 1 นาที",
+      "D": "**backup** ทุก 60 นาทีมี **RPO** สูง และการ **import** ด้วยสคริปต์ไม่ถึง **failover** ภายใน 1 นาที",
+      "F": "**Spot Instances** อาจถูกเรียกคืนกลางคัน ไม่เหมาะกับ **DR** ที่ต้องพร้อมใช้งานเสมอ"
     },
-    "shortNoteTh": "• Route 53 TTL สั้นช่วยให้ DNS changes propagate เร็วขึ้น แต่ resolver/client caching ยังทำให้เวลาแตกต่าง\n• Global Tables replicate data multi-Region; conflict handling/consistency ต้องออกแบบ\n• Hot standby ต้องมี compute/network/app deployment พร้อมและทดสอบ failover\n• On-Demand/Reserved capacity choices ควร balance cost กับ capacity assurance",
-    "overviewTh": "deploy hot standby app tiers ใน secondary Region → ใช้ DynamoDB Global Tables → Route 53 failover records TTL 30s พร้อม health checks → ซ้อม regional failover/failback",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Route** 53 **failover** สลับ **Region** เมื่อ **primary** ไม่ผ่าน **health check**\n• **TTL** สั้น ทำให้ **DNS** เปลี่ยนได้เร็ว\n• **DynamoDB global table** ซิงก์ข้อมูลระหว่าง **Region**\n• **Hot standby** ด้วย **ASG** และ **zonal RI** ประหยัดขึ้น\n• ตัวหลอก: **weighted** 100/0 + **TTL** 1 ชม., **backup** + **script** และ **Spot**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ DR ภายใน 1 นาทีและประหยัด:\n1) DynamoDB global table ทำให้ข้อมูลพร้อมทั้งสอง Region\n2) Route 53 failover กับ TTL 30 วินาที สลับเร็ว\n3) hot standby ASG ข้าม AZ ใน DR Region ด้วย zonal RI และ On-Demand\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → Route 53 failover → Region หลัก/DR (ASG + DynamoDB global table)",
     "overviewFlow": [
-      "Primary Region active",
-      "DynamoDB Global Tables replicate",
-      "Secondary Region hot standby",
-      "Route 53 failover with short TTL"
+      "ผู้ใช้เข้า Route 53",
+      "Route 53 failover ไป DR เมื่อ primary ล้มเหลว (TTL 30 วินาที)",
+      "DynamoDB global table มีข้อมูลพร้อมใน DR",
+      "ASG ของ DR รับโหลดด้วย hot standby"
     ],
-    "memoryTipTh": "DR 1 นาทีไม่ใช่ backup/restore: ต้อง hot standby + replicated data + DNS health failover",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้แอปสามชั้น",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DNS ผ่าน Route 53",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การสลับ Region และ compute",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Route 53 failover (TTL 30 วินาที)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สลับไป DR ภายใน 1 นาที",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            },
+            {
+              "label": "ASG hot standby (web + app) ข้าม AZ",
+              "tag": "ตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Zonal RI + On-Demand",
+                  "detail": "ประหยัด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB global table",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ข้อมูลพร้อมทั้งสอง Region",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 failover สลับไป DR เมื่อ primary ล้มเหลว",
+        "DynamoDB global table ทำให้ข้อมูลพร้อมใน DR"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "DR ภายใน 1 นาทีพร้อม NoSQL ข้าม Region และประหยัด → Route 53 failover (TTL สั้น) + DynamoDB global table + hot standby ASG (ไม่ใช่ weighted 100/0, backup + script หรือ Spot)",
     "references": [
       {
-        "label": "Route 53 failover routing",
+        "label": "Route 53: failover routing",
         "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
       },
       {
-        "label": "DynamoDB Global Tables",
+        "label": "DynamoDB global tables",
         "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
       }
     ],
     "sourceTermsEn": [
-      "Route 53 failover routing",
-      "Route 53 weighted routing",
-      "Cross-Region Replication",
-      "Auto Scaling groups",
-      "On-Demand Instances",
-      "Auto Scaling group",
-      "Availability Zones",
-      "Reserved Instances",
-      "Availability Zone",
-      "High availability",
-      "Route 53 failover",
-      "failover routing",
-      "Failover routing",
-      "Weighted routing",
-      "Amazon DynamoDB",
-      "Amazon Route 53",
-      "Spot Instances",
-      "Auto scaling",
-      "Auto Scaling",
-      "cross-Region",
-      "Amazon S3",
-      "On-Demand",
-      "DynamoDB",
-      "Route 53",
-      "Regions",
-      "Amazon",
-      "Region",
-      "NoSQL",
-      "MOST",
-      "Spot",
-      "AWS",
-      "aws",
-      "TTL",
-      "S3"
+      "three-tier applications",
+      "web, application, and NoSQL data layers",
+      "High availability within an AWS Region",
+      "fail over in 1 minute",
+      "disaster recovery",
+      "MOST efficient solution",
+      "Amazon Route 53 weighted routing policy",
+      "failover routing policy",
+      "Time to Live (TTL)",
+      "DynamoDB global table",
+      "hot standby",
+      "zonal Reserved Instances",
+      "Spot Instances"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Route 53 failover routing",
-        "meaning": "กำหนด primary และ secondary แล้วสลับเมื่อ health check แจ้งว่า primary ใช้งานไม่ได้"
+        "term": "Hot standby",
+        "meaning": "สถาปัตยกรรม DR ที่มีทรัพยากรพร้อมรับโหลดอยู่แล้วในอีก Region"
       },
       {
-        "term": "Route 53 weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
-      },
-      {
-        "term": "Cross-Region Replication",
-        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
-      },
-      {
-        "term": "Auto Scaling groups",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "On-Demand Instances",
-        "meaning": "จ่ายตามการใช้งานโดยไม่มีสัญญาระยะยาว"
-      },
-      {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "Reserved Instances",
-        "meaning": "ทางเลือกกำหนด commitment ระยะยาวเพื่อรับส่วนลดค่าใช้จ่าย compute ที่เข้าเงื่อนไข"
-      },
-      {
-        "term": "High availability",
-        "meaning": "production มักใช้ NAT Gateway ต่อ AZ และ route local workloads ไป NAT ใน AZ เดียวกัน; แต่โจทย์ต้องแจ้ง IP เดียวจึงเป็น trade-off"
-      },
-      {
-        "term": "Route 53 failover",
-        "meaning": "DNS health-check routing ที่อาจมี DNS caching/propagation"
-      },
-      {
-        "term": "failover routing",
-        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
-      },
-      {
-        "term": "Weighted routing",
-        "meaning": "แบ่ง DNS responses ไม่ได้ทำ per-invocation split ภายใน Lambda alias"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "Spot Instances",
-        "meaning": "กำลังประมวลผล EC2 ที่ใช้ capacity ส่วนเกินในราคาต่ำกว่า แต่ AWS อาจเรียกคืนได้"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "On-Demand",
-        "meaning": "รูปแบบจ่ายตามการใช้งานจริงโดยไม่ทำ commitment ล่วงหน้า"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "NoSQL",
-        "meaning": "กลุ่มฐานข้อมูลที่ไม่ยึด relational tables แบบดั้งเดิม เช่น key-value, document, graph หรือ wide-column"
-      },
-      {
-        "term": "Spot",
-        "meaning": "capacity ราคาต่ำแต่อาจถูกเรียกคืน"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "TTL",
-        "meaning": "attribute เป็น Unix epoch seconds ที่บอกวันหมดอายุ ระบบลบ expired item asynchronously"
+        "term": "TTL (DNS)",
+        "meaning": "เวลาที่ resolver จำค่า DNS ไว้ ยิ่งสั้นยิ่งสลับ endpoint ได้เร็ว"
       }
-    ]
+    ],
+    "format": 2
   }
 }

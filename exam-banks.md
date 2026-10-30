@@ -9386,7 +9386,7 @@ native failover and fallback capabilities.
 Which solution will meet these requirements MOST cost-effectively?
 A Create an AWS Storage Gateway File Gateway. Schedule daily Windows server
 backups. Save the data to Amazon S3. During a disaster, recover the on-premises
-servers from the backup. During tailback, run the on-premises servers on Amazon EC2
+servers from the backup. During failback, run the on-premises servers on Amazon EC2
 instances.
 B Create a set of AWS CloudFormation templates to create infrastructure. Replicate all
 data to Amazon Elastic File System (Amazon EFS) by using AWS DataSync. During a
@@ -9523,7 +9523,7 @@ in Amazon S3.
 ### Question 238
 
 A company recently started hosting new application workloads in the AWS Cloud. The company
-is using Amazon EC2 instances. Amazon Elastic File System (Amazon EFS) file systems, and
+is using Amazon EC2 instances, Amazon Elastic File System (Amazon EFS) file systems, and
 Amazon RDS DB instances.
 To meet regulatory and business requirements, the company must make the following changes
 for data backups:
@@ -9566,8 +9566,7 @@ backup.
 
 A company is developing a gene reporting device that will collect genomic information to assist
 researchers with collecting large samples of data from a diverse population. The device will
-push of genomic data every second to a data platform that will need to process and
-`8 KB`
+push 8 KB of genomic data every second to a data platform that will need to process and
 analyze the data and provide information back to researchers. The data platform must meet the
 following requirements:
 Provide near-real-time analytics of the inbound genomic data
@@ -9602,7 +9601,7 @@ ready for complex querying and analysis, thereby fulfilling the data warehouse r
 ### Question 240
 
 A solutions architect needs to define a reference architecture for a solution for three-tier
-applications with web. application, and NoSQL data layers. The reference architecture must
+applications with web, application, and NoSQL data layers. The reference architecture must
 meet the following requirements:
 High availability within an AWS Region
 Able to fail over in 1 minute to another AWS Region for disaster recovery
