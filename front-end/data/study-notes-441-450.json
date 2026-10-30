@@ -61,225 +61,238 @@
     ]
   },
   "442": {
-    "stemTh": "สถาปนิกโซลูชันได้ปรับใช้เว็บแอปพลิเคชันที่ให้บริการผู้ใช้ผ่าน AWS Regions สองตัว\nภายใต้โดเมนที่กำหนดเอง แอปพลิเคชันใช้ Amazon Route 53 latency-based routing ที่\nสถาปนิกโซลูชันได้เชื่อมโยงชุดบันทึกแบบถ่วงน้ำหนักกับเว็บเซิร์ฟเวอร์คู่หนึ่งแยกกัน\nAvailability Zones สำหรับแต่ละ Region\nสถาปนิกโซลูชันดำเนินการสถานการณ์การกู้คืนระบบ เมื่อรวมเว็บเซิร์ฟเวอร์ไว้ในที่เดียว\nRegion หยุดทำงานแล้ว Route 53 จะไม่เปลี่ยนเส้นทางผู้ใช้ไปยัง Region อื่นโดยอัตโนมัติ\nข้อใดต่อไปนี้เป็นสาเหตุที่เป็นไปได้ของปัญหานี้ (เลือกสอง)",
+    "stemTh": "สถาปนิกปรับใช้เว็บแอปที่ให้บริการผู้ใช้ข้ามสอง AWS Region ภายใต้ custom domain แอปใช้ **Amazon Route 53 latency-based routing** และเชื่อม **weighted record set** กับ web server คู่หนึ่งใน Availability Zone ต่างกันในแต่ละ Region\nสถาปนิกทดสอบ disaster recovery เมื่อ web server ทั้งหมดใน Region หนึ่งถูกหยุด Route 53 **ไม่ได้เปลี่ยนเส้นทางผู้ใช้ไป Region อื่นโดยอัตโนมัติ**\nสาเหตุที่เป็นไปได้ข้อใดบ้าง? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "น้ำหนักสำหรับ Region ที่เว็บเซิร์ฟเวอร์ถูกหยุดนั้นสูงกว่า\nน้ำหนักสำหรับ Region.",
-      "B": "หนึ่งในเว็บเซิร์ฟเวอร์ใน Region รองไม่ผ่าน HTTP health check.",
-      "C": "Latency ชุดระเบียนทรัพยากรที่ไม่สามารถใช้ร่วมกับทรัพยากรที่ถ่วงน้ำหนักได้\nชุดบันทึก",
-      "D": "การตั้งค่าเพื่อประเมินความสมบูรณ์ของเป้าหมายไม่ได้เปิดไว้สำหรับเวลาแฝง\nชุดระเบียนทรัพยากรนามแฝงที่เชื่อมโยงกับโดเมนใน\nRegion ที่เว็บเซิร์ฟเวอร์ถูกหยุดทำงาน",
-      "E": "An HTTP health check ไม่ได้ถูกตั้งค่าสำหรับอย่างน้อยหนึ่งรายการ\nชุดบันทึกทรัพยากรแบบถ่วงน้ำหนักที่เกี่ยวข้องกับเว็บที่หยุดทำงาน\nเซิร์ฟเวอร์"
+      "A": "**weight** ของ **Region** ที่ **web server** ถูกหยุดมีค่าสูงกว่า **weight** ของ **Region** อื่น",
+      "B": "**web server** ตัวหนึ่งใน **Region** รองไม่ผ่าน **HTTP health check** ของตัวเอง",
+      "C": "**latency resource record set** ไม่สามารถใช้ร่วมกับ **weighted resource record set** ได้",
+      "D": "ไม่ได้เปิดการตั้งค่า **evaluate target health** สำหรับ **latency alias record** ที่ชี้ไป **Region** ที่ **web server** ถูกหยุด",
+      "E": "ยังไม่ได้ตั้ง **HTTP health check** ให้ **weighted record set** อย่างน้อยหนึ่งตัวที่ผูกกับ **web server** ที่ถูกหยุด"
     },
-    "answerTh": "คำตอบ D และ E ต้องมี health evaluation ทั้งใน latency/alias layer และ health checks ของ weighted endpoints เพื่อให้ Route 53 ทราบว่า server/Region ที่หยุด unhealthy แล้วหยุดตอบ endpoint นั้น",
+    "answerTh": "คำตอบ **D**, **E** — **Route** 53 จะข้าม **record** ที่ไม่ปกติได้ก็ต่อเมื่อเปิด **evaluate target health** สำหรับ **alias record** และมี **health check** ผูกกับ **weighted record** ที่ชี้ไปยัง **web server** เท่านั้น ถ้าไม่มีการตั้งค่าเหล่านี้ **Route** 53 จะยังคงส่งทราฟฟิกไปยัง **Region** ที่ล้มเหลว",
     "distractorsTh": {
-      "A": "น้ำหนัก record ไม่ได้ override health status; unhealthy endpoints ถูกนำออกจากคำตอบเมื่อ health checks ทำงานถูกต้อง",
-      "B": "health check ของ secondary ที่ fail จะทำให้ secondary ไม่ถูกเลือก ไม่ใช่สาเหตุที่ primary outage ไม่ failover หาก primary health checks ถูกตั้งถูกต้อง",
-      "C": "Route 53 routing policies สามารถซ้อน/ใช้งานกับ alias/weighted latency configurations ตาม supported record design ได้"
+      "A": "**weight** ที่สูงกว่าจะทำให้ทราฟฟิกเข้าไป **Region** นั้นมากขึ้น แต่ไม่ได้ทำให้ **Route** 53 ไม่เปลี่ยนเส้นทางเมื่อ **health check** ระบุว่าไม่ปกติ",
+      "B": "การล้มเหลวของ **health check** ใน **Region** รองไม่ใช่สาเหตุที่ทำให้ **Region** หลักยังรับทราฟฟิกที่ล้มเหลว",
+      "C": "**latency record** และ **weighted record** สามารถใช้ร่วมกันได้ในโครงสร้างที่ซ้อนกัน จึงไม่ใช่สาเหตุของปัญหานี้"
     },
-    "shortNoteTh": "• Route 53 health checks ตรวจ endpoint และ health status ใช้กับ failover/routing policies\n• Evaluate Target Health สำหรับ alias records ประเมิน health ของ AWS resource targets\n• Latency-based routing เลือก healthy endpoint ที่มี latency ต่ำตาม policy\n• ตั้ง health check path ให้แยก application availability จาก dependency failure ตาม requirement",
-    "overviewTh": "ตรวจ record tree ว่าทั้ง latency alias และ weighted records ประเมิน target health; เพิ่ม HTTP health checks สำหรับแต่ละ regional/weighted endpoint และเปิด Evaluate Target Health บน alias record ให้ Route 53 ถอน unhealthy Region ออกจาก DNS answers",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Evaluate target health** ให้ **alias record** ข้าม **target** ที่ไม่ปกติ\n• **Health check** ของ **weighted record** ตรวจว่า **web server** ปกติหรือไม่\n• **Latency-based routing** เลือก **Region** ที่ **latency** ต่ำที่สุด\n• ตัวหลอก: **weight** สูงกว่า, **health check** ของ **Region** รอง, การใช้ร่วมกัน",
+    "overviewTh": "ดีไซน์ที่ควรเป็นให้ Route 53 เปลี่ยนเส้นทางอัตโนมัติ:\n1) เปิด evaluate target health บน latency alias record ของแต่ละ Region\n2) ตั้ง HTTP health check ให้ weighted record ของ web server\n3) เมื่อ Region หนึ่งไม่ปกติ Route 53 ข้ามไป Region อื่น\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → Route 53 (latency + health check) → Region ที่ปกติ",
     "overviewFlow": [
-      "Route 53 latency alias",
-      "Evaluate target health",
-      "Regional weighted records + HTTP health checks",
-      "Healthy Region receives DNS traffic"
+      "ผู้ใช้ค้นหาโดเมน",
+      "Route 53 เลือก record ตาม latency",
+      "health check ตรวจว่า web server ปกติหรือไม่",
+      "Route 53 ข้าม Region ที่ไม่ปกติไปยัง Region ที่ปกติ"
     ],
-    "memoryTipTh": "Route 53 failover ไม่เกิดให้ตรวจ health checks ของ child records และ Evaluate Target Health ของ alias",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ทั่วโลกที่เข้า custom domain",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เรียกผ่าน Route 53",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Route 53",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Latency alias record + evaluate target health + health check",
+              "tag": "ตามคำตอบ D และ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ข้าม Region ที่ไม่ปกติ",
+                  "detail": "ตามคำตอบ D และ E"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Web server คู่ใน 2 Region",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Region ที่ปกติรับทราฟฟิก",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 ตรวจ health ของ web server และ target",
+        "เมื่อ Region หนึ่งไม่ปกติ Route 53 ส่งผู้ใช้ไป Region อื่น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "Route 53 ไม่เปลี่ยนเส้นทางไป Region อื่นเมื่อ Region หนึ่งล้มเหลว → ตรวจว่าเปิด evaluate target health ของ alias record และมี HTTP health check ให้ weighted record (ไม่ใช่ weight สูงกว่า หรือ health check ของ Region รอง)",
     "references": [
       {
-        "label": "Route 53 Evaluate Target Health",
-        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html"
+        "label": "Route 53: evaluate target health for alias records",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-target-health.html"
       },
       {
-        "label": "Route 53 latency routing",
-        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
+        "label": "Route 53: health checks for weighted records",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html"
       }
     ],
     "sourceTermsEn": [
-      "Route 53 latency-based routing",
-      "Latency-based routing",
-      "Availability Zones",
-      "Availability Zone",
       "Amazon Route 53",
-      "health check",
-      "Health check",
-      "Route 53",
-      "Regions",
-      "Amazon",
-      "Region",
-      "HTTP",
-      "AWS",
-      "aws"
+      "latency-based routing",
+      "weighted record sets",
+      "Availability Zones",
+      "disaster recovery",
+      "HTTP health check",
+      "evaluate target health",
+      "latency alias resource record set"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Route 53 latency-based routing",
-        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
+        "term": "Evaluate target health",
+        "meaning": "การตั้งค่าของ alias record ที่ให้ Route 53 ดูสถานะของ target ก่อนตอบ DNS และข้ามเมื่อ target ไม่ปกติ"
       },
       {
         "term": "Latency-based routing",
-        "meaning": "เลือก DNS answer ตาม latency ระหว่างผู้ใช้กับ AWS endpoints"
-      },
-      {
-        "term": "Availability Zones",
-        "meaning": "ศูนย์ข้อมูล/กลุ่มศูนย์ข้อมูลที่แยกจากกันภายใน Region เดียวกัน"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "health check",
-        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "HTTP",
-        "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "meaning": "การเลือก record ตาม latency ระหว่างผู้ใช้กับ Region ที่มีให้บริการ"
       }
-    ]
+    ],
+    "format": 2
   },
   "443": {
-    "stemTh": "หน่วยงานติดตามน้ำท่วมได้ติดตั้งเซ็นเซอร์ติดตามระดับน้ำมากกว่า 10,000 ตัว\nเซ็นเซอร์ส่งการอัปเดตข้อมูลอย่างต่อเนื่อง และการอัปเดตแต่ละครั้งจะมีขนาดน้อยกว่า 1 MB หน่วยงาน\nมีกลุ่มแอปพลิเคชันเซิร์ฟเวอร์ on-premises เซิร์ฟเวอร์เหล่านี้ได้รับการอัปเดตจากเซ็นเซอร์\nแปลงข้อมูลดิบเป็นรูปแบบที่มนุษย์สามารถอ่านได้ และเขียนผลลัพธ์ลงใน on-premises\nเซิร์ฟเวอร์ฐานข้อมูลเชิงสัมพันธ์ นักวิเคราะห์ข้อมูลจึงใช้การสืบค้น SQL แบบธรรมดาเพื่อตรวจสอบข้อมูล\nหน่วยงานต้องการเพิ่มความพร้อมใช้งานของแอปพลิเคชันโดยรวมและลดความพยายามลง\nที่จำเป็นในการดำเนินการบำรุงรักษา งานบำรุงรักษาเหล่านี้ ซึ่งรวมถึงการอัปเดตและ\nแพตช์ไปยังเซิร์ฟเวอร์แอปพลิเคชัน ทำให้เกิดการหยุดทำงาน ในขณะที่แอปพลิเคชันเซิร์ฟเวอร์ล่ม ข้อมูลก็ยังคงอยู่\nสูญเสียจากเซ็นเซอร์เนื่องจากเซิร์ฟเวอร์ที่เหลือไม่สามารถจัดการเวิร์กโหลดทั้งหมดได้\nหน่วยงานต้องการโซลูชันที่ปรับ operational overhead และต้นทุนให้เหมาะสม โซลูชั่น\nสถาปนิกแนะนำให้ใช้ AWS IoT Core ในการรวบรวมข้อมูลเซ็นเซอร์\nมีอะไรอีกบ้างที่สถาปนิกโซลูชันควรแนะนำเพื่อให้เป็นไปตามข้อกำหนดเหล่านี้",
+    "stemTh": "หน่วยงานเตือนน้ำท่วมติดตั้งเซนเซอร์วัดระดับน้ำมากกว่า **10,000 ตัว** เซนเซอร์ส่งข้อมูลต่อเนื่อง แต่ละการอัปเดตน้อยกว่า 1 MB มี fleet ของ application server บน on-premises ที่รับข้อมูล แปลงเป็นรูปแบบที่มนุษย์อ่านได้ แล้วเขียนลงฐานข้อมูลเชิงสัมพันธ์บน on-premises นักวิเคราะห์ใช้ SQL query ง่ายๆ เพื่อมอนิเตอร์ข้อมูล\nหน่วยงานต้องการเพิ่ม availability และลดความพยายามในการบำรุงรักษา การอัปเดตและแพตช์ทำให้ server หยุดทำงาน และขณะที่ server หนึ่งหยุด ข้อมูลเซนเซอร์จะหายเพราะ server ที่เหลือรับโหลดทั้งหมดไม่ไหว\nหน่วยงานต้องการโซลูชันที่เหมาะสมกับ**ภาระการดูแลและต้นทุน** สถาปนิกแนะนำให้ใช้ **AWS IoT Core** รับข้อมูลเซนเซอร์\nสถาปนิกควรแนะนำอะไรเพิ่มเติมเพื่อตอบข้อกำหนดนี้?",
     "optionsTh": {
-      "A": "ส่งข้อมูลเซ็นเซอร์ไปที่ Amazon Kinesis Data Firehose ใช้ฟังก์ชัน AWS Lambda\nหากต้องการอ่านข้อมูล Kinesis Data Firehose ให้แปลงเป็นรูปแบบ .csv และแทรกลงใน\nอินสแตนซ์ Amazon Aurora MySQL DB สั่งให้นักวิเคราะห์ข้อมูลสืบค้นข้อมูล\nโดยตรงจากอินสแตนซ์ DB",
-      "B": "ส่งข้อมูลเซ็นเซอร์ไปที่ Amazon Kinesis Data Firehose ใช้ AWS\nฟังก์ชัน Lambda สำหรับอ่านข้อมูล Kinesis Data Firehose ให้แปลงเป็น\nรูปแบบ Apache Parquet และบันทึกลงในที่เก็บข้อมูล Amazon S3 สั่งสอน\nให้นักวิเคราะห์ข้อมูลทำการสืบค้นข้อมูลโดยใช้ Amazon Athena.",
-      "C": "ส่งข้อมูลเซ็นเซอร์ไปยัง Amazon Managed Service สำหรับ Apache Flink (ก่อนหน้านี้\nเรียกว่าแอปพลิเคชัน Amazon Kinesis Data Analytics) เพื่อแปลงข้อมูลเป็น .csv\nจัดรูปแบบและเก็บไว้ในที่เก็บข้อมูล Amazon S3 นำเข้าข้อมูลลงใน Amazon Aurora\nอินสแตนซ์ฐานข้อมูล MySQL สั่งให้นักวิเคราะห์ข้อมูลสืบค้นข้อมูลโดยตรงจากฐานข้อมูล\ninstance.",
-      "D": "ส่งข้อมูลเซ็นเซอร์ไปยัง Amazon Managed Service สำหรับ Apache Flink (ก่อนหน้านี้\nเรียกว่าแอปพลิเคชัน Amazon Kinesis Data Analytics) เพื่อแปลงข้อมูลเป็น Apache\nรูปแบบไม้ปาร์เก้และจัดเก็บไว้ในถัง Amazon S3 สั่งการให้นักวิเคราะห์ข้อมูล\nสืบค้นข้อมูลโดยใช้ Amazon Athena"
+      "A": "ส่งข้อมูลเซนเซอร์ไป **Amazon Kinesis Data Firehose** ใช้ **Lambda** แปลงเป็น .**csv** และ **insert** ลง **Aurora MySQL** นักวิเคราะห์ **query** ตรงจาก **DB instance**",
+      "B": "ส่งข้อมูลเซนเซอร์ไป **Kinesis Data Firehose** ใช้ **Lambda** แปลงเป็น **Apache Parquet** เก็บลง **S3 bucket** และให้นักวิเคราะห์ **query** ด้วย **Amazon Athena**",
+      "C": "ส่งข้อมูลเซนเซอร์ไป **Amazon Managed Service for Apache Flink** แปลงเป็น .**csv** เก็บลง **S3** แล้ว **import** เข้า **Aurora MySQL** นักวิเคราะห์ **query** ตรงจาก **DB instance**",
+      "D": "ส่งข้อมูลเซนเซอร์ไป **Amazon Managed Service for Apache Flink** แปลงเป็น **Apache Parquet** เก็บลง **S3 bucket** และให้นักวิเคราะห์ **query** ด้วย **Athena**"
     },
-    "answerTh": "คำตอบ B ใช้ Firehose รับ/ส่ง sensor data แบบ managed, Lambda transformation แปลงเป็น Parquet ที่ columnar/ประหยัดพื้นที่ แล้วเก็บ S3 ให้ analysts query ด้วย Athena โดยไม่ต้องดูแล relational DB/server fleet",
+    "answerTh": "คำตอบ **B** — **Firehose** รับข้อมูลต่อเนื่องได้ไม่หยุด เป็น **managed service** จึงลดการดูแล **Lambda** แปลงเป็น **Parquet** ที่ **query** ได้ถูกลง และ **S3** กับ **Athena** ทำให้ไม่ต้องดูแล **database server** หรือ **application server**",
     "distractorsTh": {
-      "A": "การ insert ทุก sensor event เข้า relational DB ต้องดูแล capacity/availability และเพิ่ม write load; CSV ไม่ประหยัด scan เท่า Parquet",
-      "C": "Managed Flink stream processing มีความสามารถสูงแต่เกินความจำเป็นสำหรับ format conversion และยังเขียนเข้า Aurora ที่ต้องดูแล capacity",
-      "D": "Flink + S3 + Athena ทำได้ แต่เพิ่มงานดูแล streaming application เมื่อ Firehose transformation ทำงานนี้ได้ง่ายกว่า"
+      "A": "**Aurora** ยังเป็น **database** ที่ต้องดูแล และการ **insert** ข้อมูลต่อเนื่องจำนวนมากทำให้ค่าใช้จ่ายและภาระสูงขึ้น",
+      "C": "**Flink** เพิ่มความซับซ้อนที่ไม่จำเป็นสำหรับการแปลงข้อมูลง่ายๆ และ .**csv** ไม่ประหยัดเท่า **Parquet** และการ **import** เข้า **Aurora** ยังต้องดูแล **DB**",
+      "D": "**Flink** ซับซ้อนและมีค่าใช้จ่ายสูงกว่าที่โจทย์ต้องการ การแปลงแบบ **Lambda** ของ **Firehose** เพียงพอและเรียบง่ายกว่า"
     },
-    "shortNoteTh": "• IoT Core รับ MQTT/HTTP device telemetry และส่งต่อไป Kinesis Data Firehose\n• Firehose buffering/delivery แบบ managed และ Lambda transform เปลี่ยน JSON เป็น Parquet\n• S3 + Athena ให้ serverless SQL analytics; partitioning ลด scan costs\n• ตั้ง retry/error S3 prefix, schema evolution และ data retention",
-    "overviewTh": "Sensor publish ไป AWS IoT Core rule → Firehose stream; Lambda transformation normalize/encode เป็น Parquet แล้ว Firehose ส่งลง S3 partitioned prefixes; Athena ใช้ Glue Catalog query ข้อมูลโดยไม่มีฐานข้อมูลที่ต้อง patch",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Kinesis Data Firehose** รับและส่งข้อมูลต่อเนื่องแบบ **managed**\n• **Apache Parquet** รูปแบบคอลัมน์ที่ **query** ถูกและประหยัดต้นทุน\n• **Athena query** ไฟล์ใน **S3** ด้วย **SQL**\n• ตัวหลอก: **Aurora**, **Flink**, .**csv**",
+    "overviewTh": "ดีไซน์ที่ชนะให้ไม่มี server ที่ต้องดูแล:\n1) IoT Core ส่งข้อมูลเซนเซอร์เข้า Firehose\n2) Lambda แปลงข้อมูลเป็น Parquet\n3) เก็บลง S3 และนักวิเคราะห์ query ด้วย Athena\nภาพด้านล่างแบ่งเป็นสามชั้น: เซนเซอร์ → IoT Core → Firehose + Lambda → S3 (Parquet) + Athena",
     "overviewFlow": [
-      "10,000+ sensors",
-      "AWS IoT Core",
-      "Kinesis Data Firehose",
-      "Lambda transform to Parquet",
-      "S3 data lake",
-      "Athena SQL"
+      "เซนเซอร์ส่งข้อมูลไป IoT Core",
+      "IoT Core ส่งข้อมูลเข้า Kinesis Data Firehose",
+      "Lambda แปลงข้อมูลเป็น Apache Parquet",
+      "นักวิเคราะห์ query ใน S3 ด้วย Athena"
     ],
-    "memoryTipTh": "sensor stream + analytics SQL + ลด ops: IoT Core → Firehose/Parquet → S3 → Athena",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · เซนเซอร์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เซนเซอร์วัดระดับน้ำ 10,000+ ตัว (ผ่าน AWS IoT Core)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่งข้อมูลต่อเนื่อง",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · รับและแปลง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Kinesis Data Firehose + AWS Lambda (แปลงเป็น Parquet)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่ต้องดูแล server",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เก็บและ query",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 (Parquet) + Amazon Athena",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "นักวิเคราะห์ query ด้วย SQL",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "IoT Core ส่งข้อมูลเซนเซอร์เข้า Firehose",
+        "Lambda แปลงเป็น Parquet เก็บลง S3 และ Athena query"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "รับข้อมูลเซนเซอร์ต่อเนื่องโดยไม่มี server ที่ต้องดูแล และ query ด้วย SQL ประหยัด → IoT Core + Firehose + Lambda (Parquet) + S3 + Athena (ไม่ใช่ Aurora, Flink หรือ .csv)",
     "references": [
       {
-        "label": "IoT rules to Kinesis Data Firehose",
-        "url": "https://docs.aws.amazon.com/iot/latest/developerguide/kinesis-firehose-rule.html"
-      },
-      {
-        "label": "Firehose data transformation",
+        "label": "Amazon Data Firehose: data transformation with AWS Lambda",
         "url": "https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html"
       },
       {
-        "label": "Athena columnar data formats",
-        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+        "label": "Amazon Athena: querying data in Amazon S3",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
       }
     ],
     "sourceTermsEn": [
-      "Operational overhead",
-      "Amazon Kinesis",
-      "Amazon Athena",
-      "Amazon Aurora",
-      "Aurora MySQL",
       "AWS IoT Core",
-      "on-premises",
+      "water-level monitoring sensors",
+      "on-premises application servers",
+      "relational database server",
+      "SQL queries",
+      "Amazon Kinesis Data Firehose",
       "AWS Lambda",
-      "Amazon S3",
-      "S3 bucket",
-      "Firehose",
-      "Kinesis",
-      "Amazon",
-      "Athena",
-      "Aurora",
-      "Lambda",
-      "MySQL",
-      "AWS",
-      "aws",
-      "CSV",
-      "SQL",
-      "DB",
-      "MB",
-      "S3"
+      "Apache Parquet",
+      "Amazon S3 bucket",
+      "Amazon Athena",
+      "Amazon Managed Service for Apache Flink"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "Amazon Kinesis",
-        "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-      },
-      {
-        "term": "Amazon Athena",
-        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL โดยไม่ต้องจัดการ database server"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "managed MySQL-compatible relational database"
+        "term": "Apache Parquet",
+        "meaning": "รูปแบบไฟล์คอลัมน์ที่บีบอัดและ query ด้วย Athena ได้เร็วและประหยัดกว่า CSV"
       },
       {
         "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Firehose",
-        "meaning": "streaming ingestion/delivery; ไม่ใช่ relational database endpoint"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CSV",
-        "meaning": "Comma-Separated Values คือรูปแบบตารางข้อความที่คั่นแต่ละค่าด้วย comma"
-      },
-      {
-        "term": "SQL",
-        "meaning": "Structured Query Language คือภาษาสำหรับ query และจัดการข้อมูล relational database"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
-      },
-      {
-        "term": "MB",
-        "meaning": "เมกะไบต์ หน่วยวัดขนาดข้อมูล"
+        "meaning": "บริการรับข้อมูลจากอุปกรณ์ IoT จำนวนมากผ่านโปรโตคอล MQTT และส่งต่อไปยังบริการอื่น"
       }
-    ]
+    ],
+    "format": 2
   },
   "444": {
     "stemTh": "เว็บแอปพลิเคชันสาธารณะสำหรับร้านค้าปลีกใช้ Application Load Balancer (ALB) หน้า Amazon EC2\nอินสแตนซ์ที่ทำงานข้าม Availability Zones หลายตัว (AZs) ใน Region ที่สนับสนุนโดย Amazon\nการปรับใช้ RDS MySQL Multi-AZ การตรวจสอบสภาพ Target group ได้รับการกำหนดค่าให้ใช้ HTTP และ\nชี้ไปที่หน้าแค็ตตาล็อกผลิตภัณฑ์ Auto Scaling ได้รับการกำหนดค่าเพื่อรักษาขนาดเว็บฟลีต\nอิงตาม ALB health check\nเมื่อเร็วๆ นี้ แอปพลิเคชันประสบปัญหาขัดข้อง Auto Scaling เปลี่ยนอย่างต่อเนื่อง\nกรณีระหว่างการหยุดทำงาน การตรวจสอบภายหลังพบว่าเว็บเซิร์ฟเวอร์วัด\nอยู่ในช่วงปกติ แต่ระดับฐานข้อมูลมีภาระงานสูง ส่งผลให้\nเวลาตอบสนองการสืบค้นที่เพิ่มขึ้นอย่างมาก\nการเปลี่ยนแปลงใดต่อไปนี้ร่วมกันจะช่วยแก้ไขปัญหาเหล่านี้ไปพร้อมกับการปรับปรุง\nความสามารถในการตรวจสอบความพร้อมใช้งานและฟังก์ชันการทำงานของสแต็กแอปพลิเคชันทั้งหมด\nการเติบโตในอนาคต? (เลือกสองรายการ)",

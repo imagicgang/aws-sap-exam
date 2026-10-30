@@ -17531,7 +17531,7 @@ B Use AWS Organizations to create a single organization in the parent
 account. Then, invite each LOB's AWS account to join the
 organization.
 C Implement service quotas to define the services and features that are permitted and
-apply the quotas to each LOB. as appropriate.
+apply the quotas to each LOB, as appropriate.
 D Create an SCP that allows only approved services and features, then apply the policy
 to the LOB accounts.
 E Enable consolidated billing in the parent account's billing console and

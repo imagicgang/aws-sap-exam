@@ -38,6 +38,8 @@
 | 396 | A | A (ยืนยันไม่ได้) | ข้อนี้ใช้ DAX เป็น cache แต่ DAX ใช้ได้เฉพาะหน้า DynamoDB ไม่ได้แทน cache ที่บริษัทใช้จริงคือ self-hosted Redis โหลดของ cache จึงยังไม่ลดลง ตัวเลือก 2 (ElastiCache + ALB + Auto Scaling + scheduled scaling) ตอบโจทย์ได้ตรงกว่า ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 | 401 | B | B (ยืนยันไม่ได้) | เฉลย B ใช้ FSx File Gateway + FSx for Windows Multi-AZ SSD ซึ่งแพงและไม่ตรงกับ "rarely accessed" ตัวเลือก 3 (S3 File Gateway + S3 Standard-IA ทั้งสองชนิดไฟล์) เข้าถึงผ่าน SMB ได้และพร้อมใช้ภายในไม่กี่วินาที จึงน่าจะถูกกว่าและตอบโจทย์ได้ดีกว่า ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 | 430 | C | B (ยืนยันไม่ได้) | โจทย์ถามให้ลด lag ของการอัปโหลดจาก Region ไกลไป S3 ที่ eu-north-1 มากที่สุด เฉลย C ใช้ bucket ระดับ Region + Cross-Region Replication ซึ่งยังมี lag จากการ replicate เพิ่ม ตัวเลือก 1 (S3 Transfer Acceleration บน bucket เดิม) ตอบโจทย์ลด lag ของการอัปโหลดโดยตรงกว่า ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
+| 441 | B, E | B, D | โจทย์ต้องการให้ LOB ถูกจำกัดบริการตาม governance จึงต้องมี SCP (ตัวเลือก D) ส่วนตัวเลือก E (consolidated billing) เกิดขึ้นเองเมื่อเชิญ account เข้า organization เฉลยในต้นฉบับจึงน่าจะไม่ครบ ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
+| 444 | A, E | B, E (หรือ B, A) | โจทย์ต้องการทั้งแก้ปัญหา DB และปรับปรุง monitoring แต่เฉลย A, E แก้เฉพาะ DB ไม่มีตัวเลือกด้าน monitoring ซึ่งควรเป็นตัวเลือก 1 (health check เป็นหน้า HTML + Route 53 check หน้าสินค้า + CloudWatch alarm) ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -501,6 +503,12 @@
 | 431 | โจทย์ | `each other Network` | `each other. Network` |
 | 434 | ตัวเลือก 2 | `Change the VPCs DHCP` | `Change the VPC's DHCP` |
 
+### B38. typo รอบ 440–444 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | จุดที่แก้ | เดิม | แก้เป็น |
+|---:|---|---|---|
+| 441 | ตัวเลือก 2 | `each LOB. as appropriate` | `each LOB, as appropriate` |
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
@@ -520,6 +528,8 @@
 - ข้อ 396: ข้าม เพราะเฉลย A ใช้ DAX ซึ่งเป็น cache ของ DynamoDB ไม่ได้ลดโหลดของ Redis ที่ใช้อยู่จริง ตัวเลือก 2 (ElastiCache) น่าจะตรงกว่า ต้องตรวจ PDF (ดู A2)
 - ข้อ 401: ข้าม เพราะเฉลย B (FSx File Gateway + FSx Multi-AZ SSD) แพงและไม่ตรงกับไฟล์ที่เข้าถึงน้อย ตัวเลือก 3 (S3 File Gateway + Standard-IA) น่าจะตรงกว่า ต้องตรวจ PDF (ดู A2)
 - ข้อ 430: ข้าม เพราะเฉลย C (bucket ระดับ Region + CRR) ยังมี lag จากการ replicate ตัวเลือก 1 (Transfer Acceleration) น่าจะลด lag ได้มากกว่า ต้องตรวจ PDF (ดู A2)
+- ข้อ 441: ข้าม เพราะเฉลย B, E ไม่มี SCP (ตัวเลือก D) ที่จำกัดบริการตาม governance (ดู A2)
+- ข้อ 444: ข้าม เพราะเฉลย A, E แก้เฉพาะปัญหาฐานข้อมูล ไม่มีการปรับปรุง monitoring ตามโจทย์ (ดู A2)
 
 ไม่มีข้อที่ข้ามแล้ว — 479, 487, 514, 520, 527 ตัดสินใจแล้วและมี note format 2 ครบ (ดูหัวข้อ A1)
 
