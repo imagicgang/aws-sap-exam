@@ -13,7 +13,7 @@ SOURCE = PROJECT / "exam-banks.md"
 OUT = ROOT / "data" / "questions.json"
 NOTES = ROOT / "data" / "study-notes.json"
 # User-corrected answer keys; retain the original PDF transcription in exam-banks.md.
-ANSWER_OVERRIDES = {361: ["B"], 414: ["C"], 526: ["B"]}
+ANSWER_OVERRIDES = {135: ["C"], 361: ["B"], 414: ["C"], 526: ["B"]}
 
 
 def clean(text: str) -> str:

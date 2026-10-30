@@ -22250,28 +22250,33 @@
       "C": "สร้าง S3 bucket อื่นใน Region ใหม่และกำหนดค่า S3 Cross-Region Replication\nระหว่างถัง สร้าง Amazon CloudFront distribution และกำหนดค่า origin\nเฟลโอเวอร์ที่มีสองต้นทางที่เข้าถึง S3 buckets ในแต่ละ Region กำหนดค่า\nDynamoDB global tables โดยเปิดใช้งานสตรีม Amazon DynamoDB และเพิ่มแบบจำลอง\nตารางใน Region.",
       "D": "สร้าง S3 bucket อื่นในไซน์ Region และกำหนดค่า S3 Same-Region\nการจำลองแบบระหว่างที่เก็บข้อมูล สร้าง Amazon CloudFront distribution และ\nกำหนดค่า origin failover ด้วยสองต้นทางที่เข้าถึง S3 buckets สร้างใหม่\nตาราง DynamoDB ใน Region ใหม่ ใช้ตารางใหม่เป็นเป้าหมายเรพลิกาสำหรับ DynamoDB\nตารางทั่วโลก"
     },
-    "answerTh": "คำตอบ A: CloudFront cache assets ใกล้ผู้เล่นทั่วโลก; S3 CRR ทำสำเนา assets ไป Region อื่นเพื่อ durability/DR; DynamoDB Global Tables replicate scores หลาย Region และรองรับ local low-latency reads/writes",
+    "answerTh": "ตอบ C: จำลอง S3 objects ไป bucket ในอีก Region ด้วย Cross-Region Replication และกำหนด CloudFront origin group ให้ failover ไป bucket สำรองเมื่อ origin หลักส่ง error ที่กำหนด พร้อมใช้ DynamoDB global tables เพื่อจำลองคะแนนผู้เล่นไป replica อีก Region",
     "distractorsTh": {
-      "B": "SRR ไม่ได้กระจาย bucket ข้าม Region และ DMS CDC เป็นงาน replication เองที่ไม่จำเป็นเมื่อใช้ Global Tables",
-      "C": "อธิบาย S3 CRR และ DynamoDB Global Tables ได้ใกล้เคียง แต่การพึ่ง origin failover เพิ่ม configuration; เฉลยเลือก distribution จาก S3 origin ปัจจุบันและ CloudFront caching",
-      "D": "SRR อยู่ Region เดิม จึงไม่ช่วย multi-Region reliability"
+      "A": "มี CloudFront, S3 CRR และ global tables แต่ไม่ได้กำหนด CloudFront origin failover ไปยัง bucket สำรองเมื่อ origin หลักมีปัญหา",
+      "B": "S3 Same-Region Replication ไม่ได้สร้างสำเนาข้าม Region และการใช้ DMS CDC เพิ่มภาระจัดการเมื่อเทียบกับ DynamoDB global tables",
+      "D": "S3 Same-Region Replication เก็บสำเนาใน Region เดิม จึงไม่ตรงกับข้อกำหนด multi-Region สำหรับ assets"
     },
-    "shortNoteTh": "• CloudFront edge caching ลด latency ของ static assets\n• S3 CRR ต้องเปิด versioning บน source/destination และกำหนด replication permissions\n• DynamoDB Global Tables ทำ multi-Region replication แบบ managed\n• Global Tables เป็น multi-active; ออกแบบ conflict/consistency และเลือก consistency mode ตาม engine/version",
-    "overviewTh": "กระจาย static assets ผ่าน CloudFront → เปิด S3 CRR ไป bucket อีก Region → เพิ่ม replica Region ให้ DynamoDB Global Table → ให้แอปใช้ regional endpoints ใกล้ผู้เล่น",
+    "shortNoteTh": "• CloudFront cache assets ใกล้ผู้เล่น และ origin group ใช้ primary/secondary origin สำหรับ failover ตาม status codes ที่กำหนด\n• S3 CRR จำลอง object ข้าม Region แบบ asynchronous และต้องกำหนด versioning/permissions\n• DynamoDB global tables จำลองข้อมูลระหว่าง Regions; replication delay และ conflict handling ขึ้นกับ consistency mode\n• Origin failover รองรับ GET, HEAD และ OPTIONS; ตรวจสอบว่า object และสิทธิ์เข้าถึงมีครบทั้งสอง origin",
+    "overviewTh": "ผู้เล่นทั่วโลกโหลด assets ผ่าน CloudFront → primary S3 bucket จำลองข้อมูลด้วย CRR ไป secondary bucket อีก Region → CloudFront failover ไป secondary origin เมื่อเข้าเงื่อนไข; คะแนนผู้เล่นจำลองผ่าน DynamoDB global tables ข้าม Regions",
     "overviewFlow": [
-      "Players worldwide → CloudFront",
-      "S3 assets + cross-Region replication",
-      "DynamoDB Global Tables replicas",
-      "Regional application access"
+      "Players worldwide → CloudFront edge",
+      "Primary S3 origin · Region 1",
+      "S3 Cross-Region Replication → secondary bucket · Region 2",
+      "CloudFront origin failover → secondary S3 origin",
+      "DynamoDB global table replicas · multiple Regions"
     ],
-    "memoryTipTh": "ผู้เล่นทั่วโลก: CloudFront สำหรับไฟล์, S3 CRR สำหรับสำเนา, DynamoDB Global Tables สำหรับข้อมูลเกม",
+    "memoryTipTh": "Assets ข้าม Region พร้อม origin สำรอง → CloudFront origin failover + S3 CRR; คะแนนผู้เล่น → DynamoDB global tables",
     "references": [
+      {
+        "label": "CloudFront origin failover",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+      },
       {
         "label": "S3 replication",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
       },
       {
-        "label": "DynamoDB Global Tables",
+        "label": "DynamoDB global tables",
         "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
       }
     ],
@@ -22360,7 +22365,8 @@
         "term": "CDC",
         "meaning": "Change Data Capture คือการอ่านและส่งต่อเฉพาะการเปลี่ยนแปลงข้อมูลจากฐานข้อมูลต้นทาง"
       }
-    ]
+    ],
+    "sourceCaveatTh": "PDF ต้นฉบับระบุเฉลย A และคำอธิบายภาษาอังกฤษด้านล่างอ้างอิง A; เฉลยที่แสดงในเว็บปรับเป็น C ตามที่ผู้ใช้ระบุ"
   },
   "136": {
     "stemTh": "บริษัทแห่งหนึ่งมีแอปพลิเคชันเว็บไซต์ on-premises ที่ให้ข้อมูลด้านอสังหาริมทรัพย์\nผู้เช่าและผู้ซื้อที่มีศักยภาพ เว็บไซต์ใช้แบ็กเอนด์ Java และ NoSQL MongoDB\nฐานข้อมูลเพื่อเก็บข้อมูลสมาชิก\nบริษัทจำเป็นต้องย้ายแอปพลิเคชันทั้งหมดไปยัง AWS ที่มีโครงสร้างคล้ายกัน ที่\nจะต้องปรับใช้แอปพลิเคชันสำหรับ high availability และบริษัทไม่สามารถทำการเปลี่ยนแปลงได้\nใบสมัคร\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",

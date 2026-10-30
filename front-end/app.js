@@ -16,7 +16,7 @@ themeButton.addEventListener("click", () => {
 });
 
 const SESSION_KEY = "sap-c02-practice-session-v1";
-const response = await fetch("/data/questions.json?v=answers-361-414-526");
+const response = await fetch("/data/questions.json?v=answers-135-361-414-526");
 if (!response.ok) throw new Error("โหลดคลังข้อสอบไม่สำเร็จ");
 const questions = await response.json();
 const byId = new Map(questions.map((q) => [q.id, q]));
