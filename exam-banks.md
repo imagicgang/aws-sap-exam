@@ -10465,7 +10465,7 @@ of Java and Node.js spread across different instance clusters. The company wants
 costs while standardizing by using a single deployment methodology.
 Most of the applications are part of month-end processing routines with a small number of
 concurrent users, but they are occasionally run at other times. Average application memory
-consumption is less than 1 GB. though some applications use as much as 2.5 GB of memory
+consumption is less than 1 GB, though some applications use as much as 2.5 GB of memory
 during peak processing. The most important application in the group is a billing report written in
 Java that accesses multiple data sources and often runs for several hours.
 Which is the MOST cost-effective solution?
@@ -10504,7 +10504,7 @@ instances for each application.
 A solutions architect needs to review the design of an Amazon EMR cluster that is using the
 EMR File System (EMRFS). The cluster performs tasks that are critical to business needs. The
 cluster is running Amazon EC2 On-Demand Instances at all times for all task, primary, and core
-nodes. The EMR tasks run each morning, starting at 1:00 AM. and take 6 hours to finish running.
+nodes. The EMR tasks run each morning, starting at 1:00 AM, and take 6 hours to finish running.
 The amount of time to complete the processing is not a priority because the data is not
 referenced until late in the day.
 The solutions architect must review the architecture and suggest a solution to minimize the
