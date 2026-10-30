@@ -1047,107 +1047,117 @@
     "format": 2
   },
   "380": {
-    "stemTh": "บริษัทแห่งหนึ่งมีโซลูชันที่วิเคราะห์ข้อมูลสภาพอากาศจากสถานีตรวจอากาศนับพันแห่ง ที่\nสถานีตรวจอากาศส่งข้อมูลผ่าน Amazon API Gateway REST API ที่มี AWS Lambda\nบูรณาการฟังก์ชัน ฟังก์ชัน Lambda เรียกใช้บริการของบุคคลที่สามสำหรับการประมวลผลข้อมูลล่วงหน้า\nบริการของบริษัทอื่นทำงานหนักเกินไปและล้มเหลวในการประมวลผลล่วงหน้า ส่งผลให้ข้อมูลสูญหาย\nสถาปนิกโซลูชันต้องปรับปรุงความยืดหยุ่นของโซลูชัน สถาปนิกโซลูชั่นต้อง\nตรวจสอบให้แน่ใจว่าไม่มีข้อมูลสูญหายและสามารถประมวลผลข้อมูลได้ในภายหลังหากเกิดความล้มเหลว\nสถาปนิกโซลูชันควรทำอย่างไรเพื่อให้ตรงตามข้อกำหนดเหล่านี้?",
+    "stemTh": "ระบบวิเคราะห์ข้อมูลสภาพอากาศจากสถานีตรวจอากาศหลายพันแห่งส่งข้อมูลผ่าน **Amazon API Gateway** REST API ที่เชื่อมกับ **AWS Lambda** function ซึ่งเรียก **third-party service** เพื่อประมวลผลเบื้องต้น เมื่อ service นั้นโอเวอร์โหลดและประมวลผลล้มเหลว ข้อมูลจึงสูญหาย\nสถาปนิกต้องเพิ่มความทนทาน (resiliency) โดยข้อมูลต้องไม่สูญหาย และประมวลผลภายหลังได้เมื่อเกิดความล้มเหลว\nควรทำอย่างไร?",
     "optionsTh": {
-      "A": "สร้าง Amazon Simple Queue Service (Amazon SQS) queue กำหนดค่า queue\nเป็น dead-letter queue สำหรับ API.",
-      "B": "สร้างคิว Amazon Simple Queue Service (Amazon SQS) สองคิว:\nqueue หลักและ queue รอง กำหนดค่ารอง\nqueue เป็น dead-letter queue สำหรับ queue หลัก อัพเดต API\nเพื่อใช้การรวมใหม่กับ queue หลัก กำหนดค่า Lambda\nทำหน้าที่เป็นเป้าหมายการเรียกใช้สำหรับ queue.",
-      "C": "สร้างบัสเหตุการณ์ Amazon EventBridge สองรายการ: บัสเหตุการณ์หลักและบัสเหตุการณ์รอง\nรถบัสเหตุการณ์ อัปเดต API เพื่อใช้การรวมใหม่กับบัสเหตุการณ์หลัก\nกำหนดค่ากฎ EventBridge เพื่อตอบสนองต่อเหตุการณ์ทั้งหมดบนบัสเหตุการณ์หลัก ระบุ\nฟังก์ชัน Lambda เป็นเป้าหมายของกฎ กำหนดค่าบัสเหตุการณ์รองเป็น\nปลายทางความล้มเหลวสำหรับฟังก์ชัน Lambda",
-      "D": "สร้าง Amazon EventBridge event bus แบบกำหนดเอง แล้วตั้ง event bus นี้เป็น failure destination ของ Lambda function"
+      "A": "สร้าง **Amazon SQS queue** แล้วตั้ง **queue** นั้นเป็น **dead-letter queue** ของ **API**",
+      "B": "สร้าง **Amazon SQS queue** สองตัว คือ **primary** และ **secondary** ตั้ง **secondary** เป็น **dead-letter queue** ของ **primary** อัปเดต **API** ให้ **integrate** เข้า **primary queue** และตั้ง **Lambda function** เป็น **invocation target** ของ **primary queue**",
+      "C": "สร้าง **Amazon EventBridge event bus** สองตัว อัปเดต **API** ให้ **integrate** เข้า **primary event bus** ตั้ง **rule** ให้ **Lambda** เป็น **target** และตั้ง **secondary event bus** เป็น **failure destination** ของ **Lambda**",
+      "D": "สร้าง **custom Amazon EventBridge event bus** และตั้ง **event bus** นั้นเป็น **failure destination** ของ **Lambda function**"
     },
-    "answerTh": "คำตอบ B ส่ง API payload เข้า durable SQS primary queue ก่อนตอบรับ แล้วให้ Lambda consumer ประมวลผลแบบ asynchronous; ตั้ง secondary queue เป็น DLQ เพื่อเก็บ messages ที่ retry แล้วยังล้มเหลวและนำกลับมาประมวลผลภายหลังได้",
+    "answerTh": "คำตอบ **B** — **API** ส่งข้อมูลเข้า **SQS** ทำให้ข้อมูลถูกเก็บไว้ก่อนประมวลผล **Lambda** ดึงจาก **queue** เมื่อ **service** พร้อม และเมื่อประมวลผลล้มเหลวซ้ำก็ย้ายไป **dead-letter queue** เพื่อประมวลผลภายหลังโดยไม่สูญหาย",
     "distractorsTh": {
-      "A": "API Gateway REST API ไม่มีการตั้ง SQS queue เป็น generic API dead-letter queue ตามรูปแบบนี้ และยังไม่ได้วาง decoupling queue เป็น request integration",
-      "C": "EventBridge มี retry/failure destination แต่ SQS เหมาะกับงาน buffering, backpressure และ replay queue ตามที่โจทย์ต้องการ",
-      "D": "Event bus เป็นปลายทางของ events ไม่ใช่ durable work queue ที่ให้ visibility timeout, DLQ และ consumer backpressure ตาม requirement"
+      "A": "**dead-letter queue** ต้องผูกกับ **queue** หรือ **Lambda** ตั้งให้ **API** โดยตรงไม่ได้ และ **API** ยังไม่ได้ส่งข้อมูลเข้า **queue**",
+      "C": "**EventBridge** ไม่ได้เก็บข้อมูลรอประมวลผลซ้ำแบบ **queue** และ **failure destination** ของ **Lambda** ไม่ได้ทำให้ข้อมูลเข้าคิวให้ประมวลผลซ้ำได้โดยตรง",
+      "D": "**failure destination** เป็นเพียงที่รับผลของการล้มเหลว ไม่ได้ **buffer** คำขอจาก **API** ข้อมูลจึงยังเสี่ยงสูญหาย"
     },
-    "shortNoteTh": "• SQS decouple API ingestion จาก third-party processing และเก็บ message ขณะ downstream overloaded\n• Lambda event source mapping poll SQS และ retry ตาม visibility timeout; DLQ เก็บ messages ที่เกิน maxReceiveCount\n• API ควรตอบรับเมื่อ payload ถูกเก็บใน queue แล้ว ไม่ใช่รอ vendor processing\n• กำหนด idempotency keys, retention, alarm ApproximateAgeOfOldestMessage และ redrive policy",
-    "overviewTh": "API Gateway รับข้อมูลและส่งผ่าน service integration ไป SQS primary queue; Lambda consumer อ่าน queue, เรียก third-party service และ delete message เมื่อสำเร็จ หาก fail ซ้ำตาม policy message ไป DLQ เพื่อให้ตรวจสอบและ redrive เมื่อ vendor กลับมาปกติ",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **SQS** เก็บข้อมูลไว้ก่อนประมวลผล\n• **Dead-letter queue** รับข้อความที่ประมวลผลไม่สำเร็จเพื่อนำกลับมาทำซ้ำ\n• **Failure destination** รับผลของการล้มเหลว ไม่ใช่ **buffer**\n• ตัวหลอก: **DLQ** ตั้งให้ **API**, **EventBridge bus**",
+    "overviewTh": "ดีไซน์ที่ชนะใส่ queue คั่นระหว่าง API กับ Lambda:\n1) API ส่งข้อมูลเข้า primary SQS queue\n2) Lambda ประมวลผลจาก queue\n3) ข้อความที่ล้มเหลวซ้ำไป dead-letter queue เพื่อประมวลผลภายหลัง\nภาพด้านล่างแบ่งเป็นสามชั้น: API → SQS primary → Lambda → third-party และ DLQ สำหรับรอประมวลผลซ้ำ",
     "overviewFlow": [
-      "Weather station",
-      "API Gateway",
-      "SQS primary queue",
-      "Lambda consumer",
-      "Third-party preprocessing",
-      "SQS DLQ for repeated failures"
+      "สถานีอากาศส่งข้อมูลเข้า API Gateway",
+      "API ส่งข้อมูลเข้า primary SQS queue",
+      "Lambda ประมวลผลจาก queue เมื่อ service พร้อม",
+      "ข้อความที่ล้มเหลวซ้ำย้ายไป dead-letter queue"
     ],
-    "memoryTipTh": "downstream overload แล้วข้อมูลห้ามหาย: queue ก่อนประมวลผล + DLQ สำหรับ retry ที่ล้มเหลว",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · รับข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "สถานีตรวจอากาศและ API Gateway",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ส่งข้อมูลจำนวนมาก",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คิว",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SQS primary queue + Lambda (ประมวลผล)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เก็บข้อมูลรอประมวลผล",
+                  "detail": "ตามคำตอบ B"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ความล้มเหลว",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "SQS dead-letter queue (secondary)",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ประมวลผลซ้ำภายหลัง",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "API ส่งเข้า primary queue และ Lambda ดึงไปประมวลผล",
+        "ข้อความที่ล้มเหลวซ้ำไป DLQ ไม่สูญหาย"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ข้อมูลต้องไม่สูญหายและประมวลผลซ้ำได้ → SQS primary + dead-letter queue + Lambda (ไม่ใช่ DLQ ตั้งให้ API, EventBridge หรือ failure destination อย่างเดียว)",
     "references": [
       {
-        "label": "API Gateway service integrations with SQS",
-        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/integrating-api-with-aws-services-sqs.html"
-      },
-      {
-        "label": "Lambda with SQS",
-        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
-      },
-      {
-        "label": "SQS dead-letter queues",
+        "label": "Amazon SQS: dead-letter queues",
         "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "label": "API Gateway: direct integration with SQS",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/integrating-api-with-aws-services-sqs.html"
       }
     ],
     "sourceTermsEn": [
-      "API Gateway REST API",
       "Amazon API Gateway",
-      "dead-letter queue",
-      "API Gateway",
-      "EventBridge",
-      "Amazon SQS",
       "AWS Lambda",
-      "REST API",
-      "Amazon",
-      "Lambda",
-      "queue",
-      "REST",
-      "API",
-      "AWS",
-      "aws",
-      "SQS"
+      "third-party service",
+      "Amazon Simple Queue Service (Amazon SQS)",
+      "dead-letter queue",
+      "Amazon EventBridge",
+      "failure destination"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "API Gateway REST API",
-        "meaning": "ชนิด API Gateway ที่รองรับ REST API features เช่น resource/method, authorization และ API key usage plan"
+        "term": "Dead-letter queue (DLQ)",
+        "meaning": "คิวที่รับข้อความซึ่งประมวลผลไม่สำเร็จหลังลองซ้ำตามกำหนด เพื่อนำกลับมาประมวลผลภายหลัง"
       },
       {
-        "term": "Amazon API Gateway",
-        "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-      },
-      {
-        "term": "dead-letter queue",
-        "meaning": "คิวปลายทางสำหรับเก็บข้อความที่ประมวลผลไม่สำเร็จตามจำนวน retry ที่กำหนด"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "REST API",
-        "meaning": "API ที่ใช้ HTTP methods/resources"
-      },
-      {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-      },
-      {
-        "term": "REST",
-        "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+        "term": "Failure destination",
+        "meaning": "ปลายทางที่รับผลของ invocation ที่ล้มเหลวในบริการ เช่น Lambda"
       }
-    ]
+    ],
+    "format": 2
   }
 }
