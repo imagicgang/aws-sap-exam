@@ -24,6 +24,8 @@
 | 200 | B, C, E | B, C, E (ยืนยันกับต้นฉบับ PDF) | โจทย์ต้นฉบับมีตัวเลือกอักษร B ซ้ำ (บรรทัด `B. Test users are not in the AWSFederatedUsers group ...` อยู่ใต้ตัวเลือก B เดิม) ทำให้ไม่แน่ใจว่าโครงตัวเลือกถูกต้องหรือไม่ เฉลยที่ให้มา (trust policy / AssumeRoleWithSAML / SAML assertions) สอดคล้องกับคำอธิบาย ต้องตรวจ PDF ต้นฉบับว่ามีตัวเลือกที่ซ้ำอักษรหรือไม่ https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html | รอตรวจ (ข้ามไม่มี note) |
 | 198 | A, E | A, D | เฉลยเลือก VPC peering (E) ซึ่งไม่ใช่ทางที่ on-premises จะเข้าถึง VPC ของ Region อื่นผ่าน DX ได้โดยตรง (peering ไม่ transitive และ private VIF ไม่ได้ผูกกับ VPC peer) DX gateway (A) เพียงพอสำหรับเชื่อม VPC ของทุก Region และ public services ต้องใช้ public VIF ซึ่งมีเฉพาะตัวเลือก D ต้องตรวจคำตอบเฉลยกับเอกสาร https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways.html และ https://docs.aws.amazon.com/directconnect/latest/UserGuide/WhatIsDirectConnect.html | รอตรวจ (ข้ามไม่มี note) |
 | 196 | B, E | C, E | เฉลยใช้ ECS + ALB + scheduled scaling (B) ซึ่งยังต้องดูแล cluster/capacity เอง ส่วน API Gateway + Lambda และ S3/CloudFront (C) ไม่ต้องดูแลเซิร์ฟเวอร์เลยและขยายตามโหลดอัตโนมัติ คำอธิบายเฉลยเองก็ระบุว่า 'minimizes operational overhead' ในรูปแบบที่ต้องใช้ serverless มากกว่า ต้องตรวจว่า C กับ B ตัวไหนตอบเงื่อนไข 'minimizing operational overhead' ดีกว่า | รอตรวจ (ข้ามไม่มี note) |
+| 253 | C (r6g.4xlarge, min 3 / desired 3 / max 12) | D (r6g.8xlarge, min 2 / desired 2 / max 6) | ทั้ง C และ D เป็น memory-optimized ได้ความจุสูงสุดเท่ากัน (192 vCPU) ต่างกันแค่ขนาด instance และค่า min/desired ไม่มีเงื่อนไขในโจทย์ที่ชัดพอจะตัดสินระหว่างสองตัวเลือกนี้ ต้องคำนวณ 25% ของความจุเดิมเทียบกับ min ที่ต้องการ https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.html | รอตรวจ (ข้ามไม่มี note) |
+| 255 | B, E | B, E (อาจต้องรวม C ด้วย) | เฉลย B และ E ตรวจ NACL ของ subnet และ SG ของ NLB แต่ตัวเลือก C (SG ของ EC2 อนุญาต ingress จาก NLB subnets) อาจจำเป็นด้วย เมื่อ NLB ไม่ preserve client IP และไม่แน่ใจว่าเฉลยหมายถึงเงื่อนไขไหนเป็นหลัก https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-target-groups.html#client-ip-preservation | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -341,6 +343,14 @@
 
 หมายเหตุ: ข้อ 241–250 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ชื่อ `S3 access point` ข้อ 243 ใช้ตัวอักษร ʼ (U+02BC) ในคำว่า `applicationʼs` และ `companyʼs` ซึ่งตั้งใจไม่แก้ตามแนวปฏิบัติเดิม
 
+### B25. typo รอบ 251–260 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 254 | โจทย์ `throughout the day. and a limited set of keys` | `throughout the day, and a limited set of keys` |
+
+หมายเหตุ: ข้อ 251–260 ทบทวนเฉลยแล้ว ข้ามสองข้อ (253, 255) รอตรวจที่บ้าน ดูแถวใน A2 ตัวอักษร ʼ (U+02BC) ในคำว่า `companyʼs` ข้อ 256 และ 259 ตั้งใจไม่แก้ตามแนวปฏิบัติเดิม
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
@@ -357,5 +367,7 @@
 ## D. ข้อที่ถูกข้ามเพราะรอตรวจเฉลย
 
 ไม่มีข้อที่ข้ามแล้ว — 479, 487, 514, 520, 527 ตัดสินใจแล้วและมี note format 2 ครบ (ดูหัวข้อ A1)
+
+ข้อที่ข้ามในรอบ 251–260 (รอตรวจที่บ้าน ดูแถวใน A2): 253, 255
 
 ข้อที่มี note แล้วแต่มี caveat ให้ตรวจเพิ่ม (ไม่ได้ข้าม): 483 (ตัวเลือก A ไม่มีในต้นฉบับ — ยอมรับตามที่มี), 492, 524 (ความสามารถ Trusted Advisor ส่งผลรายอินสแตนซ์ไป EventBridge), 512 (การให้ Rekognition ดึงไฟล์ผ่าน file gateway)

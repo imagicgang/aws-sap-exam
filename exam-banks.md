@@ -10166,7 +10166,7 @@ unnecessary costs.
 A financial services company loaded millions of historical stock trades into an Amazon
 DynamoDB table. The table uses on-demand capacity mode. Once each day at midnight, a few
 million new records are loaded into the table. Application read activity against the table happens
-in bursts throughout the day. and a limited set of keys are repeatedly looked up. The company
+in bursts throughout the day, and a limited set of keys are repeatedly looked up. The company
 needs to reduce costs associated with DynamoDB.
 Which strategy should a solutions architect recommend to meet this requirement?
 A Deploy an Amazon ElastiCache cluster in front of the DynamoDB table
