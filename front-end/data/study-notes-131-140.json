@@ -13,7 +13,7 @@
       "C": "การเข้าถึง **AWS managed key** ของ **Secrets Manager** ในบัญชีอื่นโดยตรงไม่ได้ถูกออกแบบให้ทำแบบนี้ และ **AWS managed key** ไม่สามารถแก้ **key policy** ได้",
       "D": "**SCP** จำกัดสิทธิ์สูงสุด ไม่ได้ให้สิทธิ์เข้าถึง และไม่มีผลเป็น **grant** ข้ามบัญชี"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account role assumption** บัญชี **DBA** ใช้ **role** ของบัญชีแอปผ่าน **sts:AssumeRole**\n• **Secrets Manager** เก็บ **credential** ฐานข้อมูล\n• **AWS managed key** คีย์เข้ารหัสที่ **AWS** สร้างให้\n• **SCP** จำกัดสิทธิ์สูงสุด ไม่ใช่ตัวให้สิทธิ์\n• ตัวหลอก: **RAM** แชร์ **secret**, **Key policy** ของ **managed key** และ **SCP**",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account role assumption** บัญชี **DBA** ใช้ **role** ของบัญชีแอปผ่าน **sts:AssumeRole**\n• **Secrets Manager** เก็บ **credential** ฐานข้อมูล\n• **AWS managed key** คีย์เข้ารหัสที่ **AWS** สร้างให้\n• **SCP** จำกัดสิทธิ์สูงสุด ไม่ใช่ตัวให้สิทธิ์\n• **AWS Resource Access Manager** (**AWS RAM**) แชร์ **resource** ข้ามบัญชี\n• **AWS Identity and Access Management** (**IAM**) ควบคุมสิทธิ์ด้วย **user**, **group**, **role** และ **policy**\n• **IAM role** ตัวตนที่รับสิทธิ์ชั่วคราว\n• **Amazon EC2** เครื่องเสมือนที่ควบคุมได้เต็มที่\n• **Resource-based policy policy** แนบกับ **resource**\n• ตัวหลอก: **RAM** แชร์ **secret**, **Key policy** ของ **managed key** และ **SCP**",
     "overviewTh": "ดีไซน์ที่ชนะให้ DBA assume role ข้ามบัญชี:\n1) บัญชีแอปสร้าง DBA-Secret ที่เข้าถึง secret ได้\n2) บัญชี DBA สร้าง DBA-Admin ที่ assume DBA-Secret ได้\n3) EC2 ของ DBA ใช้ DBA-Admin ดึง secret ด้วย credential ชั่วคราว\nภาพด้านล่างแบ่งเป็นสามชั้น: EC2 + DBA-Admin ในบัญชี DBA → STS assume role → DBA-Secret และ secret ในบัญชีแอป",
     "overviewFlow": [
       "EC2 ของ DBA ใช้ DBA-Admin",
@@ -104,7 +104,11 @@
       "DBA-Admin",
       "DBA-Secret",
       "resource-based policies",
-      "SCP"
+      "SCP",
+      "AWS Resource Access Manager (AWS RAM)",
+      "IAM",
+      "IAM role",
+      "EC2 instance"
     ],
     "sourceGlossaryTh": [
       {
@@ -118,6 +122,26 @@
       {
         "term": "SCP",
         "meaning": "นโยบายจำกัดสิทธิ์สูงสุดของ account ใน organization"
+      },
+      {
+        "term": "AWS Resource Access Manager (AWS RAM)",
+        "meaning": "แชร์ resource เช่น subnet หรือ Transit Gateway ข้ามบัญชีโดยไม่ต้องสร้างซ้ำ"
+      },
+      {
+        "term": "AWS Identity and Access Management (IAM)",
+        "meaning": "บริการควบคุมสิทธิ์การเข้าถึงทรัพยากร AWS ด้วย user, group, role และ policy"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่ไม่มี credential ถาวร ใช้รับสิทธิ์ชั่วคราวผ่านการ AssumeRole"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือน (virtual server) ที่เลือกประเภท CPU, RAM, OS และเครือข่ายได้เอง"
+      },
+      {
+        "term": "Resource-based policy",
+        "meaning": "policy ที่แนบกับ resource เช่น S3 bucket หรือ KMS key เพื่อระบุ principal ที่เข้าถึงได้"
       }
     ],
     "format": 2
@@ -137,7 +161,7 @@
       "B": "**IAM user** ต่อบัญชีและต่อผู้ใช้ต้องดูแลเยอะและไม่ครอบคลุมบทบาทที่ถูกสร้างในอนาคต",
       "D": "การแนบ **SCP** กับ **root OU** ครอบคลุมทุก **OU** อยู่แล้ว การแนบซ้ำกับ **OU** ลูกเพิ่มภาระดูแลโดยไม่จำเป็น และ **aws:RequestedRegion** เป็น **key** ที่ใช้กับ **Region** ตามข้อกำหนดได้ดีกว่า"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** (**Service control policy**) นโยบายจำกัดสิทธิ์สูงสุดของทุก **account** ใน **OU**\n• **aws:RequestedRegion condition key** สำหรับ **Region** ที่ถูกเรียก\n• **OU** กลุ่ม **account** ใน **organization**\n• ตัวหลอก: **IAM role/user** รายบัญชี และ **ec2:Region** แนบซ้ำ",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** (**Service control policy**) นโยบายจำกัดสิทธิ์สูงสุดของทุก **account** ใน **OU**\n• **aws:RequestedRegion condition key** สำหรับ **Region** ที่ถูกเรียก\n• **OU** กลุ่ม **account** ใน **organization**\n• **AWS Identity and Access Management** (**IAM**) ควบคุมสิทธิ์ด้วย **user**, **group**, **role** และ **policy**\n• **IAM role** ตัวตนที่รับสิทธิ์ชั่วคราว\n• **AWS Region** กลุ่ม **AZ** ทางภูมิศาสตร์\n• ตัวหลอก: **IAM role/user** รายบัญชี และ **ec2:Region** แนบซ้ำ",
     "overviewTh": "ดีไซน์ที่ชนะบังคับจากระดับ organization:\n1) SCP ที่ root OU จำกัด Region ให้เหลือ ap-northeast-1\n2) SCP ที่ DataOps OU จำกัด instance type\nภาพด้านล่างแบ่งเป็นสามชั้น: Organization → SCP ที่ root OU และ DataOps OU → account ใน Research และ DataOps",
     "overviewFlow": [
       "SCP ที่ root OU จำกัด Region",
@@ -244,7 +268,8 @@
       "IAM user",
       "aws:RequestedRegion",
       "SCP",
-      "ec2:Region"
+      "ec2:Region",
+      "AWS Regions"
     ],
     "sourceGlossaryTh": [
       {
@@ -258,6 +283,18 @@
       {
         "term": "aws:RequestedRegion",
         "meaning": "condition key ที่ระบุ Region ที่ถูกเรียก"
+      },
+      {
+        "term": "AWS Identity and Access Management (IAM)",
+        "meaning": "บริการควบคุมสิทธิ์การเข้าถึงทรัพยากร AWS ด้วย user, group, role และ policy"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่ไม่มี credential ถาวร ใช้รับสิทธิ์ชั่วคราวผ่านการ AssumeRole"
+      },
+      {
+        "term": "AWS Region",
+        "meaning": "กลุ่ม AZ ทางภูมิศาสตร์ที่แยกจากกัน ข้อมูลไม่ออกนอก Region เว้นแต่กำหนดไว้"
       }
     ],
     "format": 2
@@ -277,7 +314,7 @@
       "D": "**SQS queue** ไม่ได้เผยแพร่ข้อความไปยัง **SNS topic** โดยตรง ทิศทางนี้ผิด",
       "E": "**URL** ต้องถูกเผยแพร่จาก **Region** เดิม การย้าย **SNS topic** ไป **Region** อื่นทำให้ไม่ตรงข้อกำหนด"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SNS topic** → **SQS subscription** ส่งข้อความจาก **topic** ไปยังคิว\n• **Multi-Region fan-out** กระจายงานไปยังคิวในหลาย **Region**\n• **Event source mapping Lambda** อ่านจาก **SQS**\n• ตัวหลอก: **subscription** ย้อนทาง, **SQS publish** ไป **SNS** และย้าย **SNS** ไป **Region** อื่น",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SNS topic** → **SQS subscription** ส่งข้อความจาก **topic** ไปยังคิว\n• **Multi-Region fan-out** กระจายงานไปยังคิวในหลาย **Region**\n• **Event source mapping Lambda** อ่านจาก **SQS**\n• **URL** ที่อยู่ของทรัพยากรบนเว็บ\n• ตัวหลอก: **subscription** ย้อนทาง, **SQS publish** ไป **SNS** และย้าย **SNS** ไป **Region** อื่น",
     "overviewTh": "ดีไซน์ที่ชนะกระจายข้อความจาก topic เดิม:\n1) SNS topic เดิมที่ Region ปัจจุบันเผยแพร่ URL\n2) SQS queue ในแต่ละ Region สมัครรับจาก SNS topic เดิม\n3) Lambda และ S3 ใน Region นั้นประมวลผลและบันทึกผล\nภาพด้านล่างแบ่งเป็นสามชั้น: SNS topic เดิม → SQS ในแต่ละ Region → Lambda และ S3 ในแต่ละ Region",
     "overviewFlow": [
       "SNS topic เดิมเผยแพร่ URL",
@@ -377,7 +414,8 @@
       "Amazon S3 bucket",
       "other Regions",
       "site localization",
-      "published from the existing Region"
+      "published from the existing Region",
+      "Lambda function"
     ],
     "sourceGlossaryTh": [
       {
@@ -387,6 +425,18 @@
       {
         "term": "Event source mapping",
         "meaning": "การที่ Lambda อ่านข้อความจาก SQS โดยอัตโนมัติ"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการคิวข้อความแบบ managed ที่แยกส่วนประกอบของระบบออกจากกัน"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดเมื่อมี event คิดเงินตามจำนวนครั้งที่เรียกและเวลาที่ใช้"
+      },
+      {
+        "term": "URL",
+        "meaning": "ที่อยู่ของทรัพยากรบนเว็บ"
       }
     ],
     "format": 2
@@ -405,7 +455,7 @@
       "B": "**Batch** ทำงานได้ แต่ต้องตั้งค่า **compute environment**, **job definition** และ **Step Functions** เพิ่ม ทำให้ซับซ้อนกว่าที่จำเป็นสำหรับงานตามตาราง",
       "D": "**CodeDeploy** ออกแบบมาสำหรับ **deploy** แอปไม่ใช่การรันงานตามตาราง และ **Spot** อาจถูกขัดจังหวะกลางงาน"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Fargate** รันคอนเทนเนอร์โดยไม่ต้องจัดการเซิร์ฟเวอร์\n• **Amazon EventBridge** กำหนดตารางเวลาให้เรียกงาน\n• **Lambda timeout** จำกัดที่ 15 นาที\n• **Spot Instances** อาจถูกขัดจังหวะ\n• ตัวหลอก: **Lambda**, **Batch** + **Step Functions**, **Spot** + **CodeDeploy**",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Fargate** รันคอนเทนเนอร์โดยไม่ต้องจัดการเซิร์ฟเวอร์\n• **Amazon EventBridge** กำหนดตารางเวลาให้เรียกงาน\n• **Lambda timeout** จำกัดที่ 15 นาที\n• **Spot Instances** อาจถูกขัดจังหวะ\n• **Amazon CloudWatch monitoring: metrics**, **logs**, **alarms**\n• **Amazon CloudWatch Logs** เก็บและค้นหา **log**\n• **AWS Batch** จัดคิวและรัน **batch job** อัตโนมัติ\n• **AWS Step Functions** จัดลำดับงานหลายขั้นตอนด้วย **state machine**\n• **Amazon EC2** เครื่องเสมือนที่ควบคุมได้เต็มที่\n• **AWS CodeDeploy deploy** แอปไปยัง **EC2**, **Lambda**, **ECS**\n• ตัวหลอก: **Lambda**, **Batch** + **Step Functions**, **Spot** + **CodeDeploy**",
     "overviewTh": "ดีไซน์ที่ชนะรันแอปที่ห่อเป็นคอนเทนเนอร์แบบตามตาราง:\n1) ห่อ binary เป็น container image\n2) EventBridge กำหนดให้ Fargate task รันทุก 4 ชั่วโมง\n3) จ่ายเฉพาะช่วงที่รันจริง\nภาพด้านล่างแบ่งเป็นสามชั้น: EventBridge schedule → Fargate task → ผลลัพธ์",
     "overviewFlow": [
       "EventBridge เรียกตามตาราง 4 ชั่วโมง",
@@ -503,7 +553,13 @@
       "AWS Fargate",
       "Amazon EventBridge",
       "EC2 Spot Instances",
-      "AWS CodeDeploy"
+      "AWS CodeDeploy",
+      "Amazon CloudWatch",
+      "Amazon CloudWatch Logs",
+      "Lambda function",
+      "AWS Step Functions",
+      "Amazon CloudWatch Events",
+      "Amazon EC2 Spot Instances"
     ],
     "sourceGlossaryTh": [
       {
@@ -517,6 +573,34 @@
       {
         "term": "Spot Instances",
         "meaning": "EC2 ราคาถูกที่อาจถูก AWS ขัดจังหวะ"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการ monitoring ที่เก็บ metrics, logs, alarms และ dashboards"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดเมื่อมี event คิดเงินตามจำนวนครั้งที่เรียกและเวลาที่ใช้"
+      },
+      {
+        "term": "AWS Batch",
+        "meaning": "บริการจัดคิวและรัน batch job บน EC2, Spot หรือ Fargate โดยอัตโนมัติ"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการ orchestrate workflow ของ Lambda และบริการอื่นด้วย state machine"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "เอนจินรัน container แบบไม่ต้องจัดการเซิร์ฟเวอร์ ใช้กับ ECS และ EKS"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือน (virtual server) ที่เลือกประเภท CPU, RAM, OS และเครือข่ายได้เอง"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy แอปไปยัง EC2, Lambda, ECS หรือเซิร์ฟเวอร์ on-premises พร้อม deployment configuration"
       }
     ],
     "format": 2
@@ -535,7 +619,7 @@
       "B": "**Same-Region Replication** ไม่ให้ความทนทานข้าม **Region** และการ **sync** ด้วย **DMS** ต้องดูแลเองมากกว่า **global tables**",
       "D": "**Same-Region Replication** เก็บสำเนาใน **Region** เดิมจึงไม่ช่วยทนการล้มเหลวของ **Region** และไม่ลด **latency** ให้ผู้เล่นในภูมิภาคอื่น"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFront origin failover** สลับไป **origin** สำรองเมื่อ **origin** หลักล้มเหลว\n• **S3 CRR** คัดลอกออบเจกต์ข้าม **Region**\n• **DynamoDB global tables** ตารางหลาย **Region** ที่ซิงก์กันอัตโนมัติ\n• **DynamoDB Streams** ต้นทางข้อมูลการเปลี่ยนแปลงที่ใช้ซิงก์\n• ตัวหลอก: **Same-Region Replication** และ **DMS**",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFront origin failover** สลับไป **origin** สำรองเมื่อ **origin** หลักล้มเหลว\n• **S3 CRR** คัดลอกออบเจกต์ข้าม **Region**\n• **DynamoDB global tables** ตารางหลาย **Region** ที่ซิงก์กันอัตโนมัติ\n• **DynamoDB Streams** ต้นทางข้อมูลการเปลี่ยนแปลงที่ใช้ซิงก์\n• **S3 Same-Region Replication** คัดลอก **object** ภายใน **Region** เดียวกัน\n• **AWS Database Migration Service** (**AWS DMS**) ย้ายฐานข้อมูลโดย **downtime** น้อย\n• **Change data capture** (**CDC**) ติดตามการเปลี่ยนแปลงข้อมูลต่อเนื่อง\n• ตัวหลอก: **Same-Region Replication** และ **DMS**",
     "overviewTh": "ดีไซน์ที่ชนะกระจาย asset และคะแนนไปหลาย Region:\n1) CloudFront ให้บริการ asset จาก origin ที่ใกล้ที่สุดหรือ origin สำรอง\n2) S3 CRR คัดลอก asset ไป Region ที่สอง\n3) DynamoDB global tables ซิงก์คะแนนระหว่าง Region\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้เล่น → CloudFront → S3 สองแห่ง และ DynamoDB global table สองแห่ง",
     "overviewFlow": [
       "ผู้เล่นเข้าถึง asset ผ่าน CloudFront",
@@ -635,7 +719,11 @@
       "origin failover",
       "DynamoDB Streams",
       "DynamoDB global tables",
-      "AWS DMS"
+      "AWS DMS",
+      "CloudFront distribution",
+      "AWS Database Migration Service (AWS DMS)",
+      "change data capture",
+      "S3 buckets"
     ],
     "sourceCaveatTh": "ตัวเลือก D ในต้นฉบับเขียนว่า 'the sine Region' ซึ่งแก้เป็น 'the same Region' แล้ว",
     "sourceGlossaryTh": [
@@ -650,6 +738,30 @@
       {
         "term": "CDC",
         "meaning": "Change data capture การดึงการเปลี่ยนแปลงของข้อมูลเพื่อซิงก์"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ cache เนื้อหาที่ edge location ทั่วโลก"
+      },
+      {
+        "term": "S3 Cross-Region Replication",
+        "meaning": "คัดลอก object ไปยัง bucket ใน Region อื่นโดยอัตโนมัติ"
+      },
+      {
+        "term": "S3 Same-Region Replication",
+        "meaning": "คัดลอก object ไปยัง bucket ใน Region เดียวกันโดยอัตโนมัติ"
+      },
+      {
+        "term": "AWS Database Migration Service (AWS DMS)",
+        "meaning": "บริการย้ายฐานข้อมูลไป AWS หรือระหว่างฐานข้อมูล โดยฐานต้นทางยังใช้งานได้ระหว่างย้าย"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการ object storage ที่ scale ได้ไม่จำกัด เก็บข้อมูลเป็น object ใน bucket"
+      },
+      {
+        "term": "DynamoDB Streams",
+        "meaning": "ลำดับการเปลี่ยนแปลงของ item ที่ Lambda หรือ consumer อื่นนำไปประมวลผลต่อได้"
       }
     ],
     "format": 2
@@ -668,7 +780,7 @@
       "B": "**MongoDB** บน **EC2** ต้องดูแลเอง และ **Auto Scaling group** ใน **AZ** เดียวไม่ให้ **high availability**",
       "D": "**DocumentDB** ใช้ **instance** ที่กำหนดขนาดเอง ไม่มี **on-demand capacity mode** แบบ **DynamoDB** จึงไม่ใช่ตัวเลือกที่ถูกต้อง"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon DocumentDB** (**with MongoDB compatibility**) ฐานข้อมูลเอกสารที่ใช้ **MongoDB API**\n• **Multi-AZ** กระจายทรัพยากรหลาย **AZ** เพื่อ **high availability**\n• **Auto Scaling group** ปรับจำนวน **EC2** ตามความต้องการ\n• ตัวหลอก: **Aurora**, **MongoDB** บน **EC2 AZ** เดียว และ **on-demand** ของ **DocumentDB**",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon DocumentDB** (**with MongoDB compatibility**) ฐานข้อมูลเอกสารที่ใช้ **MongoDB API**\n• **Multi-AZ** กระจายทรัพยากรหลาย **AZ** เพื่อ **high availability**\n• **Auto Scaling group** ปรับจำนวน **EC2** ตามความต้องการ\n• **Amazon Aurora** ฐานข้อมูลเชิงสัมพันธ์ประสิทธิภาพสูงของ **AWS**\n• **Java** ภาษาโปรแกรม (ใช้กับ **Tomcat**)\n• ตัวหลอก: **Aurora**, **MongoDB** บน **EC2 AZ** เดียว และ **on-demand** ของ **DocumentDB**",
     "overviewTh": "ดีไซน์ที่ชนะรักษาโครงสร้างเดิมและ high availability:\n1) DocumentDB ใช้ MongoDB API เดิมโดยไม่ต้องแก้แอป\n2) Auto Scaling group ข้ามหลาย AZ สำหรับ Java backend\n3) ทั้งสองชั้นทนต่อการล้มเหลวของ AZ\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → Java backend หลาย AZ → DocumentDB หลาย AZ",
     "overviewFlow": [
       "ผู้ใช้เข้าเว็บผ่าน Load Balancer หรือ endpoint",
@@ -764,7 +876,10 @@
       "MongoDB compatibility",
       "on-demand capacity mode",
       "Auto Scaling group",
-      "Availability Zones"
+      "Availability Zones",
+      "Aurora DB cluster",
+      "EC2 instances",
+      "with MongoDB compatibility"
     ],
     "sourceGlossaryTh": [
       {
@@ -774,6 +889,30 @@
       {
         "term": "Multi-AZ",
         "meaning": "การกระจายทรัพยากรไปหลาย Availability Zone เพื่อทนต่อความล้มเหลว"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ของ AWS ที่ storage กระจาย 6 ชุดข้าม 3 AZ และ failover ได้เร็ว"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือน (virtual server) ที่เลือกประเภท CPU, RAM, OS และเครือข่ายได้เอง"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "ปรับจำนวน EC2 instance อัตโนมัติตาม scaling policy และ health check"
+      },
+      {
+        "term": "Availability Zone (AZ)",
+        "meaning": "data center แยกกันหนึ่งแห่งหรือหลายแห่งภายใน Region เชื่อมกันด้วยเครือข่ายความเร็วสูง"
+      },
+      {
+        "term": "Java",
+        "meaning": "ภาษาโปรแกรมที่ใช้กับแอป enterprise และ Tomcat"
+      },
+      {
+        "term": "Amazon DocumentDB",
+        "meaning": "ฐานข้อมูล document ที่ API เข้ากันได้กับ MongoDB"
       }
     ],
     "format": 2
@@ -794,7 +933,7 @@
       "D": "**anonymous principal** เปิดบัคเก็ตให้ทุกคนบนอินเทอร์เน็ต ไม่ปลอดภัยและไม่ใช่การแชร์ให้บัญชีเดียว",
       "E": "ทีม **Strategy** ต้องการเพียง **decrypt** เพื่ออ่านออบเจกต์ ไม่ต้องใช้ **encrypt** สิทธิ์นี้เกินความจำเป็น"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account S3 access** ต้องมีทั้ง **bucket policy** และสิทธิ์ของ **role**\n• **KMS key policy** ต้องอนุญาต **decrypt** ให้ **role** ข้ามบัญชี\n• **Least privilege** ให้เฉพาะ **read** และ **decrypt**\n• ตัวหลอก: **full permission**, **anonymous principal** และ **encrypt**\n",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account S3 access** ต้องมีทั้ง **bucket policy** และสิทธิ์ของ **role**\n• **KMS key policy** ต้องอนุญาต **decrypt** ให้ **role** ข้ามบัญชี\n• **Least privilege** ให้เฉพาะ **read** และ **decrypt**\n• **AWS Identity and Access Management** (**IAM**) ควบคุมสิทธิ์ด้วย **user**, **group**, **role** และ **policy**\n• **IAM role** ตัวตนที่รับสิทธิ์ชั่วคราว\n• ตัวหลอก: **full permission**, **anonymous principal** และ **encrypt**",
     "overviewTh": "ดีไซน์ที่ชนะให้สิทธิ์ทั้งสองฝั่งอย่างพอดี:\n1) bucket policy ให้บัญชี Strategy เข้าถึงบัคเก็ต\n2) KMS key policy อนุญาต decrypt ให้ strategy_reviewer\n3) role ของ Strategy มี read และ decrypt เท่านั้น\nภาพด้านล่างแบ่งเป็นสามชั้น: บัญชี Strategy (role) → บัคเก็ต S3 + bucket policy → KMS key policy ในบัญชี Creative",
     "overviewFlow": [
       "strategy_reviewer ขอ read ออบเจกต์",
@@ -916,6 +1055,18 @@
       {
         "term": "Anonymous principal",
         "meaning": "การเปิดให้ทุกคนเข้าถึงโดยไม่ต้องยืนยันตัวตน"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการ object storage ที่ scale ได้ไม่จำกัด เก็บข้อมูลเป็น object ใน bucket"
+      },
+      {
+        "term": "AWS Identity and Access Management (IAM)",
+        "meaning": "บริการควบคุมสิทธิ์การเข้าถึงทรัพยากร AWS ด้วย user, group, role และ policy"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่ไม่มี credential ถาวร ใช้รับสิทธิ์ชั่วคราวผ่านการ AssumeRole"
       }
     ],
     "format": 2
@@ -934,7 +1085,7 @@
       "B": "**Data Pipeline** และ **EC2 Auto Scaling** ที่ต้องจัดการ **AMI** เอง เพิ่มภาระการดูแลและไม่ได้ประสานงาน **job queue** ที่เหมาะสมเท่า **Batch**",
       "D": "**Storage Gateway file gateway** ออกแบบสำหรับการเข้าถึงไฟล์แบบ **hybrid** ไม่ใช่การย้ายข้อมูลขนาดใหญ่ตามเวลา และ **Batch** บน **EC2** ที่ต้องจัดการเองมีภาระมากกว่า"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS DataSync** ย้ายข้อมูลจากที่ตั้งไป **S3** ผ่านการเชื่อมต่อ เช่น **Direct Connect**\n• **AWS Batch** คิวและรัน **job** คอนเทนเนอร์ที่ **scale** ตามงาน\n• **Amazon ECR** เก็บ **Docker image**\n• **Step Functions** ประสานลำดับของงาน\n• ตัวหลอก: **Snowball Edge**, **Data Pipeline** และ **Storage Gateway**",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS DataSync** ย้ายข้อมูลจากที่ตั้งไป **S3** ผ่านการเชื่อมต่อ เช่น **Direct Connect**\n• **AWS Batch** คิวและรัน **job** คอนเทนเนอร์ที่ **scale** ตามงาน\n• **Amazon ECR** เก็บ **Docker image**\n• **Step Functions** ประสานลำดับของงาน\n• **AWS Snowball** อุปกรณ์กายภาพย้ายข้อมูลจำนวนมาก\n• **AWS Lambda** รันโค้ดแบบ **serverless** ตาม **event**\n• **AWS Data Pipeline** ย้ายและแปลงข้อมูลตามตาราง (รุ่นเก่า)\n• **EC2 Auto Scaling** ปรับจำนวนเครื่องอัตโนมัติตามโหลด\n• **AMI image** สำหรับเปิด **EC2**\n• **AWS Storage Gateway** ตัวเชื่อม **on-premises** กับ **storage** ของ **AWS**\n• ตัวหลอก: **Snowball Edge**, **Data Pipeline** และ **Storage Gateway**",
     "overviewTh": "ดีไซน์ที่ชนะย้ายข้อมูลและประมวลผลแบบ event-driven:\n1) DataSync ย้าย sequencing data ผ่าน Direct Connect ไป S3\n2) S3 event เรียก Lambda ที่เริ่ม Step Functions\n3) Batch รัน container จาก ECR ตามจำนวนงาน\nภาพด้านล่างแบ่งเป็นสามชั้น: data center → DataSync ไป S3 → Step Functions + Batch + ECR",
     "overviewFlow": [
       "DataSync ย้าย sequencing data ไป S3 ผ่าน Direct Connect",
@@ -1041,7 +1192,13 @@
       "AWS Step Functions",
       "Amazon ECR",
       "AWS Batch",
-      "AWS Storage Gateway file gateway"
+      "AWS Storage Gateway file gateway",
+      "Amazon S3",
+      "AWS Lambda function",
+      "Amazon EC2 Auto Scaling",
+      "custom-AMI",
+      "EC2 instances",
+      "Amazon Elastic Container Registry"
     ],
     "sourceGlossaryTh": [
       {
@@ -1059,6 +1216,46 @@
       {
         "term": "SAN",
         "meaning": "Storage area network เครือข่ายจัดเก็บข้อมูลภายในองค์กร"
+      },
+      {
+        "term": "AWS Snowball",
+        "meaning": "อุปกรณ์กายภาพของ AWS สำหรับย้ายข้อมูลจำนวนมากหรือประมวลผลที่ edge"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการ object storage ที่ scale ได้ไม่จำกัด เก็บข้อมูลเป็น object ใน bucket"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดเมื่อมี event คิดเงินตามจำนวนครั้งที่เรียกและเวลาที่ใช้"
+      },
+      {
+        "term": "AWS Data Pipeline",
+        "meaning": "บริการย้ายและแปลงข้อมูลระหว่าง AWS และ on-premises ตามตารางเวลา (รุ่นเก่า)"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "ปรับจำนวน EC2 instance อัตโนมัติตาม scaling policy และ health check"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image ที่ใช้เปิด EC2 instance ประกอบด้วย OS และซอฟต์แวร์ที่ติดตั้งไว้"
+      },
+      {
+        "term": "Docker",
+        "meaning": "แพลตฟอร์มสร้างและรัน container"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการ orchestrate workflow ของ Lambda และบริการอื่นด้วย state machine"
+      },
+      {
+        "term": "Amazon ECR",
+        "meaning": "registry แบบ private สำหรับเก็บ container image พร้อม image scanning"
+      },
+      {
+        "term": "AWS Storage Gateway",
+        "meaning": "ตัวเชื่อม on-premises กับ storage บน AWS ในรูป file, volume หรือ tape"
       }
     ],
     "format": 2
@@ -1077,7 +1274,7 @@
       "B": "**FSx for Lustre** เป็นระบบไฟล์สำหรับ **Linux** และงาน **HPC** ไม่รองรับ **Windows ACL** หรือ **AD join** แบบนี้",
       "D": "**EFS** ไม่รองรับ **Windows ACL** และ **AMI** เดียวไม่ทำให้เนื้อหาเหมือนกันทุก **instance** ตลอดเวลาในกรณีที่มีการเปลี่ยนแปลง"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon FSx for Windows File Server** ระบบไฟล์ **SMB** บน **Windows** รองรับ **AD** และ **Windows ACL**\n• **Seamless domain join join instance** เข้า **AD** ผ่าน **EC2 configuration**\n• **Windows ACL** ควบคุมสิทธิ์ไฟล์ระดับผู้ใช้\n• ตัวหลอก: **EFS** (**Linux**), **FSx for Lustre** (**Linux**) และ **AMI-only**",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon FSx for Windows File Server** ระบบไฟล์ **SMB** บน **Windows** รองรับ **AD** และ **Windows ACL**\n• **Seamless domain join join instance** เข้า **AD** ผ่าน **EC2 configuration**\n• **Windows ACL** ควบคุมสิทธิ์ไฟล์ระดับผู้ใช้\n• **Amazon EFS file system NFS** ที่หลายเครื่องใช้ร่วมกัน\n• **EC2 Auto Scaling** ปรับจำนวนเครื่องอัตโนมัติตามโหลด\n• **Availability Zone** (**AZ**) **data center** แยกภายใน **Region**\n• **User data** สคริปต์ตั้งค่าตอนเปิดเครื่อง\n• **AMI image** สำหรับเปิด **EC2**\n• **FSx for Lustre file system** ประสิทธิภาพสูงสำหรับ **HPC**\n• ตัวหลอก: **EFS** (**Linux**), **FSx for Lustre** (**Linux**) และ **AMI-only**",
     "overviewTh": "ดีไซน์ที่ชนะใช้ไฟล์ระบบ Windows ที่มีการจัดการ:\n1) FSx for Windows File Server เป็นที่เก็บเนื้อหาส่วนกลาง\n2) Auto Scaling group ข้าม AZ สามแห่ง\n3) instance join AD และ mount ไฟล์แชร์ โดยใช้ Windows ACL\nภาพด้านล่างแบ่งเป็นสามชั้น: AD → Auto Scaling group หลาย AZ → FSx for Windows File Server",
     "overviewFlow": [
       "Instance ใน Auto Scaling group ข้าม AZ สามแห่ง",
@@ -1174,7 +1371,11 @@
       "Amazon EFS",
       "Amazon FSx for Lustre",
       "Amazon FSx for Windows File Server",
-      "seamless domain join"
+      "seamless domain join",
+      "Amazon Elastic File System",
+      "Auto Scaling group",
+      "user data",
+      "AMI"
     ],
     "sourceGlossaryTh": [
       {
@@ -1188,6 +1389,30 @@
       {
         "term": "Amazon FSx for Lustre",
         "meaning": "ระบบไฟล์ประสิทธิภาพสูงสำหรับ Linux และ HPC"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system แบบ NFS ที่ EC2 หลายเครื่อง mount พร้อมกันได้และ scale อัตโนมัติ"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "ปรับจำนวน EC2 instance อัตโนมัติตาม scaling policy และ health check"
+      },
+      {
+        "term": "Availability Zone (AZ)",
+        "meaning": "data center แยกกันหนึ่งแห่งหรือหลายแห่งภายใน Region เชื่อมกันด้วยเครือข่ายความเร็วสูง"
+      },
+      {
+        "term": "User data",
+        "meaning": "สคริปต์ที่รันตอน EC2 instance เริ่มทำงานครั้งแรก เพื่อตั้งค่าเครื่องอัตโนมัติ"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image ที่ใช้เปิด EC2 instance ประกอบด้วย OS และซอฟต์แวร์ที่ติดตั้งไว้"
+      },
+      {
+        "term": "FSx for Windows File Server",
+        "meaning": "file server บน Windows ที่ใช้โปรโตคอล SMB และรองรับ Active Directory"
       }
     ],
     "format": 2
@@ -1206,7 +1431,7 @@
       "B": "**SES** ใช้ได้ แต่ต้องเขียนโค้ดรวมข้อมูลลูกค้าใน **Lambda** และดูแลการ **merge** เองซึ่งมีภาระมากกว่า **template** ของ **SES**",
       "C": "ผสมการใช้ **SMTP server** บน **EC2** กับ **SES template** ทำให้ซับซ้อนและมีค่าใช้จ่ายสูงกว่าที่จำเป็น"
     },
-    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon SES** บริการส่งอีเมลแบบ **managed**\n• **SES email template template** ที่เก็บใน **SES** พร้อม **parameter**\n• **SendTemplatedEmail API** ที่ส่งอีเมลจาก **template**\n• **SMTP server** บน **EC2** ต้องดูแลเอง\n• ตัวหลอก: **SMTP** บน **EC2** และการ **merge template** เอง",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon SES** บริการส่งอีเมลแบบ **managed**\n• **SES email template template** ที่เก็บใน **SES** พร้อม **parameter**\n• **SendTemplatedEmail API** ที่ส่งอีเมลจาก **template**\n• **SMTP server** บน **EC2** ต้องดูแลเอง\n• **AMI image** สำหรับเปิด **EC2**\n• **AWS Marketplace** แคตตาล็อกซอฟต์แวร์จากผู้ขาย\n• **Amazon S3 object storage** ที่ **scale** ได้ไม่จำกัด\n• **AWS Lambda** รันโค้ดแบบ **serverless** ตาม **event**\n• ตัวหลอก: **SMTP** บน **EC2** และการ **merge template** เอง",
     "overviewTh": "ดีไซน์ที่ชนะให้ SES จัดการทั้งส่งและ template:\n1) เก็บ template ใน SES พร้อม parameter\n2) Lambda เรียก SendTemplatedEmail พร้อมข้อมูลลูกค้า\n3) SES ส่งอีเมลให้ปลายทาง\nภาพด้านล่างแบ่งเป็นสามชั้น: แอปเคส → Lambda → SES template และการส่ง",
     "overviewFlow": [
       "แอปส่งข้อมูลลูกค้าไป Lambda",
@@ -1301,7 +1526,13 @@
       "AWS Marketplace",
       "Amazon Simple Email Service",
       "AWS Lambda",
-      "SendTemplatedEmail"
+      "SendTemplatedEmail",
+      "SMTP",
+      "EC2 instances",
+      "AMI",
+      "Amazon S3",
+      "AWS Lambda function",
+      "SendTemplatedEmail API"
     ],
     "sourceGlossaryTh": [
       {
@@ -1315,6 +1546,30 @@
       {
         "term": "SendTemplatedEmail",
         "meaning": "API ของ SES ที่ส่งอีเมลโดยใช้ template ที่เก็บไว้"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือน (virtual server) ที่เลือกประเภท CPU, RAM, OS และเครือข่ายได้เอง"
+      },
+      {
+        "term": "AMI",
+        "meaning": "image ที่ใช้เปิด EC2 instance ประกอบด้วย OS และซอฟต์แวร์ที่ติดตั้งไว้"
+      },
+      {
+        "term": "AWS Marketplace",
+        "meaning": "แคตตาล็อกซอฟต์แวร์และ AMI จากผู้ขายภายนอกที่ติดตั้งและจ่ายผ่าน AWS ได้"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการ object storage ที่ scale ได้ไม่จำกัด เก็บข้อมูลเป็น object ใน bucket"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดเมื่อมี event คิดเงินตามจำนวนครั้งที่เรียกและเวลาที่ใช้"
+      },
+      {
+        "term": "Amazon SES SendRawEmail",
+        "meaning": "API ของ SES สำหรับส่งอีเมลแบบ raw, มาตรฐาน หรือจากเทมเพลต"
       }
     ],
     "format": 2

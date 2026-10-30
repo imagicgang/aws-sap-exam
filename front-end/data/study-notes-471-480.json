@@ -15,7 +15,7 @@
       "D": "**Launch Wizard** เป็นเครื่องมือ **deploy** แอปเฉพาะทาง ไม่จำเป็นต่อการ **scale firewall** และเพิ่มการตั้งค่าโดยไม่จำเป็น",
       "F": "**GWLB endpoint** ต้องอยู่ในแต่ละ **VPC** ที่ **traffic** เริ่มต้น คือ **member account** ไม่ใช่ใน **centralized account** จึงให้ **route** ไม่ถูกต้อง"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Gateway Load Balancer** ส่ง **traffic** ผ่าน **appliance** แบบ **inline** และ **scale** ได้\n• **GWLB endpoint** ในแต่ละ **VPC** ดึง **traffic** เข้า **firewall**\n• **Auto Scaling** + **launch template** แทนที่เครื่องที่ล้มและตั้งค่าเองได้\n• ตัวหลอก: **NLB**, **Launch Wizard**, **endpoint** ในบัญชีกลาง",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Gateway Load Balancer** ส่ง **traffic** ผ่าน **appliance** แบบ **inline** และ **scale** ได้\n• **GWLB endpoint** ในแต่ละ **VPC** ดึง **traffic** เข้า **firewall**\n• **Auto Scaling** + **launch template** แทนที่เครื่องที่ล้มและตั้งค่าเองได้\n• **VPC endpoint service** เปิดบริการให้เข้าถึงแบบ **private**\n• **AWS PrivateLink** เข้าถึงบริการแบบ **private** ข้ามบัญชี\n• **Network Load Balancer load balancer** ระดับ **TCP/UDP**\n• **User data** สคริปต์ตั้งค่าตอนเปิดเครื่อง\n• **Target group** กลุ่มปลายทางของ **load balancer**\n• **AWS Launch Wizard** ตั้งค่าแอป **enterprise** อัตโนมัติ\n• **Route table** กฎเส้นทางของ **subnet**\n• ตัวหลอก: **NLB**, **Launch Wizard**, **endpoint** ในบัญชีกลาง",
     "overviewTh": "ดีไซน์ที่ชนะให้ firewall scale และกู้คืนได้เอง:\n1) GWLB ในบัญชี networking กระจาย traffic ไปยัง firewall ใน Auto Scaling group\n2) GWLB endpoint ในแต่ละ member VPC ส่ง traffic เข้า firewall ผ่าน route table\n3) launch template ใช้ script ใหม่เป็น user data ตั้งค่า firewall ทุกครั้งที่เครื่องเริ่มทำงาน\nภาพด้านล่างแบ่งเป็นสามชั้น: member VPC (GWLB endpoint) → GWLB + firewall (ASG) → อินเทอร์เน็ต",
     "overviewFlow": [
       "traffic จาก member VPC ไปยัง GWLB endpoint ในบัญชีนั้น",
@@ -98,7 +98,14 @@
       "Gateway Load Balancer",
       "VPC endpoints",
       "Auto Scaling group",
-      "AWS Launch Wizard"
+      "AWS Launch Wizard",
+      "endpoint service",
+      "AWS PrivateLink",
+      "Network Load Balancer",
+      "launch template",
+      "user data",
+      "instance target type",
+      "route tables"
     ],
     "sourceGlossaryTh": [
       {
@@ -108,6 +115,42 @@
       {
         "term": "GWLB endpoint",
         "meaning": "VPC endpoint ที่ใช้ดึง traffic เข้าสู่ GWLB ใน VPC ที่ traffic เริ่มต้น"
+      },
+      {
+        "term": "VPC endpoint service",
+        "meaning": "เปิดบริการของตนให้ VPC หรือบัญชีอื่นเข้าถึงแบบ private ผ่าน NLB หรือ GWLB"
+      },
+      {
+        "term": "AWS PrivateLink",
+        "meaning": "เทคโนโลยีที่เปิดบริการให้เข้าถึงแบบ private ข้ามบัญชีและ VPC"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ระดับ Layer 4 รองรับ TCP และ UDP และให้ static IP"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "ปรับจำนวน EC2 instance อัตโนมัติตาม scaling policy และ health check"
+      },
+      {
+        "term": "Launch template",
+        "meaning": "แม่แบบการตั้งค่า EC2 เช่น AMI, instance type, security group และ user data"
+      },
+      {
+        "term": "User data",
+        "meaning": "สคริปต์ที่รันตอน EC2 instance เริ่มทำงานครั้งแรก เพื่อตั้งค่าเครื่องอัตโนมัติ"
+      },
+      {
+        "term": "Target group",
+        "meaning": "กลุ่ม target ที่ load balancer ส่ง traffic ไป โดยระบุชนิดเป็น instance, IP หรือ Lambda"
+      },
+      {
+        "term": "AWS Launch Wizard",
+        "meaning": "ตั้งค่าแอประดับ enterprise เช่น SQL Server บน AWS ตาม best practice แบบอัตโนมัติ"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ชุดกฎเส้นทางที่กำหนดว่า traffic จาก subnet จะไปที่ใด"
       }
     ],
     "format": 2
@@ -127,7 +170,7 @@
       "C": "**backup** ทุก 2 ชั่วโมงไม่ใช่การจำลองข้อมูลต่อเนื่อง และไม่ได้ทำให้ฐานข้อมูลพร้อมใช้ทันทีตอน **failover**",
       "E": "การ **restore** จาก **automated backup** ใช้เวลานานมาก ไม่สามารถทำได้ภายใน **RTO** 15 นาที"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RTO** เวลาที่ใช้กลับมาใช้งานได้หลังเกิดเหตุ\n• **RPO** ข้อมูลที่ยอมสูญได้ นับเป็นเวลาย้อนหลัง\n• **Cross-Region read replica** ให้ข้อมูลใกล้ปัจจุบันและโปรโมตได้\n• ตัวหลอก: **restore** จาก **backup**, **backup** ทุก 2 ชั่วโมง, **health check** ใน **Region** ที่ล้ม",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RTO** เวลาที่ใช้กลับมาใช้งานได้หลังเกิดเหตุ\n• **RPO** ข้อมูลที่ยอมสูญได้ นับเป็นเวลาย้อนหลัง\n• **Cross-Region read replica** ให้ข้อมูลใกล้ปัจจุบันและโปรโมตได้\n• **AWS Lambda** รันโค้ดแบบ **serverless** ตาม **event**\n• **Health check** ตรวจว่า **endpoint** ทำงานอยู่หรือไม่\n• **Amazon Route** 53 **DNS** แบบ **managed**\n• **Route** 53 **failover routing routing** สำรองเมื่อ **primary** ล้มเหลว\n• **DNS** แปลงชื่อโดเมนเป็น **IP**\n• **Amazon RDS** ฐานข้อมูลเชิงสัมพันธ์แบบ **managed**\n• ตัวหลอก: **restore** จาก **backup**, **backup** ทุก 2 ชั่วโมง, **health check** ใน **Region** ที่ล้ม",
     "overviewTh": "ดีไซน์ที่ชนะให้ failover เร็วและเก็บข้อมูลใกล้ปัจจุบัน:\n1) read replica ข้าม Region คัดลอกข้อมูลต่อเนื่องไปยัง Region สำรอง\n2) เมื่อเกิดเหตุ Lambda โปรโมต replica เป็นฐานข้อมูลหลัก\n3) Route 53 failover record ชี้ traffic ไปยัง endpoint ที่ใช้งานได้\nภาพด้านล่างแบ่งเป็นสามชั้น: Region หลัก → replication → Route 53 failover",
     "overviewFlow": [
       "read replica ข้าม Region ติดตามข้อมูลจาก primary",
@@ -211,7 +254,11 @@
       "Amazon Route 53",
       "RTO",
       "RPO",
-      "failover routing policy"
+      "failover routing policy",
+      "read replica",
+      "AWS Lambda function",
+      "health check",
+      "DNS"
     ],
     "sourceGlossaryTh": [
       {
@@ -221,6 +268,34 @@
       {
         "term": "RPO (Recovery Point Objective)",
         "meaning": "ปริมาณข้อมูลสูงสุดที่ยอมสูญเสียได้ วัดเป็นเวลาย้อนหลังจากเหตุการณ์"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาฐานข้อมูลที่อ่านได้อย่างเดียว ใช้รับโหลดการอ่านและโปรโมตเป็นฐานข้อมูลหลักได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดเมื่อมี event คิดเงินตามจำนวนครั้งที่เรียกและเวลาที่ใช้"
+      },
+      {
+        "term": "Health check",
+        "meaning": "การตรวจว่า endpoint หรือ instance พร้อมใช้งานหรือไม่"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS แบบ managed รองรับ routing policy และ health check"
+      },
+      {
+        "term": "Route 53 failover routing",
+        "meaning": "routing ที่ส่งไป primary ก่อน และไป secondary เมื่อ primary ไม่พร้อม"
+      },
+      {
+        "term": "DNS",
+        "meaning": "ระบบแปลงชื่อโดเมนเป็น IP address"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed รองรับ MySQL, PostgreSQL, MariaDB และอื่นๆ"
       }
     ],
     "format": 2
@@ -239,7 +314,7 @@
       "B": "**cache** ช่วยลดการอ่าน แต่ไม่ได้แก้ปัญหาจำนวน **connection** ที่พุ่งขึ้นจากการ **scale** ของ **Lambda**",
       "D": "การ **reuse connection** ช่วยได้เฉพาะแต่ละ **execution environment** แต่เมื่อ **invocation** พุ่งจะเกิด **environment** ใหม่จำนวนมากและยังเปิด **connection** เพิ่ม"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RDS Proxy pool** และ **reuse connection** ไปยังฐานข้อมูล\n• **Connection storm** เกิดเมื่อ **Lambda** เปิด **connection** พร้อมกันจำนวนมาก\n• ย้ายโค้ดนอก **handler** ช่วยได้ระดับ **execution environment** เดียว\n• ตัวหลอก: เพิ่ม **memory**, **ElastiCache**, ปิด **connection** ทุกครั้ง",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RDS Proxy pool** และ **reuse connection** ไปยังฐานข้อมูล\n• **Connection storm** เกิดเมื่อ **Lambda** เปิด **connection** พร้อมกันจำนวนมาก\n• ย้ายโค้ดนอก **handler** ช่วยได้ระดับ **execution environment** เดียว\n• **Amazon ElastiCache cache in-memory** แบบ **managed**\n• **Redis key-value** ใน **memory**\n• ตัวหลอก: เพิ่ม **memory**, **ElastiCache**, ปิด **connection** ทุกครั้ง",
     "overviewTh": "ดีไซน์ที่ชนะให้ proxy จัดการ connection:\n1) Lambda ทุก invocation เชื่อมต่อไปยัง RDS Proxy แทนการเชื่อม DB โดยตรง\n2) proxy pool และ reuse connection ที่มีอยู่\n3) DB รับ connection ในจำนวนคงที่ จึงลด CPU\nภาพด้านล่างแบ่งเป็นสามชั้น: API Gateway + Lambda → RDS Proxy → RDS PostgreSQL",
     "overviewFlow": [
       "API Gateway เรียก Lambda ตามจำนวนคำขอ",
@@ -322,7 +397,9 @@
       "Amazon API Gateway",
       "AWS Lambda function",
       "database connections",
-      "Amazon ElastiCache for Redis"
+      "Amazon ElastiCache for Redis",
+      "RDS database",
+      "RDS proxy"
     ],
     "sourceGlossaryTh": [
       {
@@ -332,6 +409,18 @@
       {
         "term": "Connection pooling",
         "meaning": "การเก็บ connection ที่เปิดแล้วไว้ใช้ซ้ำ แทนการเปิดใหม่ทุกครั้ง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดเมื่อมี event คิดเงินตามจำนวนครั้งที่เรียกและเวลาที่ใช้"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache แบบ managed รองรับ Redis และ Memcached"
+      },
+      {
+        "term": "Redis",
+        "meaning": "ฐานข้อมูล key-value ใน memory ที่รองรับโครงสร้างข้อมูลหลายแบบ"
       }
     ],
     "format": 2
@@ -350,7 +439,7 @@
       "B": "**EC2** ใน **Auto Scaling group** ยังต้องดูแลเครื่องเอง ไม่ใช่ **serverless** และ **Aurora MySQL** แบบ **provisioned** ไม่ตรงกับโจทย์",
       "D": "**AppStream** 2.0 เป็นบริการ **stream** แอปเดสก์ท็อป ไม่ใช่ที่รัน **microservices** และ **IoT Core** ออกแบบสำหรับอุปกรณ์ **IoT** ไม่เหมาะกับ **event** คำสั่งซื้อ"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon EventBridge** ส่ง **event** ไปยัง **consumer** หลายตัวแบบ **event-driven**\n• **Serverless** ไม่ต้องดูแลเครื่อง เช่น **Fargate**, **Aurora Serverless**, **Redshift Serverless**\n• **Redshift** ฐานข้อมูล **analytics** ที่อัปเดตได้ใกล้เรียลไทม์\n• ตัวหลอก: **Neptune**, **EC2** + **ASG**, **AppStream**, **IoT Core**",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon EventBridge** ส่ง **event** ไปยัง **consumer** หลายตัวแบบ **event-driven**\n• **Serverless** ไม่ต้องดูแลเครื่อง เช่น **Fargate**, **Aurora Serverless**, **Redshift Serverless**\n• **Redshift** ฐานข้อมูล **analytics** ที่อัปเดตได้ใกล้เรียลไทม์\n• **Microservices** แบ่งแอปเป็น **service** เล็ก\n• **Amazon ECS** บริการจัดการ **container** ของ **AWS**\n• **MySQL** ฐานข้อมูลเชิงสัมพันธ์โอเพนซอร์ส\n• **Amazon Neptune** ฐานข้อมูลกราฟแบบ **managed**\n• **Amazon SQS** คิวข้อความแบบ **managed**\n• **EC2 Auto Scaling** ปรับจำนวนเครื่องอัตโนมัติตามโหลด\n• **Amazon Aurora MySQL Aurora** ที่เข้ากันได้กับ **MySQL**\n• **Amazon SNS** กระจายข้อความไปยังผู้รับหลายราย\n• **Amazon EKS Kubernetes** แบบ **managed**\n• **Kubernetes orchestrate container**\n• **Amazon AppStream** 2.0 **stream** แอปเดสก์ท็อปไปยังเบราว์เซอร์\n• **AWS IoT Core** เชื่อมอุปกรณ์ **IoT** ผ่าน **MQTT**\n• ตัวหลอก: **Neptune**, **EC2** + **ASG**, **AppStream**, **IoT Core**",
     "overviewTh": "ดีไซน์ที่ชนะเปลี่ยนเป็น event-driven serverless:\n1) คำสั่งซื้อและการคืนสินค้าเป็น event ที่ส่งผ่าน EventBridge ไปยัง microservices บน EKS Fargate\n2) MySQL ย้ายไป Aurora Serverless และ analytics ไป Redshift Serverless\n3) event ถูกส่งไปยัง analytics ด้วย ทำให้ข้อมูลอัปเดตใกล้เรียลไทม์แทน ETL รายสัปดาห์\nภาพด้านล่างแบ่งเป็นสามชั้น: แหล่งข้อมูล → EventBridge + microservices → ฐานข้อมูล serverless",
     "overviewFlow": [
       "แหล่งข้อมูลส่ง event เข้า EventBridge",
@@ -433,7 +522,23 @@
       "Amazon EventBridge",
       "AWS Fargate",
       "Oracle OLAP analytics database",
-      "ETL job"
+      "ETL job",
+      "microservices",
+      "Amazon Elastic Container Service",
+      "MySQL database",
+      "Amazon Neptune",
+      "Amazon Simple Queue Service",
+      "Auto Scaling group",
+      "EC2 instances",
+      "Amazon Aurora",
+      "Amazon Aurora MySQL",
+      "Amazon Simple Notification Service",
+      "Amazon Elastic Kubernetes Service",
+      "Amazon Aurora Serverless MySQL",
+      "Amazon Redshift",
+      "Amazon Redshift Serverless",
+      "Amazon AppStream 2.0",
+      "AWS IoT Core"
     ],
     "sourceGlossaryTh": [
       {
@@ -443,6 +548,62 @@
       {
         "term": "Serverless",
         "meaning": "รูปแบบบริการที่ AWS จัดการเครื่องให้ และคิดค่าใช้จ่ายตามการใช้งานจริง"
+      },
+      {
+        "term": "Microservices",
+        "meaning": "สถาปัตยกรรมที่แบ่งแอปเป็น service เล็กๆ ที่ deploy แยกกันได้"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการจัดการ container ของ AWS ที่รัน task และ service บน EC2 หรือ Fargate"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "เอนจินรัน container แบบไม่ต้องจัดการเซิร์ฟเวอร์ ใช้กับ ECS และ EKS"
+      },
+      {
+        "term": "MySQL",
+        "meaning": "ระบบฐานข้อมูลเชิงสัมพันธ์แบบโอเพนซอร์ส ที่ RDS รองรับ"
+      },
+      {
+        "term": "Amazon Neptune",
+        "meaning": "ฐานข้อมูลกราฟ (graph) แบบ managed"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการคิวข้อความแบบ managed ที่แยกส่วนประกอบของระบบออกจากกัน"
+      },
+      {
+        "term": "EC2 Auto Scaling",
+        "meaning": "ปรับจำนวน EC2 instance อัตโนมัติตาม scaling policy และ health check"
+      },
+      {
+        "term": "Amazon Aurora",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ของ AWS ที่ storage กระจาย 6 ชุดข้าม 3 AZ และ failover ได้เร็ว"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub ที่กระจายข้อความไปยังผู้รับหลายรายพร้อมกัน"
+      },
+      {
+        "term": "Amazon EKS",
+        "meaning": "บริการ Kubernetes แบบ managed ที่ AWS ดูแล control plane ให้"
+      },
+      {
+        "term": "Kubernetes",
+        "meaning": "ระบบโอเพนซอร์สสำหรับ orchestrate container"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ columnar สำหรับ analytics ขนาดใหญ่"
+      },
+      {
+        "term": "Amazon AppStream 2.0",
+        "meaning": "บริการ stream แอปเดสก์ท็อปจาก AWS ไปยังเบราว์เซอร์ของผู้ใช้"
+      },
+      {
+        "term": "AWS IoT Core",
+        "meaning": "ให้อุปกรณ์ IoT เชื่อมต่อ cloud ผ่าน MQTT, HTTP และ device shadow"
       }
     ],
     "format": 2
