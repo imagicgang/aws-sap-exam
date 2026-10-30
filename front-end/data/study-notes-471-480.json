@@ -1,543 +1,451 @@
 {
   "471": {
-    "stemTh": "บริษัทใช้ AWS Organizations และรัน firewall appliances สองตัวใน centralized networking account แต่ละตัวทำงานบน Amazon EC2 instance ที่ตั้งค่า high availability ด้วยตนเอง Transit gateway เชื่อม VPC ใน centralized networking account กับ VPCs ของ member accounts firewall appliance แต่ละตัวใช้ static private IP address เพื่อ route traffic จาก member accounts ออกอินเทอร์เน็ต เหตุการณ์ล่าสุดเกิดจาก script ที่ตั้งค่าผิดและสั่ง terminate firewall appliances ทั้งสอง ระหว่างสร้างขึ้นใหม่ บริษัทเขียน script สำหรับตั้งค่า appliances ตอนเริ่มทำงาน บริษัทต้องการปรับปรุงการติดตั้งให้ทันสมัยและรองรับการ scale out เมื่อ traffic เพิ่มขึ้น แต่ยังต้องใช้ firewall appliances ตามนโยบายองค์กร ผู้ผลิตยืนยันว่า firewall code รุ่นล่าสุดทำงานร่วมกับ AWS services ได้ทั้งหมด ควรใช้ขั้นตอนใดบ้างให้คุ้มค่าที่สุด? (เลือกสามข้อ)",
+    "stemTh": "บริษัทใช้ AWS Organizations มี firewall appliance สองตัวใน centralized networking account แต่ละตัวรันบน EC2 ที่ตั้งค่าด้วยมือและมี HA ใช้ static private IP โดย transit gateway เชื่อม VPC ของ member accounts เพื่อส่ง traffic ออกอินเทอร์เน็ตผ่าน firewall\nเหตุการณ์ล่าสุด script ที่เขียนผิดทำให้ firewall ทั้งสองตัวถูก terminate บริษัทต้องการ**ปรับโครงสร้างให้ทันสมัย** ให้ firewall **scale ในแนวนอน**ได้ และยังต้องใช้ firewall ตามนโยบาย ผู้ขายยืนยันว่าเวอร์ชันล่าสุดทำงานกับทุกบริการของ AWS\nควรแนะนำขั้นตอนใดบ้างโดย**ค่าใช้จ่ายต่ำที่สุด** (เลือก 3 ข้อ)?",
     "optionsTh": {
-      "A": "deploy Gateway Load Balancer ในบัญชีเครือข่ายส่วนกลาง แล้วตั้ง endpoint service ที่ใช้ AWS PrivateLink",
-      "B": "deploy Network Load Balancer ในบัญชีเครือข่ายส่วนกลาง แล้วตั้ง endpoint service ที่ใช้ AWS PrivateLink",
-      "C": "สร้าง Auto Scaling group และเทมเพลตการเรียกทำงานที่ใช้คุณลักษณะใหม่\nสคริปต์เป็นข้อมูลผู้ใช้เพื่อกำหนดค่าอุปกรณ์ไฟร์วอลล์ สร้างเป้าหมาย\nกลุ่มที่ใช้ประเภทเป้าหมายอินสแตนซ์",
-      "D": "สร้าง Auto Scaling group กำหนด AWS Launch Wizard deployment ให้ใช้ script ใหม่เป็น user data เพื่อกำหนดค่า firewall appliances แล้วสร้าง target group ที่ใช้ IP target type",
-      "E": "สร้าง VPC endpoints ในแต่ละ member account แล้วปรับ route tables ให้ชี้ไปยัง VPC endpoints เหล่านั้น",
-      "F": "สร้าง VPC endpoints ในบัญชีเครือข่ายส่วนกลาง แล้วปรับ route tables ในแต่ละ member account ให้ชี้ไปยัง VPC endpoints เหล่านั้น"
+      "A": "**Deploy Gateway Load Balancer** ใน **centralized networking account** และตั้ง **endpoint service** ที่ใช้ **AWS PrivateLink**",
+      "B": "**Deploy Network Load Balancer** ใน **centralized networking account** และตั้ง **endpoint service** ที่ใช้ **AWS PrivateLink**",
+      "C": "สร้าง **Auto Scaling group** และ **launch template** ที่ใช้ **script** ใหม่เป็น **user data** เพื่อตั้งค่า **firewall** และสร้าง **target group** ชนิด **instance**",
+      "D": "สร้าง **Auto Scaling group** และตั้ง **AWS Launch Wizard deployment** ที่ใช้ **script** ใหม่เป็น **user data** และสร้าง **target group** ชนิด **IP**",
+      "E": "สร้าง **VPC endpoints** ใน **member account** แต่ละบัญชี และอัปเดต **route table** ให้ชี้ไปยัง **VPC endpoints**",
+      "F": "สร้าง **VPC endpoints** ใน **centralized networking account** และอัปเดต **route table** ในแต่ละ **member account** ให้ชี้ไปยัง **VPC endpoints**"
     },
-    "answerTh": "คำตอบ A, C, E: Gateway Load Balancer กระจาย traffic ไป virtual appliances และทำงานกับ GWLB endpoints/PrivateLink; Auto Scaling group และ launch template สร้าง/แทนที่ firewall instances อัตโนมัติ; แต่ละ member VPC มี GWLB endpoint แล้ว route traffic ผ่าน endpoint เพื่อบังคับตรวจสอบ",
+    "answerTh": "คำตอบ **A**, **C** และ **E** — **GWLB** ส่ง **traffic** ผ่าน **firewall** แบบ **inline** และ **scale** ได้ **endpoint service** เปิดให้ **VPC** ใช้ผ่าน **PrivateLink Auto Scaling group** + **launch template** ที่มี **user data** จะตั้งค่าเครื่องใหม่ให้อัตโนมัติเมื่อเครื่องเดิมถูกแทนที่ และ **GWLB endpoint** ใน **member VPC** รับ **traffic** แล้วส่งเข้า **firewall**",
     "distractorsTh": {
-      "B": "NLB ไม่ได้ให้ transparent appliance insertion/Gateway Load Balancer endpoint semantics ที่ต้องการ",
-      "D": "Launch Wizard ไม่จำเป็นสำหรับ instance deployment นี้ และการ target type เป็น IP ไม่เหมาะกับ ASG instance lifecycle แบบตรงไปตรงมาเท่า instance target",
-      "F": "GWLB endpoint ต้องอยู่ใน consumer VPC/account ที่ route traffic ผ่านมัน; วาง endpoint กลางไม่ได้แทน endpoint ต่อ VPC ที่ใช้งาน"
+      "B": "**NLB** ไม่ได้ออกแบบมาให้ส่ง **traffic** ผ่าน **appliance** แบบ **inline** โปร่งใสเหมือน **GWLB** จึงไม่เหมาะกับ **firewall** ที่ต้องตรวจ **traffic**",
+      "D": "**Launch Wizard** เป็นเครื่องมือ **deploy** แอปเฉพาะทาง ไม่จำเป็นต่อการ **scale firewall** และเพิ่มการตั้งค่าโดยไม่จำเป็น",
+      "F": "**GWLB endpoint** ต้องอยู่ในแต่ละ **VPC** ที่ **traffic** เริ่มต้น คือ **member account** ไม่ใช่ใน **centralized account** จึงให้ **route** ไม่ถูกต้อง"
     },
-    "shortNoteTh": "• GWLB กระจาย layer-3 traffic ไป third-party virtual appliances ด้วย GENEVE encapsulation • GWLB endpoint เป็น VPC endpoint ที่ route table ใช้ส่ง traffic • ASG/launch template ให้ self-healing; startup configuration ควร idempotent และเก็บ secret ใน Secrets Manager/SSM ไม่ใส่ตรง user data",
-    "overviewTh": "สร้าง fleet ของ appliances ใน networking VPC หลัง GWLB; แชร์ endpoint service ให้ member accounts; สร้าง GWLB endpoint ในแต่ละ member VPC แล้วปรับ routes ให้ traffic ออก internet ผ่าน centralized inspection path",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Gateway Load Balancer** ส่ง **traffic** ผ่าน **appliance** แบบ **inline** และ **scale** ได้\n• **GWLB endpoint** ในแต่ละ **VPC** ดึง **traffic** เข้า **firewall**\n• **Auto Scaling** + **launch template** แทนที่เครื่องที่ล้มและตั้งค่าเองได้\n• ตัวหลอก: **NLB**, **Launch Wizard**, **endpoint** ในบัญชีกลาง",
+    "overviewTh": "ดีไซน์ที่ชนะให้ firewall scale และกู้คืนได้เอง:\n1) GWLB ในบัญชี networking กระจาย traffic ไปยัง firewall ใน Auto Scaling group\n2) GWLB endpoint ในแต่ละ member VPC ส่ง traffic เข้า firewall ผ่าน route table\n3) launch template ใช้ script ใหม่เป็น user data ตั้งค่า firewall ทุกครั้งที่เครื่องเริ่มทำงาน\nภาพด้านล่างแบ่งเป็นสามชั้น: member VPC (GWLB endpoint) → GWLB + firewall (ASG) → อินเทอร์เน็ต",
     "overviewFlow": [
-      "Member VPC route table",
-      "GWLB endpoint per VPC",
-      "PrivateLink endpoint service",
-      "Central GWLB",
-      "Autoscaling firewall fleet",
-      "Egress"
+      "traffic จาก member VPC ไปยัง GWLB endpoint ในบัญชีนั้น",
+      "GWLB ส่ง traffic ไปยัง firewall ใน Auto Scaling group",
+      "firewall ตรวจแล้วส่งต่อออกอินเทอร์เน็ต",
+      "เครื่องที่ล้มถูกแทนที่และตั้งค่าเองโดย user data"
     ],
-    "memoryTipTh": "ขยาย virtual firewall fleet แบบโปร่งใส ใช้ GWLB + GWLB endpoints + ASG; endpoint ต้องอยู่ฝั่ง VPC ที่ส่ง traffic",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · member VPC",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC ของ member accounts + GWLB endpoint",
+              "tag": "ตามคำตอบ E",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "route ชี้ไป endpoint",
+                  "detail": "ตามคำตอบ E"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · firewall",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Gateway Load Balancer + Auto Scaling firewall",
+              "tag": "ตามคำตอบ A และ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "scale ในแนวนอนได้",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ออกอินเทอร์เน็ต",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Internet gateway (หลังผ่าน firewall)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ตามนโยบายบริษัท",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "GWLB endpoint ส่ง traffic ไปยัง GWLB ที่ส่งต่อไปยัง firewall",
+        "firewall ตรวจแล้วส่งต่อออกอินเทอร์เน็ต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "firewall ที่ต้อง scale และ inline สำหรับ traffic ของ member → GWLB + GWLB endpoint ในแต่ละ VPC + ASG ที่ใช้ launch template (ไม่ใช่ NLB, Launch Wizard หรือ endpoint ในบัญชีกลาง)",
     "references": [
       {
-        "label": "Gateway Load Balancer",
+        "label": "Elastic Load Balancing: Gateway Load Balancers",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
       },
       {
-        "label": "Gateway Load Balancer endpoints",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-load-balancer-endpoints.html"
+        "label": "Amazon EC2 Auto Scaling: launch templates",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/launch-templates.html"
       }
     ],
     "sourceTermsEn": [
       "Gateway Load Balancer",
-      "Network Load Balancer",
+      "VPC endpoints",
       "Auto Scaling group",
-      "AWS Organizations",
-      "Endpoint service",
-      "AWS PrivateLink",
-      "Transit Gateway",
-      "Organizations",
-      "Auto scaling",
-      "Auto Scaling",
-      "Route tables",
-      "Target group",
-      "VPC endpoint",
-      "PrivateLink",
-      "Route table",
-      "Amazon EC2",
-      "deployment",
-      "CONTINUE",
-      "Amazon",
-      "MOST",
-      "VPCs",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "VPC",
-      "IP"
+      "AWS Launch Wizard"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Gateway Load Balancer",
-        "meaning": "Load balancer สำหรับกระจาย traffic ไปยัง virtual network appliances เช่น firewall"
+        "term": "Gateway Load Balancer (GWLB)",
+        "meaning": "load balancer ที่ส่ง traffic ผ่าน appliance ของบุคคลที่สามแบบ inline และ scale ได้"
       },
       {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "Endpoint service",
-        "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
-      },
-      {
-        "term": "AWS PrivateLink",
-        "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
-      },
-      {
-        "term": "Transit Gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPCs และเครือข่ายองค์กรหลายชุดเข้าด้วยกัน"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "Route tables",
-        "meaning": "ชุดกฎที่กำหนดว่า traffic ปลายทางแต่ละช่วงจะส่งไปยัง target ใด"
-      },
-      {
-        "term": "Target group",
-        "meaning": "รายชื่อ backend targets และ health checks"
-      },
-      {
-        "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "deployment",
-        "meaning": "การนำ application version หรือ configuration ไปติดตั้งและใช้งานใน environment เป้าหมาย"
-      },
-      {
-        "term": "CONTINUE",
-        "meaning": "อนุญาตให้ lifecycle transition ดำเนินต่อหลังทำงานเสร็จ"
-      },
-      {
-        "term": "VPCs",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "GWLB endpoint",
+        "meaning": "VPC endpoint ที่ใช้ดึง traffic เข้าสู่ GWLB ใน VPC ที่ traffic เริ่มต้น"
       }
-    ]
+    ],
+    "format": 2
   },
   "472": {
-    "stemTh": "สถาปนิกโซลูชันต้องใช้สถาปัตยกรรม multi-Region สำหรับ Amazon RDS สำหรับ\nฐานข้อมูล PostgreSQL ที่รองรับเว็บแอปพลิเคชัน ฐานข้อมูลเรียกทำงานจาก AWS\nเทมเพลต CloudFormation ที่รวมบริการและคุณลักษณะของ AWS ที่มีอยู่ในทั้ง\nหลักและรอง Regions\nฐานข้อมูลได้รับการกำหนดค่าสำหรับ automated backups และมี RTO เป็นเวลา 15 นาทีและ RPO\n2 ชั่วโมง เว็บแอปพลิเคชันได้รับการกำหนดค่าให้ใช้บันทึก Amazon Route 53 เพื่อกำหนดเส้นทางการรับส่งข้อมูล\nไปยังฐานข้อมูล\nซึ่งการผสมผสานขั้นตอนต่างๆ จะส่งผลให้มีสถาปัตยกรรมที่มีความพร้อมใช้งานสูงตอบโจทย์ทุกประการ\nข้อกำหนด? (เลือกสองรายการ)",
+    "stemTh": "ต้องสร้างสถาปัตยกรรม multi-Region สำหรับฐานข้อมูล **Amazon RDS for PostgreSQL** ที่รองรับเว็บแอป ฐานข้อมูลถูก launch จาก CloudFormation template ซึ่งใช้บริการที่มีทั้งใน primary และ secondary Region ฐานข้อมูลตั้งค่า automated backup ไว้ และมี **RTO 15 นาที** และ **RPO 2 ชั่วโมง** เว็บแอปใช้ **Amazon Route 53** record ชี้ไปยังฐานข้อมูล\nโซลูชันใดให้สถาปัตยกรรมที่พร้อมใช้งานสูงและตอบโจทย์ทั้งหมด (เลือก 2 ข้อ)?",
     "optionsTh": {
-      "A": "สร้าง cross-Region read replica ของฐานข้อมูลในส่วนรอง\nRegion. กำหนดค่าฟังก์ชัน AWS Lambda ใน Region รอง\nเพื่อเลื่อนระดับ read replica ในระหว่างเหตุการณ์เฟลโอเวอร์",
-      "B": "ใน Region หลัก ให้สร้าง health check บนฐานข้อมูลที่จะเรียกใช้ AWS\nฟังก์ชัน Lambda เมื่อตรวจพบความล้มเหลว ตั้งโปรแกรมฟังก์ชัน Lambda เพื่อสร้างใหม่\nฐานข้อมูลจากฐานข้อมูลล่าสุด snapshot ใน Region รองและอัปเดต\nบันทึกโฮสต์ Route 53 สำหรับฐานข้อมูล",
-      "C": "สร้างฟังก์ชัน AWS Lambda เพื่อคัดลอกการสำรองข้อมูลอัตโนมัติล่าสุดไปยัง\nRegion รองทุกๆ 2 ชั่วโมง",
-      "D": "สร้าง failover routing policy ใน Route 53 สำหรับ database DNS record แล้วกำหนด primary และ secondary endpoints ให้ชี้ไปยัง endpoints ในแต่ละ Region",
-      "E": "สร้าง hot standby database ใน secondary Region แล้วใช้ AWS Lambda function กู้คืน secondary database จาก RDS automatic backup ล่าสุดเมื่อ primary database ล้มเหลว"
+      "A": "สร้าง **cross-Region read replica** ของฐานข้อมูลใน **secondary Region** และตั้ง **Lambda function** ใน **secondary Region** ให้ **promote read replica** ตอนเกิด **failover**",
+      "B": "ใน **primary Region** สร้าง **health check** ที่เรียก **Lambda** เมื่อพบความล้มเหลว ให้ **Lambda** สร้างฐานข้อมูลใหม่จาก **snapshot** ล่าสุดใน **secondary Region** และอัปเดต **Route** 53 **host record**",
+      "C": "สร้าง **Lambda function** ที่ **copy automated backup** ล่าสุดไป **secondary Region** ทุก 2 ชั่วโมง",
+      "D": "สร้าง **failover routing policy** ใน **Route** 53 สำหรับ **DNS record** ของฐานข้อมูล โดยตั้ง **primary** และ **secondary endpoint** เป็น **endpoint** ของแต่ละ **Region**",
+      "E": "สร้าง **hot standby database** ใน **secondary Region** และใช้ **Lambda function restore** ฐานข้อมูล **secondary** จาก **automated backup** ล่าสุดเมื่อ **primary** ล้มเหลว"
     },
-    "answerTh": "คำตอบ A และ D ตามเฉลยข้อสอบ: cross-Region read replica ช่วยลด data lag และ promote ได้เร็วกว่า restore snapshot; Route 53 failover policy สลับ DNS ไป endpoint Region สำรองเมื่อ primary unhealthy",
+    "answerTh": "คำตอบ **A** และ **D** — **read replica** ข้าม **Region** ติดตามข้อมูลใกล้ปัจจุบัน จึงตอบ **RPO** ได้ และ **Lambda** โปรโมตได้ภายในเวลาที่ **RTO** กำหนด ส่วน **Route** 53 **failover policy** ชี้ **traffic** ไปยัง **endpoint** ที่ใช้งานได้โดยอัตโนมัติ",
     "distractorsTh": {
-      "B": "สร้าง DB จาก snapshot ใช้เวลานานและ RPO ขึ้นกับรอบ backup; health check ไม่ควรให้ Lambda สร้างฐานข้อมูลแบบ cold recovery สำหรับ RTO 15 นาที",
-      "C": "คัดลอก snapshot ทุกสองชั่วโมงเป็น batch ไม่ใช่ทาง failover เร็ว และมีขั้นตอน restore",
-      "E": "restore backup หลังเหตุการณ์เป็น cold standby ไม่รับประกัน RTO 15 นาที"
+      "B": "**health check** และ **Lambda** ที่อยู่ใน **primary Region** จะทำงานไม่ได้เมื่อ **Region** นั้นล้มเหลว และการสร้างฐานข้อมูลใหม่จาก **snapshot** ใช้เวลานานเกิน **RTO** 15 นาที",
+      "C": "**backup** ทุก 2 ชั่วโมงไม่ใช่การจำลองข้อมูลต่อเนื่อง และไม่ได้ทำให้ฐานข้อมูลพร้อมใช้ทันทีตอน **failover**",
+      "E": "การ **restore** จาก **automated backup** ใช้เวลานานมาก ไม่สามารถทำได้ภายใน **RTO** 15 นาที"
     },
-    "shortNoteTh": "• Cross-Region RDS read replica replication asynchronous จึงตรวจ lag เทียบ RPO • promotion ทำให้ replica กลายเป็น writable standalone • Route 53 DNS failover ต้องมี health checks และ DNS TTL/caching มีผลต่อเวลาสลับ • ต้องเตรียมแอปให้เชื่อม endpoint ใหม่หลัง failover; DB endpoints ไม่ได้ถูก Route 53 failover อัตโนมัติหากไม่สร้าง record/health check ที่เหมาะสม",
-    "overviewTh": "คง read replica ไว้ใน Region สำรองและ monitor replication lag; สร้าง failover DNS record/health checks ตาม topology; เมื่อ primary ล้ม ให้ promote replica, update application connection path และตรวจว่า DNS ตอบปลายทางใหม่ภายใน RTO",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RTO** เวลาที่ใช้กลับมาใช้งานได้หลังเกิดเหตุ\n• **RPO** ข้อมูลที่ยอมสูญได้ นับเป็นเวลาย้อนหลัง\n• **Cross-Region read replica** ให้ข้อมูลใกล้ปัจจุบันและโปรโมตได้\n• ตัวหลอก: **restore** จาก **backup**, **backup** ทุก 2 ชั่วโมง, **health check** ใน **Region** ที่ล้ม",
+    "overviewTh": "ดีไซน์ที่ชนะให้ failover เร็วและเก็บข้อมูลใกล้ปัจจุบัน:\n1) read replica ข้าม Region คัดลอกข้อมูลต่อเนื่องไปยัง Region สำรอง\n2) เมื่อเกิดเหตุ Lambda โปรโมต replica เป็นฐานข้อมูลหลัก\n3) Route 53 failover record ชี้ traffic ไปยัง endpoint ที่ใช้งานได้\nภาพด้านล่างแบ่งเป็นสามชั้น: Region หลัก → replication → Route 53 failover",
     "overviewFlow": [
-      "Primary RDS PostgreSQL",
-      "Async cross-Region replication",
-      "Standby read replica",
-      "Promote + Route 53 DNS failover"
+      "read replica ข้าม Region ติดตามข้อมูลจาก primary",
+      "Route 53 ชี้ traffic ไปยัง primary ตามปกติ",
+      "เมื่อล้มเหลว Lambda โปรโมต replica",
+      "Route 53 failover ไปยัง endpoint ใน Region สำรอง"
     ],
-    "memoryTipTh": "RTO สั้นใช้ replica ที่ promote ได้; snapshot restore เหมาะกับ DR ที่ยอมรอนานกว่า",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region หลัก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "RDS for PostgreSQL (primary) + เว็บแอป",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "automated backup",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจำลอง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Cross-Region read replica + Lambda promote",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "RPO ใกล้ศูนย์",
+                  "detail": "ตามคำตอบ A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · DNS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Route 53 failover routing record",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "RTO ภายใน 15 นาที",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "replica ติดตามข้อมูลจาก primary ข้าม Region อย่างต่อเนื่อง",
+        "Route 53 ชี้ไปยัง endpoint ที่ใช้งานได้หลัง failover"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "DB หลาย Region ที่ RTO 15 นาทีและ RPO 2 ชั่วโมง → cross-Region read replica + Lambda promote + Route 53 failover (ไม่ใช่ restore จาก backup, backup ทุก 2 ชั่วโมง หรือ health check ใน Region ที่ล้ม)",
     "references": [
       {
-        "label": "RDS PostgreSQL read replicas",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PostgreSQL.Replication.ReadReplicas.html"
+        "label": "Amazon RDS: working with read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
       },
       {
-        "label": "Route 53 failover routing",
+        "label": "Amazon Route 53: failover routing",
         "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
       }
     ],
     "sourceTermsEn": [
-      "Cross-Region read replica",
-      "Automated backups",
-      "failover routing",
-      "Failover routing",
+      "Amazon RDS for PostgreSQL",
       "Amazon Route 53",
-      "CloudFormation",
-      "cross-Region",
-      "health check",
-      "Health check",
-      "Read replica",
-      "Amazon RDS",
-      "AWS Lambda",
-      "PostgreSQL",
-      "Route 53",
-      "Snapshot",
-      "Regions",
-      "Amazon",
-      "Lambda",
-      "Region",
-      "AWS",
-      "aws",
-      "DNS",
-      "RDS",
+      "RTO",
       "RPO",
-      "RTO"
+      "failover routing policy"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Cross-Region read replica",
-        "meaning": "สำเนาใน Region แยก ช่วย recovery เมื่อ primary Region ล่ม"
+        "term": "RTO (Recovery Time Objective)",
+        "meaning": "เวลาสูงสุดที่ยอมให้ระบบหยุดทำงานก่อนกลับมาใช้งานได้"
       },
       {
-        "term": "Automated backups",
-        "meaning": "point-in-time recovery; restore สร้าง database ใหม่และใช้เวลาตามขนาดข้อมูล"
-      },
-      {
-        "term": "failover routing",
-        "meaning": "นโยบายเปลี่ยนปลายทางไปยังระบบสำรองเมื่อปลายทางหลักไม่ผ่าน health check"
-      },
-      {
-        "term": "Amazon Route 53",
-        "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-      },
-      {
-        "term": "CloudFormation",
-        "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-      },
-      {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-      },
-      {
-        "term": "health check",
-        "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
-      },
-      {
-        "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "Regions",
-        "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "DNS",
-        "meaning": "ระบบแปลงชื่อโดเมน เช่น api.example.com ให้เป็นข้อมูลปลายทางอย่าง IP address"
-      },
-      {
-        "term": "RPO",
-        "meaning": "Recovery Point Objective คือปริมาณข้อมูลย้อนหลังสูงสุดที่ยอมสูญเสียได้เมื่อกู้คืน"
-      },
-      {
-        "term": "RTO",
-        "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
+        "term": "RPO (Recovery Point Objective)",
+        "meaning": "ปริมาณข้อมูลสูงสุดที่ยอมสูญเสียได้ วัดเป็นเวลาย้อนหลังจากเหตุการณ์"
       }
-    ]
+    ],
+    "format": 2
   },
   "473": {
-    "stemTh": "บริษัทอีคอมเมิร์ซเรียกใช้แอปพลิเคชันบน AWS แอปพลิเคชันมี Amazon API\nเกตเวย์ API ที่เรียกใช้ฟังก์ชัน AWS Lambda ข้อมูลจะถูกจัดเก็บไว้ใน Amazon RDS สำหรับ\nอินสแตนซ์ฐานข้อมูล PostgreSQL\nในช่วงการขายแฟลชครั้งล่าสุดของบริษัท การโทร API ที่เพิ่มขึ้นอย่างกะทันหันส่งผลกระทบในทางลบ\nประสิทธิภาพของแอปพลิเคชัน สถาปนิกโซลูชันได้ตรวจสอบตัววัด Amazon CloudWatch\nในช่วงเวลานั้นและสังเกตเห็นการเพิ่มขึ้นอย่างมากในการเรียกใช้และฐานข้อมูล Lambda\nการเชื่อมต่อ การใช้งาน CPU ยังอยู่ในระดับสูงบนอินสแตนซ์ DB\nสถาปนิกโซลูชันควรแนะนำอะไรเพื่อเพิ่มประสิทธิภาพการทำงานของแอปพลิเคชัน?",
+    "stemTh": "แอปอีคอมเมิร์ซมี Amazon API Gateway API ที่เรียก AWS Lambda function และเก็บข้อมูลใน Amazon RDS for PostgreSQL ระหว่าง flash sale ล่าสุด API call พุ่งขึ้นอย่างกะทันหันทำให้แอปช้า CloudWatch แสดงว่า Lambda invocation และ database connections เพิ่มขึ้นอย่างมาก และ CPU ของ DB instance สูง\nสถาปนิกควรแนะนำอะไรเพื่อปรับประสิทธิภาพแอป?",
     "optionsTh": {
-      "A": "เพิ่มหน่วยความจำของฟังก์ชัน Lambda แก้ไขฟังก์ชัน Lambda เพื่อปิด\nการเชื่อมต่อฐานข้อมูลเมื่อดึงข้อมูล",
-      "B": "เพิ่ม Amazon ElastiCache สำหรับคลัสเตอร์ Redis เพื่อจัดเก็บข้อมูลที่เข้าถึงบ่อย\nจากฐานข้อมูล RDS",
-      "C": "สร้าง RDS proxy โดยใช้คอนโซล Lambda ปรับเปลี่ยน\nฟังก์ชัน Lambda เพื่อใช้ตำแหน่งข้อมูลพร็อกซี",
-      "D": "ปรับเปลี่ยนฟังก์ชัน Lambda เพื่อเชื่อมต่อกับฐานข้อมูลภายนอกฟังก์ชัน\nตัวจัดการ ตรวจสอบการเชื่อมต่อฐานข้อมูลที่มีอยู่ก่อนที่จะสร้างการเชื่อมต่อใหม่"
+      "A": "เพิ่มหน่วยความจำของ **Lambda** และแก้ฟังก์ชันให้ปิด **database connections** เมื่อดึงข้อมูลเสร็จ",
+      "B": "เพิ่ม **Amazon ElastiCache for Redis cluster** เพื่อเก็บข้อมูลที่ถูกเรียกบ่อยจาก **RDS**",
+      "C": "สร้าง **RDS proxy** โดยใช้ **Lambda console** และแก้ **Lambda function** ให้ใช้ **proxy endpoint**",
+      "D": "แก้ **Lambda function** ให้เชื่อมต่อฐานข้อมูลนอก **handler** และตรวจว่ามี **connection** อยู่แล้วก่อนสร้างใหม่"
     },
-    "answerTh": "คำตอบ C: RDS Proxy pool และ reuse database connections ระหว่าง Lambda invocations ลด connection storm ที่ RDS; ตั้งค่า proxy ให้ตรง engine, secrets/IAM authentication และ VPC networking",
+    "answerTh": "คำตอบ **C** — **RDS Proxy** รวบรวมและ **pool connection** ไปยังฐานข้อมูล ทำให้ **Lambda** จำนวนมากไม่เปิด **connection** ใหม่เกินที่ **DB** รับไหว จึงลด **CPU** ของ **DB** ได้โดยไม่ต้องเปลี่ยนโค้ดมาก",
     "distractorsTh": {
-      "A": "เพิ่ม memory อาจเพิ่ม CPU ให้ Lambda แต่ไม่ได้แก้จำนวน connection ที่พุ่ง; ปิด connection ทุกครั้งยิ่งสร้าง connection ใหม่",
-      "B": "cache ลด read load เมื่อข้อมูลเหมาะกับ caching แต่โจทย์ชี้ connection saturation/CPU และต้องการแก้ connection management โดยตรง",
-      "D": "การเก็บ connection global นอก handler เป็น reuse pattern ที่ช่วยได้บางกรณี แต่ concurrency สูงยังเปิด connection จำนวนมาก; proxy จัดการ pooling กลางได้ดีกว่า"
+      "A": "เพิ่มหน่วยความจำไม่ได้ลดจำนวน **connection** ที่เปิดพร้อมกัน และการปิด **connection** ทุกครั้งทำให้ต้องเชื่อมต่อใหม่บ่อยขึ้น",
+      "B": "**cache** ช่วยลดการอ่าน แต่ไม่ได้แก้ปัญหาจำนวน **connection** ที่พุ่งขึ้นจากการ **scale** ของ **Lambda**",
+      "D": "การ **reuse connection** ช่วยได้เฉพาะแต่ละ **execution environment** แต่เมื่อ **invocation** พุ่งจะเกิด **environment** ใหม่จำนวนมากและยังเปิด **connection** เพิ่ม"
     },
-    "shortNoteTh": "• RDS Proxy เป็น managed connection pool สำหรับ RDS/Aurora • Lambda execution environment reuse ไม่รับประกันและแต่ละ concurrent environment อาจมี connection ของตัวเอง • ใช้ Secrets Manager หรือ IAM DB authentication ตามที่รองรับ • cache เป็นทางเลือกเมื่อคอขวดเป็น repeated reads",
-    "overviewTh": "Lambda เชื่อมต่อ RDS Proxy endpoint; proxy คุมจำนวน backend DB connections และ multiplex client connections เมื่อธุรกรรมเอื้อ ทำให้ burst ของ Lambda ไม่สร้าง connection ใหม่เข้า DB ทุก invocation",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RDS Proxy pool** และ **reuse connection** ไปยังฐานข้อมูล\n• **Connection storm** เกิดเมื่อ **Lambda** เปิด **connection** พร้อมกันจำนวนมาก\n• ย้ายโค้ดนอก **handler** ช่วยได้ระดับ **execution environment** เดียว\n• ตัวหลอก: เพิ่ม **memory**, **ElastiCache**, ปิด **connection** ทุกครั้ง",
+    "overviewTh": "ดีไซน์ที่ชนะให้ proxy จัดการ connection:\n1) Lambda ทุก invocation เชื่อมต่อไปยัง RDS Proxy แทนการเชื่อม DB โดยตรง\n2) proxy pool และ reuse connection ที่มีอยู่\n3) DB รับ connection ในจำนวนคงที่ จึงลด CPU\nภาพด้านล่างแบ่งเป็นสามชั้น: API Gateway + Lambda → RDS Proxy → RDS PostgreSQL",
     "overviewFlow": [
-      "API Gateway",
-      "Concurrent Lambda functions",
-      "RDS Proxy connection pool",
-      "RDS PostgreSQL"
+      "API Gateway เรียก Lambda ตามจำนวนคำขอ",
+      "Lambda เชื่อมต่อผ่าน RDS Proxy endpoint",
+      "RDS Proxy pool และ reuse connection",
+      "DB รับ connection ในจำนวนคงที่ ลด CPU"
     ],
-    "memoryTipTh": "Lambda burst ทำ DB connections เต็ม ให้ใช้ RDS Proxy; เพิ่ม memory ไม่ได้แก้ connection storm",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · API",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "API Gateway + Lambda (flash sale)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "invocation พุ่งขึ้น",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · connection",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS Proxy (pool + reuse connection)",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ลด connection ที่เปิดซ้ำ",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "RDS for PostgreSQL",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "CPU ลดลง",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda เชื่อมต่อผ่าน RDS Proxy endpoint แทน DB โดยตรง",
+        "proxy ส่ง connection ที่ pool ไว้ไปยัง DB ในจำนวนคงที่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "Lambda invocation และ DB connection พุ่งพร้อมกันจน DB CPU สูง → RDS Proxy (pool connection) (ไม่ใช่เพิ่ม memory, ElastiCache หรือปิด connection ทุกครั้ง)",
     "references": [
       {
-        "label": "RDS Proxy with Lambda",
+        "label": "Amazon RDS Proxy: user guide",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+      },
+      {
+        "label": "AWS Lambda: connecting to RDS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/services-rds.html"
       }
     ],
     "sourceTermsEn": [
-      "Amazon ElastiCache",
-      "Amazon CloudWatch",
-      "ElastiCache",
-      "Amazon RDS",
-      "AWS Lambda",
-      "CloudWatch",
-      "PostgreSQL",
-      "RDS Proxy",
-      "Amazon",
-      "Lambda",
-      "Redis",
-      "API",
-      "AWS",
-      "aws",
-      "CPU",
-      "RDS",
-      "DB"
+      "Amazon API Gateway",
+      "AWS Lambda function",
+      "database connections",
+      "Amazon ElastiCache for Redis"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Amazon ElastiCache",
-        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
-      },
-      {
-        "term": "Amazon CloudWatch",
-        "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "PostgreSQL",
-        "meaning": "relational database ที่เข้ากันได้กับ PostgreSQL"
-      },
-      {
         "term": "RDS Proxy",
-        "meaning": "managed database proxy pool/reuse connections และช่วยให้แอป reconnect เร็วขึ้นเมื่อ failover"
+        "meaning": "บริการ pool และ reuse database connection เพื่อรองรับ Lambda หรือแอปที่เปิด connection จำนวนมาก"
       },
       {
-        "term": "Redis",
-        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
-      },
-      {
-        "term": "API",
-        "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CPU",
-        "meaning": "หน่วยประมวลผล; metric CPU utilization ใช้แสดงสัดส่วนการใช้งานกำลังประมวลผล"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "Connection pooling",
+        "meaning": "การเก็บ connection ที่เปิดแล้วไว้ใช้ซ้ำ แทนการเปิดใหม่ทุกครั้ง"
       }
-    ]
+    ],
+    "format": 2
   },
   "474": {
-    "stemTh": "บริษัทค้าปลีกแห่งหนึ่งต้องการปรับปรุงสถาปัตยกรรมแอปพลิเคชันของตน ใบสมัครของบริษัท\nลงทะเบียนคำสั่งซื้อใหม่ จัดการการคืนสินค้า และจัดทำการวิเคราะห์ แอพพลิเคชั่น\nจัดเก็บข้อมูลการค้าปลีกในฐานข้อมูล MySQL และฐานข้อมูลการวิเคราะห์ Oracle OLAP ทั้งหมด\nแอปพลิเคชันและฐานข้อมูลโฮสต์อยู่บนอินสแตนซ์ Amazon EC2\nแต่ละแอปพลิเคชันประกอบด้วยส่วนประกอบหลายอย่างที่จัดการส่วนต่างๆ ของคำสั่งซื้อ\nกระบวนการ ส่วนประกอบเหล่านี้ใช้ข้อมูลขาเข้าจากแหล่งต่างๆ งาน ETL ที่แยกต่างหากจะทำงาน\nทุกสัปดาห์และคัดลอกข้อมูลจากแต่ละแอปพลิเคชันไปยังฐานข้อมูลการวิเคราะห์\nสถาปนิกโซลูชันจะต้องออกแบบสถาปัตยกรรมใหม่ให้เป็นโซลูชันที่ขับเคลื่อนด้วยเหตุการณ์ที่ใช้\nบริการ serverless โซลูชันจะต้องจัดให้มีการวิเคราะห์ที่อัปเดตในเวลาใกล้เคียงเรียลไทม์\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทค้าปลีกต้องการปรับสถาปัตยกรรมแอป แอปลงทะเบียนคำสั่งซื้อ จัดการการคืนสินค้า และให้ analytics ข้อมูลเก็บใน MySQL และ Oracle OLAP analytics database ทั้งหมดรันบน EC2 แต่ละแอปมีหลายคอมโพเนนต์ที่รับข้อมูลจากหลายแหล่ง และมี **ETL job** รันทุกสัปดาห์เพื่อคัดลอกข้อมูลไป analytics database\nต้องออกแบบใหม่เป็น**สถาปัตยกรรม event-driven ที่ใช้บริการ serverless** และให้ analytics**อัปเดตแบบใกล้เรียลไทม์**\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "ย้ายแต่ละแอปพลิเคชันเป็นไมโครเซอร์วิสไปยัง Amazon Elastic Container\nบริการ (Amazon ECS) containers ที่ใช้ AWS Fargate เก็บ MySQL ขายปลีกไว้\nฐานข้อมูลบน Amazon EC2 ย้ายฐานข้อมูลการวิเคราะห์ไปที่ Amazon Neptune ใช้\nAmazon Simple Queue Service (Amazon SQS) เพื่อส่งข้อมูลขาเข้าทั้งหมดไปยัง\nไมโครเซอร์วิสและฐานข้อมูลการวิเคราะห์",
-      "B": "สร้าง Auto Scaling group สำหรับแต่ละแอปพลิเคชัน ระบุจำนวนที่ต้องการ\nอินสแตนซ์ EC2 ในแต่ละ Auto Scaling group ย้ายฐานข้อมูลขายปลีก MySQL และ\nฐานข้อมูลการวิเคราะห์ไปยัง Amazon Aurora MySQL ใช้บริการแจ้งเตือนอย่างง่าย Amazon\n(Amazon SNS) เพื่อส่งข้อมูลขาเข้าทั้งหมดไปยังอินสแตนซ์ EC2 ที่ถูกต้องและ\nฐานข้อมูลการวิเคราะห์",
-      "C": "ย้ายแต่ละแอปพลิเคชันเป็นไมโครเซอร์วิสไปยัง Amazon Elastic\nบริการ Kubernetes (Amazon EKS) containers ที่ใช้ AWS Fargate\nย้ายฐานข้อมูล MySQL ขายปลีกไปยัง Amazon Aurora Serverless\nMySQL. ย้ายฐานข้อมูลการวิเคราะห์ไปที่ Amazon Redshift\nServerless. ใช้ Amazon EventBridge เพื่อส่งข้อมูลขาเข้าทั้งหมดไปที่\nไมโครเซอร์วิสและฐานข้อมูลการวิเคราะห์",
-      "D": "ย้ายแต่ละแอปพลิเคชันเป็นไมโครเซอร์วิสไปยัง Amazon AppStream 2.0\nย้ายฐานข้อมูลขายปลีก MySQL ไปยัง Amazon Aurora MySQL ย้ายข้อมูลการวิเคราะห์\nฐานข้อมูลไปยัง Amazon Redshift Serverless ใช้ AWS IoT Core เพื่อส่งข้อมูลขาเข้าทั้งหมด\nข้อมูลไปยังไมโครเซอร์วิสและฐานข้อมูลการวิเคราะห์"
+      "A": "ย้ายแอปเป็น **microservices** บน **Amazon ECS** กับ **AWS Fargate** เก็บ **MySQL** บน **EC2** ย้าย **analytics database** ไป **Amazon Neptune** และใช้ **Amazon SQS** ส่งข้อมูลทั้งหมดไปยัง **microservices** และ **analytics database**",
+      "B": "สร้าง **Auto Scaling group** ให้แต่ละแอป ย้าย **MySQL database** และ **analytics database** ไป **Aurora MySQL** และใช้ **Amazon SNS** ส่งข้อมูลทั้งหมดไปยัง **EC2** และ **analytics database**",
+      "C": "ย้ายแอปเป็น **microservices** บน **Amazon EKS** กับ **AWS Fargate** ย้าย **MySQL database** ไป **Aurora Serverless MySQL** ย้าย **analytics database** ไป **Amazon Redshift Serverless** และใช้ **Amazon EventBridge** ส่งข้อมูลทั้งหมดไปยัง **microservices** และ **analytics database**",
+      "D": "ย้ายแอปเป็น **microservices** บน **AppStream** 2.0 ย้าย **MySQL database** ไป **Aurora MySQL** ย้าย **analytics database** ไป **Redshift Serverless** และใช้ **AWS IoT Core** ส่งข้อมูลทั้งหมด"
     },
-    "answerTh": "คำตอบ C ตามข้อสอบ: แยกแอปเป็น microservices และใช้ EventBridge ส่ง domain events; Aurora Serverless เหมาะกับ relational transactions ส่วน Redshift Serverless เป็น data warehouse สำหรับ analytics ที่อัปเดตจาก event pipeline",
+    "answerTh": "คำตอบ **C** — **EKS** กับ **Fargate** ให้ **microservices** แบบ **serverless**, **EventBridge** ส่ง **event** ไปยังหลาย **consumer** แบบ **event-driven** และ **Aurora Serverless** กับ **Redshift Serverless** รองรับข้อมูลและ **analytics** ที่อัปเดตใกล้เรียลไทม์แทน **ETL** รายสัปดาห์",
     "distractorsTh": {
-      "A": "Neptune เป็น graph database ไม่ใช่ OLAP warehouse และยังคง DB/ETL แบบเดิม",
-      "B": "ยังใช้ EC2 ที่ต้องดูแลและ Aurora MySQL ไม่ใช่ analytics warehouse; SNS อย่างเดียวไม่ใช่ event bus ที่ routing/filtering ยืดหยุ่น",
-      "D": "AppStream 2.0 ใช้สตรีม desktop applications ไม่ใช่ runtime สำหรับ microservices; IoT Core ไม่ตรง event bus ของ retail"
+      "A": "**Neptune** เป็นฐานข้อมูลกราฟ ไม่ใช่ **analytics** แบบ **OLAP** และ **MySQL** ยังรันบน **EC2** ซึ่งไม่ใช่ **serverless**",
+      "B": "**EC2** ใน **Auto Scaling group** ยังต้องดูแลเครื่องเอง ไม่ใช่ **serverless** และ **Aurora MySQL** แบบ **provisioned** ไม่ตรงกับโจทย์",
+      "D": "**AppStream** 2.0 เป็นบริการ **stream** แอปเดสก์ท็อป ไม่ใช่ที่รัน **microservices** และ **IoT Core** ออกแบบสำหรับอุปกรณ์ **IoT** ไม่เหมาะกับ **event** คำสั่งซื้อ"
     },
-    "shortNoteTh": "• EventBridge รับและ route events ตาม rules ไป targets • Redshift เป็น analytic warehouse • Aurora Serverless v1 ถูกยุติบริการแล้วตั้งแต่ 2025-03-31; ปัจจุบันใช้ Aurora Serverless v2 หรือ provisioned ตามความเหมาะสม • การให้ EventBridge เขียนเข้า Redshift มักต้องมี ingestion target/pipeline เช่น Firehose, Lambda หรือ service integration ที่รองรับ จึงอย่าคิดว่า event bus ทำ ETL/warehouse load ทั้งหมดเอง",
-    "overviewTh": "ให้ธุรกรรมส่ง events หลัง commit ไป EventBridge แล้ว route ไป consumers สำหรับ microservices และ analytics ingestion; เก็บ operational data ใน Aurora และโหลด/stream ข้อมูลเข้า Redshift Serverless ด้วย pipeline ที่เหมาะสมเพื่อ dashboards near real-time",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon EventBridge** ส่ง **event** ไปยัง **consumer** หลายตัวแบบ **event-driven**\n• **Serverless** ไม่ต้องดูแลเครื่อง เช่น **Fargate**, **Aurora Serverless**, **Redshift Serverless**\n• **Redshift** ฐานข้อมูล **analytics** ที่อัปเดตได้ใกล้เรียลไทม์\n• ตัวหลอก: **Neptune**, **EC2** + **ASG**, **AppStream**, **IoT Core**",
+    "overviewTh": "ดีไซน์ที่ชนะเปลี่ยนเป็น event-driven serverless:\n1) คำสั่งซื้อและการคืนสินค้าเป็น event ที่ส่งผ่าน EventBridge ไปยัง microservices บน EKS Fargate\n2) MySQL ย้ายไป Aurora Serverless และ analytics ไป Redshift Serverless\n3) event ถูกส่งไปยัง analytics ด้วย ทำให้ข้อมูลอัปเดตใกล้เรียลไทม์แทน ETL รายสัปดาห์\nภาพด้านล่างแบ่งเป็นสามชั้น: แหล่งข้อมูล → EventBridge + microservices → ฐานข้อมูล serverless",
     "overviewFlow": [
-      "Retail services",
-      "Aurora transactional database",
-      "Domain events → EventBridge",
-      "Analytics ingestion pipeline",
-      "Redshift Serverless"
+      "แหล่งข้อมูลส่ง event เข้า EventBridge",
+      "EventBridge ส่ง event ไปยัง microservices บน EKS Fargate",
+      "microservices เขียนลง Aurora Serverless MySQL",
+      "event ไป Redshift Serverless ให้ analytics อัปเดตใกล้เรียลไทม์"
     ],
-    "memoryTipTh": "event-driven retail: EventBridge; OLTP ใช้ relational DB, analytics ใช้ warehouse; ตรวจชื่อรุ่น serverless ว่ายังรองรับปัจจุบัน",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ข้อมูลคำสั่งซื้อและการคืนสินค้า (event)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "หลายแหล่ง",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · event-driven",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon EventBridge + microservices บน EKS Fargate",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "serverless",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora Serverless MySQL + Redshift Serverless",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "analytics ใกล้เรียลไทม์",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "event จากแหล่งข้อมูลถูกส่งผ่าน EventBridge ไปยัง microservices",
+        "microservices และ event ส่งข้อมูลไปยัง Aurora และ Redshift Serverless"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "เปลี่ยนเป็น event-driven serverless พร้อม analytics ใกล้เรียลไทม์ → EventBridge + EKS Fargate + Aurora Serverless + Redshift Serverless (ไม่ใช่ Neptune, EC2/ASG, AppStream หรือ IoT Core)",
     "references": [
       {
-        "label": "Amazon EventBridge",
+        "label": "Amazon EventBridge: what is EventBridge",
         "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html"
       },
       {
-        "label": "Aurora Serverless v2",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html"
-      },
-      {
-        "label": "Redshift Serverless",
+        "label": "Amazon Redshift: using Redshift Serverless",
         "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
       }
     ],
     "sourceTermsEn": [
-      "Auto Scaling group",
-      "Aurora Serverless",
-      "Amazon Redshift",
-      "Amazon Aurora",
-      "Aurora MySQL",
-      "Auto scaling",
-      "Auto Scaling",
-      "AWS IoT Core",
+      "Amazon EventBridge",
       "AWS Fargate",
-      "EventBridge",
-      "Amazon EC2",
-      "Amazon ECS",
-      "Amazon EKS",
-      "Amazon SNS",
-      "Amazon SQS",
-      "Containers",
-      "serverless",
-      "Serverless",
-      "AppStream",
-      "container",
-      "Redshift",
-      "Fargate",
-      "Amazon",
-      "Aurora",
-      "Oracle",
-      "MySQL",
-      "queue",
-      "OLAP",
-      "AWS",
-      "aws",
-      "ec2",
-      "EC2",
-      "ECS",
-      "EKS",
-      "ETL",
-      "SNS",
-      "SQS"
+      "Oracle OLAP analytics database",
+      "ETL job"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
+        "term": "Amazon EventBridge",
+        "meaning": "event bus ที่รับ event จากแหล่งต่างๆ และกระจายไปยัง target หลายตัวตามกฎที่กำหนด"
       },
       {
-        "term": "Aurora Serverless",
-        "meaning": "managed database capacity scaling; ไม่ใช่ global multi-Region database ในทุกรูปแบบ"
-      },
-      {
-        "term": "Amazon Redshift",
-        "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "managed MySQL-compatible relational database"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "AWS IoT Core",
-        "meaning": "managed IoT message broker/device connectivity service"
-      },
-      {
-        "term": "AWS Fargate",
-        "meaning": "compute engine แบบ serverless สำหรับรัน container โดยไม่ต้องจัดการ EC2 worker nodes"
-      },
-      {
-        "term": "EventBridge",
-        "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon ECS",
-        "meaning": "บริการจัดการและรัน container workload ของ AWS"
-      },
-      {
-        "term": "Amazon EKS",
-        "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-      },
-      {
-        "term": "Amazon SNS",
-        "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-      },
-      {
-        "term": "Amazon SQS",
-        "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-      },
-      {
-        "term": "Containers",
-        "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-      },
-      {
-        "term": "serverless",
-        "meaning": "ลดภาระจัดการเซิร์ฟเวอร์ แต่ ALB ยังเป็น resource ที่ต้อง provision และดูแล"
-      },
-      {
-        "term": "AppStream",
-        "meaning": "บริการ stream desktop applications ไปยังผู้ใช้ผ่าน browser"
-      },
-      {
-        "term": "Oracle",
-        "meaning": "ระบบจัดการ relational database ของ Oracle ซึ่งสามารถรันบนบริการฐานข้อมูลที่รองรับใน AWS"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "queue",
-        "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-      },
-      {
-        "term": "OLAP",
-        "meaning": "Online Analytical Processing คือการ query/สรุปข้อมูลหลายมิติสำหรับงานวิเคราะห์"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "ETL",
-        "meaning": "Extract, Transform, Load คือขั้นตอนดึง แปลง และนำข้อมูลเข้าเป้าหมาย"
+        "term": "Serverless",
+        "meaning": "รูปแบบบริการที่ AWS จัดการเครื่องให้ และคิดค่าใช้จ่ายตามการใช้งานจริง"
       }
-    ]
+    ],
+    "format": 2
   },
   "475": {
     "stemTh": "บริษัทกำลังย้ายระบบจาก data center ภายในองค์กรขึ้นสู่ AWS Cloud โดยจะใช้หลาย AWS account ที่จัดการอยู่ใน organization ของ AWS Organizations เริ่มต้นจะสร้างบัญชีจำนวนน้อยและจะเพิ่มบัญชีเมื่อต้องการ\nsolutions architect ต้องออกแบบโซลูชันที่เปิด AWS CloudTrail ในทุก AWS account\nโซลูชันใดมีประสิทธิภาพในการดำเนินงาน (operationally efficient) มากที่สุดและตรงตามข้อกำหนด?",

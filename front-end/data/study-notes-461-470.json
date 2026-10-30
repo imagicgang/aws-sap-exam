@@ -1002,82 +1002,114 @@
     "format": 2
   },
   "470": {
-    "stemTh": "บริษัทแห่งหนึ่งต้องการใช้ Amazon WorkSpaces ร่วมกับอุปกรณ์ธินไคลเอ็นต์เพื่อทดแทน\nเดสก์ท็อปที่มีอายุมาก พนักงานใช้เดสก์ท็อปเพื่อเข้าถึงแอปพลิเคชันที่ทำงานร่วมกับการทดลองทางคลินิก\nข้อมูล นโยบายความปลอดภัยขององค์กรระบุว่าการเข้าถึงแอปพลิเคชันจะต้องถูกจำกัดไว้เพียงเท่านั้น\nที่ตั้งสำนักงานสาขาของบริษัท บริษัทกำลังพิจารณาเพิ่มสาขาเพิ่มเติม\nสำนักงานในอีก 6 เดือนข้างหน้า\nโซลูชันใดตรงตามข้อกำหนดเหล่านี้พร้อมประสิทธิภาพการดำเนินงานสูงสุด?",
+    "stemTh": "บริษัทต้องการใช้ **Amazon WorkSpaces** ร่วมกับ thin client แทนเดสก์ท็อปเดิม พนักงานใช้แอปที่ทำงานกับข้อมูล clinical trial และนโยบายความปลอดภัยกำหนดให้เข้าถึงแอปได้**เฉพาะจากสาขาของบริษัท** ทั้งนี้บริษัทอาจเปิดสาขาเพิ่มในอีก 6 เดือน\nโซลูชันใดตอบโจทย์โดย**ประสิทธิภาพการดูแลสูงที่สุด**?",
     "optionsTh": {
-      "A": "สร้างกฎกลุ่มควบคุมการเข้าถึง IP พร้อมด้วยรายการที่อยู่สาธารณะ\nจากสำนักงานสาขา เชื่อมโยงกลุ่มควบคุมการเข้าถึง IP กับ\nไดเร็กทอรี WorkSpaces",
-      "B": "ใช้ AWS Firewall Manager เพื่อสร้างกฎ ACL ของเว็บด้วย IPSet พร้อมด้วยรายการ\nคำปราศรัยสาธารณะจากที่ตั้งสำนักงานสาขา เชื่อมโยง ACL ของเว็บกับ\nไดเรกทอรี WorkSpaces",
-      "C": "ใช้ AWS Certificate Manager (ACM) เพื่อออกใบรับรองอุปกรณ์ที่เชื่อถือได้ให้กับ\nเครื่องจักรที่ติดตั้งในที่ตั้งสำนักงานสาขา เปิดใช้งานการเข้าถึงแบบจำกัดบน\nไดเรกทอรี WorkSpaces",
-      "D": "สร้างอิมเมจ WorkSpace แบบกำหนดเองด้วยไฟร์วอลล์ Windows ที่กำหนดค่าเพื่อจำกัด\nการเข้าถึงที่อยู่สาธารณะของสำนักงานสาขา ใช้รูปภาพเพื่อปรับใช้\nพื้นที่ทำงาน"
+      "A": "สร้าง **IP access control group rule** ที่มีรายการ **public IP** ของสาขา แล้วแนบ **IP access control group** กับ **WorkSpaces directory**",
+      "B": "ใช้ **AWS Firewall Manager** สร้าง **web ACL rule** ที่มี **IPSet** ของ **public IP** ของสาขา แล้วแนบ **web ACL** กับ **WorkSpaces directory**",
+      "C": "ใช้ **ACM** ออก **trusted device certificate** ให้เครื่องในสาขาทุกเครื่อง และเปิด **restricted access** บน **WorkSpaces directory**",
+      "D": "สร้าง **custom WorkSpace image** ที่ตั้ง **Windows Firewall** ให้จำกัดการเข้าถึงเฉพาะ **public IP** ของสาขา แล้วใช้ **image** นั้น **deploy WorkSpaces**"
     },
-    "answerTh": "คำตอบ A: WorkSpaces IP access control group จำกัด client connections ตาม public IP ranges และผูกกับ directory; เพิ่มสาขาโดยแก้กลุ่ม IP ส่วนกลาง",
+    "answerTh": "คำตอบ **A** — **IP access control group** เป็นฟีเจอร์ของ **WorkSpaces** ที่จำกัดการเข้าถึงตาม **IP** ได้โดยตรงและแนบกับ **directory** ได้เลย เมื่อเปิดสาขาใหม่ก็เพิ่ม **IP** เข้ากลุ่มเดิมได้ทันที จึงดูแลน้อยที่สุด",
     "distractorsTh": {
-      "B": "AWS WAF web ACL ใช้กรอง web requests ไม่ได้ผูกเพื่อควบคุม WorkSpaces directory",
-      "C": "trusted device access จำกัดตาม device certificate ไม่ใช่สถานที่/IP ของ branch ตามโจทย์",
-      "D": "Windows Firewall ใน image ป้องกัน traffic ภายใน WorkSpace หลังเชื่อมต่อ ไม่ใช่ควบคุม client connection source IP ที่ directory"
+      "B": "**Firewall Manager** และ **web ACL** ออกแบบสำหรับ **resource** แบบ **web** เช่น **CloudFront** หรือ **ALB** ไม่ใช่วิธีควบคุมการเข้าถึง **WorkSpaces** โดยตรง",
+      "C": "ตัวเลือกนี้ต้องออกและจัดการ **device certificate** ให้ทุกเครื่องในทุกสาขา รวมถึงสาขาใหม่ จึงดูแลมากกว่า **A** ซึ่งเพิ่ม **IP** ได้ทันที",
+      "D": "ต้องสร้าง **image** ใหม่และตั้งค่า **firewall** ซ้ำเมื่อมีสาขาใหม่หรือ **IP** เปลี่ยน จึงดูแลยุ่งยากกว่ามาก"
     },
-    "shortNoteTh": "• WorkSpaces IP access control groups กำหนด CIDR ที่อนุญาตให้เชื่อมต่อ directory • ตรวจ public egress IP ของแต่ละสำนักงานและข้อจำกัดจำนวน rules • การควบคุม network location ไม่แทน MFA/identity access control",
-    "overviewTh": "เก็บ public CIDRs ของสาขาใน IP access control group แล้วผูกกับ WorkSpaces directory; เมื่อเพิ่มสาขาให้เพิ่ม CIDR ที่ผ่านอนุมัติใน group เดียว",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon WorkSpaces** เดสก์ท็อปเสมือนที่ผู้ใช้เข้าผ่าน **thin client**\n• **IP access control group** จำกัดการเข้าถึงตาม **IP** ของสาขา\n• เพิ่มสาขาใหม่ แค่เพิ่ม **IP** เข้ากลุ่มเดิม\n• ตัวหลอก: **Firewall Manager**, **ACM device certificate**, **custom image**",
+    "overviewTh": "ดีไซน์ที่ชนะใช้ฟีเจอร์ควบคุมการเข้าถึงของ WorkSpaces โดยตรง:\n1) รวบรวม public IP ของทุกสาขาไว้ใน IP access control group\n2) แนบกลุ่มกับ WorkSpaces directory\n3) เมื่อเปิดสาขาใหม่ เพิ่ม IP เข้ากลุ่มเดิม\nภาพด้านล่างแบ่งเป็นสามชั้น: สาขา → IP access control group → WorkSpaces directory",
     "overviewFlow": [
-      "Office egress public IP",
-      "WorkSpaces IP access control group",
-      "WorkSpaces directory",
-      "User session allowed"
+      "รวบรวม public IP ของสาขา",
+      "สร้าง IP access control group จาก IP เหล่านั้น",
+      "แนบกลุ่มกับ WorkSpaces directory",
+      "เพิ่ม IP ของสาขาใหม่เข้ากลุ่มเมื่อเปิดสาขา"
     ],
-    "memoryTipTh": "จำกัด WorkSpaces ตามตำแหน่งสำนักงานจาก source IP ใช้ IP access control group",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · สาขา",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "สาขาของบริษัท (public IP)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "พนักงานใช้ thin client",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การควบคุม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "IP access control group",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เพิ่มสาขาใหม่ได้ง่าย",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · WorkSpaces",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "WorkSpaces directory + แอปข้อมูลทดลองทางคลินิก",
+              "tag": "ตามคำตอบ A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เข้าได้เฉพาะจากสาขา",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "สาขาส่ง traffic จาก public IP ที่อยู่ในกลุ่ม",
+        "กลุ่มถูกแนบกับ WorkSpaces directory และกรองการเข้าถึง"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "จำกัดการเข้าถึง WorkSpaces ตาม IP ของสาขาที่เพิ่มได้ง่าย → IP access control group ที่แนบกับ directory (ไม่ใช่ Firewall Manager web ACL, ACM device certificate หรือ custom image)",
     "references": [
       {
-        "label": "WorkSpaces IP access control groups",
+        "label": "Amazon WorkSpaces: IP access control groups",
         "url": "https://docs.aws.amazon.com/workspaces/latest/adminguide/amazon-workspaces-ip-access-control-groups.html"
+      },
+      {
+        "label": "Amazon WorkSpaces: admin guide",
+        "url": "https://docs.aws.amazon.com/workspaces/latest/adminguide/getting-started.html"
       }
     ],
     "sourceTermsEn": [
       "Amazon WorkSpaces",
-      "Firewall Manager",
-      "WorkSpaces",
-      "WorkSpace",
-      "web ACL",
-      "Windows",
-      "Amazon",
-      "MOST",
-      "ACL",
-      "ACM",
-      "AWS",
-      "aws",
-      "IP"
+      "thin client",
+      "IP access control group",
+      "WorkSpaces directory"
     ],
     "sourceGlossaryTh": [
       {
         "term": "Amazon WorkSpaces",
-        "meaning": "บริการ virtual desktop แบบ managed สำหรับให้ผู้ใช้เข้าถึง desktop บน AWS"
+        "meaning": "บริการเดสก์ท็อปเสมือนที่ผู้ใช้เข้าผ่านอุปกรณ์ปลายทางอย่าง thin client"
       },
       {
-        "term": "Firewall Manager",
-        "meaning": "centralized policies สำหรับ WAF, Shield Advanced, security groups และอื่น ๆ"
-      },
-      {
-        "term": "web ACL",
-        "meaning": "ชุดกฎของ AWS WAF ที่ใช้ตัดสินว่าจะ allow, block หรือจัดการ web request อย่างไร"
-      },
-      {
-        "term": "Windows",
-        "meaning": "managed native Windows file system รองรับ SMB และ Windows features"
-      },
-      {
-        "term": "ACL",
-        "meaning": "Access Control List คือรายการกฎที่ระบุผู้มีสิทธิ์และระดับการเข้าถึง resource"
-      },
-      {
-        "term": "ACM",
-        "meaning": "จัดการ TLS certificates; Subject Alternative Name (SAN) เพิ่ม domain names ที่ certificate ครอบคลุม"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IP",
-        "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+        "term": "IP access control group",
+        "meaning": "กลุ่มกฎที่อนุญาตเฉพาะ IP ที่กำหนดให้เข้าถึง WorkSpaces directory ได้"
       }
-    ]
+    ],
+    "format": 2
   }
 }
