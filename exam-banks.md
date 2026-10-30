@@ -7348,8 +7348,8 @@ party routing software.
 A company is migrating an application to AWS. It wants to use fully managed services as much
 as possible during the migration. The company needs to store large important documents within
 the application with the following requirements:
-1. The data must be highly durable and available2. The data must always be encrypted at rest
-and in transit3. The encryption key must be managed by the company and rotated
+1. The data must be highly durable and available. 2. The data must always be encrypted at rest
+and in transit. 3. The encryption key must be managed by the company and rotated
 periodically. Which of the following solutions should the solutions architect recommend?
 A Deploy the storage gateway to AWS in file gateway mode. Use Amazon EBS volume
 encryption using an AWS KMS key to encrypt the storage gateway volumes.
@@ -7504,7 +7504,7 @@ solutions architect must deploy the application in two AWS Regions that will be 
 simultaneously. The objects in the two S3 buckets must remain synchronized with each other.
 Which combination of steps will meet these requirements with the LEAST operational overhead?
 (Choose three.)
-A Create an S3 Multi-Region Access Point Change the application to
+A Create an S3 Multi-Region Access Point. Change the application to
 refer to the Multi-Region Access Point
 B Configure two-way S3 Cross-Region Replication (CRR) between the
 two S3 buckets
@@ -7633,7 +7633,7 @@ Configure the ALB to conditionally forward traffic if the header and
 value match.
 B Deploy the application in two AWS Regions. Configure Amazon Route 53 to route to
 both Regions with equal weight.
-C Configure auto scaling for Amazon ECS tasks Create a DynamoDB Accelerator (DAX)
+C Configure auto scaling for Amazon ECS tasks. Create a DynamoDB Accelerator (DAX)
 cluster.
 D Configure Amazon ElastiCache to reduce overhead on DynamoDB.
 E Deploy an AWS WAF web ACL that includes an appropriate rule group.
@@ -7677,7 +7677,7 @@ error page. Set up a Route 53 failover routing policy. Use an active-passive
 configuration between the two distributions.
 C Create a CloudFront origin group that has two origins. Set the ALB
 endpoint as the primary origin. For the secondary origin, set an S3
-bucket that is configured to host a static website Set up origin failover
+bucket that is configured to host a static website. Set up origin failover
 for the CloudFront distribution. Update the S3 static website to
 incorporate the custom error page.
 D Create a CloudFront function that validates each HTTP response code that the ALB
