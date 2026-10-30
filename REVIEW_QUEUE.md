@@ -258,6 +258,15 @@
 
 หมายเหตุ: ข้อ 161–170 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 170 เฉลยสองข้อ (C, D) ตรงตามการใช้ CloudWatch agent กับ Compute Optimizer
 
+### B17. typo รอบ 171–180 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 179 | ตัวเลือก D `Amazon EventBndge event bus` | `Amazon EventBridge event bus` |
+| 180 | ตัวเลือก A `for the ALB Add the SQS queue as the target` | `for the ALB. Add the SQS queue as the target` |
+
+หมายเหตุ: ข้อ 171–180 ทบทวนเฉลยแล้ว ไม่มีข้อที่ต้องข้าม ข้อ 171 ตัวเลือก B (AWS Backup กับ CodeCommit) อ้างอิงจากเอกสารที่ทราบ ควรตรวจอีกครั้งเมื่อกลับบ้าน
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |

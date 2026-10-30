@@ -27531,96 +27531,118 @@
     "selectCount": 1,
     "explanation": "To back up an AWS CodeCommit repository and ensure the backup is stored in a second\nAWS Region, you can configure an Amazon EventBridge rule to trigger AWS CodeBuild\nwhenever code is pushed to the repository. CodeBuild can then clone the repository, create a\n.zip file of the contents, and copy the file to an S3 bucket in the second region. This method\nallows for automatic and consistent backups aligned with the event-driven architecture\nprovided by AWS services.",
     "study": {
-      "stemTh": "บริษัทใช้ที่เก็บ AWS CodeCommit บริษัทจะต้องจัดเก็บสำเนาสำรองของ\nข้อมูลที่อยู่ในที่เก็บใน AWS Region ที่สอง\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+      "stemTh": "บริษัทใช้ **AWS CodeCommit** repository และต้องเก็บสำเนาสำรองของข้อมูลใน repository ไว้อีก **AWS Region** หนึ่ง\nโซลูชันใดตรงตามข้อกำหนดนี้?",
       "optionsTh": {
-        "A": "กำหนดค่า AWS Elastic Disaster Recovery เพื่อจำลองข้อมูลที่เก็บ CodeCommit\nไปที่ Region.",
-        "B": "ใช้การสำรองข้อมูล AWS ที่สองเพื่อสำรองข้อมูลที่เก็บ CodeCommit ตามกำหนดเวลารายชั่วโมง\nสร้างสำเนา cross-Region ใน Region.",
-        "C": "ที่สองสร้างกฎ Amazon EventBridge เพื่อเรียกใช้ AWS CodeBuild เมื่อ\nบริษัทจะพุชโค้ดไปที่ Repository ใช้ CodeBuild เพื่อโคลน\nพื้นที่เก็บข้อมูล สร้างไฟล์ .zip ของเนื้อหา คัดลอกไฟล์ไปยัง S3\nที่ฝากข้อมูลใน Region.",
-        "D": "สร้างเวิร์กโฟลว์ AWS Step Functions ตามกำหนดเวลารายชั่วโมงเพื่อใช้ snapshot ของ\nพื้นที่เก็บข้อมูล CodeCommit กำหนดค่าเวิร์กโฟลว์เพื่อคัดลอก snapshot ไปยัง S3\nที่เก็บข้อมูลใน Region ที่สอง"
+        "A": "ตั้ง **AWS Elastic Disaster Recovery** ให้ **replicate** ข้อมูล **CodeCommit repository** ไป **Region** ที่สอง",
+        "B": "ใช้ **AWS Backup** สำรอง **CodeCommit repository** ทุกชั่วโมง และสร้าง **cross-Region copy** ใน **Region** ที่สอง",
+        "C": "สร้าง **EventBridge rule** เรียก **CodeBuild** เมื่อมีการ **push** โค้ดไป **repository** ให้ **CodeBuild clone repository** สร้างไฟล์ .**zip** และคัดลอกไปยัง **S3 bucket** ใน **Region** ที่สอง",
+        "D": "สร้าง **Step Functions workflow** ทุกชั่วโมงเพื่อ **snapshot CodeCommit repository** และคัดลอก **snapshot** ไปยัง **S3 bucket** ใน **Region** ที่สอง"
       },
-      "answerTh": "คำตอบ C ใช้ EventBridge ตรวจ repository push แล้วเริ่ม CodeBuild ให้ clone repository และเก็บ archive ใน S3 bucket ที่ Region สำรอง เป็นวิธีสำรองเนื้อหา source และประวัติที่ clone ได้โดยอัตโนมัติ",
+      "answerTh": "คำตอบ **C** — **EventBridge** + **CodeBuild clone repository** ทุกครั้งที่มีการ **push** แล้วเก็บเป็นไฟล์ .**zip** ใน **S3** ของ **Region** ที่สอง ทำให้มีสำเนาข้าม **Region** จริงโดยไม่ต้องพึ่งกลไก **snapshot** ที่ **CodeCommit** ไม่มี",
       "distractorsTh": {
-        "A": "DRS replicate server disks ไม่ใช่ CodeCommit managed repository",
-        "B": "AWS Backup ไม่รองรับ CodeCommit repository เป็น resource backup ตามตัวเลือก",
-        "D": "CodeCommit ไม่มี repository snapshot API ตาม workflow ที่อธิบาย และเพิ่ม workflow ที่ไม่มี source snapshot primitive"
+        "A": "**Elastic Disaster Recovery** ไม่รองรับ **CodeCommit repository** เป็นแหล่งข้อมูลที่ **replicate** ได้",
+        "B": "ตามเอกสารที่ทราบ **AWS Backup** ไม่รองรับ **CodeCommit repository** โดยตรง จึงใช้ไม่ได้",
+        "D": "**CodeCommit** ไม่มีการ **snapshot** ที่ **Step Functions** สามารถ **copy** ได้ จึงไม่ใช่วิธีสำรองที่ทำได้จริง"
       },
-      "shortNoteTh": "• สร้าง archive พร้อม commit history ด้วย git clone --mirror หากต้องการสำรอง refs/branches/tags ครบ\n• Trigger หลัง push อาจเกิดหลาย builds; ใช้ idempotency/key ตาม commit/ref\n• จำกัด CodeBuild role ให้ clone repo และเขียนเฉพาะ backup bucket/prefix\n• เปิด S3 versioning/retention และ replication หากต้องการ durability เพิ่ม",
-      "overviewTh": "EventBridge detect CodeCommit push → CodeBuild clone --mirror → package repository → upload ไป versioned S3 bucket ใน Region สำรอง → monitor build/backup failures",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CodeCommit Git repository** ที่จัดการโดย **AWS**\n• **EventBridge** + **CodeBuild** ทริกเกอร์เมื่อ **push** และ **clone repository**\n• **Cross-Region copy** คัดลอกไปอีก **Region**\n• ตัวหลอก: **EDR**, **AWS Backup** และ **snapshot** ผ่าน **Step Functions**",
+      "overviewTh": "ดีไซน์ที่ชนะสร้างสำเนาข้าม Region ทุกครั้งที่มีการ push:\n1) EventBridge จับเหตุการณ์ push\n2) CodeBuild clone repository และบีบอัดเป็น .zip\n3) คัดลอกไปยัง S3 ใน Region ที่สอง\nภาพด้านล่างแบ่งเป็นสามชั้น: CodeCommit → EventBridge + CodeBuild → S3 ใน Region ที่สอง",
       "overviewFlow": [
-        "CodeCommit push event",
-        "EventBridge → CodeBuild",
-        "Clone repository and archive",
-        "S3 backup in second Region"
+        "นักพัฒนา push โค้ดไป CodeCommit",
+        "EventBridge เรียก CodeBuild",
+        "CodeBuild clone และบีบอัดเป็น .zip",
+        "คัดลอกไฟล์ไป S3 ใน Region ที่สอง"
       ],
-      "memoryTipTh": "CodeCommit สำรองข้าม Region: push event → CodeBuild clone → เก็บ archive ใน S3",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ต้นทาง",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "CodeCommit repository",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "เหตุการณ์ push",
+                    "detail": "ทริกเกอร์สำรอง"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การสำรอง",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "EventBridge rule + CodeBuild",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "Clone repository",
+                    "detail": "เมื่อมีการ push"
+                  },
+                  {
+                    "title": "บีบอัดเป็น .zip",
+                    "detail": "สร้างไฟล์สำเนา"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · Region ที่สอง",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "S3 bucket ใน Region ที่สอง",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "สำเนาสำรองข้าม Region",
+                    "detail": "ใช้กู้คืนได้"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "push ทริกเกอร์ CodeBuild ให้ clone repository",
+          "CodeBuild คัดลอก .zip ไป S3 ใน Region ที่สอง"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "สำรอง CodeCommit ไปอีก Region → EventBridge + CodeBuild clone เป็น .zip แล้วคัดลอกไป S3 Region ที่สอง (ไม่ใช่ EDR, AWS Backup หรือ snapshot)",
       "references": [
         {
-          "label": "CodeCommit events with EventBridge",
-          "url": "https://docs.aws.amazon.com/codecommit/latest/userguide/monitoring-events.html"
+          "label": "AWS CodeBuild",
+          "url": "https://docs.aws.amazon.com/codebuild/latest/userguide/welcome.html"
         },
         {
-          "label": "CodeBuild source and artifacts",
-          "url": "https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html"
+          "label": "Amazon EventBridge: rules",
+          "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rules.html"
         }
       ],
       "sourceTermsEn": [
-        "AWS Step Functions",
-        "Step Functions",
-        "AWS CodeBuild",
-        "cross-Region",
-        "EventBridge",
-        "CodeCommit",
-        "repository",
-        "CodeBuild",
-        "Snapshot",
-        "Amazon",
-        "Region",
-        "AWS",
-        "aws",
-        "S3"
+        "AWS CodeCommit repository",
+        "backup copy",
+        "second AWS Region"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "AWS Step Functions",
-          "meaning": "บริการประสานลำดับงานและ state ระหว่าง AWS services ด้วย workflow"
-        },
-        {
           "term": "AWS CodeBuild",
-          "meaning": "บริการ build และทดสอบโค้ดโดย AWS จัดการ build environment ให้"
+          "meaning": "บริการ build โค้ดแบบ managed ที่รันตามเหตุการณ์ได้"
         },
         {
-          "term": "cross-Region",
-          "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-        },
-        {
-          "term": "EventBridge",
-          "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-        },
-        {
-          "term": "CodeCommit",
-          "meaning": "CodeCommit เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
-        },
-        {
-          "term": "repository",
-          "meaning": "พื้นที่เก็บไฟล์และประวัติ version ของ source code หรือ package"
-        },
-        {
-          "term": "Snapshot",
-          "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-        },
-        {
-          "term": "Region",
-          "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "S3",
-          "meaning": "บริการจัดเก็บข้อมูลแบบ object ของ AWS; bucket เป็นภาชนะสำหรับจัดกลุ่ม object"
+          "term": "Cross-Region copy",
+          "meaning": "การคัดลอกข้อมูลไปยัง Region อื่นเพื่อความทนทาน"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -27650,160 +27672,124 @@
     "selectCount": 1,
     "explanation": "To make an internal application accessible to multiple business units with the least\noperational overhead, the best solution is to use AWS PrivateLink. By creating an AWS\nPrivateLink endpoint service for the marketing application, specific AWS accounts can be\ngranted permission to connect to the service. This enables the other business units to create\ninterface VPC endpoints in their own accounts to access the application using private IP\naddresses. This approach avoids the need for complex VPC peering, NAT configurations, or\nadditional infrastructure, thus minimizing operational overhead.",
     "study": {
-      "stemTh": "บริษัทมีหน่วยธุรกิจหลายหน่วยซึ่งแต่ละหน่วยมีบัญชีแยกกันใน AWS แต่ละ\nหน่วยธุรกิจจัดการเครือข่ายของตนเองด้วย VPCs หลายตัวที่มีช่วง CIDR ที่ทับซ้อนกัน\nทีมการตลาดของบริษัทได้สร้างแอปพลิเคชันภายในใหม่และต้องการสร้าง\nแอปพลิเคชันสามารถเข้าถึงได้โดยหน่วยธุรกิจอื่น ๆ ทั้งหมด โซลูชันต้องใช้ที่อยู่ IP ส่วนตัว\nเท่านั้น\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+      "stemTh": "หน่วยธุรกิจหลายแห่งแต่ละแห่งมี AWS account แยก และแต่ละแห่งจัดการเครือข่ายของตนเองด้วยหลาย VPC ซึ่ง **CIDR ทับซ้อนกัน**\nทีมการตลาดสร้างแอปภายในใหม่และต้องการให้หน่วยธุรกิจอื่นทั้งหมดเข้าถึงได้ โดยต้องใช้ **private IP เท่านั้น**\nโซลูชันใดตรงตามข้อกำหนดนี้โดย**ภาระการดำเนินงานน้อยที่สุด**?",
       "optionsTh": {
-        "A": "สั่งให้แต่ละหน่วยธุรกิจเพิ่มช่วง CIDR รองที่ไม่ซ้ำกันให้กับธุรกิจ\nVPC ของยูนิต เพียร์ VPCs และใช้ NAT gateway ส่วนตัวในช่วงรองเพื่อ\nกำหนดเส้นทางการรับส่งข้อมูลไปยังทีมการตลาด",
-        "B": "สร้างอินสแตนซ์ Amazon EC2 เพื่อทำหน้าที่เป็นอุปกรณ์เสมือนทางการตลาด\nVPC ของบัญชี สร้างการเชื่อมต่อ AWS Site-to-Site VPN ระหว่างการตลาด\nทีมงานและ VPC ของแต่ละหน่วยธุรกิจ ดำเนินการ NAT เมื่อจำเป็น",
-        "C": "สร้าง AWS PrivateLink endpoint service เพื่อแบ่งปันการตลาด\nใบสมัคร ให้สิทธิ์แก่บัญชี AWS เฉพาะเพื่อเชื่อมต่อ\nบริการ สร้างอินเทอร์เฟซปลายทาง VPC ในบัญชีอื่นเพื่อ\nเข้าถึงแอปพลิเคชันโดยใช้ที่อยู่ IP ส่วนตัว",
-        "D": "สร้าง Network Load Balancer (NLB) ที่ด้านหน้าแอปพลิเคชันการตลาดในแบบส่วนตัว\nซับเน็ต สร้าง API Gateway API ใช้การรวมส่วนตัว Amazon API Gateway\nเพื่อเชื่อมต่อ API เข้ากับ NLB เปิดใช้งาน IAM authorization สำหรับ API ให้สิทธิ์การเข้าถึง\nบัญชีของหน่วยธุรกิจอื่น ๆ"
+        "A": "ให้แต่ละหน่วยธุรกิจเพิ่ม **secondary CIDR** ที่ไม่ซ้ำกันให้ **VPC** แล้ว **peer VPC** และใช้ **private NAT gateway** ใน **secondary range** เพื่อส่งทราฟฟิกไปทีมการตลาด",
+        "B": "สร้าง **EC2 instance** เป็น **virtual appliance** ใน **VPC** ของทีมการตลาด สร้าง **Site-to-Site VPN** ระหว่างทีมการตลาดกับแต่ละ **VPC** และทำ **NAT** ตามที่จำเป็น",
+        "C": "สร้าง **AWS PrivateLink endpoint service** เพื่อแชร์แอปการตลาด ให้สิทธิ์กับ **account** ที่กำหนดให้เชื่อมต่อ และสร้าง **interface VPC endpoint** ในแต่ละ **account** เพื่อเข้าถึงแอปด้วย **private IP**",
+        "D": "สร้าง **NLB** หน้าแอปการตลาดใน **private subnet** สร้าง **API Gateway** ใช้ **private integration** เชื่อมไปยัง **NLB** เปิด **IAM authorization** และให้สิทธิ์แก่ **account** ของหน่วยธุรกิจอื่น"
       },
-      "answerTh": "คำตอบ C ใช้ PrivateLink แชร์เฉพาะ service endpoint จาก marketing account ให้ VPCs อื่นเรียกผ่าน interface endpoints พร้อม private IPs ได้ โดยไม่ต้องเชื่อม VPC routing และรองรับ CIDR overlap",
+      "answerTh": "คำตอบ **C** — **PrivateLink** ให้ผู้บริโภคเข้าถึงบริการผ่าน **interface endpoint** ด้วย **private IP** ได้โดยไม่ต้องรวมเครือข่ายหรือแก้ **CIDR** ที่ทับซ้อน และจัดการสิทธิ์ราย **account** ได้ง่าย ภาระน้อยที่สุด",
       "distractorsTh": {
-        "A": "VPC peering/transitive routing มีข้อจำกัดเมื่อ CIDRs overlap และเพิ่ม network coordination",
-        "B": "VPN mesh/appliance ต่อทุก VPC เพิ่มงานดูแลและ routing/NAT complexity",
-        "D": "API Gateway private integration เพิ่มชั้นบริการและไม่จำเป็นเมื่อ service ถูกเปิดผ่าน PrivateLink ได้ตรง ๆ"
+        "A": "**CIDR** ที่ทับซ้อนกันทำให้ **peering** ทำไม่ได้ และการเพิ่ม **secondary CIDR** ทุกหน่วยธุรกิจยุ่งยาก",
+        "B": "**virtual appliance** และ **VPN** พร้อม **NAT** ต้องดูแลหลายส่วนและเพิ่มความซับซ้อนสูง ไม่ใช่ภาระน้อยที่สุด",
+        "D": "**API Gateway** และ **NLB** เพิ่มชั้นที่ต้องดูแลมากกว่าที่จำเป็น และ **PrivateLink** ทำงานได้โดยตรงกว่า"
       },
-      "shortNoteTh": "• PrivateLink endpoint service ใช้ NLB เป็น front end ใน provider VPC\n• Consumer สร้าง interface endpoint ใน VPC และใช้ private IP/DNS\n• ไม่ต้องมี IP connectivity/route ระหว่าง VPCs จึงแก้ CIDR overlap ได้\n• ตั้ง allowed principals, acceptance requirement, endpoint SG และ DNS",
-      "overviewTh": "วาง service หลัง NLB ใน marketing account → สร้าง endpoint service → อนุญาต consumer accounts → แชร์ service name → consumer สร้าง interface endpoints และใช้ private DNS",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **PrivateLink endpoint service** บริการที่เปิดให้ **account** อื่นเข้าถึงผ่าน **private IP**\n• **Interface VPC endpoint** จุดเชื่อมต่อส่วนตัวในแต่ละ **VPC**\n• **CIDR overlap** ทำให้ **VPC peering** และ **routing** ไม่ได้\n• ตัวหลอก: **peering** + **secondary CIDR**, **VPN appliance** และ **API Gateway** + **NLB**",
+      "overviewTh": "ดีไซน์ที่ชนะเปิดบริการแบบ one-way ผ่าน private IP:\n1) ทีมการตลาดสร้าง endpoint service หลัง NLB\n2) ให้สิทธิ์ account ของหน่วยธุรกิจ\n3) ผู้ใช้สร้าง interface endpoint ใน VPC ของตน\nภาพด้านล่างแบ่งเป็นสามชั้น: VPC การตลาด (service) → PrivateLink → interface endpoint ในแต่ละหน่วยธุรกิจ",
       "overviewFlow": [
-        "Marketing service + NLB",
-        "PrivateLink endpoint service",
-        "Consumer interface endpoints",
-        "Private IP access despite overlap"
+        "ทีมการตลาดเปิด endpoint service",
+        "account ของหน่วยธุรกิจได้รับสิทธิ์",
+        "แต่ละ VPC สร้าง interface endpoint",
+        "แอปถูกเรียกด้วย private IP ในวง VPC"
       ],
-      "memoryTipTh": "เชื่อม service เฉพาะจุดแบบ private และ VPC CIDR ซ้อนกัน = PrivateLink",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ผู้ให้บริการ",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "VPC การตลาด + แอปภายใน",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "แอปหลัง NLB",
+                    "detail": "private subnet"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การเปิดบริการ",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "PrivateLink endpoint service",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "อนุญาต account ที่กำหนด",
+                    "detail": "สิทธิ์รายบัญชี"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · ผู้บริโภค",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Interface VPC endpoint ในแต่ละ account",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "เข้าถึงด้วย private IP",
+                    "detail": "CIDR ทับซ้อนไม่ใช่ปัญหา"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "interface endpoint ในแต่ละ VPC เชื่อมไปยัง endpoint service",
+          "แอปการตลาดตอบกลับผ่าน PrivateLink ด้วย private IP"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "แชร์แอปจาก VPC หนึ่งให้หลาย account ที่ CIDR ทับซ้อนด้วยภาระน้อย → PrivateLink endpoint service + interface VPC endpoint (ไม่ใช่ peering/secondary CIDR, VPN หรือ API Gateway + NLB)",
       "references": [
         {
-          "label": "PrivateLink endpoint services",
+          "label": "AWS PrivateLink: endpoint services",
           "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html"
         },
         {
-          "label": "PrivateLink concepts",
-          "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html"
+          "label": "Interface VPC endpoints",
+          "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html"
         }
       ],
       "sourceTermsEn": [
-        "Least operational overhead",
-        "Interface VPC endpoint",
-        "Network Load Balancer",
-        "Operational overhead",
-        "Amazon API Gateway",
-        "IAM authorization",
-        "Endpoint service",
+        "multiple business units",
+        "separate accounts",
+        "several VPCs",
+        "CIDR ranges overlap",
+        "marketing team",
+        "internal application",
+        "private IP addresses only",
+        "LEAST operational overhead",
+        "virtual appliance",
         "Site-to-Site VPN",
-        "AWS PrivateLink",
-        "VPC endpoint",
+        "Network Load Balancer",
         "API Gateway",
-        "NAT Gateway",
-        "PrivateLink",
-        "Amazon EC2",
-        "Amazon",
-        "LEAST",
-        "CIDR",
-        "VPCs",
-        "API",
-        "AWS",
-        "aws",
-        "ec2",
-        "EC2",
-        "IAM",
-        "iam",
-        "NAT",
-        "NLB",
-        "VPC",
-        "VPN",
-        "IP"
+        "PrivateLink"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Least operational overhead",
-          "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
-        },
-        {
-          "term": "Interface VPC endpoint",
-          "meaning": "ฝั่ง consumer สร้าง ENIs/private IPs ใน subnets เพื่อเรียก service"
-        },
-        {
-          "term": "Network Load Balancer",
-          "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-        },
-        {
-          "term": "Operational overhead",
-          "meaning": "managed broker/control plane ลด patching/availability tasks"
-        },
-        {
-          "term": "Amazon API Gateway",
-          "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-        },
-        {
-          "term": "IAM authorization",
-          "meaning": "ควบคุม principals ที่เริ่ม/ยุติ session"
-        },
-        {
-          "term": "Endpoint service",
-          "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
-        },
-        {
-          "term": "Site-to-Site VPN",
-          "meaning": "encrypted tunnel เชื่อมเครือข่ายสองฝั่ง"
-        },
-        {
           "term": "AWS PrivateLink",
-          "meaning": "เปิดให้ consumer เข้าถึง service ผ่าน interface endpoint โดยไม่ต้องทำ VPC peering หรือเปิด inbound access สู่ VPC consumer"
+          "meaning": "การเปิดบริการข้าม VPC/account ผ่าน private IP โดยไม่ต้องเชื่อมเครือข่ายทั้งหมด"
         },
         {
-          "term": "VPC endpoint",
-          "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-        },
-        {
-          "term": "NAT Gateway",
-          "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "CIDR",
-          "meaning": "รูปแบบเขียนช่วง IP address เช่น 10.0.0.0/16"
-        },
-        {
-          "term": "VPCs",
-          "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-        },
-        {
-          "term": "API",
-          "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "IAM",
-          "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
-        },
-        {
-          "term": "NAT",
-          "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
-        },
-        {
-          "term": "NLB",
-          "meaning": "network load balancing; ไม่ได้จัดการ MQTT identities/certificates ให้เอง"
-        },
-        {
-          "term": "VPC",
-          "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-        },
-        {
-          "term": "VPN",
-          "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
-        },
-        {
-          "term": "IP",
-          "meaning": "Internet Protocol; หมายเลขและรูปแบบที่ใช้ระบุปลายทางบนเครือข่าย IP"
+          "term": "CIDR overlap",
+          "meaning": "ช่วง IP ของ VPC ทับกันทำให้ routing และ peering ไม่ได้"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -27833,102 +27819,123 @@
     "selectCount": 1,
     "explanation": "To receive notifications when an Amazon S3 bucket becomes publicly exposed, creating an\nanalyzer in AWS Identity and Access Management Access Analyzer and setting up an\nAmazon EventBridge rule for the event type 'Access Analyzer Finding' with a filter for\n'isPublic: true' is the most effective solution. This approach ensures continuous monitoring of\naccess control configurations and triggers notifications to the SNS topic whenever a publicly\naccessible bucket is detected.",
     "study": {
-      "stemTh": "บริษัทจำเป็นต้องตรวจสอบมาตรการรักษาความปลอดภัยของบัญชี AWS ที่ได้มาใหม่ ที่\nทีมรักษาความปลอดภัยข้อมูลของบริษัทต้องการการแจ้งเตือนเฉพาะเมื่อมีบัคเก็ต Amazon S3 เท่านั้น\nเปิดเผยต่อสาธารณะ บริษัทได้จัดตั้งบริการแจ้งเตือนอย่างง่าย Amazon แล้ว\n(Amazon SNS) หัวข้อที่มีที่อยู่อีเมลของทีมรักษาความปลอดภัยข้อมูลสมัครรับข้อมูล\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+      "stemTh": "บริษัทต้องตรวจสอบท่าทีความปลอดภัยของบัญชี AWS ที่เพิ่งได้มา ทีมความปลอดภัยต้องการการแจ้งเตือน**เฉพาะเมื่อ S3 bucket ถูกเปิดสาธารณะ**\nบริษัทตั้ง **SNS topic** ไว้แล้วและทีมความปลอดภัยสมัครรับอีเมลอยู่แล้ว\nโซลูชันใดตรงตามข้อกำหนดนี้?",
       "optionsTh": {
-        "A": "สร้าง S3 event notification บน S3 buckets ทั้งหมดสำหรับกิจกรรม isPublic เลือก SNS\nหัวข้อเป็นเป้าหมายสำหรับการแจ้งเตือนเหตุการณ์",
-        "B": "สร้างตัววิเคราะห์ใน AWS Identity and Access Management Access\nเครื่องวิเคราะห์ สร้างกฎ Amazon EventBridge สำหรับประเภทเหตุการณ์\n“การค้นหาตัววิเคราะห์การเข้าถึง” พร้อมตัวกรองสำหรับ “isPublic: true” เลือก\nSNS topic เป็นเป้าหมายของกฎ EventBridge",
-        "C": "สร้างกฎ Amazon EventBridge สำหรับประเภทเหตุการณ์ “Bucket-Level API Call via\nCloudTrail” พร้อมตัวกรองสำหรับ “PutBucketPolicy” เลือก SNS topic เป็น EventBridge\nกฎเป้าหมาย",
-        "D": "เปิดใช้งาน AWS Config และเพิ่มกฎที่เปิดใช้งาน cloudtrail-s3-dataevents สร้าง\nกฎ Amazon EventBridge สำหรับประเภทเหตุการณ์ “สถานะการประเมินกฎการกำหนดค่าใหม่” โดยมี\nตัวกรองสำหรับ \"NON_COMPLIANT\" เลือก SNS topic เป็นเป้าหมายของกฎ EventBridge"
+        "A": "สร้าง **S3 event notification** บนทุก **bucket** สำหรับเหตุการณ์ **isPublic** และเลือก **SNS topic** เป็นเป้าหมาย",
+        "B": "สร้าง **analyzer** ใน **IAM Access Analyzer** สร้าง **EventBridge rule** สำหรับเหตุการณ์ “**Access Analyzer Finding**” ที่กรองด้วย “**isPublic: true**” และเลือก **SNS topic** เป็นเป้าหมาย",
+        "C": "สร้าง **EventBridge rule** สำหรับเหตุการณ์ “**Bucket-Level API Call via CloudTrail**” ที่กรองด้วย “**PutBucketPolicy**” และเลือก **SNS topic** เป็นเป้าหมาย",
+        "D": "เปิด **AWS Config** และเพิ่ม **rule cloudtrail-s3-dataevents-enabled** สร้าง **EventBridge rule** สำหรับ “**Config Rules Re-evaluation Status**” ที่กรองด้วย **NON_COMPLIANT** และเลือก **SNS topic** เป็นเป้าหมาย"
       },
-      "answerTh": "คำตอบ B ใช้ IAM Access Analyzer ตรวจ resource-based policies ที่เปิด bucket/object ให้ public แล้วส่ง finding event ไป EventBridge; rule filter เฉพาะ public finding แล้วส่งไป SNS",
+      "answerTh": "คำตอบ **B** — **Access Analyzer** ตรวจหาการเข้าถึงสาธารณะของ **S3** และสร้าง **finding** ที่มี **isPublic** ให้ **EventBridge** กรองแล้วส่งแจ้งเตือนผ่าน **SNS** ทำให้ได้การแจ้งเตือนเฉพาะกรณีที่เปิดสาธารณะจริง",
       "distractorsTh": {
-        "A": "S3 event notification ไม่มี isPublic event ที่แจ้งสถานะ public exposure ของ bucket",
-        "C": "PutBucketPolicy API อาจเป็น private policy ที่ปลอดภัย จึงแจ้งเตือนเกินและไม่รู้ effective public exposure",
-        "D": "rule นี้ตรวจ CloudTrail data event logging ไม่ใช่ bucket public access"
+        "A": "**S3** ไม่มี **event** ชื่อ **isPublic** สำหรับ **event notification**",
+        "C": "การเรียก **PutBucketPolicy** เป็นเพียงการเปลี่ยนแปลงนโยบาย ไม่ได้ยืนยันว่า **bucket** ถูกเปิดสาธารณะ และพลาดกรณี **ACL**",
+        "D": "**rule** ของ **Config** ตรวจการตั้งค่า **CloudTrail data events** ไม่ได้ตรวจการเปิดสาธารณะของ **bucket**"
       },
-      "shortNoteTh": "• Access Analyzer for S3 วิเคราะห์ bucket policies/ACL/access points เพื่อหา public/cross-account access\n• EventBridge จับ finding state change และส่ง SNS\n• S3 Block Public Access ช่วยป้องกันการตั้ง public access ในระดับ account/bucket\n• ตรวจทั้ง bucket policy, ACL, access points และ account-level BPA",
-      "overviewTh": "เปิด Access Analyzer → สร้าง EventBridge rule สำหรับ public access finding → filter finding status/resource type → target SNS topic → เปิด S3 Block Public Access ตาม policy",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **IAM Access Analyzer** วิเคราะห์การเข้าถึงภายนอกและสร้าง **finding**\n• **isPublic** ฟิลด์ที่บอกว่า **resource** เปิดสาธารณะ\n• **EventBridge rule** + **SNS** ส่งแจ้งเตือนตาม **finding** ที่กรอง\n• ตัวหลอก: **S3 event isPublic**, **PutBucketPolicy** และ **Config CloudTrail rule**",
+      "overviewTh": "ดีไซน์ที่ชนะให้ Access Analyzer เป็นผู้ตรวจ:\n1) Access Analyzer ตรวจ S3 bucket ที่เข้าถึงจากภายนอกได้\n2) EventBridge กรองเฉพาะ finding ที่ isPublic เป็น true\n3) SNS ส่งอีเมลถึงทีมความปลอดภัย\nภาพด้านล่างแบ่งเป็นสามชั้น: S3 buckets → Access Analyzer finding → EventBridge กรอง → SNS อีเมล",
       "overviewFlow": [
-        "Access Analyzer evaluates S3 access",
-        "Public exposure finding",
-        "EventBridge filtered rule",
-        "SNS notification to security"
+        "Access Analyzer ตรวจ bucket ที่เปิดสาธารณะ",
+        "สร้าง finding ที่มี isPublic",
+        "EventBridge กรองเฉพาะ isPublic true",
+        "SNS ส่งอีเมลถึงทีมความปลอดภัย"
       ],
-      "memoryTipTh": "อยากรู้ว่า bucket public จริง ไม่ใช่แค่มีการแก้ policy = Access Analyzer finding → EventBridge → SNS",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · S3",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "S3 buckets ในบัญชีใหม่",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "อาจถูกเปิดสาธารณะ",
+                    "detail": "ตรวจสอบได้"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การตรวจและกรอง",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "IAM Access Analyzer + EventBridge rule",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "Finding isPublic: true",
+                    "detail": "กรองเฉพาะกรณีสาธารณะ"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · การแจ้งเตือน",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "SNS topic ที่มีอีเมลทีมความปลอดภัย",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "แจ้งเตือนเฉพาะกรณีสาธารณะ",
+                    "detail": "ไม่รบกวน"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "Access Analyzer สร้าง finding จาก bucket สาธารณะ",
+          "EventBridge กรองแล้วส่งผ่าน SNS ถึงทีมความปลอดภัย"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "แจ้งเตือนเฉพาะ S3 ที่ถูกเปิดสาธารณะ → IAM Access Analyzer finding (isPublic) + EventBridge rule + SNS (ไม่ใช่ S3 event, PutBucketPolicy หรือ Config CloudTrail rule)",
       "references": [
         {
-          "label": "Access Analyzer for S3",
-          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-analyzer.html"
+          "label": "IAM Access Analyzer findings for S3",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html"
         },
         {
-          "label": "EventBridge Access Analyzer events",
-          "url": "https://docs.aws.amazon.com/eventbridge/latest/ref/events-ref-access-analyzer.html"
+          "label": "Access Analyzer: EventBridge integration",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-monitoring-cloudtrail-events.html"
         }
       ],
       "sourceTermsEn": [
-        "S3 event notification",
+        "security posture",
+        "newly acquired AWS account",
+        "data security team",
+        "Amazon S3 bucket",
+        "publicly exposed",
+        "Amazon SNS topic",
+        "IAM Access Analyzer",
+        "Amazon EventBridge",
+        "isPublic",
         "PutBucketPolicy",
-        "EventBridge",
-        "Amazon SNS",
         "AWS Config",
-        "CloudTrail",
-        "S3 buckets",
-        "Amazon S3",
-        "S3 bucket",
-        "SNS topic",
-        "Amazon",
-        "API",
-        "AWS",
-        "aws",
-        "SNS",
-        "S3"
+        "cloudtrail-s3-dataevents-enabled"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "S3 event notification",
-          "meaning": "trigger Lambda เมื่อ object ถูกสร้าง"
+          "term": "IAM Access Analyzer",
+          "meaning": "บริการที่ระบุ resource ที่เข้าถึงได้จากภายนอก account"
         },
         {
-          "term": "PutBucketPolicy",
-          "meaning": "บังคับ header/key ที่อนุญาตได้; ต้องตั้งเงื่อนไขให้สอดคล้องกับ client upload behavior"
-        },
-        {
-          "term": "EventBridge",
-          "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-        },
-        {
-          "term": "Amazon SNS",
-          "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-        },
-        {
-          "term": "AWS Config",
-          "meaning": "บริการบันทึก configuration history และประเมิน resources เทียบกับกฎ compliance"
-        },
-        {
-          "term": "CloudTrail",
-          "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
-        },
-        {
-          "term": "S3 buckets",
-          "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-        },
-        {
-          "term": "Amazon S3",
-          "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-        },
-        {
-          "term": "SNS topic",
-          "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
-        },
-        {
-          "term": "API",
-          "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Public exposure",
+          "meaning": "การที่ S3 bucket เข้าถึงได้จากอินเทอร์เน็ตโดยไม่จำกัด"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -27958,91 +27965,131 @@
     "selectCount": 1,
     "explanation": "To gain a comprehensive understanding of an on-premises application and database\nportfolio, it is crucial to evaluate both the infrastructure and dependencies. Migration\nEvaluator helps generate a list of servers and provides a detailed report, which is essential for\ncreating a business case. AWS Migration Hub allows viewing the overall portfolio and\nmanaging migrations. AWS Application Discovery Service provides insight into application\n\ndependencies, crucial for an accurate assessment. These tools combined offer a robust\napproach to understanding and planning the migration.",
     "study": {
-      "stemTh": "สถาปนิกโซลูชันจำเป็นต้องประเมินผลงานแอปพลิเคชันของบริษัทที่เพิ่งได้มาและ\nฐานข้อมูล สถาปนิกโซลูชันต้องสร้างกรณีธุรกิจเพื่อย้ายพอร์ตโฟลิโอไปยัง AWS\nบริษัทที่ถูกซื้อกิจการใหม่ใช้งานแอปพลิเคชันในศูนย์ข้อมูล on-premises ศูนย์ข้อมูล\nไม่ได้มีการบันทึกไว้อย่างดี สถาปนิกโซลูชันไม่สามารถระบุได้ทันทีว่ามีกี่โซลูชัน\nมีแอปพลิเคชันและฐานข้อมูลอยู่ การรับส่งข้อมูลสำหรับแอปพลิเคชันนั้นแปรผัน บางแอพพลิเคชั่นก็มี\nกระบวนการแบบแบตช์ที่ทำงานทุกสิ้นเดือน\nสถาปนิกโซลูชันจะต้องได้รับความเข้าใจที่ดีขึ้นเกี่ยวกับพอร์ตโฟลิโอก่อนที่จะย้ายข้อมูลไป\nAWS สามารถเริ่มต้นได้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+      "stemTh": "สถาปนิกต้องประเมินพอร์ตโฟลิโอของแอปและฐานข้อมูลของบริษัทที่เพิ่งได้มา ก่อนจัดทำ **business case** สำหรับการย้ายขึ้น AWS\nศูนย์ข้อมูล on-premises ไม่มีเอกสารที่ดี ยังนับจำนวนแอปและฐานข้อมูลไม่ได้ ทราฟฟิกของแอปผันแปร และบางแอปเป็น batch ที่รันปลายเดือน\nสถาปนิกต้องเข้าใจพอร์ตโฟลิโอให้ดีขึ้นก่อนเริ่มการย้าย\nโซลูชันใดตรงตามข้อกำหนดนี้?",
       "optionsTh": {
-        "A": "ใช้ AWS Server Migration Service (AWS SMS) และ AWS Database Migration Service\n(AWS DMS) เพื่อประเมินการย้ายข้อมูล ใช้แคตตาล็อกบริการ AWS เพื่อทำความเข้าใจแอปพลิเคชัน\nและการขึ้นต่อกันของฐานข้อมูล",
-        "B": "ใช้ AWS Application Migration Service รันเอเจนต์บนโครงสร้างพื้นฐาน on-premises\nจัดการเอเจนต์โดยใช้ AWS Migration Hub ใช้ AWS Storage Gateway เพื่อประเมิน\nความต้องการพื้นที่จัดเก็บในตัวเครื่องและการพึ่งพาฐานข้อมูล",
-        "C": "ใช้ Migration Evaluator เพื่อสร้างรายการเซิร์ฟเวอร์ สร้างรายงานสำหรับ\nกรณีธุรกิจ ใช้ AWS Migration Hub เพื่อดูพอร์ตโฟลิโอ ใช้\nAWS Application Discovery Service เพื่อทำความเข้าใจ\nการพึ่งพาแอปพลิเคชัน",
-        "D": "ใช้ AWS Control Tower ในบัญชีปลายทางเพื่อสร้างพอร์ตโฟลิโอแอปพลิเคชัน\nใช้ AWS Server Migration Service (AWS SMS) เพื่อสร้างรายงานเชิงลึกและ\nกรณีธุรกิจ ใช้แลนดิ้งโซนสำหรับบัญชีหลักและทรัพยากร"
+        "A": "ใช้ **AWS Server Migration Service** (**SMS**) และ **AWS DMS** ประเมินการย้าย และใช้ **AWS Service Catalog** เข้าใจการพึ่งพาของแอปและฐานข้อมูล",
+        "B": "ใช้ **AWS Application Migration Service** รัน **agent** บน **on-premises** จัดการ **agent** ด้วย **Migration Hub** และใช้ **Storage Gateway** ประเมินความต้องการ **storage** และการพึ่งพาฐานข้อมูล",
+        "C": "ใช้ **Migration Evaluator** สร้างรายการเซิร์ฟเวอร์ สร้างรายงานสำหรับ **business case** ใช้ **Migration Hub** ดูพอร์ตโฟลิโอ และใช้ **Application Discovery Service** เข้าใจการพึ่งพาของแอป",
+        "D": "ใช้ **AWS Control Tower** ใน **destination account** สร้าง **application portfolio** ใช้ **AWS SMS** สร้างรายงานเชิงลึกและ **business case** และใช้ **landing zone** สำหรับ **core accounts**"
       },
-      "answerTh": "คำตอบ C Migration Evaluator ช่วยวิเคราะห์ inventory/cost business case, AWS Migration Hub รวม portfolio และ AWS Application Discovery Service เก็บ server/application dependency data เพื่อวางแผน migration จาก data center ที่ไม่ทราบระบบทั้งหมด",
+      "answerTh": "คำตอบ **C** — **Migration Evaluator** สร้างรายการเซิร์ฟเวอร์และ **business case** ได้โดยไม่ต้องรู้จำนวนที่แท้จริงก่อน **Application Discovery Service** เก็บการพึ่งพาของแอปและฐานข้อมูล และ **Migration Hub** รวมภาพพอร์ตโฟลิโอไว้ที่เดียว",
       "distractorsTh": {
-        "A": "SMS เป็นบริการย้ายเซิร์ฟเวอร์รุ่นเก่า ไม่ใช่ portfolio discovery/business case และ Service Catalog ไม่ได้ค้น dependencies",
-        "B": "Application Migration Service ใช้ย้าย workload หลังวางแผน; Storage Gateway ไม่ใช่ dependency discovery tool",
-        "D": "Control Tower สร้าง landing zone ไม่ได้สำรวจ on-prem applications และ dependencies"
+        "A": "**SMS** และ **DMS** เป็นเครื่องมือย้ายข้อมูลที่ไม่ได้ออกแบบมาเพื่อค้นหาพอร์ตโฟลิโอ และ **Service Catalog** ไม่ได้ค้นหาการพึ่งพา",
+        "B": "**Application Migration Service** เป็นเครื่องมือย้ายเซิร์ฟเวอร์ ไม่ได้สร้าง **business case** และ **Storage Gateway** ไม่ได้วิเคราะห์การพึ่งพาฐานข้อมูล",
+        "D": "**Control Tower** ตั้งค่า **landing zone** ไม่ได้สำรวจพอร์ตโฟลิโอ **on-premises** และ **SMS** ไม่ได้ทำ **business case** เชิงลึกโดยตรง"
       },
-      "shortNoteTh": "• Migration Evaluator สำหรับ business case/TCO จาก inventory/utilization\n• Application Discovery Service เก็บ server specifications และ dependency data\n• Migration Hub ติดตาม portfolio/migration waves และ progress\n• เก็บ utilization ครอบคลุม batch/end-of-month peaks ก่อน sizing",
-      "overviewTh": "ติด agentless/agent discovery ตามความเหมาะสม → สำรวจ utilization และ dependencies → import inventory เข้า Migration Evaluator → สร้าง portfolio ใน Migration Hub → วาง wave ตาม dependency",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Migration Evaluator** สร้างรายการเซิร์ฟเวอร์และ **business case**\n• **Application Discovery Service** ค้นหาเซิร์ฟเวอร์และการพึ่งพาของแอป\n• **Migration Hub** ศูนย์รวมติดตามการย้าย\n• ตัวหลอก: **SMS/DMS**, **Application Migration Service** + **Storage Gateway** และ **Control Tower**",
+      "overviewTh": "ดีไซน์ที่ชนะรวมการประเมินและการค้นหาการพึ่งพา:\n1) Migration Evaluator สร้างรายการเซิร์ฟเวอร์และ business case\n2) Application Discovery Service เก็บการพึ่งพาของแอปและฐานข้อมูล\n3) Migration Hub รวมพอร์ตโฟลิโอไว้ที่เดียว\nภาพด้านล่างแบ่งเป็นสามชั้น: ศูนย์ข้อมูล on-premises → การค้นหาและการประเมิน → Migration Hub และ business case",
       "overviewFlow": [
-        "Discover servers and dependencies",
-        "Migration Evaluator business case",
-        "Migration Hub portfolio view",
-        "Plan migration waves and sizing"
+        "Application Discovery Service เก็บข้อมูลเซิร์ฟเวอร์และการพึ่งพา",
+        "Migration Evaluator สร้างรายการและ business case",
+        "Migration Hub แสดงพอร์ตโฟลิโอ",
+        "สถาปนิกเข้าใจพอร์ตโฟลิโอก่อนย้าย"
       ],
-      "memoryTipTh": "ไม่รู้ว่ามีแอป/DB เท่าไร ต้องค้นก่อนย้าย = Discovery Service + Migration Hub; business case = Migration Evaluator",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · On-premises",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "ศูนย์ข้อมูลที่ไม่มีเอกสาร",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "แอปและฐานข้อมูลที่ไม่รู้จำนวน",
+                    "detail": "batch ปลายเดือน"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การค้นหาและประเมิน",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Application Discovery Service + Migration Evaluator",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "การพึ่งพาของแอปและฐานข้อมูล",
+                    "detail": "เก็บข้อมูล"
+                  },
+                  {
+                    "title": "รายการเซิร์ฟเวอร์",
+                    "detail": "สร้าง business case"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · การมองภาพรวม",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "AWS Migration Hub",
+                "tag": "ตามคำตอบ C",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "พอร์ตโฟลิโอในที่เดียว",
+                    "detail": "ก่อนเริ่มย้าย"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "ADS เก็บการพึ่งพาและ Migration Evaluator สร้างรายการ",
+          "Migration Hub รวมพอร์ตโฟลิโอและ business case"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ศูนย์ข้อมูลไม่มีเอกสาร นับแอปไม่ได้ และต้องการ business case → Migration Evaluator + Migration Hub + Application Discovery Service (ไม่ใช่ SMS/DMS หรือ Control Tower)",
       "references": [
         {
-          "label": "Application Discovery Service",
+          "label": "AWS Migration Evaluator",
+          "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/migration-evaluator.html"
+        },
+        {
+          "label": "AWS Application Discovery Service",
           "url": "https://docs.aws.amazon.com/application-discovery/latest/userguide/what-is-appdiscovery.html"
-        },
-        {
-          "label": "Migration Evaluator",
-          "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/migration-evaluator/welcome.html"
-        },
-        {
-          "label": "AWS Migration Hub",
-          "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/whatishub.html"
         }
       ],
       "sourceTermsEn": [
-        "AWS Application Discovery Service",
-        "Application Discovery Service",
-        "AWS Control Tower",
+        "solutions architect",
+        "portfolio of applications and databases",
+        "business case",
+        "on-premises data center",
+        "not well documented",
+        "variable traffic",
+        "batch processes",
+        "AWS Server Migration Service",
+        "AWS Database Migration Service",
+        "AWS Service Catalog",
+        "AWS Application Migration Service",
         "AWS Migration Hub",
-        "Control Tower",
-        "Migration Hub",
-        "on-premises",
-        "AWS DMS",
-        "build",
-        "AWS",
-        "aws",
-        "DMS",
-        "SMS"
+        "AWS Storage Gateway",
+        "Migration Evaluator",
+        "Application Discovery Service",
+        "AWS Control Tower"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "AWS Application Discovery Service",
-          "meaning": "เก็บข้อมูล inventory และ dependency ของ on-premises servers"
+          "term": "Application Discovery Service",
+          "meaning": "บริการค้นหาเซิร์ฟเวอร์และการพึ่งพาของแอปใน on-premises"
         },
         {
-          "term": "AWS Control Tower",
-          "meaning": "จัดตั้งและกำกับ multi-account landing zone"
-        },
-        {
-          "term": "AWS Migration Hub",
-          "meaning": "ศูนย์กลางติดตาม migration และจัดกลุ่ม servers เป็น applications"
-        },
-        {
-          "term": "on-premises",
-          "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-        },
-        {
-          "term": "AWS DMS",
-          "meaning": "บริการย้ายและจำลองข้อมูลระหว่างฐานข้อมูล โดยรองรับการโหลดครั้งแรกและ change replication"
-        },
-        {
-          "term": "build",
-          "meaning": "ขั้นตอนแปลง source code และ dependencies ให้เป็น artifact ที่พร้อมทดสอบหรือ deploy"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "SMS",
-          "meaning": "Short Message Service คือบริการส่งข้อความตัวอักษรไปยังโทรศัพท์มือถือ"
+          "term": "Migration Hub",
+          "meaning": "ศูนย์รวมติดตามสถานะการย้ายหลายแอป"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -28072,96 +28119,126 @@
     "selectCount": 1,
     "explanation": "The solution must support the application running in multiple Availability Zones and provide\nfast storage performance. Amazon Elastic File System (EFS) meets these requirements as it\nprovides shared file storage that is highly available and durable across multiple AZs. EFS\noffers high levels of aggregate throughput and IOPS, making it suitable for applications that\ngenerate many small files accessible across various instances. Additionally, AWS Backup can\nbe configured to back up and retain copies of the data for 1 year. This makes EFS the optimal\nchoice for the given scenario.",
     "study": {
-      "stemTh": "บริษัทมีแอปพลิเคชันที่ทำงานเป็น ReplicaSet ของพ็อดหลายตัวใน Amazon Elastic\nคลัสเตอร์ Kubernetes Service (Amazon EKS) คลัสเตอร์ EKS มีโหนดที่มีความพร้อมใช้งานหลายรายการ\nโซน แอปพลิเคชันจะสร้างไฟล์ขนาดเล็กจำนวนมากซึ่งต้องสามารถเข้าถึงได้ตลอดการทำงานทั้งหมด\nอินสแตนซ์ของแอปพลิเคชัน บริษัทจำเป็นต้องสำรองไฟล์และ retain เป็นผู้สำรองข้อมูล\n1 ปี\nโซลูชันใดที่จะตอบสนองความต้องการเหล่านี้ในขณะที่ให้พื้นที่จัดเก็บข้อมูลที่เร็วที่สุด\nประสิทธิภาพการทำงาน?",
+      "stemTh": "แอปรันเป็น **ReplicaSet** ของหลาย pod บน **EKS** โดยคลัสเตอร์มี node หลาย AZ แอปสร้างไฟล์เล็ก ๆ จำนวนมากที่ทุก instance ต้องเข้าถึงได้\nบริษัทต้องสำรองไฟล์และเก็บ backup ไว้ **1 ปี**\nโซลูชันใดตรงตามข้อกำหนด และ**ให้ประสิทธิภาพการจัดเก็บเร็วที่สุด**?",
       "optionsTh": {
-        "A": "สร้างระบบไฟล์ Amazon Elastic File System (Amazon EFS) และ\nติดตั้งเป้าหมายสำหรับแต่ละซับเน็ตที่มีโหนดในคลัสเตอร์ EKS\nกำหนดค่า ReplicaSet เพื่อเมานต์ระบบไฟล์ ตรงที่\nแอพพลิเคชั่นสำหรับจัดเก็บไฟล์ในระบบไฟล์ กำหนดค่าการสำรองข้อมูล AWS ไปที่\nสำรองข้อมูลและคัดลอกข้อมูล retain เป็นเวลา 1 ปี",
-        "B": "สร้างไดรฟ์ข้อมูล Amazon Elastic Block Store (Amazon EBS) เปิดใช้งาน EBS Multi-\nแนบคุณสมบัติ กำหนดค่า ReplicaSet เพื่อติดตั้ง EBS volume ตรงที่\nแอปพลิเคชั่นจัดเก็บไฟล์ใน EBS volume กำหนดค่าการสำรองข้อมูล AWS เพื่อสำรองข้อมูลและ\nretain คัดลอกข้อมูลเป็นเวลา 1 ปี",
-        "C": "สร้างที่เก็บข้อมูล Amazon S3 กำหนดค่า ReplicaSet เพื่อติดตั้ง S3 bucket โดยตรง\nแอพพลิเคชั่นจัดเก็บไฟล์ใน S3 bucket กำหนดค่าการกำหนดเวอร์ชัน S3 เป็นสำเนา retain\nของข้อมูล กำหนดค่านโยบาย S3 Lifecycle เพื่อลบอ็อบเจ็กต์หลังจากผ่านไป 1 ปี",
-        "D": "กำหนดค่า ReplicaSet เพื่อใช้พื้นที่เก็บข้อมูลที่มีอยู่ในแต่ละการทำงาน\nพ็อดแอปพลิเคชันเพื่อจัดเก็บไฟล์ในเครื่อง ใช้เครื่องมือของบริษัทอื่นเพื่อสำรองข้อมูล EKS\nคลัสเตอร์เป็นเวลา 1 ปี"
+        "A": "สร้าง **Amazon EFS file system** และ **mount target** ในทุก **subnet** ที่มี **node** ของ **EKS** ตั้ง **ReplicaSet** ให้ **mount file system** แอปเก็บไฟล์ใน **file system** และตั้ง **AWS Backup** เก็บ 1 ปี",
+        "B": "สร้าง **EBS volume** เปิด **Multi-Attach** ตั้ง **ReplicaSet** ให้ **mount volume** แอปเก็บไฟล์ใน **volume** และตั้ง **AWS Backup** เก็บ 1 ปี",
+        "C": "สร้าง **S3 bucket** ตั้ง **ReplicaSet** ให้ **mount bucket** แอปเก็บไฟล์ใน **bucket** เปิด **S3 Versioning** และตั้ง **Lifecycle** ลบออบเจกต์หลัง 1 ปี",
+        "D": "ตั้ง **ReplicaSet** ให้ใช้พื้นที่ของ **pod** แต่ละตัวเก็บไฟล์ในเครื่อง และใช้เครื่องมือ **third-party** สำรองคลัสเตอร์ **EKS** 1 ปี"
       },
-      "answerTh": "คำตอบ A ใช้ Amazon EFS เป็น shared file system ที่ mount ได้จาก pods บนหลาย AZ พร้อม throughput/performance modes ที่ปรับตาม workload และตั้ง AWS Backup retention 1 ปี",
+      "answerTh": "คำตอบ **A** — **EFS** เป็นระบบไฟล์ที่ **pod** ทุกตัวข้าม **AZ** เข้าถึงได้พร้อมกัน และ **AWS Backup** เก็บสำเนาได้ตามระยะเวลาที่กำหนด ตรงกับความต้องการไฟล์ที่แชร์และสำรอง 1 ปี",
       "distractorsTh": {
-        "B": "EBS Multi-Attach มีข้อจำกัด AZ/volume types และไม่ได้แชร์ block device ให้หลาย nodes ข้าม AZ แบบนี้โดยตรง",
-        "C": "S3 object storage ไม่ใช่ POSIX file system ที่ mount semantics เหมือน shared filesystem และ versioning ไม่เท่ากับ managed backup retention",
-        "D": "local pod storage ผูกกับ lifecycle ของ pod/node และไม่เหมาะกับ shared files"
+        "B": "**EBS Multi-Attach** ใช้ได้เฉพาะ **volume** บางประเภทใน **AZ** เดียว จึงไม่ครอบคลุม **node** หลาย **AZ**",
+        "C": "**S3** ไม่ใช่ระบบไฟล์ที่ **mount** ได้ตามปกติและมีความหน่วงสูงกว่าสำหรับไฟล์เล็กจำนวนมาก",
+        "D": "พื้นที่ของ **pod** เป็นชั่วคราว ไม่ถูกแชร์ข้าม **pod** และการสำรองด้วยเครื่องมือภายนอกไม่ได้ให้ไฟล์ที่เข้าถึงร่วมกัน"
       },
-      "shortNoteTh": "• EFS เป็น regional NFS filesystem แชร์ข้าม AZ และเหมาะกับ concurrent pods\n• เลือก performance mode/throughput mode จาก file size, IOPS และ access pattern\n• AWS Backup policy ตั้ง schedule/retention/copy ได้\n• EFS mount targets ต้องมีใน AZ/subnets ที่ workload เข้าถึง และ security group เปิด NFS 2049",
-      "overviewTh": "สร้าง EFS พร้อม mount targets หลาย AZ → ติดตั้ง EFS CSI driver และ PVC ใน EKS → ให้ ReplicaSet ใช้ persistent shared volume → ตั้ง AWS Backup retention 1 ปี",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon EFS** ระบบไฟล์ **NFS** ที่แชร์ข้าม **AZ**\n• **Mount target** จุดเข้าถึง **EFS** ในแต่ละ **subnet**\n• **AWS Backup** สำรองและเก็บตามกำหนด\n• ตัวหลอก: **EBS Multi-Attach**, **S3 mount** และ **storage** ในเครื่อง **pod**",
+      "overviewTh": "ดีไซน์ที่ชนะให้ pod ทุกตัวใช้ไฟล์ร่วมกัน:\n1) EFS ให้ไฟล์ที่แชร์ข้าม AZ\n2) mount target ในทุก subnet ของ node\n3) AWS Backup เก็บสำรอง 1 ปี\nภาพด้านล่างแบ่งเป็นสามชั้น: ReplicaSet pods → EFS (mount target ต่อ subnet) → AWS Backup",
       "overviewFlow": [
-        "EKS pods across AZs",
-        "EFS CSI driver + shared PVC",
-        "Regional EFS mounts",
-        "AWS Backup retain one year"
+        "pod ทุกตัวเขียนไฟล์ลง EFS",
+        "EFS เข้าถึงได้จากทุก AZ",
+        "AWS Backup สำรองตามแผน",
+        "เก็บ backup ไว้ 1 ปี"
       ],
-      "memoryTipTh": "pods หลาย AZ ต้องแชร์ไฟล์พร้อมกัน = EFS; ต้อง backup ตาม retention ใช้ AWS Backup",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · EKS",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "ReplicaSet pods ข้าม AZ",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "เขียนไฟล์เล็กจำนวนมาก",
+                    "detail": "ต้องเข้าถึงร่วมกัน"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · ไฟล์ร่วม",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Amazon EFS + mount target ต่อ subnet",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ไฟล์ร่วมทุก pod",
+                    "detail": "ความเร็วดี"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · สำรอง",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "AWS Backup เก็บ 1 ปี",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "สำเนาไฟล์",
+                    "detail": "เก็บตามกำหนด"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "pod ทุกตัว mount EFS เดียวกัน",
+          "AWS Backup สำรองและเก็บ 1 ปี"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ไฟล์เล็กจำนวนมากที่ pod หลาย AZ ต้องแชร์และสำรอง 1 ปี → EFS mount target ต่อ subnet + AWS Backup (ไม่ใช่ EBS Multi-Attach, S3 mount หรือ storage ใน pod)",
       "references": [
         {
-          "label": "EFS with EKS",
-          "url": "https://docs.aws.amazon.com/eks/latest/userguide/efs-csi.html"
+          "label": "Amazon EFS: mount targets",
+          "url": "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html"
         },
         {
-          "label": "AWS Backup for EFS",
-          "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/creating-a-backup.html"
+          "label": "AWS Backup for Amazon EFS",
+          "url": "https://docs.aws.amazon.com/aws-backup/latest/devguide/efs-backup-restore.html"
         }
       ],
       "sourceTermsEn": [
-        "S3 Lifecycle",
-        "Amazon EBS",
-        "Amazon EFS",
-        "Amazon EKS",
-        "EBS volume",
         "ReplicaSet",
+        "Amazon EKS",
+        "Availability Zones",
+        "many small files",
+        "accessible across all running instances",
+        "back up the files",
+        "retain the backups for 1 year",
+        "FASTEST storage performance",
+        "Amazon EFS",
+        "mount target",
+        "Amazon EBS Multi-Attach",
         "Amazon S3",
-        "S3 bucket",
-        "SOLUTION",
-        "FASTEST",
-        "Amazon",
-        "Retain",
-        "AWS",
-        "aws",
-        "EBS",
-        "EFS",
-        "EKS",
-        "S3"
+        "S3 Versioning",
+        "S3 Lifecycle policy",
+        "AWS Backup"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "S3 Lifecycle",
-          "meaning": "เปลี่ยน storage class ตาม object age/prefix/tags"
+          "term": "EBS Multi-Attach",
+          "meaning": "การเชื่อม EBS volume กับหลาย instance พร้อมกัน ซึ่งมีข้อจำกัดด้าน AZ และประเภท volume"
         },
         {
-          "term": "Amazon EBS",
-          "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-        },
-        {
-          "term": "Amazon EFS",
-          "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
-        },
-        {
-          "term": "Amazon EKS",
-          "meaning": "บริการ Kubernetes แบบ managed บน AWS"
-        },
-        {
-          "term": "EBS volume",
-          "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-        },
-        {
-          "term": "ReplicaSet",
-          "meaning": "Kubernetes controller ที่รักษาจำนวน Pod replicas ให้ตรงกับจำนวนที่กำหนด"
-        },
-        {
-          "term": "Amazon S3",
-          "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-        },
-        {
-          "term": "S3 bucket",
-          "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Mount target",
+          "meaning": "จุดเข้าถึง EFS ที่อยู่ใน subnet หนึ่งเพื่อให้ instance ใน subnet นั้นเชื่อมต่อได้"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -28191,89 +28268,124 @@
     "selectCount": 1,
     "explanation": "To meet the requirements with the least ongoing operational overhead, the company should\nuse Amazon Connect to replace the old call center hardware, and Amazon Pinpoint to send\ntext message surveys to customers. Amazon Connect is a fully managed, cloud-based\ncontact center service that simplifies the setup and management of customer interactions.\nAmazon Pinpoint is designed for sending targeted and personalized messages, including\ninteractive, two-way experience surveys. This combination leverages fully managed services,\nreducing the need for the company to manage infrastructure or significant operational tasks.",
     "study": {
-      "stemTh": "บริษัทแห่งหนึ่งมีศูนย์บริการลูกค้าที่รับสายและส่งทั้งหมดโดยอัตโนมัติ\nลูกค้าจะได้รับการสำรวจประสบการณ์แบบโต้ตอบแบบสองทางที่มีการจัดการด้วยการส่งข้อความ ที่\nแอพพลิเคชั่นที่รองรับศูนย์บริการลูกค้าที่ทำงานบนเครื่องที่บริษัทโฮสต์\nในศูนย์ข้อมูล on-premises ฮาร์ดแวร์ที่บริษัทใช้นั้นเก่าแล้วและบริษัทก็เป็น\nประสบปัญหาการหยุดทำงานของระบบ บริษัทต้องการย้ายระบบไปที่ AWS ไปที่\nปรับปรุง reliability\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้ด้วย operational overhead ที่กำลังดำเนินอยู่น้อยที่สุด?",
+      "stemTh": "บริษัทศูนย์บริการลูกค้ารับสายและส่ง **แบบสอบถามแบบโต้ตอบสองทาง** ทาง SMS ให้ลูกค้าโดยอัตโนมัติ แอปพลิเคชันรันบนเครื่องใน data center on-premises ฮาร์ดแวร์เก่าทำให้ระบบดาวน์บ่อย\nบริษัทต้องการย้ายไป AWS เพื่อเพิ่มความน่าเชื่อถือ\nโซลูชันใดตรงตามข้อกำหนดนี้โดย**ภาระการดำเนินงานต่อเนื่องน้อยที่สุด**?",
       "optionsTh": {
-        "A": "ใช้ Amazon Connect เพื่อเปลี่ยนฮาร์ดแวร์ศูนย์บริการข้อมูลเก่า ใช้\nAmazon ระบุตำแหน่งเพื่อส่งข้อความแบบสำรวจให้กับลูกค้า",
-        "B": "ใช้ Amazon เชื่อมต่อเพื่อเปลี่ยนฮาร์ดแวร์ศูนย์บริการข้อมูลเก่า ใช้ Amazon แบบง่าย\nบริการแจ้งเตือน (Amazon SNS) เพื่อส่งแบบสำรวจข้อความไปยังลูกค้า",
-        "C": "โยกย้ายซอฟต์แวร์ศูนย์บริการข้อมูลไปยังอินสแตนซ์ Amazon EC2 ที่อยู่ใน Auto Scaling\nกลุ่ม ใช้อินสแตนซ์ EC2 เพื่อส่งแบบสำรวจข้อความไปยังลูกค้า",
-        "D": "ใช้ Amazon Pinpoint เพื่อเปลี่ยนฮาร์ดแวร์ศูนย์บริการข้อมูลเก่าและส่งข้อความ\nแบบสำรวจข้อความถึงลูกค้า"
+        "A": "ใช้ **Amazon Connect** แทนฮาร์ดแวร์ **call center** เดิม และใช้ **Amazon Pinpoint** ส่งแบบสอบถาม **SMS** ให้ลูกค้า",
+        "B": "ใช้ **Amazon Connect** แทนฮาร์ดแวร์เดิม และใช้ **Amazon SNS** ส่งแบบสอบถาม **SMS**",
+        "C": "ย้ายซอฟต์แวร์ **call center** ไป **EC2** ใน **Auto Scaling group** และใช้ **EC2** ส่งแบบสอบถาม **SMS**",
+        "D": "ใช้ **Amazon Pinpoint** แทนฮาร์ดแวร์ **call center** เดิมและส่งแบบสอบถาม **SMS**"
       },
-      "answerTh": "คำตอบ A ใช้ Amazon Connect เป็น cloud contact center จัดการ voice/contact flows และใช้ messaging service สำหรับ interactive SMS survey ตามเฉลยของชุดข้อสอบ โดยลดการดูแล hardware/telephony",
+      "answerTh": "คำตอบ **A** — **Amazon Connect** เป็น **contact center** แบบ **managed** ที่ไม่ต้องดูแลฮาร์ดแวร์ และ **Pinpoint** ส่งข้อความ **SMS** โต้ตอบสองทางได้ ภาระการดำเนินงานต่อเนื่องน้อยที่สุด",
       "distractorsTh": {
-        "B": "SNS เป็น pub/sub notification service; ไม่ได้ให้ customer journey/interactive survey orchestration ตามโจทย์",
-        "C": "ยังต้องดูแล call center application/telephony stack บน EC2",
-        "D": "Pinpoint ใช้ส่งข้อความ/engagement แต่ไม่ได้แทนระบบรับสาย contact center"
+        "B": "**SNS** ส่ง **SMS** ทางเดียวเป็นหลัก และไม่มีความสามารถแบบสอบถามโต้ตอบสองทางที่ครบถ้วนเท่า **Pinpoint**",
+        "C": "การย้ายซอฟต์แวร์ไป **EC2** ต้องดูแลเซิร์ฟเวอร์และแอปเองซึ่งภาระสูงกว่า",
+        "D": "**Pinpoint** ไม่ใช่ **contact center** จึงแทนฮาร์ดแวร์รับสายไม่ได้"
       },
-      "shortNoteTh": "• Amazon Connect เป็น managed cloud contact center\n• Two-way SMS ต้องตรวจ channel/region/consent/opt-out และ workflow สำหรับรับคำตอบ\n• Amazon Pinpoint engagement features สิ้นสุดการสนับสนุน 30 ต.ค. 2026; สำหรับระบบใหม่เลือก AWS End User Messaging หรือบริการที่ AWS แนะนำตาม use case\n• แยก contact center orchestration ออกจาก SMS delivery",
-      "overviewTh": "ย้าย call center ไป Amazon Connect → สร้าง post-call survey flow → เลือก SMS provider รองรับ two-way messaging และ consent → เชื่อมผลตอบกลับเข้า survey workflow",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon Connect contact center** บนคลาวด์แบบ **managed**\n• **Amazon Pinpoint** ส่งข้อความ **SMS** และแคมเปญโต้ตอบ\n• **Two-way SMS** แบบสอบถามที่ผู้ตอบตอบกลับได้\n• ตัวหลอก: **SNS**, **EC2** ย้ายตรง และ **Pinpoint** อย่างเดียว",
+      "overviewTh": "ดีไซน์ที่ชนะใช้บริการ managed ทั้งสองส่วน:\n1) Connect รับสายและแทนฮาร์ดแวร์เดิม\n2) Pinpoint ส่งแบบสอบถาม SMS โต้ตอบสองทาง\nภาพด้านล่างแบ่งเป็นสามชั้น: ลูกค้า → Amazon Connect → Pinpoint ส่งแบบสอบถาม SMS",
       "overviewFlow": [
-        "Customer call via Amazon Connect",
-        "Post-call survey trigger",
-        "Two-way SMS messaging",
-        "Capture response and report"
+        "ลูกค้าโทรเข้า Amazon Connect",
+        "หลังการสนทนา Pinpoint ส่งแบบสอบถาม SMS",
+        "ลูกค้าตอบกลับทาง SMS",
+        "ข้อมูลไปยังระบบโดยไม่ต้องดูแลเซิร์ฟเวอร์"
       ],
-      "memoryTipTh": "ย้าย call center hardware = Amazon Connect; ส่ง/รับ SMS survey ต้องมี messaging workflow เพิ่ม",
-      "sourceCaveatTh": "ตัวเลือกใช้ Amazon Pinpoint ตามข้อสอบ แต่ AWS ระบุว่าจะสิ้นสุดการสนับสนุน Pinpoint ในวันที่ 30 ต.ค. 2026; ฟังก์ชันช่องทางส่งข้อความบางส่วนยังอยู่ใน AWS End User Messaging ควรใช้บริการปัจจุบันสำหรับ implementation ใหม่",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ลูกค้า",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "ลูกค้าที่โทรเข้าและรับ SMS",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ตอบแบบสอบถามได้",
+                    "detail": "สองทาง"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · บริการ",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Amazon Connect",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "รับสายแทนฮาร์ดแวร์เดิม",
+                    "detail": "managed"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · การส่งแบบสอบถาม",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon Pinpoint",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ส่ง SMS โต้ตอบสองทาง",
+                    "detail": "อัตโนมัติ"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "ลูกค้าโทรเข้า Connect",
+          "Pinpoint ส่งแบบสอบถาม SMS สองทางหลังการสนทนา"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ศูนย์บริการที่มี SMS แบบสอบถามสองทางและดาวน์บ่อย → Amazon Connect + Amazon Pinpoint แบบ managed (ไม่ใช่ SNS หรือ EC2 เอง)",
       "references": [
         {
-          "label": "Amazon Connect overview",
+          "label": "Amazon Connect",
           "url": "https://docs.aws.amazon.com/connect/latest/adminguide/what-is-amazon-connect.html"
         },
         {
-          "label": "Amazon Pinpoint end of support",
-          "url": "https://docs.aws.amazon.com/pinpoint/latest/userguide/migrate.html"
-        },
-        {
-          "label": "AWS End User Messaging",
-          "url": "https://docs.aws.amazon.com/end-user-messaging/latest/userguide/what-is-service.html"
+          "label": "Amazon Pinpoint: SMS",
+          "url": "https://docs.aws.amazon.com/pinpoint/latest/userguide/channels-sms.html"
         }
       ],
       "sourceTermsEn": [
-        "Operational overhead",
-        "Auto scaling",
-        "Auto Scaling",
-        "on-premises",
-        "Reliability",
-        "Amazon EC2",
+        "customer service center",
+        "calls",
+        "managed, interactive, two-way experience survey",
+        "text message",
+        "on-premises data center",
+        "old hardware",
+        "downtime",
+        "LEAST ongoing operational overhead",
+        "Amazon Connect",
+        "Amazon Pinpoint",
         "Amazon SNS",
-        "Amazon",
-        "LEAST",
-        "AWS",
-        "aws",
-        "ec2",
-        "EC2",
-        "SNS"
+        "Amazon EC2",
+        "Auto Scaling group"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Operational overhead",
-          "meaning": "managed broker/control plane ลด patching/availability tasks"
+          "term": "Amazon Connect",
+          "meaning": "บริการ contact center แบบ cloud ที่ไม่ต้องดูแลฮาร์ดแวร์"
         },
         {
-          "term": "Auto scaling",
-          "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-        },
-        {
-          "term": "on-premises",
-          "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-        },
-        {
-          "term": "Reliability",
-          "meaning": "managed service ลด single-instance dependency และการดูแลระบบปฏิบัติการ"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "Amazon SNS",
-          "meaning": "บริการ pub/sub สำหรับกระจาย notification ไปยัง subscriber หลายปลายทาง"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Two-way SMS",
+          "meaning": "การส่ง SMS และรับคำตอบจากลูกค้าได้"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -28303,117 +28415,128 @@
     "selectCount": 1,
     "explanation": "The solution that will provide the lowest Recovery Time Objective (RTO) for a disaster\nrecovery strategy in Amazon Connect is to have a standby instance already provisioned with\nmost components pre-configured. In this scenario, provisioning a new Amazon Connect\ninstance with all existing users and contact flows in a second Region is critical. By setting up\nan Amazon Route 53 health check and using an Amazon CloudWatch alarm to monitor for\nissues, any failure can quickly trigger an AWS Lambda function to deploy the remaining\nmissing component, which in this case is the claimed phone numbers. This setup ensures\nthat the recovery process is swift as most elements are already in place, reducing the time\nneeded to fully restore functionality.",
     "study": {
-      "stemTh": "บริษัทกำลังสร้างศูนย์บริการโดยใช้ Amazon Connect ทีมงานปฏิบัติการของบริษัท\nกำลังกำหนดกลยุทธ์การกู้คืนระบบ (DR) ทั่วทั้ง AWS Regions ทางศูนย์ติดต่อก็มี\nช่องทางการติดต่อหลายสิบรายการ ผู้ใช้หลายร้อยราย และหมายเลขโทรศัพท์ที่อ้างสิทธิ์หลายสิบหมายเลข\nโซลูชันใดจะให้ DR มี RTO ต่ำสุด?",
+      "stemTh": "บริษัทกำลังสร้าง call center ด้วย **Amazon Connect** ทีมปฏิบัติการกำลังกำหนดกลยุทธ์ **disaster recovery (DR)** ข้าม AWS Region ศูนย์ติดต่อมี contact flow หลายสิบรายการ ผู้ใช้หลายร้อยคน และหมายเลขโทรศัพท์ที่ claim แล้วหลายสิบหมายเลข\nโซลูชันใดให้ DR ที่มี **RTO ต่ำที่สุด**?",
       "optionsTh": {
-        "A": "สร้างฟังก์ชัน AWS Lambda เพื่อตรวจสอบความพร้อมใช้งานของ Amazon Connect\nและส่งการแจ้งเตือนไปยังทีมงานปฏิบัติการในกรณีที่ไม่พร้อมให้บริการ\nสร้างกฎ Amazon EventBridge เพื่อเรียกใช้ฟังก์ชัน Lambda ทุกๆ 5 นาที\nหลังจากการแจ้งเตือน ให้แนะนำให้ทีมปฏิบัติการใช้คอนโซลการจัดการ AWS\nเพื่อจัดเตรียมอินสแตนซ์ Amazon Connect ใหม่ใน Region ที่สอง ปรับใช้ผู้ติดต่อ\nโฟลว์ ผู้ใช้ และหมายเลขโทรศัพท์ที่อ้างสิทธิ์โดยใช้เทมเพลต AWS CloudFormation",
-        "B": "จัดเตรียมอินสแตนซ์ Amazon Connect ใหม่กับผู้ใช้ที่มีอยู่ทั้งหมดใน Region ที่สอง\nสร้างฟังก์ชัน AWS Lambda เพื่อตรวจสอบความพร้อมใช้งานของ Amazon Connect\nตัวอย่าง สร้างกฎ Amazon EventBridge เพื่อเรียกใช้ฟังก์ชัน Lambda ทุกๆ 5\nนาที ในกรณีที่เกิดปัญหา ให้กำหนดค่าฟังก์ชัน Lambda เพื่อปรับใช้ AWS\nเทมเพลต CloudFormation ที่จัดเตรียมโฟลว์การติดต่อและหมายเลขที่อ้างสิทธิ์ใน\nRegion.",
-        "C": "ที่สองจัดเตรียมอินสแตนซ์ Amazon Connect ใหม่พร้อมโฟลว์การติดต่อที่มีอยู่ทั้งหมดและอ้างสิทธิ์\nหมายเลขโทรศัพท์ใน Region ที่สอง สร้าง Amazon Route 53 health check สำหรับ\nURL ของอินสแตนซ์ Amazon Connect สร้าง Amazon CloudWatch alarm สำหรับความล้มเหลว\nการตรวจสุขภาพ สร้างฟังก์ชัน AWS Lambda เพื่อปรับใช้ AWS CloudFormation\nเทมเพลตที่จัดเตรียมผู้ใช้ทั้งหมด กำหนดค่าการเตือนเพื่อเรียกใช้ฟังก์ชัน Lambda",
-        "D": "จัดเตรียมอินสแตนซ์ Amazon Connect ใหม่กับผู้ใช้ที่มีอยู่ทั้งหมดและ\nการติดต่อไหลใน Region ครั้งที่สอง สร้างความสมบูรณ์ของ Amazon Route 53\nตรวจสอบ URL ของอินสแตนซ์ Amazon Connect สร้าง Amazon\nCloudWatch alarm สำหรับการตรวจสุขภาพที่ล้มเหลว สร้าง AWS Lambda\nฟังก์ชั่นเพื่อปรับใช้เทมเพลต AWS CloudFormation ที่จัดเตรียมไว้\nอ้างสิทธิ์หมายเลขโทรศัพท์ กำหนดค่าการเตือนเพื่อเรียกใช้ Lambda\nฟังก์ชั่น"
+        "A": "สร้าง **Lambda** ตรวจความพร้อมใช้งานของ **Amazon Connect** และแจ้งทีมปฏิบัติการ ตั้ง **EventBridge** เรียก **Lambda** ทุก 5 นาที เมื่อแจ้งแล้วให้ทีมสร้าง **Amazon Connect** ใหม่ใน **Region** ที่สองผ่านคอนโซล และ **deploy flow**, ผู้ใช้ และหมายเลขด้วย **CloudFormation**",
+        "B": "สร้าง **Amazon Connect** ใหม่พร้อมผู้ใช้ทั้งหมดใน **Region** ที่สอง สร้าง **Lambda** ตรวจความพร้อมใช้งานทุก 5 นาที เมื่อมีปัญหาให้ **Lambda deploy CloudFormation template** ที่สร้าง **contact flow** และหมายเลขใน **Region** ที่สอง",
+        "C": "สร้าง **Amazon Connect** ใหม่พร้อม **contact flow** และหมายเลขทั้งหมดใน **Region** ที่สอง สร้าง **Route** 53 **health check** ของ **URL** ของ **Connect** สร้าง **CloudWatch alarm** และ **Lambda deploy CloudFormation template** ที่สร้างผู้ใช้ทั้งหมด",
+        "D": "สร้าง **Amazon Connect** ใหม่พร้อมผู้ใช้และ **contact flow** ทั้งหมดใน **Region** ที่สอง สร้าง **Route** 53 **health check** ของ **URL** ของ **Connect** สร้าง **CloudWatch alarm** และ **Lambda deploy CloudFormation template** ที่สร้างหมายเลขที่ **claim** แล้ว"
       },
-      "answerTh": "คำตอบ D เตรียม Amazon Connect instance สำรองใน Region ที่สองล่วงหน้าพร้อม users และ contact flows; ใช้ health check/CloudWatch alarm ตรวจ primary และ Lambda/CloudFormation provision claimed phone numbers ใน Region สำรองเมื่อ failover เพื่อลดงานตอนเกิดเหตุ",
+      "answerTh": "คำตอบ **D** — การมีอินสแตนซ์สำรองพร้อมผู้ใช้และ **flow** อยู่แล้วใน **Region** ที่สอง และ **health check** + **alarm** + **Lambda** เพื่อจัดการหมายเลขโทรศัพท์ที่เหลือ ทำให้ **RTO** ต่ำที่สุด เพราะส่วนที่ต้องสร้างเพิ่มตอนเกิดเหตุมีน้อยที่สุด",
       "distractorsTh": {
-        "A": "ต้องสร้าง instance และ resource ทั้งหมดหลัง outage ทำให้ RTO สูง",
-        "B": "ต้องรอ deploy flows/phone numbers หลังเกิดเหตุ ทำให้ contact center ยังไม่พร้อม",
-        "C": "การสร้าง users หลัง failover เพิ่มเวลามาก และไม่ใช่ชุดที่เตรียมครบที่สุด"
+        "A": "การสร้างอินสแตนซ์ใหม่ด้วยมือและ **deploy** ทั้งหมดตอนเกิดเหตุทำให้ **RTO** สูงมาก",
+        "B": "การ **deploy contact flow** และหมายเลขผ่าน **CloudFormation** ตอนเกิดเหตุทำให้ใช้เวลานานขึ้น และการไม่มี **health check** ของ **URL** ทำให้ตรวจจับได้ช้า",
+        "C": "ผู้ใช้ที่ไม่ได้ถูกเตรียมไว้ล่วงหน้าต้องสร้างตอนเกิดเหตุ ทำให้ **RTO** สูงกว่าตัวเลือก **D**"
       },
-      "shortNoteTh": "• Amazon Connect resources เป็น regional และต้องเตรียม DR instance/data synchronization\n• Users, flows, queues, hours of operation, prompts, integrations และ numbers ต้อง replicate/validate\n• Claimed numbers อาจมีขั้นตอน/ข้อจำกัดการ provision ใน Region; ทำ automation และซ้อมจริง\n• Health checks ต้องตรวจความพร้อม end-to-end ไม่ใช่แค่หน้า URL",
-      "overviewTh": "สร้าง Connect instance secondary ล่วงหน้า → replicate users/contact flows/config → ทดสอบ integrations → health check primary → เมื่อ failover ให้ automate phone number setup และเปลี่ยน routing/announcement",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **RTO** เวลาที่ใช้กลับมาทำงานหลังเกิดเหตุ\n• **Warm standby** อินสแตนซ์ปลายทางพร้อมบางส่วนล่วงหน้า\n• **Route** 53 **health check** + **CloudWatch alarm** ตรวจจับความล้มเหลวและทริกเกอร์การกู้คืน\n• ตัวหลอก: สร้างด้วยมือ, **deploy** ตอนเกิดเหตุ และผู้ใช้สร้างทีหลัง",
+      "overviewTh": "ดีไซน์ที่ชนะเตรียมส่วนที่ซับซ้อนที่สุดล่วงหน้า:\n1) สร้าง Amazon Connect ใหม่ใน Region ที่สองพร้อมผู้ใช้และ flow\n2) Route 53 health check ตรวจ URL ของ Connect\n3) alarm ทริกเกอร์ Lambda ให้ deploy หมายเลขที่ claim แล้วเมื่อจำเป็น\nภาพด้านล่างแบ่งเป็นสามชั้น: Region หลัก → การตรวจ health → Region รอง ที่พร้อมล่วงหน้า",
       "overviewFlow": [
-        "Primary Connect Region",
-        "Prebuilt secondary instance + users + flows",
-        "Health check and alarm",
-        "Automated claimed-number activation"
+        "Connect ใน Region รองมีผู้ใช้และ flow พร้อมล่วงหน้า",
+        "Route 53 health check ตรวจ Region หลัก",
+        "CloudWatch alarm เมื่อตรวจไม่ผ่าน",
+        "Lambda deploy หมายเลขที่ claim แล้วใน Region รอง"
       ],
-      "memoryTipTh": "RTO ต่ำต้องเตรียม instance, users, flows ไว้ก่อน แล้วเหลือเฉพาะขั้นตอนเปิดเบอร์/สลับ traffic",
-      "sourceCaveatTh": "หมายเลขโทรศัพท์ของ Amazon Connect เป็นทรัพยากรระดับ Region และการ claim/port มีข้อจำกัดและระยะเวลาดำเนินการ ต้องทดสอบ provisioning automation ล่วงหน้า ไม่ควรสมมติว่าจะ claim หมายเลขเดิมได้ทันทีทุกกรณี",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · Region หลัก",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "Amazon Connect หลัก",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "Flow, ผู้ใช้, หมายเลขที่ claim",
+                    "detail": "ทำงานปกติ"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การตรวจจับ",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "Route 53 health check + CloudWatch alarm",
+                "tag": "ตามคำตอบ D",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ตรวจ URL ของ Connect",
+                    "detail": "ตรวจจับเร็ว"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · Region รองที่พร้อม",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon Connect รองพร้อมล่วงหน้า",
+                "tag": "ตามคำตอบ D",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "ผู้ใช้และ flow พร้อม",
+                    "detail": "RTO ต่ำ"
+                  },
+                  {
+                    "title": "Lambda + CFN สำหรับหมายเลข",
+                    "detail": "ทริกเกอร์เมื่อเกิดเหตุ"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "alarm ทริกเกอร์ Lambda เมื่อ health check ล้มเหลว",
+          "Lambda deploy หมายเลขที่ claim แล้วไป Region รอง"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "Connect DR ที่ RTO ต่ำ → เตรียมอินสแตนซ์รองพร้อมผู้ใช้และ flow ล่วงหน้า + health check/alarm + Lambda/CFN สำหรับหมายเลข (ไม่ใช่สร้างด้วยมือหรือเตรียมผู้ใช้ตอนเกิดเหตุ)",
       "references": [
         {
-          "label": "Amazon Connect instance management",
-          "url": "https://docs.aws.amazon.com/connect/latest/adminguide/create-instance.html"
+          "label": "Amazon Connect: disaster recovery",
+          "url": "https://docs.aws.amazon.com/connect/latest/adminguide/disaster-recovery.html"
         },
         {
-          "label": "Amazon Connect phone numbers",
-          "url": "https://docs.aws.amazon.com/connect/latest/adminguide/claim-phone-number.html"
+          "label": "Route 53 health checks",
+          "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html"
         }
       ],
       "sourceTermsEn": [
-        "AWS CloudFormation",
-        "Amazon CloudWatch",
-        "CloudWatch alarm",
-        "Amazon Route 53",
-        "CloudFormation",
-        "health check",
-        "Health check",
-        "EventBridge",
+        "Amazon Connect",
+        "call center",
+        "disaster recovery",
+        "AWS Regions",
+        "contact flows",
+        "users",
+        "claimed phone numbers",
+        "LOWEST RTO",
         "AWS Lambda",
-        "CloudWatch",
-        "Route 53",
-        "Regions",
-        "Amazon",
-        "Lambda",
-        "LOWEST",
-        "Region",
-        "ALARM",
-        "AWS",
-        "aws",
-        "RTO",
-        "URL",
-        "DR"
+        "Amazon EventBridge",
+        "AWS CloudFormation",
+        "Route 53 health check",
+        "CloudWatch alarm"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "AWS CloudFormation",
-          "meaning": "บริการ Infrastructure as Code ที่สร้างและปรับปรุง AWS resources จาก template"
-        },
-        {
-          "term": "Amazon CloudWatch",
-          "meaning": "บริการเก็บ metrics, logs และ alarms เพื่อติดตามสถานะและตอบสนองต่อเหตุการณ์"
-        },
-        {
-          "term": "CloudWatch alarm",
-          "meaning": "เงื่อนไขแจ้งเตือนเมื่อ metric ผ่าน threshold/เงื่อนไขที่กำหนด และอาจเรียก action ต่อ"
-        },
-        {
-          "term": "Amazon Route 53",
-          "meaning": "บริการ DNS สำหรับจดทะเบียนโดเมน ตอบคำถามชื่อโดเมน และเลือกเส้นทางไปยัง endpoint"
-        },
-        {
-          "term": "health check",
-          "meaning": "การตรวจสัญญาณตอบสนองของ endpoint หรือ resource เพื่อพิจารณาว่ายังพร้อมให้บริการหรือไม่"
-        },
-        {
-          "term": "EventBridge",
-          "meaning": "บริการ event bus สำหรับรับ จับคู่ และส่งต่อ events ไปยัง targets หรือ workflow"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "Regions",
-          "meaning": "พื้นที่ทางภูมิศาสตร์หลายแห่งของ AWS; แต่ละ Region แยกจากกันในเชิงบริการและข้อมูล"
-        },
-        {
-          "term": "ALARM",
-          "meaning": "ใช้ตอบสนองเหตุการณ์/metric แต่เพิ่ม operational components"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Claimed phone numbers",
+          "meaning": "หมายเลขโทรศัพท์ที่ผูกกับ instance ของ Amazon Connect"
         },
         {
           "term": "RTO",
-          "meaning": "Recovery Time Objective คือเวลาสูงสุดที่ยอมให้ระบบหยุดก่อนกลับมาให้บริการ"
-        },
-        {
-          "term": "URL",
-          "meaning": "Uniform Resource Locator คือที่อยู่ที่ระบุตำแหน่ง resource และวิธีเข้าถึง"
-        },
-        {
-          "term": "DR",
-          "meaning": "Disaster Recovery คือแผนและกลไกกู้ระบบหลังเหตุขัดข้องรุนแรง"
+          "meaning": "เวลาที่ใช้กลับมาทำงานหลังเกิดเหตุ"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -28443,110 +28566,128 @@
     "selectCount": 1,
     "explanation": "To meet the requirements with the least operational overhead and ensure customers have\naccess to the most recent data while confirming their identities, using AWS Data Exchange to\n\ncreate a datashare connection to the Redshift cluster is the most efficient solution. This\napproach allows data to be shared directly from Amazon Redshift without additional steps\nlike exporting data to S3 or managing external APIs, thus minimizing operational overhead.\nConfiguring subscription verification ensures that only validated customers can access the\ndata.",
     "study": {
-      "stemTh": "บริษัทรันแอปพลิเคชันบน AWS บริษัทดูแลจัดการข้อมูลจากหลายแหล่ง\nแหล่งที่มา บริษัทใช้อัลกอริธึมที่เป็นกรรมสิทธิ์เพื่อทำการแปลงข้อมูลและ\nการรวมตัว หลังจากที่บริษัทดำเนินการกระบวนการ ETL แล้ว บริษัทจะจัดเก็บผลลัพธ์ไว้\nตาราง Amazon Redshift บริษัทขายข้อมูลนี้ให้กับบริษัทอื่น บริษัท\nดาวน์โหลดข้อมูลเป็นไฟล์จากตาราง Amazon Redshift และส่งไฟล์ไปยังหลาย ๆ\nลูกค้าข้อมูลโดยใช้ FTP จำนวนลูกค้าข้อมูลเพิ่มขึ้นอย่างมาก\nการจัดการข้อมูลลูกค้ากลายเป็นเรื่องยาก\nบริษัทจะใช้ AWS Data Exchange เพื่อสร้างผลิตภัณฑ์ข้อมูลที่บริษัทสามารถใช้ได้\nเพื่อแบ่งปันข้อมูลกับลูกค้า บริษัทต้องการยืนยันตัวตนของลูกค้า\nก่อนที่บริษัทจะแชร์ข้อมูล ลูกค้ายังต้องการเข้าถึงข้อมูลล่าสุดอีกด้วย\nเมื่อบริษัทเผยแพร่ข้อมูล โซลูชั่นใดจะตอบโจทย์ความต้องการเหล่านี้ด้วย\nLEAST operational overhead?",
+      "stemTh": "บริษัทรวบรวมข้อมูลจากหลายแหล่ง ใช้อัลกอริทึมที่เป็นกรรมสิทธิ์ในการแปลงและรวมข้อมูล แล้วเก็บผลใน **Amazon Redshift** ปัจจุบันบริษัทขายข้อมูลนี้ให้บริษัทอื่นโดยดาวน์โหลดไฟล์จาก Redshift แล้วส่งผ่าน **FTP**\nจำนวนลูกค้าเพิ่มขึ้นมาก ทำให้การจัดการยากขึ้น\nบริษัทจะใช้ **AWS Data Exchange** สร้าง data product และต้องยืนยันตัวตนลูกค้า ก่อนแชร์ข้อมูล และลูกค้าต้องได้ข้อมูลที่**ล่าสุด**เมื่อบริษัทเผยแพร่\nโซลูชันใดตรงตามข้อกำหนดนี้โดย**ภาระการดำเนินงานน้อยที่สุด**?",
       "optionsTh": {
-        "A": "ใช้การแลกเปลี่ยนข้อมูล AWS สำหรับ APIs เพื่อแชร์ข้อมูลกับลูกค้า กำหนดค่า\nการยืนยันการสมัครสมาชิก ในบัญชี AWS ของบริษัทที่ผลิตข้อมูล\nสร้างการรวมบริการ Amazon API Gateway Data API กับ Amazon Redshift\nกำหนดให้ลูกค้าข้อมูลต้องสมัครสมาชิกผลิตภัณฑ์ข้อมูล",
-        "B": "ในบัญชี AWS ของบริษัทที่ผลิตข้อมูล ให้สร้าง\nAWS Data Exchange ดาต้าแชร์โดยเชื่อมต่อ AWS Data Exchange กับ\nคลัสเตอร์ Redshift กำหนดค่าการยืนยันการสมัครสมาชิก ต้องการ\nลูกค้าข้อมูลที่จะสมัครสมาชิกผลิตภัณฑ์ข้อมูล",
-        "C": "ดาวน์โหลดข้อมูลจากตาราง Amazon Redshift ไปยังที่เก็บข้อมูล Amazon S3\nเป็นระยะๆ ใช้ AWS Data Exchange สำหรับ S3 เพื่อแชร์ข้อมูลกับลูกค้า กำหนดค่า\nการยืนยันการสมัครสมาชิก กำหนดให้ลูกค้าข้อมูลต้องสมัครสมาชิกผลิตภัณฑ์ข้อมูล",
-        "D": "เผยแพร่ข้อมูล Amazon Redshift ไปยัง Open Data บน AWS Data Exchange ต้องการ\nลูกค้าที่สมัครสมาชิกผลิตภัณฑ์ข้อมูลใน AWS Data Exchange ใน AWS\nบัญชีของบริษัทที่ผลิตข้อมูล แนบนโยบายตามทรัพยากร IAM\nไปที่ตาราง Amazon Redshift เพื่ออนุญาตการเข้าถึงเฉพาะบัญชี AWS ที่ตรวจสอบแล้วเท่านั้น"
+        "A": "ใช้ **AWS Data Exchange for APIs** แชร์ข้อมูล ตั้ง **subscription verification** ในบัญชีผู้ผลิต สร้าง **API Gateway Data API integration** กับ **Redshift** และให้ลูกค้า **subscribe**",
+        "B": "ในบัญชีผู้ผลิต สร้าง **AWS Data Exchange datashare** โดยเชื่อม **Data Exchange** กับ **Redshift cluster** ตั้ง **subscription verification** และให้ลูกค้า **subscribe**",
+        "C": "ดาวน์โหลดข้อมูลจาก **Redshift** ไป **S3** เป็นระยะ ใช้ **AWS Data Exchange for S3** แชร์ข้อมูล ตั้ง **subscription verification** และให้ลูกค้า **subscribe**",
+        "D": "เผยแพร่ข้อมูล **Redshift** ไป **Open Data on AWS** ให้ลูกค้า **subscribe** ผ่าน **Data Exchange** และแนบ **IAM resource-based policy** กับตาราง **Redshift** ให้เข้าถึงได้เฉพาะบัญชีที่ยืนยันแล้ว"
       },
-      "answerTh": "คำตอบ B ใช้ AWS Data Exchange for Amazon Redshift data share ให้ subscribers query data ใน producer cluster โดยไม่ต้อง export ไฟล์ซ้ำ ตั้ง subscription verification เพื่อยืนยันผู้สมัคร และ publish updates ให้เข้าถึงข้อมูลล่าสุดตาม datashare",
+      "answerTh": "คำตอบ **B** — **Data Exchange datashare** เชื่อมตรงกับ **Redshift** ทำให้ลูกค้าได้ข้อมูลล่าสุดเสมอโดยไม่ต้องคัดลอกไฟล์ และ **subscription verification** ยืนยันตัวตนลูกค้าก่อนแชร์ ภาระการดำเนินงานน้อยที่สุด",
       "distractorsTh": {
-        "A": "API integration ต้องสร้าง/ดูแล API และ query layer เองมากกว่า Redshift datashare",
-        "C": "periodic export ทำให้ข้อมูลไม่สดทันทีและสร้างงาน ETL/transfer เพิ่ม",
-        "D": "Open Data ไม่เหมาะกับข้อมูลเชิงพาณิชย์ที่ต้องตรวจผู้สมัคร และ resource policy อย่างเดียวไม่ใช่ marketplace subscription flow"
+        "A": "**Data Exchange for APIs** ไม่ใช่รูปแบบที่ตรงกับ **Redshift datashare** และการสร้าง **Data API** เพิ่มภาระที่ไม่จำเป็น",
+        "C": "การดาวน์โหลดเป็นระยะทำให้ข้อมูลที่ลูกค้าได้ไม่ใช่ล่าสุดเสมอ และต้องดูแล **pipeline** เพิ่ม",
+        "D": "**Open Data on AWS** เป็นข้อมูลสาธารณะที่ไม่มี **subscription verification** และ **resource-based policy** ไม่ใช่วิธีแชร์ที่ใช้งานได้จริงกับ **Data Exchange**"
       },
-      "shortNoteTh": "• AWS Data Exchange Redshift datashares แชร์ live data โดยไม่ copy/transfer dataset\n• Subscription verification ใช้ review/approve subscriber requests\n• Producer account ต้องกำหนด datashare permissions และ consumer access\n• ตรวจค่า query, concurrency, cross-account access และ data governance",
-      "overviewTh": "สร้าง Redshift datashare → เชื่อมเป็น AWS Data Exchange product → เปิด subscription verification → ลูกค้าสมัครและได้รับ access เพื่อ query data ล่าสุด",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Data Exchange datashare** แชร์ข้อมูล **Redshift** ให้ผู้ที่ **subscribe** โดยตรงและล่าสุดเสมอ\n• **Subscription verification** ยืนยันตัวตนผู้ซื้อก่อนเข้าถึง\n• **Open Data on AWS** ข้อมูลสาธารณะ\n• ตัวหลอก: **Data Exchange for APIs**, **S3 download** และ **Open Data**",
+      "overviewTh": "ดีไซน์ที่ชนะแชร์ Redshift โดยตรงผ่าน Data Exchange:\n1) เชื่อม Data Exchange กับ Redshift cluster ที่มีอยู่\n2) ตั้ง subscription verification\n3) ลูกค้า subscribe และเข้าถึงข้อมูลล่าสุดได้ทันที\nภาพด้านล่างแบ่งเป็นสามชั้น: Redshift → Data Exchange datashare → ลูกค้าที่ subscribe แล้ว",
       "overviewFlow": [
-        "Redshift producer datashare",
-        "Data Exchange product",
-        "Subscription verification",
-        "Subscriber queries current shared data"
+        "เชื่อม Data Exchange datashare กับ Redshift",
+        "ตั้ง subscription verification",
+        "ลูกค้า subscribe data product",
+        "ลูกค้าเห็นข้อมูลล่าสุดจาก Redshift"
       ],
-      "memoryTipTh": "แชร์ข้อมูล Redshift ล่าสุดให้ subscriber แบบ managed = Data Exchange datashare ไม่ต้อง export files",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ข้อมูลต้นทาง",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "Amazon Redshift cluster",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ข้อมูลที่ผ่าน ETL แล้ว",
+                    "detail": "ผ่านอัลกอริทึม"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การแชร์",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "AWS Data Exchange datashare",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "Subscription verification",
+                    "detail": "ยืนยันลูกค้า"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · ลูกค้า",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "ลูกค้าที่ subscribe",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "เข้าถึงข้อมูลล่าสุด",
+                    "detail": "ไม่ต้องดาวน์โหลดไฟล์"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "Redshift แชร์ผ่าน Data Exchange datashare",
+          "ลูกค้าที่ subscribe และยืนยันแล้วเข้าถึงข้อมูลล่าสุด"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ขายข้อมูล Redshift ผ่าน Data Exchange ให้ลูกค้าที่ยืนยันตัวตนและได้ข้อมูลล่าสุด → Data Exchange datashare กับ Redshift + subscription verification (ไม่ใช่ S3 download, APIs หรือ Open Data)",
       "references": [
         {
-          "label": "AWS Data Exchange for Amazon Redshift",
-          "url": "https://docs.aws.amazon.com/data-exchange/latest/userguide/data-exchange-for-redshift.html"
+          "label": "AWS Data Exchange: Amazon Redshift datashares",
+          "url": "https://docs.aws.amazon.com/data-exchange/latest/userguide/provider-redshift.html"
         },
         {
-          "label": "Subscription verification",
+          "label": "AWS Data Exchange: subscription verification",
           "url": "https://docs.aws.amazon.com/data-exchange/latest/userguide/subscription-verification.html"
         }
       ],
       "sourceTermsEn": [
-        "Least operational overhead",
-        "Operational overhead",
-        "Amazon API Gateway",
-        "Amazon Redshift",
-        "API Gateway",
-        "Amazon S3",
-        "S3 bucket",
-        "Redshift",
-        "Amazon",
-        "LEAST",
-        "APIs",
-        "MOST",
-        "API",
-        "AWS",
-        "aws",
-        "ETL",
+        "data from several different sources",
+        "proprietary algorithms",
+        "data transformations and aggregations",
+        "Amazon Redshift tables",
+        "sells this data",
         "FTP",
-        "IAM",
-        "iam",
-        "S3"
+        "AWS Data Exchange",
+        "data product",
+        "confirm the identities of the customers",
+        "subscription verification",
+        "MOST recent data",
+        "LEAST operational overhead",
+        "Data Exchange for APIs",
+        "Data Exchange for S3",
+        "Open Data on AWS",
+        "IAM resource-based policies"
       ],
+      "sourceCaveatTh": "ต้นฉบับมี 'Redshlft' หรือรูปแบบใกล้เคียงในส่วนอื่น แต่ข้อนี้ไม่พบ typo ที่ต้องแก้ ข้อความทั้งหมดตรงกับเฉลย",
       "sourceGlossaryTh": [
         {
-          "term": "Least operational overhead",
-          "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+          "term": "Data Exchange datashare",
+          "meaning": "การแชร์ข้อมูลจาก Redshift ให้ลูกค้าที่ subscribe ผ่าน Data Exchange"
         },
         {
-          "term": "Operational overhead",
-          "meaning": "managed broker/control plane ลด patching/availability tasks"
-        },
-        {
-          "term": "Amazon API Gateway",
-          "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-        },
-        {
-          "term": "Amazon Redshift",
-          "meaning": "คลังข้อมูลสำหรับ analytics และ SQL queries บนข้อมูลปริมาณมาก"
-        },
-        {
-          "term": "Amazon S3",
-          "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-        },
-        {
-          "term": "S3 bucket",
-          "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-        },
-        {
-          "term": "APIs",
-          "meaning": "พหูพจน์ของ API: ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถของระบบอื่น"
-        },
-        {
-          "term": "API",
-          "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "ETL",
-          "meaning": "Extract, Transform, Load คือขั้นตอนดึง แปลง และนำข้อมูลเข้าเป้าหมาย"
-        },
-        {
-          "term": "FTP",
-          "meaning": "File Transfer Protocol คือโปรโตคอลโอนไฟล์เก่าที่ไม่เข้ารหัสข้อมูลโดยตัวมันเอง"
-        },
-        {
-          "term": "IAM",
-          "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
+          "term": "Subscription verification",
+          "meaning": "การยืนยันตัวตนผู้ซื้อก่อนให้เข้าถึงข้อมูล"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -28567,7 +28708,7 @@
       },
       {
         "letter": "D",
-        "text": "Publish events to an Amazon EventBndge event bus. Create and run an application on\nan Amazon EC2 instance with an Auto Scaling group that is behind an Application\nLoad Balancer (ALB). Set the ALB as the event bus target. Configure the event bus to\nretry events. Write messages to a dead-letter queue if the application cannot process\nthe messages."
+        "text": "Publish events to an Amazon EventBridge event bus. Create and run an application on\nan Amazon EC2 instance with an Auto Scaling group that is behind an Application\nLoad Balancer (ALB). Set the ALB as the event bus target. Configure the event bus to\nretry events. Write messages to a dead-letter queue if the application cannot process\nthe messages."
       }
     ],
     "answers": [
@@ -28576,131 +28717,131 @@
     "selectCount": 1,
     "explanation": "The best solution for processing events with automatic scaling based on the number of\nevents and the ability to handle processing errors by moving events to a separate queue is to\nuse Amazon SNS with an AWS Lambda function. In this configuration, events are sent to an\nAmazon SNS topic, which triggers an AWS Lambda function to process the events. AWS\nLambda automatically scales based on the number of events, ensuring efficient handling of\nvarying event loads. Additionally, AWS Lambda supports the configuration of an on-failure\ndestination, where a separate Amazon SQS queue can be set as the target for events that fail\n\nto process. This setup meets all the requirements: it scales efficiently based on the number\nof events and provides a separate queue for reviewing processing errors.",
     "study": {
-      "stemTh": "สถาปนิกโซลูชันกำลังออกแบบโซลูชันเพื่อประมวลผลเหตุการณ์ การแก้ปัญหาจะต้องมี\nความสามารถในการปรับขนาดเข้าและออกตามจำนวนเหตุการณ์ที่โซลูชันได้รับ ถ้าก\nเกิดข้อผิดพลาดในการประมวลผล เหตุการณ์จะต้องย้ายไปยัง queue แยกต่างหากเพื่อตรวจสอบ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้?",
+      "stemTh": "สถาปนิกออกแบบโซลูชันประมวลผลเหตุการณ์ โซลูชันต้อง**scale เข้าและออกได้** ตามจำนวนเหตุการณ์ที่เข้ามา และหากเกิดข้อผิดพลาดในการประมวลผล เหตุการณ์ต้องถูกย้ายไป**คิวแยก**เพื่อการตรวจสอบ\nโซลูชันใดตรงตามข้อกำหนดนี้?",
       "optionsTh": {
-        "A": "ส่งรายละเอียดเหตุการณ์ไปยัง Amazon Simple Notification Service (Amazon\nSNS) หัวข้อ กำหนดค่าฟังก์ชัน AWS Lambda เป็นสมาชิกของ\nSNS topic เพื่อประมวลผลเหตุการณ์ เพิ่มปลายทางเมื่อเกิดความล้มเหลวให้กับ\nฟังก์ชั่น ตั้งค่าบริการ Amazon อย่างง่าย Queue (Amazon SQS) queue\nเป็นเป้าหมาย",
-        "B": "เผยแพร่เหตุการณ์ไปยัง Amazon Simple Queue Service (Amazon SQS) queue สร้าง\nAmazon EC2 Auto Scaling group. กำหนดค่า Auto Scaling group เพื่อปรับขนาดเข้าและออก\nอิงตามเมทริก ApproximateAgeOfOldestMessage ของ queue กำหนดค่า\nแอปพลิเคชันเพื่อเขียนข้อความที่ล้มเหลวไปยังเหตุการณ์ dead-letter queue.",
-        "C": "Write ไปยังตาราง Amazon DynamoDB กำหนดค่าสตรีม DynamoDB สำหรับ\nตาราง กำหนดค่าสตรีมเพื่อเรียกใช้ฟังก์ชัน AWS Lambda กำหนดค่า Lambda\nฟังก์ชั่นเพื่อประมวลผลเหตุการณ์",
-        "D": "เผยแพร่เหตุการณ์ไปยังบัสเหตุการณ์ Amazon EventBndge สร้างและเรียกใช้แอปพลิเคชันบน\nอินสแตนซ์ Amazon EC2 พร้อมด้วย Auto Scaling group ที่อยู่เบื้องหลังแอปพลิเคชัน\nโหลดบาลานเซอร์ (ALB) ตั้งค่า ALB เป็นเป้าหมายบัสเหตุการณ์ กำหนดค่าบัสเหตุการณ์เป็น\nเหตุการณ์ retry เขียนข้อความไปยัง dead-letter queue หากแอปพลิเคชันไม่สามารถประมวลผลได้\nข้อความ"
+        "A": "ส่งรายละเอียดเหตุการณ์ไป **SNS topic** ตั้ง **Lambda** เป็น **subscriber** ของ **topic** เพื่อประมวลผล เพิ่ม **on-failure destination** ให้ **function** และตั้ง **SQS queue** เป็นเป้าหมาย",
+        "B": "เผยแพร่เหตุการณ์ไป **SQS queue** สร้าง **EC2 Auto Scaling group** ที่ **scale** ตาม **metric ApproximateAgeOfOldestMessage** และให้แอปเขียนข้อความที่ล้มเหลวลง **dead-letter queue**",
+        "C": "เขียนเหตุการณ์ลง **DynamoDB table** ตั้ง **DynamoDB stream** และให้ **stream** เรียก **Lambda** เพื่อประมวลผลเหตุการณ์",
+        "D": "เผยแพร่เหตุการณ์ไป **EventBridge event bus** สร้างแอปบน **EC2** ใน **Auto Scaling group** อยู่หลัง **ALB** ตั้ง **ALB** เป็น **event bus target** ตั้ง **event bus** ให้ **retry** และเขียนข้อความที่ประมวลผลไม่ได้ลง **dead-letter queue**"
       },
-      "answerTh": "คำตอบ A ให้ SNS fan-out event ไป Lambda ที่ scale concurrency ตาม incoming events และกำหนด asynchronous invocation on-failure destination เป็น SQS queue เพื่อเก็บ invocation failures สำหรับ review",
+      "answerTh": "คำตอบ **A** — **Lambda** ทำ **scale** อัตโนมัติตามจำนวนเหตุการณ์ และ **on-failure destination** ส่งเหตุการณ์ที่ล้มเหลวไปยัง **SQS queue** แยกเพื่อตรวจสอบ โดยไม่ต้องดูแลเซิร์ฟเวอร์",
       "distractorsTh": {
-        "B": "ทำได้แต่ต้องดูแล EC2 ASG/capacity scaling และ worker fleet มากกว่า serverless Lambda scaling ตาม event volume",
-        "C": "DynamoDB Streams เรียก Lambda ได้แต่ตัวเลือกไม่ได้กำหนด DLQ/on-failure queue ตาม requirement",
-        "D": "ALB ไม่ใช่ target สำหรับ EventBridge event bus แบบที่อธิบาย และต้องจัดการ application fleet"
+        "B": "การ **scale** จาก **ApproximateAgeOfOldestMessage** ซับซ้อนและช้ากว่า และต้องดูแล **EC2** เอง",
+        "C": "ตัวเลือกนี้ไม่มีคิวแยกสำหรับเหตุการณ์ที่ล้มเหลวเพื่อตรวจสอบ และ **stream** ไม่ใช่คิวสำหรับ **on-failure**",
+        "D": "**EventBridge** ไม่สามารถตั้ง **ALB** เป็นเป้าหมายได้ และการดูแล **EC2** เพิ่มภาระ"
       },
-      "shortNoteTh": "• Lambda scales with event source/concurrency limits; ตรวจ reserved concurrency/throttling\n• Async Lambda on-failure destination ส่ง invocation record ไป SQS/SNS/S3/EventBridge ตาม configuration\n• SNS → Lambda fan-out; DLQ/destination ใช้เก็บ failure context\n• Handler ควร idempotent เพราะ retry อาจทำให้ delivery ซ้ำ",
-      "overviewTh": "publish event ไป SNS → Lambda subscriber ประมวลผลแบบ asynchronous → ตั้ง retry policy และ on-failure destination ไป SQS → ตรวจ DLQ และ replay หลังแก้ปัญหา",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Lambda scaling** ขยายตามจำนวนเหตุการณ์อัตโนมัติ\n• **On-failure destination** ส่งเหตุการณ์ที่ล้มเหลวไปยังเป้าหมายเช่น **SQS**\n• **SNS** → **Lambda** การกระจายเหตุการณ์แบบ **asynchronous**\n• ตัวหลอก: **EC2 ASG** + **SQS**, **DynamoDB Streams** และ **EventBridge** ไป **ALB**",
+      "overviewTh": "ดีไซน์ที่ชนะให้ serverless รับเหตุการณ์และแยกที่ล้มเหลว:\n1) SNS กระจายเหตุการณ์ไปยัง Lambda\n2) Lambda scale ตามจำนวนเหตุการณ์\n3) ถ้าล้มเหลว on-failure destination ส่งไป SQS เพื่อตรวจสอบ\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ส่งเหตุการณ์ → SNS → Lambda → SQS สำหรับตรวจสอบ",
       "overviewFlow": [
-        "Event producer",
-        "SNS topic",
-        "Auto-scaling Lambda consumer",
-        "Failure destination SQS for review"
+        "เหตุการณ์ถูกส่งไป SNS topic",
+        "SNS เรียก Lambda ที่ scale อัตโนมัติ",
+        "ถ้าประมวลผลล้มเหลว ส่งไป on-failure destination",
+        "SQS queue เก็บเหตุการณ์ที่ล้มเหลวเพื่อตรวจสอบ"
       ],
-      "memoryTipTh": "ต้อง Lambda scale ตาม event และ failure แยก queue = SNS → Lambda + on-failure destination SQS",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · ผู้ส่ง",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "ผู้ส่งเหตุการณ์",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "เหตุการณ์จำนวนแปรผัน",
+                    "detail": "ส่งเข้า SNS"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · การประมวลผล",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "SNS topic + AWS Lambda",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "Lambda scale อัตโนมัติ",
+                    "detail": "ตามเหตุการณ์"
+                  },
+                  {
+                    "title": "On-failure destination",
+                    "detail": "ส่งเหตุการณ์ที่ล้มเหลว"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · คิวตรวจสอบ",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "Amazon SQS queue แยก",
+                "tag": "ตามคำตอบ A",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "เหตุการณ์ที่ล้มเหลว",
+                    "detail": "สำหรับตรวจสอบ"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "ผู้ส่งเผยแพร่ไป SNS ซึ่งเรียก Lambda",
+          "เหตุการณ์ที่ล้มเหลวถูกส่งไป SQS สำหรับตรวจสอบ"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "ประมวลผลเหตุการณ์แบบ scale ตามปริมาณและมีคิวแยกเมื่อล้มเหลว → SNS + Lambda + on-failure destination (SQS) (ไม่ใช่ EC2 ASG, DynamoDB stream หรือ EventBridge ไป ALB)",
       "references": [
         {
-          "label": "Lambda asynchronous invocation destinations",
-          "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html"
+          "label": "Lambda: asynchronous invocation destinations",
+          "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html#invocation-async-destinations"
         },
         {
-          "label": "SNS with Lambda",
-          "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-lambda.html"
+          "label": "Amazon SNS: Lambda subscription",
+          "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-lambda-as-subscriber.html"
         }
       ],
       "sourceTermsEn": [
-        "ApproximateAgeOfOldestMessage",
-        "EC2 Auto Scaling group",
-        "Auto Scaling group",
-        "dead-letter queue",
-        "EC2 Auto Scaling",
-        "Amazon DynamoDB",
-        "Auto scaling",
-        "Auto Scaling",
-        "Amazon EC2",
-        "Amazon SQS",
+        "process events",
+        "scale in and out",
+        "number of events",
+        "processing error",
+        "separate queue for review",
+        "Amazon SNS topic",
         "AWS Lambda",
-        "EventBndge",
-        "SNS topic",
-        "DynamoDB",
-        "Amazon",
-        "Lambda",
-        "queue",
-        "Retry",
-        "ALB",
-        "AWS",
-        "aws",
-        "ec2",
-        "EC2",
-        "SNS",
-        "SQS"
+        "on-failure destination",
+        "Amazon SQS queue",
+        "ApproximateAgeOfOldestMessage",
+        "dead-letter queue",
+        "Amazon DynamoDB table",
+        "DynamoDB stream",
+        "Amazon EventBridge",
+        "Application Load Balancer"
       ],
+      "sourceCaveatTh": "ต้นฉบับตัวเลือก D เขียนว่า 'Amazon EventBndge' ซึ่งแก้เป็น EventBridge แล้ว",
       "sourceGlossaryTh": [
         {
+          "term": "On-failure destination",
+          "meaning": "เป้าหมายที่ Lambda ส่งเหตุการณ์ที่ประมวลผลไม่สำเร็จ"
+        },
+        {
           "term": "ApproximateAgeOfOldestMessage",
-          "meaning": "ApproximateAgeOfOldestMessage เป็นชื่อบริการหรือฟีเจอร์ใน AWS; ใช้ตามหน้าที่เฉพาะของบริการนั้นในบริบทของโจทย์นี้ และดูคำอธิบายเฉลยประกอบ"
-        },
-        {
-          "term": "EC2 Auto Scaling group",
-          "meaning": "ปรับจำนวน EC2 ตาม demand และกระจายในหลาย AZ"
-        },
-        {
-          "term": "Auto Scaling group",
-          "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-        },
-        {
-          "term": "dead-letter queue",
-          "meaning": "คิวปลายทางสำหรับเก็บข้อความที่ประมวลผลไม่สำเร็จตามจำนวน retry ที่กำหนด"
-        },
-        {
-          "term": "EC2 Auto Scaling",
-          "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
-        },
-        {
-          "term": "Amazon DynamoDB",
-          "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-        },
-        {
-          "term": "Auto scaling",
-          "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "Amazon SQS",
-          "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "SNS topic",
-          "meaning": "publish/subscribe messaging endpoint สำหรับส่ง alert notifications"
-        },
-        {
-          "term": "queue",
-          "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-        },
-        {
-          "term": "Retry",
-          "meaning": "เมื่อ Lambda batch ล้มเหลว message อาจถูกส่งซ้ำ; handler ควร idempotent"
-        },
-        {
-          "term": "ALB",
-          "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-        },
-        {
-          "term": "SNS",
-          "meaning": "บริการส่งข้อความแบบ publish/subscribe ไปยัง subscriber เช่น email, Lambda หรือ SQS"
+          "meaning": "metric ของ SQS ที่บอกอายุของข้อความเก่าที่สุดในคิว"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {
@@ -28709,7 +28850,7 @@
     "options": [
       {
         "letter": "A",
-        "text": "Create an Application Load Balancer (ALB) for the RESTful API. Create an Amazon\nSimple Queue Service (Amazon SQS) queue. Create a listener and a target group for\nthe ALB Add the SQS queue as the target. Use a container that runs in Amazon Elastic\nContainer Service (Amazon ECS) with the Fargate launch type to process messages in\nthe queue."
+        "text": "Create an Application Load Balancer (ALB) for the RESTful API. Create an Amazon\nSimple Queue Service (Amazon SQS) queue. Create a listener and a target group for\nthe ALB. Add the SQS queue as the target. Use a container that runs in Amazon Elastic\nContainer Service (Amazon ECS) with the Fargate launch type to process messages in\nthe queue."
       },
       {
         "letter": "B",
@@ -28730,178 +28871,134 @@
     "selectCount": 1,
     "explanation": "In this scenario, using Amazon API Gateway HTTP API integrated with Amazon Simple Queue\nService (SQS) is the optimal solution. API Gateway provides a scalable interface to handle\nbursts of traffic efficiently. SQS acts as a buffer to store incoming data, ensuring that no data\nis lost during traffic spikes. AWS Lambda can then process the messages from the SQS\n\nqueue, providing a serverless compute solution that scales automatically as needed. This\ncombination guarantees data durability and reliable processing without loss.",
     "study": {
-      "stemTh": "บริษัทแห่งหนึ่งใช้งานระบบประมวลผลใน AWS Cloud เครื่องยนต์ประมวลผลสิ่งแวดล้อม\nข้อมูลจากศูนย์โลจิสติกส์เพื่อคำนวณดัชนีความยั่งยืน บริษัทมีเงินเป็นล้าน\nอุปกรณ์ในศูนย์โลจิสติกส์ที่กระจายอยู่ทั่วยุโรป อุปกรณ์จะส่งข้อมูลไปที่\nเอ็นจิ้นการประมวลผลผ่าน RESTful API\nAPI พบกับปริมาณการรับส่งข้อมูลที่ไม่อาจคาดเดาได้ บริษัทจะต้องดำเนินการแก้ไขเพื่อ\nประมวลผลข้อมูลทั้งหมดที่อุปกรณ์ส่งไปยังเครื่องมือประมวลผล การสูญเสียข้อมูลเป็นสิ่งที่ยอมรับไม่ได้\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+      "stemTh": "บริษัทรันระบบประมวลผลในคลาวด์ที่ประมวลผลข้อมูลสิ่งแวดล้อมจากศูนย์โลจิสติกส์เพื่อคำนวณดัชนีความยั่งยืน มี**อุปกรณ์หลายล้านเครื่อง** กระจายทั่วยุโรป ส่งข้อมูลผ่าน **RESTful API**\nAPI เจอ**ทราฟฟิกพุ่งแบบคาดเดาไม่ได้**เป็นระยะ บริษัทต้องประมวลผลข้อมูลทั้งหมดที่อุปกรณ์ส่งมา และ**การสูญเสียข้อมูลเป็นสิ่งที่รับไม่ได้**\nโซลูชันใดตรงตามข้อกำหนดนี้?",
       "optionsTh": {
-        "A": "สร้าง Application Load Balancer (ALB) สำหรับ RESTful API สร้าง Amazon\nบริการ Queue อย่างง่าย (Amazon SQS) queue สร้าง Listener และ target group สำหรับ\nALB เพิ่ม SQS queue เป็นเป้าหมาย ใช้คอนเทนเนอร์ที่ทำงานใน Amazon Elastic\nContainer Service (Amazon ECS) พร้อมด้วยประเภทการเปิดใช้ Fargate เพื่อประมวลผลข้อความใน\nqueue.",
-        "B": "สร้าง Amazon API Gateway HTTP API ที่ใช้\nสงบ API. สร้างบริการ Amazon อย่างง่าย Queue (Amazon SQS)\nqueue. สร้างการรวมบริการ API Gateway กับ SQS queue\nสร้างฟังก์ชัน AWS Lambda เพื่อประมวลผลข้อความใน SQS\nqueue.",
-        "C": "สร้าง Amazon API Gateway REST API ที่ใช้ RESTful API สร้างก\nฟลีตของอินสแตนซ์ Amazon EC2 ใน Auto Scaling group สร้าง API Gateway อัตโนมัติ\nการรวมพร็อกซีกลุ่มปรับขนาด ใช้อินสแตนซ์ EC2 เพื่อประมวลผลข้อมูลขาเข้า",
-        "D": "สร้าง Amazon CloudFront distribution สำหรับ RESTful API สร้างกระแสข้อมูลใน\nAmazon Kinesis Data Streams. ตั้งค่าสตรีมข้อมูลเป็น origin สำหรับการแจกจ่าย\nสร้างฟังก์ชัน AWS Lambda เพื่อใช้และประมวลผลข้อมูลในสตรีมข้อมูล"
+        "A": "สร้าง **ALB** สำหรับ **RESTful API** สร้าง **SQS queue** สร้าง **listener** และ **target group** ของ **ALB** แล้วเพิ่ม **SQS** เป็นเป้าหมาย ใช้ **container** บน **ECS Fargate** ประมวลผลข้อความในคิว",
+        "B": "สร้าง **API Gateway HTTP API** ที่ **implement RESTful API** สร้าง **SQS queue** สร้าง **API Gateway service integration** กับคิว และสร้าง **Lambda function** ประมวลผลข้อความในคิว",
+        "C": "สร้าง **API Gateway REST API** ที่ **implement RESTful API** สร้าง **fleet EC2** ใน **Auto Scaling group** สร้าง **Auto Scaling group proxy integration** และใช้ **EC2** ประมวลผลข้อมูลที่เข้ามา",
+        "D": "สร้าง **CloudFront distribution** สำหรับ **RESTful API** สร้าง **data stream** ใน **Kinesis Data Streams** ตั้งให้ **data stream** เป็น **origin** ของ **distribution** และสร้าง **Lambda function** ที่ **consume** ข้อมูลจาก **data stream**"
       },
-      "answerTh": "คำตอบ B API Gateway HTTP API รับ requests แล้วส่ง messages เข้า SQS เพื่อ durable buffering รองรับ bursts; Lambda event source mapping ค่อยดึงและประมวลผลตาม capacity โดยลดการสูญเสียเมื่อ consumer ช้าหรือมี surge",
+      "answerTh": "คำตอบ **B** — **API Gateway** ทำ **service integration** กับ **SQS** โดยตรง ทำให้ข้อมูลถูกเก็บลงคิวทนทานก่อนประมวลผล ไม่หาย และ **Lambda** ที่ดึงจากคิวขยายตัวอัตโนมัติตามทราฟฟิกที่พุ่งขึ้นลง",
       "distractorsTh": {
-        "A": "ALB ไม่มี native SQS target สำหรับการรับ REST requests แบบนี้",
-        "C": "ส่งตรง EC2 fleet ต้อง scale ให้ทัน burst และยังขาด durable queue buffer",
-        "D": "CloudFront ไม่ใช้ Kinesis Data Streams เป็น origin และไม่ได้แก้ ingestion queueing"
+        "A": "**ALB** ไม่สามารถตั้ง **SQS** เป็น **target** ได้ จึงใช้ไม่ได้",
+        "C": "**EC2 fleet** ไม่มีบัฟเฟอร์ทนทานรับข้อมูลระหว่างทราฟฟิกพุ่ง และอาจทำให้ข้อมูลหายตอน **scale** ไม่ทัน",
+        "D": "**CloudFront** ไม่สามารถใช้ **data stream** เป็น **origin** ได้ จึงใช้ออกแบบนี้ไม่ได้"
       },
-      "shortNoteTh": "• SQS standard queue buffer burst และ decouple producer/consumer\n• API Gateway AWS service integration ลด hop และส่งตรง SQS ได้\n• Lambda event source mapping ปรับ batch/concurrency; ตั้ง DLQ/redrive และ idempotency\n• ข้อมูลที่ห้ามสูญหายต้องกำหนด retries, retention, visibility timeout, alarms และ access controls",
-      "overviewTh": "อุปกรณ์ส่ง REST request → API Gateway HTTP API service integration ส่ง payload เข้า SQS → Lambda event source mapping ประมวลผล → failure retries/DLQ และ monitor backlog",
+      "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **API Gateway service integration** กับ **SQS** รับคำขอแล้วเก็บลงคิวโดยตรง\n• **Buffering** ด้วย **SQS** ทนทานต่อทราฟฟิกพุ่ง\n• **Lambda** ประมวลผลจากคิว **scale** ตามปริมาณ\n• ตัวหลอก: **ALB** + **SQS**, **EC2 proxy** และ **CloudFront** + **Kinesis origin**",
+      "overviewTh": "ดีไซน์ที่ชนะดูดซับทราฟฟิกพุ่งด้วยคิวทนทาน:\n1) API Gateway HTTP API รับคำขอและส่งเข้า SQS\n2) SQS เก็บข้อความไม่ให้หาย\n3) Lambda ประมวลผลตามปริมาณ\nภาพด้านล่างแบ่งเป็นสามชั้น: อุปกรณ์ → API Gateway → SQS → Lambda",
       "overviewFlow": [
-        "Millions of devices",
-        "API Gateway HTTP API",
-        "Durable SQS queue",
-        "Lambda consumer + retry/DLQ"
+        "อุปกรณ์หลายล้านเครื่องส่งข้อมูลผ่าน API",
+        "API Gateway ส่งข้อความเข้า SQS โดยตรง",
+        "SQS เก็บข้อความอย่างทนทาน",
+        "Lambda ดึงและประมวลผลตามปริมาณ"
       ],
-      "memoryTipTh": "รับ burst และห้ามข้อมูลหาย: API Gateway → SQS buffer → Lambda consumer",
+      "diagram": {
+        "layers": [
+          {
+            "label": "ชั้นที่ 1 · อุปกรณ์",
+            "tone": "source",
+            "groups": [
+              {
+                "label": "อุปกรณ์หลายล้านเครื่องในยุโรป",
+                "tag": "มีอยู่แล้ว",
+                "status": "existing",
+                "nodes": [
+                  {
+                    "title": "ทราฟฟิกพุ่งไม่คาดเดา",
+                    "detail": "ส่งผ่าน RESTful API"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 2 · รับและเก็บ",
+            "tone": "compute",
+            "groups": [
+              {
+                "label": "API Gateway HTTP API + SQS integration",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "รับคำขอ",
+                    "detail": "ส่งเข้า SQS โดยตรง"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "label": "ชั้นที่ 3 · ประมวลผล",
+            "tone": "storage",
+            "groups": [
+              {
+                "label": "SQS queue + AWS Lambda",
+                "tag": "ตามคำตอบ B",
+                "status": "new",
+                "nodes": [
+                  {
+                    "title": "เก็บข้อความทนทาน",
+                    "detail": "ไม่สูญหาย"
+                  },
+                  {
+                    "title": "Lambda scale ตามคิว",
+                    "detail": "ประมวลผล"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "links": [
+          "อุปกรณ์ส่งผ่าน API Gateway ซึ่งเก็บเข้า SQS",
+          "Lambda ดึงข้อความจากคิวและประมวลผลตามทราฟฟิก"
+        ],
+        "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      },
+      "memoryTipTh": "API ทราฟฟิกพุ่งและห้ามสูญเสียข้อมูล → API Gateway HTTP API + SQS service integration + Lambda (ไม่ใช่ ALB กับ SQS, EC2 proxy หรือ CloudFront กับ Kinesis)",
       "references": [
         {
-          "label": "API Gateway HTTP API AWS service integrations",
-          "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services.html"
+          "label": "API Gateway: AWS service integration with SQS",
+          "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/integrating-api-with-aws-services-sqs.html"
         },
         {
-          "label": "Lambda with SQS",
-          "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+          "label": "API Gateway HTTP APIs",
+          "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api.html"
         }
       ],
       "sourceTermsEn": [
-        "Amazon Kinesis Data Streams",
+        "processing engine",
+        "environmental data",
+        "logistics centers",
+        "sustainability index",
+        "millions of devices",
+        "Europe",
+        "RESTful API",
+        "unpredictable bursts of traffic",
+        "data loss is unacceptable",
         "Application Load Balancer",
-        "CloudFront distribution",
+        "Amazon SQS queue",
+        "Amazon ECS",
+        "AWS Fargate",
         "API Gateway HTTP API",
         "API Gateway REST API",
-        "Amazon API Gateway",
-        "Auto Scaling group",
+        "Auto Scaling group proxy integration",
         "Amazon CloudFront",
-        "Amazon Kinesis",
-        "Auto scaling",
-        "Auto Scaling",
-        "Target group",
-        "API Gateway",
-        "Amazon EC2",
-        "Amazon ECS",
-        "Amazon SQS",
-        "AWS Lambda",
-        "CloudFront",
-        "container",
-        "REST API",
-        "Fargate",
-        "Kinesis",
-        "Amazon",
-        "Lambda",
-        "Origin",
-        "queue",
-        "HTTP",
-        "REST",
-        "ALB",
-        "API",
-        "AWS",
-        "aws",
-        "ec2",
-        "EC2",
-        "ECS",
-        "SQS"
+        "Kinesis Data Streams",
+        "AWS Lambda"
       ],
       "sourceGlossaryTh": [
         {
-          "term": "Amazon Kinesis Data Streams",
-          "meaning": "durable streaming ingestion buffer แยก producers จาก consumers"
+          "term": "API Gateway service integration",
+          "meaning": "การให้ API Gateway เรียกบริการ AWS เช่น SQS ได้โดยตรงโดยไม่ผ่าน Lambda"
         },
         {
-          "term": "Application Load Balancer",
-          "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-        },
-        {
-          "term": "CloudFront distribution",
-          "meaning": "CDN/global edge entry point สำหรับ content และ application traffic"
-        },
-        {
-          "term": "API Gateway HTTP API",
-          "meaning": "ชนิด API Gateway ที่เน้น HTTP proxy/integration และมี feature set เรียบง่ายกว่า REST API"
-        },
-        {
-          "term": "API Gateway REST API",
-          "meaning": "ชนิด API Gateway ที่รองรับ REST API features เช่น resource/method, authorization และ API key usage plan"
-        },
-        {
-          "term": "Amazon API Gateway",
-          "meaning": "บริการสร้าง จัดการ ป้องกัน และติดตาม API ที่รับคำขอจาก client แล้วส่งต่อไปยัง backend"
-        },
-        {
-          "term": "Auto Scaling group",
-          "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-        },
-        {
-          "term": "Amazon CloudFront",
-          "meaning": "บริการ CDN ที่ cache และส่งเนื้อหาผ่าน edge locations ใกล้ผู้ใช้"
-        },
-        {
-          "term": "Amazon Kinesis",
-          "meaning": "ชุดบริการรับและประมวลผล data streams แบบต่อเนื่อง"
-        },
-        {
-          "term": "Auto scaling",
-          "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-        },
-        {
-          "term": "Target group",
-          "meaning": "รายชื่อ backend targets และ health checks"
-        },
-        {
-          "term": "Amazon EC2",
-          "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-        },
-        {
-          "term": "Amazon ECS",
-          "meaning": "บริการจัดการและรัน container workload ของ AWS"
-        },
-        {
-          "term": "Amazon SQS",
-          "meaning": "บริการ message queue สำหรับพักข้อความและแยกผู้ส่งออกจากผู้ประมวลผล"
-        },
-        {
-          "term": "AWS Lambda",
-          "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-        },
-        {
-          "term": "container",
-          "meaning": "หน่วยแพ็กแอปและ dependencies ให้รันอย่างสม่ำเสมอโดยใช้ kernel ร่วมกับ host"
-        },
-        {
-          "term": "REST API",
-          "meaning": "API ที่ใช้ HTTP methods/resources"
-        },
-        {
-          "term": "Fargate",
-          "meaning": "compute engine แบบ serverless สำหรับ container ไม่ต้องดูแลเครื่อง EC2 เอง"
-        },
-        {
-          "term": "Origin",
-          "meaning": "backend ที่ CloudFront ส่ง request ไป เช่น ALB"
-        },
-        {
-          "term": "queue",
-          "meaning": "พื้นที่พักข้อความเพื่อให้ผู้ส่งและผู้ประมวลผลทำงานแยกเวลาและแยกภาระกันได้"
-        },
-        {
-          "term": "HTTP",
-          "meaning": "โปรโตคอลรับส่งคำขอและผลตอบกลับระหว่าง web client กับ server"
-        },
-        {
-          "term": "REST",
-          "meaning": "รูปแบบออกแบบ API ที่ใช้ resource และ HTTP methods เป็นหลัก"
-        },
-        {
-          "term": "ALB",
-          "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-        },
-        {
-          "term": "API",
-          "meaning": "ช่องทางหรือสัญญาที่ client ใช้เรียกความสามารถและข้อมูลของระบบอื่น"
-        },
-        {
-          "term": "AWS",
-          "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
+          "term": "Burst traffic",
+          "meaning": "ทราฟฟิกที่เพิ่มขึ้นอย่างกะทันหันในเวลาสั้น"
         }
-      ]
+      ],
+      "format": 2
     }
   },
   {

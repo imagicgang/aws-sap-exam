@@ -7240,7 +7240,7 @@ application to write failed messages to a dead-letter queue.
 C Write events to an Amazon DynamoDB table. Configure a DynamoDB stream for the
 table. Configure the stream to invoke an AWS Lambda function. Configure the Lambda
 function to process the events.
-D Publish events to an Amazon EventBndge event bus. Create and run an application on
+D Publish events to an Amazon EventBridge event bus. Create and run an application on
 an Amazon EC2 instance with an Auto Scaling group that is behind an Application
 Load Balancer (ALB). Set the ALB as the event bus target. Configure the event bus to
 retry events. Write messages to a dead-letter queue if the application cannot process
@@ -7274,7 +7274,7 @@ process all data that the devices send to the processing engine. Data loss is un
 Which solution will meet these requirements?
 A Create an Application Load Balancer (ALB) for the RESTful API. Create an Amazon
 Simple Queue Service (Amazon SQS) queue. Create a listener and a target group for
-the ALB Add the SQS queue as the target. Use a container that runs in Amazon Elastic
+the ALB. Add the SQS queue as the target. Use a container that runs in Amazon Elastic
 Container Service (Amazon ECS) with the Fargate launch type to process messages in
 the queue.
 B Create an Amazon API Gateway HTTP API that implements the
