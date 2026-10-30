@@ -3778,10 +3778,10 @@ initiated from within the VPC.
 
 ### Question 91
 
-A company consists or two separate business units. Each business unit has its own AWS
+A company consists of two separate business units. Each business unit has its own AWS
 account within a single organization in AWS Organizations. The business units regularly share
 sensitive documents with each other. To facilitate sharing, the company created an Amazon S3
-bucket in each account and configured low-way replication between the S3 buckets. The S3
+bucket in each account and configured two-way replication between the S3 buckets. The S3
 buckets have millions of objects.
 Recently, a security audit identified that neither S3 bucket has encryption at rest enabled.
 Company policy requires that all documents must be stored with encryption at rest. The
@@ -3827,7 +3827,7 @@ Which solution will meet these requirements MOST cost-effectively?
 A Use S3 Select to query the data. Create an S3 Lifecycle policy to transition data that is
 more than 1 year old to S3 Glacier Deep Archive.
 B Use Amazon Redshift Spectrum to query the data. Create an S3 Lifecycle policy to
-transition data that is more than 1 year old 10 S3 Glacier Deep Archive.
+transition data that is more than 1 year old to S3 Glacier Deep Archive.
 C Use an AWS Glue Data Catalog and Amazon Athena to query the data.
 Create an S3 Lifecycle policy to transition data that is more than 1 year
 old to S3 Glacier Deep Archive.
@@ -3859,7 +3859,7 @@ attached storage system. The company does not have the necessary compute resourc
 premises for ML experiments and wants to use AWS.
 The company needs to complete the data transfer to AWS within 3 weeks. The data transfer will
 be a one-time transfer. The data must be encrypted in transit. The measured upload speed of
-the company's internet connection is 100 Mbps. and multiple departments share the
+the company's internet connection is 100 Mbps, and multiple departments share the
 connection.
 Which solution will meet these requirements MOST cost-effectively?
 A Order several AWS Snowball Edge Storage Optimized devices by using
@@ -3890,7 +3890,7 @@ bucket.
 
 ### Question 94
 
-A company has migrated Its forms-processing application to AWS. When users interact with the
+A company has migrated its forms-processing application to AWS. When users interact with the
 application, they upload scanned forms as files through a web application. A database stores
 user metadata and references to files that are stored in Amazon S3. The web application runs on
 Amazon EC2 instances and an Amazon RDS for PostgreSQL database.
@@ -3899,14 +3899,14 @@ Notification Service (Amazon SNS). A team member then logs in and processes each
 team member performs data validation on the form and extracts relevant data before entering
 the information into another system that uses an API.
 A solutions architect needs to automate the manual processing of the forms. The solution must
-provide accurate form extraction. minimize time to market, and minimize tong-term operational
+provide accurate form extraction, minimize time to market, and minimize long-term operational
 overhead.
 Which solution will meet these requirements?
 A Develop custom libraries to perform optical character recognition (OCR) on the forms.
 Deploy the libraries to an Amazon Elastic Kubernetes Service (Amazon EKS) cluster as
 an application tier. Use this tier to process the forms when forms are uploaded. Store
 the output in Amazon S3. Parse this output by extracting the data into an Amazon
-DynamoDB table. Submit the data to the target system's APL. Host the new
+DynamoDB table. Submit the data to the target system's API. Host the new
 application tier on EC2 instances.
 B Extend the system with an application tier that uses AWS Step Functions and AWS
 Lambda. Configure this tier to use artificial intelligence and machine learning (AI/ML)
@@ -3915,7 +3915,7 @@ recognition (OCR) on the forms when forms are uploaded. Store the output in Amaz
 S3. Parse this output by extracting the data that is required within the application tier.
 Submit the data to the target system's API.
 C Host a new application tier on EC2 instances. Use this tier to call endpoints that host
-artificial intelligence and machine teaming (AI/ML) models that are trained and hosted
+artificial intelligence and machine learning (AI/ML) models that are trained and hosted
 in Amazon SageMaker to perform optical character recognition (OCR) on the forms.
 Store the output in Amazon ElastiCache. Parse this output by extracting the data that
 is required within the application tier. Submit the data to the target system's API.
@@ -4114,7 +4114,7 @@ premises office network through an AWS Site-to-Site VPN connection. The VPC in t
 company's main AWS account has peering connections established with VPCs in other AWS
 accounts.
 A solutions architect must design a MOST cost-effective solution that meets these
-requirements?
+requirements.
 A Create a Client VPN endpoint in each AWS account. Configure required routing that
 allows access to internal applications.
 B Create a Client VPN endpoint in the main AWS account. Configure
@@ -4152,7 +4152,7 @@ events and invoke the Lambda function.
 B Use an AWS Step Functions state machine to pass events to the Lambda function.
 C Use an Amazon EventBridge rule to pass events to the Lambda function.
 D Use an Amazon Simple Notification Service (Amazon SNS) topic to store events and
-Invoke the Lambda function.
+invoke the Lambda function.
 
 **Suggested answer: A**
 

@@ -154,6 +154,24 @@
 
 หมายเหตุ: ข้อ 85 มีโจทย์และตัวเลือกเหมือนข้อ 84 ทุกประการ (ซ้ำในไฟล์ต้นฉบับ) ทั้งสองข้อมี note แยกกันโดยเนื้อหาเดียวกัน
 
+### B9. typo รอบ 91–100 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 91 | โจทย์ `consists or two separate` | `consists of two separate` |
+| 91 | โจทย์ `configured low-way replication` | `configured two-way replication` (ตีความจากบริบท ควรให้ William ยืนยัน) |
+| 92 | ตัวเลือก B `transition ... old 10 S3 Glacier Deep Archive` | `old to S3 Glacier Deep Archive` |
+| 93 | โจทย์ `100 Mbps. and multiple` | `100 Mbps, and multiple` |
+| 94 | โจทย์ `migrated Its forms-processing` | `migrated its forms-processing` |
+| 94 | โจทย์ `accurate form extraction. minimize` | `accurate form extraction, minimize` |
+| 94 | โจทย์ `minimize tong-term` | `minimize long-term` |
+| 94 | ตัวเลือก A `system's APL.` | `system's API.` |
+| 94 | ตัวเลือก C `machine teaming` | `machine learning` |
+| 99 | โจทย์ `meets these requirements?` | `meets these requirements.` |
+| 100 | ตัวเลือก D `and Invoke the Lambda function.` | `and invoke the Lambda function.` |
+
+หมายเหตุ: ข้อ 96 อ้างถึง IAM policy ที่สร้างไว้ แต่ข้อความต้นฉบับไม่ได้แสดงเนื้อหา policy จึงตอบจากหลักการของ client-side encryption ด้วย KMS (ไม่สามารถตรวจกับ policy จริงได้)
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
