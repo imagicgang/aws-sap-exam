@@ -8608,7 +8608,7 @@ Which solution will meet these requirements with the LEAST operational overhead?
 A Convert the database to Amazon DynamoDB by using the AWS Schema Conversion
 Tool (AWS SCT). Store the password in AWS Systems Manager Parameter Store.
 Create an Amazon CloudWatch alarm to invoke an AWS Lambda function for yearly
-passtard rotation.
+password rotation.
 B Migrate the database to Amazon RDS for Oracle. Store the password
 in AWS Secrets Manager. Turn on automatic rotation. Configure a
 yearly rotation schedule.
