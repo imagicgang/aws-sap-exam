@@ -1,534 +1,450 @@
 {
   "461": {
-    "stemTh": "บริษัทจำเป็นต้องย้ายเว็บไซต์จากศูนย์ข้อมูล on-premises ไปยัง AWS เว็บไซต์\nประกอบด้วย Load Balancer ซึ่งเป็นระบบจัดการเนื้อหา (CMS) ที่ทำงานบนระบบปฏิบัติการ Linux\nและฐานข้อมูล MySQL\nCMS ต้องการพื้นที่จัดเก็บข้อมูลที่เข้ากันได้กับ NFS แบบถาวรสำหรับระบบไฟล์ โซลูชั่นใหม่เกี่ยวกับ\nAWS ต้องสามารถปรับขนาดจาก 2 อินสแตนซ์ Amazon EC2 เป็น 30 อินสแตนซ์ Amazon EC2 ใน\nการตอบสนองต่อการรับส่งข้อมูลที่คาดเดาไม่ได้เพิ่มขึ้น โซลูชันใหม่นี้จะต้องไม่มีการเปลี่ยนแปลงใดๆ\nเว็บไซต์และต้องป้องกันข้อมูลสูญหาย\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทต้องย้ายเว็บไซต์จาก on-premises ไป AWS ประกอบด้วย load balancer, CMS บน Linux และฐานข้อมูล MySQL CMS ต้องใช้ **NFS-compatible storage** ที่เก็บไฟล์ถาวร ระบบต้อง scale จาก 2 เป็น 30 EC2 ตามทราฟฟิกที่คาดเดาไม่ได้ **ไม่ต้องแก้เว็บไซต์** และ**ต้องไม่สูญเสียข้อมูล**\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "สร้างระบบไฟล์ Amazon Elastic File System (Amazon EFS)\nปรับใช้ CMS กับ AWS Elastic Beanstalk ด้วยโหลดแอปพลิเคชัน\nบาลานเซอร์และ Auto Scaling group ใช้ .ebextensions เพื่อเมานต์\nระบบไฟล์ EFS ไปยังอินสแตนซ์ EC2 สร้าง Amazon Aurora\nฐานข้อมูล MySQL ที่แยกจาก Elastic Beanstalk\nสภาพแวดล้อม",
-      "B": "สร้าง Amazon Elastic Block Store (Amazon EBS) วอลุ่มแบบหลายแนบ ปรับใช้\nCMS เป็น AWS Elastic Beanstalk พร้อมด้วย Network Load Balancer และ Auto Scaling\nกลุ่ม ใช้ .ebextensions เพื่อเมานต์ EBS volume กับอินสแตนซ์ EC2 สร้าง\nAmazon RDS สำหรับฐานข้อมูล MySQL ในระบบไฟล์ Elastic Beanstalk environment.",
-      "C": "สร้าง Amazon Elastic File System (Amazon EFS) file system แล้วสร้าง launch template และ Auto Scaling group สำหรับเปิด EC2 instances เพื่อรองรับ CMS สร้าง Network Load Balancer กระจาย traffic และสร้าง Amazon Aurora MySQL database ใช้ EC2 Auto Scaling scale-in lifecycle hook เพื่อ mount EFS file system ให้ EC2 instances",
-      "D": "สร้าง Amazon Elastic Block Store (Amazon EBS) ไดรฟ์ข้อมูลแบบหลายไฟล์แนบ สร้างก\nเรียกใช้เทมเพลตและ Auto Scaling group เพื่อเปิดใช้อินสแตนซ์ EC2 เพื่อรองรับ\nซีเอ็มเอส. สร้าง Application Load Balancer เพื่อกระจายการรับส่งข้อมูล สร้าง Amazon\nElastiCache สำหรับคลัสเตอร์ Redis เพื่อรองรับฐานข้อมูล MySQL ใช้ข้อมูลผู้ใช้ EC2 เพื่อ\nแนบ EBS volume กับอินสแตนซ์ EC2"
+      "A": "สร้าง **Amazon EFS** แล้ว **deploy CMS** บน **AWS Elastic Beanstalk** ที่มี **ALB** และ **Auto Scaling group** ใช้ .**ebextensions mount EFS** และสร้าง **Aurora MySQL** แยกจาก **Elastic Beanstalk**",
+      "B": "สร้าง **EBS Multi-Attach volume** แล้ว **deploy CMS** บน **Elastic Beanstalk** ที่มี **NLB** ใช้ .**ebextensions mount EBS** และสร้าง **RDS for MySQL** ใน **environment** ของ **Elastic Beanstalk**",
+      "C": "สร้าง **EFS** พร้อม **launch template** และ **Auto Scaling group** มี **NLB** และ **Aurora MySQL** โดยใช้ **scale-in lifecycle hook** เพื่อ **mount EFS**",
+      "D": "สร้าง **EBS Multi-Attach volume** พร้อม **launch template**, **ALB** และ **ElastiCache for Redis** แทนฐานข้อมูล **MySQL** โดยใช้ **EC2 user data** แนบ **EBS**"
     },
-    "answerTh": "คำตอบ A: EFS เป็น shared NFS storage ที่หลาย EC2 ใช้ร่วมกันได้, Elastic Beanstalk จัดการ deployment/ALB/Auto Scaling และ .ebextensions ทำ mount โดยไม่แก้โค้ด CMS; แยกฐานข้อมูล Aurora ออกจาก environment ลด coupling และข้อมูลฐานข้อมูลต้องใช้ Multi-AZ/backup ตาม RPO เพื่อป้องกัน data loss",
+    "answerTh": "คำตอบ **A** — **EFS** ให้ **NFS** ที่หลาย **EC2** ใช้ร่วมกันได้และขยายตามการใช้งาน **Elastic Beanstalk** พร้อม **ALB** และ **Auto Scaling** จัดการการ **scale** จาก 2 ถึง 30 เครื่อง และ **Aurora MySQL** แยกจาก **environment** จึงไม่สูญข้อมูลเมื่อ **environment** ถูกเปลี่ยนหรือลบ",
     "distractorsTh": {
-      "B": "EBS Multi-Attach ไม่ใช่ shared NFS; RDS ใน Beanstalk environment ผูก lifecycle ของฐานข้อมูลกับแอปและ NLB ไม่เหมาะกับเว็บ HTTP",
-      "C": "lifecycle hook ตอน scale-in ใช้จัดการ instance ก่อน terminate ไม่ใช่ขั้นตอน mount ตอนเปิดเครื่อง; NLB ไม่ใช่ตัวเลือกเว็บมาตรฐานเท่า ALB",
-      "D": "ElastiCache ไม่ใช่ MySQL database of record และ EBS Multi-Attach ไม่ได้ให้ shared NFS semantics"
+      "B": "**EBS Multi-Attach** ไม่ใช่ **NFS** และฐานข้อมูลที่อยู่ใน **environment** ของ **Elastic Beanstalk** เสี่ยงสูญหายเมื่อ **environment** ถูกลบ",
+      "C": "**lifecycle hook** ใช้ตอนเครื่องกำลังเข้าหรือออกจาก **Auto Scaling group** ไม่ใช่วิธี **mount EFS** ที่เป็นระบบ และ **scale-in** คือตอนที่เครื่องกำลังจะถูกปิด",
+      "D": "**ElastiCache** ไม่ได้แทนฐานข้อมูล **MySQL** และ **EBS Multi-Attach** ไม่ได้ให้ **NFS** ที่ **CMS** ต้องการ"
     },
-    "shortNoteTh": "• EFS ให้ shared NFS mount สำหรับ Linux instances • Elastic Beanstalk สร้าง/ดูแล environment และ Auto Scaling • .ebextensions ใช้ปรับ EC2 environment ระหว่าง provisioning • ALB รองรับ HTTP/HTTPS routing • ป้องกัน data loss ด้วย Multi-AZ, backups และ recovery testing ซึ่งโจทย์ไม่ได้ระบุรายละเอียด",
-    "overviewTh": "ให้ Beanstalk จัดการเว็บ fleet หลัง ALB, mount EFS ผ่าน environment configuration ให้ทุก instance เห็นไฟล์ชุดเดียวกัน และใช้ Aurora MySQL เป็น data tier แยกต่างหาก; กำหนด HA/backup policy ให้ตรง RPO/RTO",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **EFS** ให้ **NFS** ที่หลาย **EC2** ใช้ร่วมกันได้\n• **Elastic Beanstalk** + **ALB** + **Auto Scaling scale** ตามทราฟฟิก\n• **Aurora MySQL** แยก ข้อมูลไม่หายเมื่อ **environment** เปลี่ยน\n• ตัวหลอก: **EBS Multi-Attach**, **NLB**, **ElastiCache** แทน **DB**",
+    "overviewTh": "ดีไซน์ที่ชนะแยก state ออกจาก compute:\n1) ไฟล์ CMS อยู่ใน EFS ที่ mount บนทุกเครื่อง\n2) Elastic Beanstalk ดูแล ALB และ Auto Scaling จาก 2 ถึง 30 เครื่อง\n3) ฐานข้อมูล Aurora อยู่แยกเพื่อไม่สูญข้อมูล\nภาพด้านล่างแบ่งเป็นสามชั้น: ทางเข้า → ไฟล์ EFS → ฐานข้อมูล Aurora",
     "overviewFlow": [
-      "Users",
-      "ALB",
-      "Elastic Beanstalk Auto Scaling EC2",
-      "Shared EFS (NFS)",
-      "Aurora MySQL"
+      "ทราฟฟิกเข้า ALB ของ Elastic Beanstalk",
+      "Auto Scaling เพิ่มเครื่องได้ถึง 30 เครื่อง",
+      "ทุกเครื่อง mount EFS เดียวกันสำหรับไฟล์ CMS",
+      "ข้อมูลฐานข้อมูลอยู่ใน Aurora MySQL แยก"
     ],
-    "memoryTipTh": "หลาย Linux web instances ต้องแชร์ไฟล์แบบ NFS ให้นึกถึง EFS; Beanstalk ช่วยดูแล web fleet",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ทางเข้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Load balancer + Auto Scaling (2–30 EC2)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทราฟฟิกไม่แน่นอน",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ไฟล์ CMS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon EFS (mount บนทุกเครื่อง)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "NFS ที่ใช้ร่วมกัน",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora MySQL (แยกจาก Beanstalk)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่สูญข้อมูล",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ALB กระจายทราฟฟิกไปยัง EC2 ที่ mount EFS เดียวกัน",
+        "EC2 ทุกเครื่องเชื่อมต่อ Aurora MySQL ที่แยกอยู่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "CMS ต้อง NFS ที่แชร์หลายเครื่องและ scale โดยไม่สูญข้อมูล → EFS + Elastic Beanstalk (ALB/ASG) + Aurora แยก (ไม่ใช่ EBS Multi-Attach, NLB หรือ lifecycle hook)",
     "references": [
       {
-        "label": "EFS overview",
-        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+        "label": "Amazon EFS: how it works",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
       },
       {
-        "label": "Elastic Beanstalk configuration files",
+        "label": "Elastic Beanstalk: .ebextensions",
         "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/ebextensions.html"
       }
     ],
     "sourceTermsEn": [
-      "Elastic Beanstalk environment",
-      "Application Load Balancer",
-      "Network Load Balancer",
+      "NFS-compatible storage",
+      "AWS Elastic Beanstalk",
       "Auto Scaling group",
-      "Elastic Beanstalk",
-      "EC2 Auto Scaling",
-      "Amazon Aurora",
-      "Aurora MySQL",
-      "Auto scaling",
-      "Auto Scaling",
-      "ElastiCache",
-      "on-premises",
-      "Amazon EBS",
-      "Amazon EC2",
       "Amazon EFS",
-      "Amazon RDS",
-      "EBS volume",
-      "Amazon",
-      "Aurora",
-      "Linux",
-      "MySQL",
-      "Redis",
-      "NFS-",
-      "AWS",
-      "aws",
-      "CMS",
-      "EBS",
-      "ec2",
-      "EC2",
-      "EFS",
-      "NFS",
-      "RDS"
+      ".ebextensions"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Elastic Beanstalk environment",
-        "meaning": "managed application environment ที่มี URL แยกกัน"
-      },
-      {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "เพิ่ม/ลด EC2 ตาม policies/metrics"
-      },
-      {
-        "term": "Elastic Beanstalk",
-        "meaning": "managed application platform ที่สร้าง infrastructure ให้ แต่ไม่ได้ตัด host management ออกทั้งหมด"
-      },
-      {
-        "term": "EC2 Auto Scaling",
-        "meaning": "เพิ่ม/ลดจำนวน EC2 ตามนโยบายและความต้องการ"
-      },
-      {
-        "term": "Amazon Aurora",
-        "meaning": "MySQL-compatible relational database service ที่มี storage/replica architecture ต่างจาก RDS MySQL instance"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "managed MySQL-compatible relational database"
-      },
-      {
-        "term": "Auto scaling",
-        "meaning": "เพิ่ม/ลด tasks ตาม metric/โหลด"
-      },
-      {
-        "term": "ElastiCache",
-        "meaning": "บริการ cache ในหน่วยความจำแบบ managed ของ AWS"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "Amazon EBS",
-        "meaning": "block storage สำหรับผูกเป็น volume ให้ EC2 instances"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
         "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์ NFS แบบ shared และ elastic ที่ mount ใช้ร่วมกันจากหลาย compute clients"
+        "meaning": "ระบบไฟล์ NFS ที่หลาย EC2 mount และใช้ร่วมกันได้พร้อมกัน"
       },
       {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "EBS volume",
-        "meaning": "DeletionPolicy Snapshot ใช้สร้าง snapshot ของ volume; Retain เก็บ volume"
-      },
-      {
-        "term": "Linux",
-        "meaning": "ระบบปฏิบัติการตระกูล Unix-like ที่นิยมใช้กับ server และ cloud workloads"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "Redis",
-        "meaning": "in-memory data store ที่ใช้เป็น cache, data structure store หรือ message broker"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CMS",
-        "meaning": "Content Management System คือระบบสร้าง จัดเก็บ และเผยแพร่เนื้อหา"
-      },
-      {
-        "term": "NFS",
-        "meaning": "โปรโตคอลแชร์ไฟล์ผ่านเครือข่ายที่ใช้แพร่หลายในระบบ Unix/Linux"
+        "term": ".ebextensions",
+        "meaning": "ไฟล์คอนฟิกของ Elastic Beanstalk ที่ใช้ปรับแต่ง environment เช่น mount ระบบไฟล์"
       }
-    ]
+    ],
+    "format": 2
   },
   "462": {
-    "stemTh": "บริษัทจำเป็นต้องดำเนินการกู้คืนความเสียหายสำหรับแอปพลิเคชันที่สำคัญที่ทำงานในแอปพลิเคชันเดียว\nAWS Region. ผู้ใช้แอปพลิเคชันโต้ตอบกับส่วนหน้าของเว็บที่โฮสต์บน Amazon EC2\nอินสแตนซ์ที่อยู่ด้านหลัง Application Load Balancer (ALB) แอปพลิเคชันเขียนไปยัง Amazon RDS\nสำหรับอินสแตนซ์ MySQL DB แอปพลิเคชันยังส่งออกเอกสารที่ผ่านการประมวลผลซึ่งจัดเก็บไว้ใน\nที่เก็บข้อมูล Amazon S3\nทีมการเงินของบริษัทสอบถามฐานข้อมูลโดยตรงเพื่อเรียกใช้รายงาน ในช่วงที่ยุ่งวุ่นวาย\nข้อความค้นหาเหล่านี้ใช้ทรัพยากรและส่งผลเสียต่อประสิทธิภาพของแอปพลิเคชัน\nสถาปนิกโซลูชันจะต้องออกแบบโซลูชันที่จะให้ความยืดหยุ่นในระหว่างเกิดภัยพิบัติ ที่\nโซลูชันจะต้องลดการสูญเสียข้อมูลให้เหลือน้อยที่สุดและต้องแก้ไขปัญหาประสิทธิภาพที่เป็นผลจาก\nคำถามของทีมการเงิน\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทต้องทำ disaster recovery ให้แอปที่รันใน Region เดียว ประกอบด้วย web frontend บน EC2 หลัง ALB ฐานข้อมูล **RDS for MySQL** และ **S3** ที่เก็บเอกสาร ทีมการเงินเข้าฐานข้อมูลโดยตรงเพื่อทำรายงาน ทำให้แอปช้าช่วงที่มีการใช้งานหนัก\nโซลูชันต้อง**ลดการสูญเสียข้อมูล**และแก้ปัญหาประสิทธิภาพจากการ query ของทีมการเงิน\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "ย้ายฐานข้อมูลไปยัง Amazon DynamoDB และใช้ DynamoDB global tables\nแนะนำให้ทีมการเงินสืบค้นตารางสากลใน Region ที่แยกต่างหาก สร้าง AWS\nฟังก์ชัน Lambda เพื่อซิงโครไนซ์เนื้อหาของ S3 bucket ดั้งเดิมเป็นระยะๆ\nS3 bucket ใหม่ใน Region ที่แยกจากกัน เรียกใช้อินสแตนซ์ EC2 และสร้าง ALB ใน\nแยก Region กำหนดค่าแอปพลิเคชันให้ชี้ไปที่ S3 bucket.",
-      "B": "เปิดตัวอินสแตนซ์ EC2 เพิ่มเติมที่โฮสต์แอปพลิเคชันใน Region ที่แยกต่างหาก เพิ่ม\nอินสแตนซ์เพิ่มเติมสำหรับ AL ที่มีอยู่ ใน Region ที่แยกจากกัน ให้สร้าง read replica\nของอินสแตนซ์ RDS DB แนะนำให้ทีมการเงินดำเนินการสอบถามกับการอ่าน\nแบบจำลอง ใช้ S3 Cross-Region Replication (CRR) จาก S3 bucket ดั้งเดิมไปเป็นใหม่\nS3 bucket ใน Region ที่แยกจากกัน ในระหว่างเกิดภัยพิบัติ ให้เลื่อนระดับ read replica เป็น\nอินสแตนซ์ DB แบบสแตนด์อโลน กำหนดค่าแอปพลิเคชันให้ชี้ไปที่ S3 bucket ใหม่ และ\nไปยัง read replica.",
-      "C": "QC สร้าง read replica ของอินสแตนซ์ RDS DB ใน Region ที่แยกต่างหาก\nแนะนำให้ทีมการเงินดำเนินการสืบค้นกับ read replica\nสร้าง AMI ของอินสแตนซ์ EC2 ที่โฮสต์ส่วนหน้าของแอปพลิเคชัน\nคัดลอก AMI ไปยัง Region ที่แยกจากกัน ใช้ S3 Cross-Region\nการจำลอง (CRR) จาก S3 bucket ดั้งเดิมไปเป็น S3 bucket ใหม่ใน\nแยก Region ในระหว่างเกิดภัยพิบัติ ให้เลื่อนระดับ read replica เป็น\nอินสแตนซ์ DB แบบสแตนด์อโลน เปิดใช้อินสแตนซ์ EC2 จาก AMI และ\nสร้าง ALB เพื่อนำเสนอแอปพลิเคชันแก่ผู้ใช้ กำหนดค่า\nแอปพลิเคชันเพื่อชี้ไปที่ S3 bucket.",
-      "D": "สร้างสแนปชอตรายชั่วโมงของอินสแตนซ์ RDS DB คัดลอกสแน็ปช็อตไปยังแยกต่างหาก\nRegion. เพิ่มคลัสเตอร์ Amazon ElastiCache ด้านหน้าฐานข้อมูล RDS ที่มีอยู่\nสร้าง AMI ของอินสแตนซ์ EC2 ที่โฮสต์ส่วนหน้าของแอปพลิเคชัน คัดลอก AMI ไปที่\nแยก Region ใช้ S3 Cross-Region Replication (CRR) จาก S3 ดั้งเดิม\nที่เก็บข้อมูลไปยัง S3 bucket ใหม่ใน Region ที่แยกจากกัน ระหว่างเกิดภัยพิบัติ ให้ฟื้นฟู\nฐานข้อมูลจาก RDS snapshot ล่าสุด เปิดใช้อินสแตนซ์ EC2 จาก AMI และ\nสร้าง ALB เพื่อนำเสนอแอปพลิเคชันแก่ผู้ใช้ปลายทาง กำหนดค่าแอปพลิเคชันเป็น\nชี้ไปที่ S3 bucket ใหม่"
+      "A": "ย้ายฐานข้อมูลไป **Amazon DynamoDB** และใช้ **DynamoDB global tables** ให้ทีมการเงิน **query** ใน **Region** อื่น ใช้ **Lambda sync S3** และสร้าง **EC2** กับ **ALB** ใน **Region** อื่น",
+      "B": "เปิด **EC2** เพิ่มใน **Region** อื่นแล้วเพิ่มเข้า **ALB** เดิม สร้าง **read replica** ใน **Region** อื่น ใช้ **S3 CRR** และตอน **disaster** โปรโมต **read replica**",
+      "C": "สร้าง **read replica** ของ **RDS** ใน **Region** อื่นให้ทีมการเงิน **query** แทน สร้าง **AMI** ของ **EC2** คัดลอกไป **Region** อื่น ใช้ **S3 Cross-Region Replication** (**CRR**) และตอน **disaster** โปรโมต **read replica** แล้วเปิด **EC2** จาก **AMI** พร้อม **ALB**",
+      "D": "สร้าง **snapshot** ของ **RDS** ทุกชั่วโมงและคัดลอกไป **Region** อื่น เพิ่ม **ElastiCache** หน้าฐานข้อมูล สร้าง **AMI** ใช้ **S3 CRR** และตอน **disaster** กู้ฐานข้อมูลจาก **snapshot**"
     },
-    "answerTh": "คำตอบ C: cross-Region read replica แยก report queries จาก primary และสามารถ promote เป็น standalone DB ตอน disaster; AMI ช่วยสร้าง frontend ใน DR Region และ S3 CRR คัดลอกเอกสารไป bucket ปลายทางอย่างต่อเนื่อง",
+    "answerTh": "คำตอบ **C** — **read replica** ข้าม **Region** ให้ทีมการเงินทำรายงานโดยไม่กระทบ **primary** และโปรโมตได้ตอนเกิดเหตุจึงลดการสูญข้อมูล ร่วมกับ **AMI** ที่คัดลอกไปไว้และ **S3 CRR** ทำให้เปิดระบบ **Region** สำรองได้ทันที",
     "distractorsTh": {
-      "A": "เปลี่ยน relational MySQL เป็น DynamoDB เป็นการ redesign ใหญ่ และ Lambda sync S3 เพิ่มงาน/lag ที่ไม่จำเป็น",
-      "B": "ข้อความตัวเลือกผิดรูปแบบ แต่เสนอเพิ่ม EC2 ไป ALB เดิมข้าม Region ซึ่งใช้ ALB ข้าม Region ไม่ได้; ยังขาดการเตรียม frontend DR แบบชัดเจน",
-      "D": "snapshot รายชั่วโมงมี RPO สูงกว่า replication และ ElastiCache ไม่ได้แก้ DR หรือแยก finance queries โดยตรง"
+      "A": "**DynamoDB** ไม่ใช่ฐานข้อมูล **MySQL** ที่แอปใช้ จึงต้องแก้แอปมาก และการ **sync** ด้วย **Lambda** ซับซ้อนกว่าจำเป็น",
+      "B": "**ALB** เป็นบริการใน **Region** เดียว จึงเพิ่ม **EC2** ใน **Region** อื่นเข้า **ALB** เดิมไม่ได้",
+      "D": "**snapshot** รายชั่วโมงทำให้สูญข้อมูลได้มากถึง 1 ชั่วโมง และ **ElastiCache** ไม่ได้แก้ปัญหา **query** รายงานที่ไปกระทบฐานข้อมูลโดยตรง"
     },
-    "shortNoteTh": "• RDS read replica รับ read workload และ cross-Region replica ช่วย DR แต่ replication เป็น asynchronous จึงยังมี lag • promote replica ตัดบทบาท replica • S3 CRR ต้องเปิด versioning ทั้งสอง bucket • AMI เก็บ image/config ของ EC2 สำหรับ launch ซ้ำ",
-    "overviewTh": "ใช้ replica เป็นทางอ่านรายงานในภาวะปกติ และเตรียม AMI กับ ALB ใน Region สำรอง; S3 CRR คัดลอกไฟล์ไปอีก Region; เมื่อ primary Region ใช้ไม่ได้ promote DB replica แล้วชี้แอปไป DB และ S3 ปลายทาง",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Cross-Region read replica** แยก **query** รายงานและโปรโมตได้ตอนฉุกเฉิน\n• **AMI** คัดลอกข้าม **Region** ทำให้ **launch EC2** ได้เร็ว\n• **S3 CRR** คัดลอกเอกสารไป **Region** อื่นอัตโนมัติ\n• ตัวหลอก: **DynamoDB**, **ALB** ข้าม **Region**, **snapshot** รายชั่วโมง",
+    "overviewTh": "ดีไซน์ที่ชนะแยก query รายงานและเตรียม standby ข้าม Region:\n1) ทีมการเงิน query จาก read replica ใน Region อื่น ไม่กระทบแอปหลัก\n2) เอกสารใน S3 ถูกคัดลอกไป Region อื่นด้วย CRR\n3) ตอนเกิดเหตุ โปรโมต read replica และเปิด EC2 จาก AMI ที่คัดลอกไว้\nภาพด้านล่างแบ่งเป็นสามชั้น: Region หลัก → การจำลองข้อมูล → Region สำรอง",
     "overviewFlow": [
-      "Primary Region: ALB/EC2 → RDS MySQL",
-      "RDS cross-Region read replica (finance reads)",
-      "S3 CRR → DR bucket",
-      "Copied AMIs → DR EC2 + ALB; promote replica during disaster"
+      "ข้อมูลฐานข้อมูลถูก replicate ไป read replica ใน Region อื่น",
+      "ทีมการเงิน query บน replica แทน primary",
+      "เอกสาร S3 ถูกคัดลอกด้วย CRR",
+      "ตอน disaster โปรโมต replica และเปิด EC2 จาก AMI"
     ],
-    "memoryTipTh": "ต้องทั้งแยก read load และ DR ให้เริ่มจาก read replica; disaster ให้ promote แล้วเปิด frontend จาก AMI",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region หลัก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ALB + EC2 + RDS MySQL + S3 (แอปที่รันอยู่)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ฐานข้อมูลหลักคงเดิม",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจำลอง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Cross-Region read replica + S3 CRR + AMI copy",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทีมการเงิน query ที่ replica",
+                  "detail": "ตามคำตอบ C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region สำรอง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "โปรโมต replica + EC2 จาก AMI + ALB ใหม่",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ลดการสูญข้อมูล",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "replica และ S3 CRR คัดลอกข้อมูลไป Region สำรองอย่างต่อเนื่อง",
+        "ตอน disaster โปรโมต replica และเปิด EC2 จาก AMI ที่คัดลอกไว้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "DR ข้าม Region และแยกงานรายงานออกจาก primary → cross-Region read replica (โปรโมตได้) + AMI copy + S3 CRR (ไม่ใช่ DynamoDB, ALB ข้าม Region หรือ snapshot รายชั่วโมง)",
     "references": [
       {
-        "label": "Working with RDS read replicas",
+        "label": "Amazon RDS: working with read replicas",
         "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
       },
       {
-        "label": "S3 replication",
+        "label": "Amazon S3: replication",
         "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
       }
     ],
     "sourceTermsEn": [
+      "read replica",
       "S3 Cross-Region Replication (CRR)",
-      "Application Load Balancer",
-      "Cross-Region Replication",
-      "DynamoDB global tables",
-      "Amazon ElastiCache",
-      "Amazon DynamoDB",
-      "cross-Region",
-      "Read replica",
-      "ElastiCache",
-      "Amazon EC2",
-      "Amazon RDS",
-      "Amazon S3",
-      "S3 bucket",
-      "DynamoDB",
-      "Snapshot",
-      "Amazon",
-      "Lambda",
-      "RDS DB",
-      "Region",
-      "MySQL",
-      "ALB",
-      "AMI",
-      "AWS",
-      "aws",
-      "CRR",
-      "ec2",
-      "EC2",
-      "RDS",
-      "DB",
-      "S3"
+      "Create AMIs of the EC2 instances",
+      "Amazon DynamoDB"
     ],
     "sourceGlossaryTh": [
-      {
-        "term": "S3 Cross-Region Replication (CRR)",
-        "meaning": "replicate new/updated objects ระหว่าง buckets ในคนละ Region เมื่อกำหนด versioning และ permissions"
-      },
-      {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
-      },
-      {
-        "term": "Cross-Region Replication",
-        "meaning": "คัดลอก objects ระหว่าง buckets หลัง upload; ไม่ใช่ upload acceleration"
-      },
-      {
-        "term": "DynamoDB global tables",
-        "meaning": "ตารางหลาย Region ที่จำลองข้อมูลระหว่างกันเพื่อให้แอปอ่าน/เขียนในแต่ละ Region ได้"
-      },
-      {
-        "term": "Amazon ElastiCache",
-        "meaning": "บริการ in-memory cache แบบ managed เช่น Redis/Valkey หรือ Memcached"
-      },
-      {
-        "term": "Amazon DynamoDB",
-        "meaning": "ฐานข้อมูล NoSQL แบบ key-value/document ที่ปรับขนาดและจัดการโครงสร้างพื้นฐานให้อัตโนมัติ"
-      },
-      {
-        "term": "cross-Region",
-        "meaning": "การทำงานหรือจำลองข้อมูลข้าม AWS Regions ซึ่งช่วยรองรับ DR/latency แต่ต้องคำนึงถึง delay และ cost"
-      },
       {
         "term": "Read replica",
-        "meaning": "สำเนาเพื่ออ่าน; สามารถ promote เป็น standalone writer เมื่อ failover"
+        "meaning": "สำเนาฐานข้อมูลแบบอ่านอย่างเดียวที่อัปเดตตาม primary และโปรโมตเป็นฐานข้อมูลหลักได้"
       },
       {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนบน AWS ให้เลือกชนิดเครื่อง ระบบปฏิบัติการ และกำลังประมวลผลได้"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed ที่ช่วยดูแลงานติดตั้ง สำรองข้อมูล และบำรุงรักษา"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บข้อมูลแบบ object โดยเก็บข้อมูลเป็น object ภายใน bucket"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ภาชนะระดับบนสุดสำหรับจัดเก็บและกำหนดสิทธิ์ให้ S3 objects"
-      },
-      {
-        "term": "Snapshot",
-        "meaning": "สร้าง snapshot ก่อนลบสำหรับ supported resource types"
-      },
-      {
-        "term": "Lambda",
-        "meaning": "บริการรันโค้ดเป็น function ตาม event โดยไม่ต้องดูแล server"
-      },
-      {
-        "term": "RDS DB",
-        "meaning": "Retain/Snapshot ช่วยรักษาข้อมูลก่อน/ระหว่างลบ"
-      },
-      {
-        "term": "Region",
-        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS ซึ่งประกอบด้วย Availability Zones หลายแห่ง"
-      },
-      {
-        "term": "MySQL",
-        "meaning": "asynchronous replication สำหรับ read scaling/DR"
-      },
-      {
-        "term": "ALB",
-        "meaning": "load balancer ชั้นแอป รองรับ HTTP/HTTPS และเรียก Lambda เป็น target ได้"
-      },
-      {
-        "term": "AMI",
-        "meaning": "image สำหรับสร้าง EC2 instances จาก web server VM เดิม"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "CRR",
-        "meaning": "Cross-Region Replication คือการ replicate S3 objects ไป bucket ใน Region อื่น"
-      },
-      {
-        "term": "DB",
-        "meaning": "Database คือระบบจัดเก็บและจัดการข้อมูลให้ค้นหา/ปรับปรุงได้"
+        "term": "S3 Cross-Region Replication (CRR)",
+        "meaning": "การคัดลอกอ็อบเจ็กต์ใน S3 ไปยัง bucket ที่อยู่ต่าง Region โดยอัตโนมัติ"
       }
-    ]
+    ],
+    "format": 2
   },
   "463": {
-    "stemTh": "บริษัทแห่งหนึ่งมีบริการมากมายที่ทำงานอยู่ในศูนย์ข้อมูล on-premises ศูนย์ข้อมูลนั้น\nเชื่อมต่อกับ AWS โดยใช้ AWS Direct Connect (DX) และ IPSec VPN ข้อมูลการบริการคือ\nมีความละเอียดอ่อนและการเชื่อมต่อไม่สามารถท่องอินเทอร์เน็ตได้ บริษัทต้องการขยายไปสู่ก\nส่วนตลาดใหม่และเริ่มนำเสนอบริการให้กับบริษัทอื่น ๆ ที่ใช้ AWS\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
+    "stemTh": "บริษัทมีบริการหลายตัวใน on-premises เชื่อมกับ AWS ด้วย **AWS Direct Connect (DX)** และ IPSec VPN ข้อมูลบริการเป็นข้อมูลอ่อนไหว**ห้ามเดินทางผ่านอินเทอร์เน็ต** บริษัทต้องการเปิดบริการให้บริษัทอื่นที่ใช้ AWS\nโซลูชันใดตอบโจทย์?",
     "optionsTh": {
-      "A": "สร้าง VPC Endpoint Service ที่ยอมรับการรับส่งข้อมูล TCP และโฮสต์ไว้เบื้องหลัง\nNetwork Load Balancer และทำให้บริการพร้อมใช้งานบน DX.",
-      "B": "สร้าง VPC Endpoint Service ที่ยอมรับการรับส่งข้อมูล HTTP หรือ HTTPS โฮสต์ไว้เบื้องหลัง\nApplication Load Balancer และทำให้บริการพร้อมใช้งานบน DX.",
-      "C": "แนบ internet gateway เข้ากับ VPC และตรวจสอบให้แน่ใจว่าการควบคุมการเข้าถึงเครือข่ายและ\nกฎ security group อนุญาตการรับส่งข้อมูลขาเข้าและขาออกที่เกี่ยวข้อง",
-      "D": "แนบ NAT gateway เข้ากับ VPC และตรวจสอบให้แน่ใจว่าการควบคุมการเข้าถึงเครือข่ายและ\nกฎ security group อนุญาตการรับส่งข้อมูลขาเข้าและขาออกที่เกี่ยวข้อง"
+      "A": "สร้าง **VPC endpoint service** ที่รับ **TCP traffic** โฮสต์หลัง **Network Load Balancer** และเปิดให้ใช้ผ่าน **DX**",
+      "B": "สร้าง **VPC endpoint service** ที่รับ **HTTP** หรือ **HTTPS** โฮสต์หลัง **Application Load Balancer** และเปิดให้ใช้ผ่าน **DX**",
+      "C": "แนบ **internet gateway** กับ **VPC** และตั้ง **network ACL** กับ **security group** ให้อนุญาต **traffic** ที่เกี่ยวข้อง",
+      "D": "แนบ **NAT gateway** กับ **VPC** และตั้ง **network ACL** กับ **security group** ให้อนุญาต **traffic** ที่เกี่ยวข้อง"
     },
-    "answerTh": "คำตอบ A ตามตัวเลือก: เปิดบริการ TCP หลัง NLB เป็น PrivateLink endpoint service ให้ consumer accounts สร้าง interface endpoints โดย traffic ไม่ต้องผ่าน public internet; การเชื่อมต่อบริการ on-prem ผ่าน DX ต้องพิจารณา PrivateLink service connectivity pattern และ endpoint ที่อยู่ใน VPC",
+    "answerTh": "คำตอบ **A** — **VPC endpoint service** ให้บริษัทอื่นเชื่อมต่อแบบ **private** โดย **NLB** รับ **TCP** และเป็นเป้าหมายที่ **endpoint service** ต้องการ เมื่อเปิดผ่าน **DX traffic** จึงไม่ผ่านอินเทอร์เน็ต",
     "distractorsTh": {
-      "B": "VPC Endpoint Service แบบ NLB เป็นรูปแบบมาตรฐานในคำถามนี้; อย่าสับสนกับ ALB target support ที่เพิ่มภายหลังและการตั้งค่าเฉพาะ",
-      "C": "Internet Gateway เปิดเส้นทาง internet ซึ่งขัด requirement",
-      "D": "NAT Gateway ใช้ให้ resource private subnet ออกไปข้างนอก ไม่ได้เผยแพร่ private service ให้ลูกค้า"
+      "B": "ตัวเลือกนี้จำกัดเป็น **HTTP/HTTPS** และใช้ **ALB** ซึ่งไม่ตรงกับเฉลยที่ต้องรับ **TCP** ผ่าน **NLB**",
+      "C": "**internet gateway** ทำให้ **traffic** ออกทางอินเทอร์เน็ต ขัดกับข้อกำหนดที่ห้ามผ่านอินเทอร์เน็ต",
+      "D": "**NAT gateway** ให้ **instance** ใน **private subnet** ออกไปอินเทอร์เน็ตได้ ไม่ได้เปิดบริการให้บริษัทอื่นเข้าถึงแบบ **private**"
     },
-    "shortNoteTh": "• AWS PrivateLink ให้ consumer เข้าถึง provider service ผ่าน interface endpoint/private IP • Endpoint service แบบคลาสสิกผูกกับ NLB • Direct Connect เป็น private network path ระหว่างองค์กรกับ AWS; อย่าสรุปว่าการมี DX อย่างเดียวทำให้ on-prem เข้า endpoint service ของ VPC ได้โดยอัตโนมัติ ต้องออกแบบ private connectivity ให้ครบ",
-    "overviewTh": "วาง service endpoint หลัง NLB เป็น provider service และให้ AWS customers ที่ได้รับอนุญาตเชื่อมต่อผ่าน interface endpoints; รักษา traffic บน private network path ตาม topology และ routing ที่รองรับ",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **VPC endpoint service** (**PrivateLink**) เปิดบริการให้บัญชีอื่นเข้าถึงแบบ **private**\n• **NLB** รับ **TCP** และเป็นตัวหน้าของ **endpoint service**\n• ห้ามผ่านอินเทอร์เน็ต ตัด **IGW** และ **NAT** ออก\n• ตัวหลอก: **ALB** แบบ **HTTP**, **IGW**, **NAT GW**",
+    "overviewTh": "ดีไซน์ที่ชนะเปิดบริการแบบ private:\n1) ห่อบริการไว้หลัง NLB ใน VPC ของบริษัท\n2) สร้าง VPC endpoint service จาก NLB นั้น\n3) บริษัทอื่นเชื่อมผ่าน interface endpoint และ traffic เดินผ่าน DX ไม่ออกอินเทอร์เน็ต\nภาพด้านล่างแบ่งเป็นสามชั้น: บริการในองค์กร → NLB + endpoint service → ผู้ใช้จากบริษัทอื่น",
     "overviewFlow": [
-      "Service provider NLB",
-      "PrivateLink endpoint service",
-      "Consumer interface endpoint",
-      "Private TCP connection"
+      "บริการภายในถูกห่อด้วย NLB",
+      "สร้าง VPC endpoint service จาก NLB",
+      "บริษัทอื่นสร้าง interface endpoint ไปยัง service",
+      "traffic เดินผ่าน DX แบบ private"
     ],
-    "memoryTipTh": "แชร์ TCP service แบบ private ข้าม VPC/account ให้นึกถึง PrivateLink + NLB; IGW/NAT ไม่ใช่ service publishing",
+    "sourceCaveatTh": "หมายเหตุสำหรับการทบทวน: ปัจจุบัน PrivateLink อาจรองรับ ALB เป็นเป้าหมายได้ด้วย ตัวเลือก B จึงอาจใช้ได้ทางเทคนิค ควรตรวจกับเอกสาร แต่เฉลยในต้นฉบับเลือก NLB ที่รับ TCP ตามแนวทางข้อสอบ จึงคงเฉลยเดิม",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · บริการ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "บริการในองค์กร (on-premises + VPC)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลอ่อนไหว",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เปิดให้ใช้",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Network Load Balancer + VPC endpoint service (TCP)",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่ผ่านอินเทอร์เน็ต",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "บริษัทอื่นผ่าน interface endpoint",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เชื่อมผ่าน DX",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "บริการภายในถูกห่อด้วย NLB แล้วเปิดเป็น endpoint service",
+        "บริษัทอื่นเชื่อมผ่าน endpoint ผ่าน DX โดยไม่ผ่านอินเทอร์เน็ต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "เปิดบริการให้ลูกค้า AWS อื่นแบบ private ไม่ผ่านอินเทอร์เน็ต → VPC endpoint service หลัง NLB (TCP) (ไม่ใช่ IGW หรือ NAT GW)",
     "references": [
       {
-        "label": "Create a VPC endpoint service",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-endpoint-service.html"
+        "label": "AWS PrivateLink: share your services",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html"
       },
       {
-        "label": "AWS Direct Connect",
-        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+        "label": "AWS PrivateLink: create an endpoint service",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-endpoint-service.html"
       }
     ],
     "sourceTermsEn": [
-      "Application Load Balancer",
+      "VPC Endpoint Service",
       "Network Load Balancer",
-      "Security group rule",
-      "AWS Direct Connect",
-      "Endpoint service",
-      "Internet Gateway",
       "Direct Connect",
-      "Security group",
-      "VPC endpoint",
-      "NAT Gateway",
-      "on-premises",
-      "HTTPS",
-      "HTTP",
-      "AWS",
-      "aws",
-      "NAT",
-      "TCP",
-      "VPC",
-      "VPN",
-      "DX"
+      "internet gateway",
+      "NAT gateway"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ชั้นแอป เหมาะกับ HTTP/HTTPS และรองรับ sticky session ด้วย cookie"
+        "term": "VPC endpoint service (PrivateLink)",
+        "meaning": "วิธีเปิดบริการใน VPC ให้บัญชีหรือองค์กรอื่นเชื่อมต่อแบบ private ผ่าน interface endpoint"
       },
       {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ชั้นเครือข่าย เหมาะกับ TCP/UDP และ latency ต่ำ"
-      },
-      {
-        "term": "Security group rule",
-        "meaning": "อ้าง prefix list ID แทนการใส่ CIDR ซ้ำ"
-      },
-      {
-        "term": "AWS Direct Connect",
-        "meaning": "การเชื่อมต่อเครือข่ายส่วนตัวจากศูนย์ข้อมูลหรือสำนักงานองค์กรไปยัง AWS"
-      },
-      {
-        "term": "Endpoint service",
-        "meaning": "ฝั่ง provider เปิดบริการให้ consumer เชื่อมต่อ"
-      },
-      {
-        "term": "Internet Gateway",
-        "meaning": "เชื่อม VPC กับ Internet; ไม่ทำ NAT ให้ private addresses ด้วยตัวเอง"
-      },
-      {
-        "term": "Security group",
-        "meaning": "virtual firewall แบบ stateful ที่ควบคุม inbound/outbound traffic ของ resource"
-      },
-      {
-        "term": "VPC endpoint",
-        "meaning": "จุดเชื่อมต่อจาก VPC ไปยังบริการ AWS หรือบริการ endpoint โดยไม่ต้องส่งผ่านอินเทอร์เน็ตสาธารณะ"
-      },
-      {
-        "term": "NAT Gateway",
-        "meaning": "บริการแปลงที่อยู่เครือข่าย ช่วยให้ resource ใน private subnet เริ่มเชื่อมต่อ IPv4 ออกนอก subnet ได้"
-      },
-      {
-        "term": "on-premises",
-        "meaning": "ระบบหรือศูนย์ข้อมูลที่องค์กรติดตั้งและดูแลเองนอก AWS"
-      },
-      {
-        "term": "HTTPS",
-        "meaning": "HTTP ที่เข้ารหัสช่องทางสื่อสารด้วย TLS"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "NAT",
-        "meaning": "การแปลง network address; ในโจทย์ AWS มักหมายถึงทางออก IPv4 จาก private subnet"
-      },
-      {
-        "term": "TCP",
-        "meaning": "transport protocol ที่ใช้ port และ connection; NLB รองรับ Layer 4"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกขอบเขตบน AWS (Virtual Private Cloud)"
-      },
-      {
-        "term": "VPN",
-        "meaning": "อุโมงค์เครือข่ายเข้ารหัสที่เชื่อม client หรือเครือข่ายเข้ากับอีกเครือข่ายผ่าน IP network"
-      },
-      {
-        "term": "DX",
-        "meaning": "ลิงก์เครือข่ายส่วนตัวระหว่างองค์กรกับ AWS"
+        "term": "Network Load Balancer (NLB)",
+        "meaning": "load balancer ระดับ layer 4 ที่รับ TCP/UDP และใช้เป็นหน้าของ endpoint service"
       }
-    ]
+    ],
+    "format": 2
   },
   "464": {
-    "stemTh": "บริษัทแห่งหนึ่งใช้ AWS Organizations เพื่อจัดการบัญชี AWS สถาปนิกโซลูชันต้อง\nออกแบบโซลูชันที่อนุญาตให้เฉพาะบทบาทผู้ดูแลระบบเท่านั้นที่สามารถใช้การดำเนินการ IAM อย่างไรก็ตาม\nสถาปนิกโซลูชันไม่สามารถเข้าถึงบัญชี AWS ทั้งหมดทั่วทั้งบริษัท\nโซลูชันใดที่ตรงตามข้อกำหนดเหล่านี้ด้วย LEAST operational overhead?",
+    "stemTh": "บริษัทใช้ **AWS Organizations** จัดการหลายบัญชี ต้องการให้เฉพาะ **administrator roles** ใช้ IAM action ได้ แต่สถาปนิกไม่มีสิทธิ์เข้าถึงทุกบัญชีของบริษัท\nโซลูชันใดตอบโจทย์โดย**ภาระการดูแลน้อยที่สุด**?",
     "optionsTh": {
-      "A": "สร้าง SCP ที่ใช้กับบัญชี AWS ทั้งหมดเพื่ออนุญาตการดำเนินการของ IAM สำหรับ\nบทบาทของผู้ดูแลระบบ ใช้ SCP กับรูท OU.",
-      "B": "กำหนดค่า AWS CloudTrail เพื่อเรียกใช้ฟังก์ชัน AWS Lambda สำหรับแต่ละเหตุการณ์ที่\nที่เกี่ยวข้องกับการดำเนินการ IAM กำหนดค่าฟังก์ชันเพื่อปฏิเสธการดำเนินการหากผู้ใช้ที่\nเรียกใช้การดำเนินการไม่ใช่ผู้ดูแลระบบ",
-      "C": "สร้าง SCP ที่ใช้กับบัญชี AWS ทั้งหมดเพื่อปฏิเสธ IAM\nการดำเนินการสำหรับผู้ใช้ทั้งหมด ยกเว้นผู้ที่มีบทบาทผู้ดูแลระบบ สมัคร\nSCP ไปที่รูท OU.",
-      "D": "ตั้งค่า IAM permissions boundary ที่อนุญาตการดำเนินการของ IAM แนบสิทธิ์\nขอบเขตของบทบาทของผู้ดูแลระบบทุกคนในบัญชี AWS ทั้งหมด"
+      "A": "สร้าง **SCP** ที่ใช้กับทุกบัญชีโดยอนุญาต **IAM action** เฉพาะ **administrator roles** แล้วแนบ **SCP** กับ **root OU**",
+      "B": "ตั้ง **AWS CloudTrail** ให้เรียก **Lambda** ทุกเหตุการณ์ที่เกี่ยวกับ **IAM** และให้ฟังก์ชันปฏิเสธ **action** ถ้าผู้เรียกไม่ใช่ **administrator**",
+      "C": "สร้าง **SCP** ที่ปฏิเสธ **IAM action** ของทุกคนยกเว้น **administrator roles** แล้วแนบ **SCP** กับ **root OU**",
+      "D": "ตั้ง **IAM permissions boundary** ที่อนุญาต **IAM action** แล้วแนบกับทุก **administrator role** ในทุกบัญชี"
     },
-    "answerTh": "คำตอบ C: SCP ที่ root OU บังคับ permission ceiling กับ accounts ลูกทั้งหมด จึงไม่ต้องแก้ IAM policy ทีละ account; ใช้ explicit deny กับ principal ที่ไม่เข้าเงื่อนไขและทดสอบผลกระทบก่อน rollout",
+    "answerTh": "คำตอบ **C** — **SCP** จาก **management account** มีผลกับทุกบัญชีใน **OU** ที่แนบ การใช้ **deny** พร้อมยกเว้น **administrator roles** บังคับใช้ได้จริงทั้งองค์กรจากจุดเดียว โดยไม่ต้องเข้าถึงแต่ละบัญชี",
     "distractorsTh": {
-      "A": "SCP ใช้ allow-list ต้องระวังการ allow IAM actions โดยไม่ตั้ง baseline allow; SCP ไม่ได้ grant permissions และการออกแบบ allow-only อาจปิดบริการอื่นโดยไม่ตั้งใจ",
-      "B": "ตรวจหลัง API event ไม่สามารถยกเลิก action ที่สำเร็จแล้ว และเพิ่ม latency/ระบบที่ต้องดูแล",
-      "D": "ต้องเข้าถึงและแก้ role ในทุก account ซึ่งตรงข้ามกับข้อจำกัด"
+      "A": "**SCP** แบบ **Allow** ไม่ได้ปฏิเสธผู้ใช้อื่น เพราะนโยบาย **FullAWSAccess** ยังอนุญาตอยู่ จึงไม่บังคับให้เฉพาะ **admin** ใช้ **IAM** ได้",
+      "B": "ต้องเขียนและดูแล **Lambda** กับ **CloudTrail** และเป็นการตรวจหลังเหตุการณ์เกิดขึ้น ภาระสูงกว่ามาก",
+      "D": "**permissions boundary** จำกัดสิทธิ์ของ **role** ที่แนบเท่านั้น ไม่ได้ปฏิเสธผู้ใช้อื่น และต้องแนบในทุกบัญชีที่เข้าถึงไม่ได้"
     },
-    "shortNoteTh": "• SCP เป็น guardrail สูงสุดสำหรับ principals ใน member accounts ไม่ได้ grant permission • explicit deny มี precedence • root OU inheritance ครอบคลุม descendants • ตรวจวิธีระบุ admin role ให้แน่น เช่น principal ARN/role path และยกเว้น service-linked roles ตามความจำเป็น",
-    "overviewTh": "แนบ policy ที่ root OU เพื่อบังคับทุก account ใน Organization; เขียน condition ให้ deny IAM actions สำหรับ principal ที่ไม่ตรงกับ admin-role pattern แล้วทดสอบใน OU ทดลอง เพราะ policy ผิดอาจกระทบการจัดการ account",
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **SCP** ควบคุมสิทธิ์ทั้งองค์กรจาก **management account**\n• **Root OU** ครอบคลุมทุกบัญชีสมาชิก\n• **Deny** + ยกเว้น **admin** คือรูปแบบที่บังคับจริง\n• ตัวหลอก: **SCP** แบบ **Allow**, **Lambda** ตรวจ **CloudTrail**, **permissions boundary**",
+    "overviewTh": "ดีไซน์ที่ชนะบังคับจากระดับองค์กร:\n1) สร้าง SCP แบบ deny ที่ปฏิเสธ IAM action กับทุกคนยกเว้น administrator roles\n2) แนบ SCP กับ root OU เพื่อให้ครอบคลุมทุกบัญชี\n3) สถาปนิกไม่ต้องเข้าไปตั้งค่าทีละบัญชี\nภาพด้านล่างแบ่งเป็นสามชั้น: นโยบาย SCP → root OU → ทุกบัญชี",
     "overviewFlow": [
-      "AWS Organizations root OU",
-      "SCP guardrail",
-      "Member accounts",
-      "Only approved admin roles may call IAM APIs"
+      "สร้าง SCP ที่ deny IAM action ยกเว้น admin roles",
+      "แนบ SCP กับ root OU",
+      "SCP มีผลกับทุกบัญชีสมาชิกโดยอัตโนมัติ",
+      "ไม่ต้องเข้าไปตั้งค่าทีละบัญชี"
     ],
-    "memoryTipTh": "ควบคุมข้าม account โดยไม่มีสิทธิ์เข้าแต่ละ account ใช้ Organizations SCP; SCP จำกัด ไม่ได้ grant",
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · นโยบาย",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Organizations: SCP (deny IAM ยกเว้น admin)",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สร้างครั้งเดียว",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ขอบเขต",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Root OU",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ครอบคลุมทุกบัญชี",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บัญชี",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ทุกบัญชีสมาชิก (ที่สถาปนิกเข้าไม่ถึง)",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เฉพาะ admin ใช้ IAM ได้",
+                  "detail": "ตามโจทย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SCP ถูกแนบกับ root OU",
+        "SCP มีผลกับทุกบัญชีโดยอัตโนมัติ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ควบคุมทั้งองค์กรจากจุดเดียวโดยไม่เข้าทุกบัญชี → SCP แบบ deny ที่ root OU (ไม่ใช่ SCP แบบ allow, CloudTrail + Lambda หรือ permissions boundary)",
     "references": [
       {
-        "label": "SCP effects on permissions",
+        "label": "AWS Organizations: service control policies",
         "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      },
+      {
+        "label": "AWS Organizations: SCP examples",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
       }
     ],
     "sourceTermsEn": [
-      "Least operational overhead",
-      "IAM permissions boundary",
-      "Operational overhead",
       "AWS Organizations",
-      "AWS CloudTrail",
-      "Organizations",
-      "AWS Lambda",
-      "CloudTrail",
-      "Lambda",
-      "LEAST",
-      "AWS",
-      "aws",
-      "IAM",
-      "iam",
-      "SCP",
-      "OU"
+      "administrator roles",
+      "root OU",
+      "SCP"
     ],
     "sourceGlossaryTh": [
       {
-        "term": "Least operational overhead",
-        "meaning": "ลด server/cluster, ใช้ managed service ที่ตรง use case"
+        "term": "SCP (Service Control Policy)",
+        "meaning": "นโยบายของ AWS Organizations ที่จำกัดสิทธิ์สูงสุดของบัญชีสมาชิกทั้งหมดใน OU ที่แนบ"
       },
       {
-        "term": "IAM permissions boundary",
-        "meaning": "เพดานสูงสุดของ permissions ที่ identity-based policies ให้ได้"
-      },
-      {
-        "term": "Operational overhead",
-        "meaning": "managed broker/control plane ลด patching/availability tasks"
-      },
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดกลุ่มและบริหารหลาย AWS accounts พร้อมใช้ policy กับ account/OU ได้"
-      },
-      {
-        "term": "AWS CloudTrail",
-        "meaning": "บริการเก็บประวัติการเรียก AWS API เพื่อ audit ผู้เรียกและการเปลี่ยนแปลง"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการรันโค้ดเป็น function เมื่อเกิด event โดย AWS จัดการ server และการขยายจำนวนให้"
-      },
-      {
-        "term": "AWS",
-        "meaning": "Amazon Web Services คือแพลตฟอร์มคลาวด์ที่ให้บริการคอมพิวต์ เครือข่าย ฐานข้อมูล ที่เก็บข้อมูล และบริการอื่น ๆ"
-      },
-      {
-        "term": "IAM",
-        "meaning": "ระบบจัดการตัวตนและสิทธิ์ว่าใครหรืออะไรทำ action ใดกับ resource ได้"
-      },
-      {
-        "term": "SCP",
-        "meaning": "Service Control Policy ใช้กำหนดขอบเขตสูงสุดของสิทธิ์ใน accounts ภายใต้ Organizations; ไม่ได้ให้สิทธิ์ด้วยตัวเอง"
-      },
-      {
-        "term": "OU",
-        "meaning": "Organizational Unit คือกลุ่มย่อยของ accounts ใน AWS Organizations สำหรับจัดโครงสร้างและรับ policy"
+        "term": "Root OU",
+        "meaning": "หน่วยงานระดับบนสุดของ AWS Organizations ที่ครอบคลุมทุกบัญชีสมาชิก"
       }
-    ]
+    ],
+    "format": 2
   },
   "465": {
     "stemTh": "บริษัทใช้องค์กรใน AWS Organizations เพื่อจัดการบัญชี AWS หลายบัญชี ที่\nบริษัทโฮสต์แอปพลิเคชันบางตัวใน VPC ใน shared services account ของบริษัท\nบริษัทได้แนบ transit gateway เข้ากับ VPC ใน shared services account\nบริษัทกำลังพัฒนาขีดความสามารถใหม่และได้สร้างสภาพแวดล้อมการพัฒนานั้น\nต้องการเข้าถึงแอปพลิเคชันที่อยู่ใน shared services account บริษัท\nตั้งใจที่จะลบและสร้างทรัพยากรขึ้นใหม่บ่อยครั้งในบัญชีการพัฒนา บริษัท\nยังต้องการให้ทีมพัฒนาสามารถสร้างการเชื่อมต่อของทีมกับ\nshared services account ตามต้องการ\nโซลูชันใดจะตรงตามข้อกำหนดเหล่านี้",
