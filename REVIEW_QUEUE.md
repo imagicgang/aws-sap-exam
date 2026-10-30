@@ -43,6 +43,7 @@
 | 448 | A | A (ยืนยันไม่ได้) | โจทย์กำหนด read throughput รวม 225 MiBps แต่เฉลย A ตั้ง EFS provisioned throughput ไว้ 75 MiBps ซึ่งต่ำกว่าความต้องการ ต้องตรวจ PDF ต้นฉบับและตรวจว่าค่าใดเป็นค่าที่ถูกต้อง | รอตรวจ (ข้ามไม่มี note) |
 | 451 | D | D (ยืนยันไม่ได้) | ตัวเลือก 0 ใช้ dynamic VPN ซึ่งเหมาะกับ BGP มากกว่า แต่ใส่ MACsec ซึ่งใช้ได้กับ Direct Connect ความเร็ว 10/100 Gbps เท่านั้น ตัวเลือก 3 ใช้ static VPN ซึ่งไม่ใช้ BGP เฉลย D จึงน่าสงสัย ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 | 453 | A | A หรือ B (ยืนยันไม่ได้) | เฉลย A สร้าง IAM role ใหม่และแผน backup ใหม่ แต่ AWS Backup ใช้ service-linked role AWSServiceRoleForBackup อยู่แล้ว ตัวเลือก 1 ใช้ role นั้นและตั้ง cron ทุก 30 นาที ซึ่งตอบ RPO 100 นาทีได้เช่นกันและไม่ต้องสร้าง role ใหม่ ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
+| 479 | A | A หรือ C (ยืนยันไม่ได้) | เฉลย A ให้ ticketing service รับและส่งต่อ traffic ของ waiting room เอง จึงยังไม่แยกโหลดของ waiting room ออกจาก ticketing service ตัวเลือก C แยกที่ CloudFront แต่ CloudFront function เลือก origin ไม่ได้เอง ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ข้ามไม่มี note) |
 
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
@@ -543,6 +544,7 @@
 - ข้อ 448: ข้าม เพราะเฉลย A ตั้ง EFS throughput 75 MiBps ต่ำกว่า 225 MiBps ที่โจทย์ต้องการ (ดู A2)
 - ข้อ 451: ข้าม เพราะเฉลย D (static VPN ที่ไม่ใช้ BGP) น่าสงสัยเมื่อเทียบกับ dynamic VPN และ MACsec ใช้ไม่ได้กับ DX 1 Gbps (ดู A2)
 - ข้อ 453: ข้าม เพราะเฉลย A สร้าง IAM role ใหม่ ทั้งที่ตัวเลือก 1 ใช้ AWSServiceRoleForBackup และ cron 30 นาทีได้เช่นกัน (ดู A2)
+- ข้อ 479: ข้าม เพราะเฉลย A ยังให้ ticketing service ส่งต่อ traffic ของ waiting room เอง ส่วนตัวเลือก C แยกที่ CloudFront แต่ CloudFront function เลือก origin ไม่ได้ (ดู A2)
 
 ไม่มีข้อที่ข้ามแล้ว — 479, 487, 514, 520, 527 ตัดสินใจแล้วและมี note format 2 ครบ (ดูหัวข้อ A1)
 
