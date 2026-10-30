@@ -5352,7 +5352,7 @@ In an AWS application account, the companyʼs application team has deployed a we
 that uses AWS Lambda and Amazon RDS. The company's database administrators have a
 separate DBA account and use the account to centrally manage all the databases across the
 organization. The database administrators use an Amazon EC2 instance that is deployed in the
-DBA account to access an RDS database that is deployed m the application account.
+DBA account to access an RDS database that is deployed in the application account.
 The application team has stored the database credentials as secrets in AWS Secrets Manager in
 the application account. The application team is manually sharing the secrets with the database
 administrators. The secrets are encrypted by the default AWS managed key for Secrets
@@ -5473,7 +5473,7 @@ the results to a single S3 bucket in the current Region.
 
 ### Question 134
 
-A company runs a proprietary stateless ETL application on an Amazon EC2 Linux instances. The
+A company runs a proprietary stateless ETL application on Amazon EC2 Linux instances. The
 application is a Linux binary, and the source code cannot be modified. The application is single-
 threaded, uses 2 GB of RAM, and is highly CPU intensive. The application is scheduled to run
 every 4 hours and runs for up to 20 minutes. A solutions architect wants to revise the
@@ -5527,7 +5527,7 @@ between the buckets. Create an Amazon CloudFront distribution and configure orig
 failover with two origins accessing the S3 buckets in each Region. Configure
 DynamoDB global tables by enabling Amazon DynamoDB Streams, and add a replica
 table in a new Region.
-D Create another S3 bucket in the sine Region, and configure S3 Same-Region
+D Create another S3 bucket in the same Region, and configure S3 Same-Region
 Replication between the buckets. Create an Amazon CloudFront distribution and
 configure origin failover with two origins accessing the S3 buckets. Create a new
 DynamoDB table in a new Region. Use the new table as a replica target for DynamoDB
@@ -5737,7 +5737,7 @@ meets all the given requirements with minimal management overhead.
 ### Question 140
 
 A software as a service (SaaS) based company provides a case management solution to
-customers A3 part of the solution. The company uses a standalone Simple Mail Transfer
+customers as part of the solution. The company uses a standalone Simple Mail Transfer
 Protocol (SMTP) server to send email messages from an application. The application also stores
 an email template for acknowledgement email messages that populate customer data before
 the application sends the email message to the customer.

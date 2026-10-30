@@ -217,6 +217,17 @@
 
 หมายเหตุ: ข้อ 121 เฉลยคือ D, E (GWLB ต่อ AZ + transit gateway) ทบทวนแล้วว่าเป็นดีไซน์ inspection VPC ที่สมเหตุสมผล จึงไม่ได้ข้าม
 
+### B13. typo รอบ 131–140 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
+
+| ข้อ | เดิม | แก้เป็น |
+|---:|---|---|
+| 131 | โจทย์ `deployed m the application account` | `deployed in the application account` |
+| 134 | โจทย์ `on an Amazon EC2 Linux instances` | `on Amazon EC2 Linux instances` |
+| 135 | ตัวเลือก C `in the sine Region` | `in the same Region` |
+| 140 | โจทย์ `to customers A3 part of the solution` | `to customers as part of the solution` |
+
+หมายเหตุ: ข้อ 131–140 เฉลยทั้งหมดตรงกับ key ที่ตรวจแล้ว ไม่มีข้อที่ต้องข้าม
+
 ## C. Typo ที่เจอแล้ว แต่ยังไม่แก้ / ไม่มั่นใจ
 
 | ข้อ | ตำแหน่ง | ข้อความเดิม | น่าจะเป็น | หมายเหตุ |
