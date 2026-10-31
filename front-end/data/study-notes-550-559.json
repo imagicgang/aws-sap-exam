@@ -1,0 +1,1551 @@
+{
+  "550": {
+    "stemTh": "บริษัทรัน Amazon FSx for Windows File Server แบบ Single-AZ และต้องย้ายไปเป็น Multi-AZ ให้กระทบการใช้งานน้อยที่สุด และต้องตรวจสอบการเข้าถึงไฟล์เพื่อการปฏิบัติตามกฎระเบียบ เลือกสองการดำเนินการที่ตอบโจทย์ (เลือกสอง)",
+    "optionsTh": {
+      "A": "สร้าง file system แบบ Multi-AZ ใหม่ ใช้ **AWS DataSync** คัดลอกข้อมูล และทดสอบ failover ก่อนสลับการใช้งาน",
+      "B": "ใช้ **Amazon CloudWatch** และ CloudWatch Logs ร่วมกับ **Amazon Kinesis Data Firehose** เพื่อเก็บและส่ง audit record ของการเข้าถึงไฟล์",
+      "C": "แก้ไข file system เดิมให้เป็น Multi-AZ และใช้ DataSync คัดลอกข้อมูลไปยัง file system แบบ Single-AZ",
+      "D": "สร้าง file system แบบ Single-AZ ใหม่ในอีก Availability Zone และคัดลอกข้อมูลด้วยมือ",
+      "E": "ใช้ **AWS CloudTrail** และ CloudWatch Logs เพื่อบันทึกเหตุการณ์การเข้าถึงไฟล์ระดับไฟล์"
+    },
+    "answerTh": "คำตอบ **A, B** — file system ใหม่แบบ Multi-AZ ที่ย้ายด้วย DataSync ทำให้สลับแบบมีแผนและทดสอบ failover ได้ ส่วนการตรวจสอบการเข้าถึงไฟล์ใช้ audit log ของ Windows ที่ส่งผ่าน CloudWatch Logs และ Firehose ได้",
+    "distractorsTh": {
+      "C": "การแก้ไขเป็น Multi-AZ แล้วคัดลอกไปยัง Single-AZ ทำให้ปลายทางไม่มีความพร้อมใช้งานสูง",
+      "D": "การสร้าง Single-AZ ใหม่ไม่ได้เพิ่มความพร้อมใช้งาน และการคัดลอกด้วยมือเสี่ยงต่อข้อผิดพลาดและใช้เวลามาก",
+      "E": "CloudTrail บันทึกการเรียก API ไม่ใช่การเข้าถึงไฟล์ระดับไฟล์ของ Windows"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon FSx for Windows File Server** ระบบไฟล์ของ Windows ที่จัดการให้\n• **Multi-AZ** การ deploy ข้าม Availability Zone เพื่อความพร้อมใช้งานสูง\n• **AWS DataSync** คัดลอกข้อมูลไฟล์ระหว่างระบบ\n• **Audit log** บันทึกการเข้าถึงไฟล์และการเปลี่ยนแปลง\n• **Kinesis Data Firehose** ส่งข้อมูลสตรีมไปยังปลายทาง เช่น S3",
+    "overviewTh": "การย้ายแบบมีแผนพร้อมการตรวจสอบ:\n1) สร้าง FSx Multi-AZ ใหม่และคัดลอกข้อมูลด้วย DataSync\n2) ทดสอบ failover ก่อนสลับผู้ใช้\n3) เปิด audit log ของการเข้าถึงไฟล์และส่งผ่าน CloudWatch Logs ไป Firehose",
+    "overviewFlow": [
+      "สร้าง FSx Multi-AZ ใหม่",
+      "DataSync คัดลอกข้อมูล",
+      "ทดสอบ failover แล้วสลับผู้ใช้",
+      "audit log ไป Firehose"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ Windows",
+              "tag": "เข้าถึงไฟล์",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client",
+                  "detail": "เข้าแชร์ไฟล์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ระบบไฟล์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "FSx ใหม่และการย้าย",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "FSx Multi-AZ ใหม่",
+                  "detail": "รับการเข้าถึงไฟล์",
+                  "via": "ย้ายข้อมูล"
+                },
+                {
+                  "title": "AWS DataSync",
+                  "detail": "คัดลอกข้อมูล",
+                  "via": "คัดลอก"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การตรวจสอบ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Audit และปลายทาง",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudWatch Logs",
+                  "detail": "รับ audit log",
+                  "via": "ส่ง"
+                },
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "ส่งต่อไปเก็บ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DataSync คัดลอกไฟล์ไป FSx ใหม่",
+        "audit log ถูกส่งไป Firehose"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ย้าย FSx ไป Multi-AZ = สร้างใหม่ + DataSync + ทดสอบ failover, ตรวจการเข้าถึงไฟล์ = audit log (CloudTrail ไม่ใช่)",
+    "references": [
+      {
+        "label": "Amazon FSx for Windows File Server User Guide",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+      },
+      {
+        "label": "Migrating to FSx with AWS DataSync",
+        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/create-fsx-location.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "FSx for Windows File Server",
+      "Single-AZ",
+      "Multi-AZ",
+      "AWS DataSync",
+      "CloudWatch Logs",
+      "Kinesis Data Firehose",
+      "AWS CloudTrail",
+      "file access",
+      "failover"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon FSx for Windows File Server",
+        "meaning": "ระบบไฟล์แชร์แบบ Windows ที่จัดการให้บน AWS"
+      },
+      {
+        "term": "Single-AZ",
+        "meaning": "การ deploy ทรัพยากรอยู่ใน Availability Zone เดียว"
+      },
+      {
+        "term": "Multi-AZ",
+        "meaning": "การ deploy ทรัพยากรข้าม Availability Zone หลายแห่ง"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "บริการย้ายและซิงก์ข้อมูลไฟล์ระหว่างระบบ"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "บริการเก็บและวิเคราะห์ log"
+      },
+      {
+        "term": "Kinesis Data Firehose",
+        "meaning": "บริการส่งข้อมูลสตรีมไปยังปลายทาง เช่น S3"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการบันทึกการเรียก API ของ account"
+      },
+      {
+        "term": "File access",
+        "meaning": "การเปิดอ่านหรือเขียนไฟล์ที่ผู้ใช้ทำ"
+      },
+      {
+        "term": "Failover",
+        "meaning": "การสลับไปใช้ระบบสำรองเมื่อระบบหลักล้มเหลว"
+      }
+    ],
+    "format": 2
+  },
+  "551": {
+    "stemTh": "แพลตฟอร์มซื้อขายทำงานใน Region เดียว ข้อกำหนด disaster recovery คือ RTO น้อยกว่า 10 นาที และ RPO เป็นศูนย์ คือไม่มีธุรกรรมสูญหาย และคำสั่งซื้อขายต้องถูกประมวลผลตามลำดับ กลยุทธ์ DR ใดตอบโจทย์",
+    "optionsTh": {
+      "A": "pilot light ใน Region ที่สองพร้อม Amazon Route 53 failover routing",
+      "B": "cross-Region read replica และการ promote ด้วยมือ",
+      "C": "warm standby ใน Region ที่สองพร้อม Amazon Route 53 failover routing",
+      "D": "active-active สองแห่งพร้อมการซิงก์ข้อมูลแบบเรียลไทม์ และ Route 53 weighted routing"
+    },
+    "answerTh": "คำตอบ **D** — RPO เป็นศูนย์และ RTO เป็นนาทีต้องให้ทั้งสอง Region ทำงานและซิงก์ข้อมูลแบบเรียลไทม์ตลอดเวลา Route 53 ช่วยกระจายหรือสลับ traffic เมื่อจำเป็น",
+    "distractorsTh": {
+      "A": "pilot light เก็บทรัพยากรไว้ขนาดเล็กและต้องเพิ่มขึ้นตอนเกิดเหตุ จึงใช้เวลากู้คืนนานเกินไป",
+      "B": "read replica ต้อง promote ด้วยมือ ใช้เวลาและอาจสูญเสียธุรกรรมล่าสุด",
+      "C": "warm standby ยังไม่ได้ทำงานเต็มกำลังและอาจมีช่องว่างของข้อมูล จึงไม่ตรงกับ RPO เป็นศูนย์"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **RTO (Recovery Time Objective)** เวลาสูงสุดที่ยอมให้ระบบกลับมาทำงาน\n• **RPO (Recovery Point Objective)** ข้อมูลสูงสุดที่ยอมสูญหาย\n• **Active-active** ทุก Region รับ traffic และซิงก์ข้อมูลตลอดเวลา\n• **Pilot light / warm standby** ระดับความพร้อมที่ต่ำกว่า active-active\n• **Route 53 weighted routing** กระจาย traffic ตามน้ำหนักที่กำหนด",
+    "overviewTh": "เลือกกลยุทธ์ตามค่า RTO และ RPO:\n1) RPO เป็นศูนย์ต้องซิงก์แบบเรียลไทม์ทุก Region\n2) RTO ไม่กี่นาทีต้องทำงานอยู่แล้ว ไม่ใช่เริ่มจากศูนย์\n3) active-active พร้อม Route 53 กระจาย traffic จึงตอบโจทย์",
+    "overviewFlow": [
+      "Region หลักและ Region รองทำงานพร้อมกัน",
+      "ข้อมูลซิงก์แบบเรียลไทม์",
+      "Route 53 กระจาย traffic",
+      "สลับได้ทันทีเมื่อเกิดเหตุ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ซื้อขาย",
+              "tag": "ส่งคำสั่ง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client",
+                  "detail": "เรียกผ่าน Route 53"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การกระจาย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Route 53",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Weighted routing",
+                  "detail": "กระจาย traffic ไปหลาย Region",
+                  "via": "กระจาย"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · สอง Region",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Region หลักและรอง",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Active แต่ละ Region",
+                  "detail": "รับ traffic พร้อมกัน"
+                },
+                {
+                  "title": "ซิงก์แบบเรียลไทม์",
+                  "detail": "รักษา RPO เป็นศูนย์",
+                  "via": "ซิงก์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 กระจาย traffic",
+        "ข้อมูลซิงก์แบบเรียลไทม์ระหว่าง Region"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "RPO = 0 และ RTO = นาที → active-active พร้อมการซิงก์แบบเรียลไทม์ (pilot light และ warm standby ยังต้องเพิ่มขนาดก่อน)",
+    "references": [
+      {
+        "label": "Disaster recovery of workloads on AWS",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+      },
+      {
+        "label": "Amazon Route 53 routing policies",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "disaster recovery",
+      "RTO",
+      "RPO",
+      "Region",
+      "pilot light",
+      "warm standby",
+      "Amazon Route 53",
+      "failover routing",
+      "weighted routing",
+      "active-active",
+      "real-time replication",
+      "read replicas"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Disaster recovery",
+        "meaning": "แนวทางกู้คืนระบบหลังเหตุการณ์ร้ายแรง"
+      },
+      {
+        "term": "RTO",
+        "meaning": "เวลาสูงสุดที่ระบบต้องกลับมาทำงานหลังเหตุการณ์"
+      },
+      {
+        "term": "RPO",
+        "meaning": "ปริมาณข้อมูลสูงสุดที่ยอมสูญหายได้"
+      },
+      {
+        "term": "Region",
+        "meaning": "กลุ่มศูนย์ข้อมูลทางภูมิศาสตร์ของ AWS"
+      },
+      {
+        "term": "Pilot light",
+        "meaning": "การเก็บส่วนหลักของระบบไว้พร้อมเริ่มทำงานเมื่อจำเป็น"
+      },
+      {
+        "term": "Warm standby",
+        "meaning": "การรันระบบขนาดย่อส่วนไว้ตลอดเวลาเพื่อสลับมาใช้ได้เร็ว"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS ที่ให้การกำหนดเส้นทาง traffic และ health check"
+      },
+      {
+        "term": "Failover routing",
+        "meaning": "การสลับ traffic ไปยังระบบสำรองเมื่อระบบหลักไม่พร้อม"
+      },
+      {
+        "term": "Weighted routing",
+        "meaning": "การกระจาย traffic ตามน้ำหนักที่กำหนด"
+      },
+      {
+        "term": "Active-active",
+        "meaning": "การให้หลาย Region รับ traffic พร้อมกันตลอดเวลา"
+      },
+      {
+        "term": "Real-time replication",
+        "meaning": "การซิงก์ข้อมูลระหว่างระบบแบบเกือบทันที"
+      }
+    ],
+    "format": 2
+  },
+  "552": {
+    "stemTh": "บริษัทยาใหญ่รัน Oracle และ PostgreSQL บน Amazon RDS ต้องการให้ข้อมูลถูกซิงก์อย่างมีความพร้อมใช้งานสูงเข้าสู่คลังข้อมูลขนาดเพตะไบต์บน Amazon Redshift โดยใช้การพัฒนาน้อยที่สุดและไม่ต้องจัดการโครงสร้างพื้นฐาน ควรใช้บริการใด",
+    "optionsTh": {
+      "A": "AWS Glue",
+      "B": "Amazon Kinesis Data Streams",
+      "C": "**AWS Database Migration Service (AWS DMS)**",
+      "D": "Amazon EMR"
+    },
+    "answerTh": "คำตอบ **C** — AWS DMS ซิงก์ข้อมูลอย่างต่อเนื่องจาก RDS engine ที่รองรับ เช่น Oracle และ PostgreSQL ไปยัง Amazon Redshift โดยเขียนโค้ดน้อยและไม่ต้องจัดการเซิร์ฟเวอร์",
+    "distractorsTh": {
+      "A": "Glue ต้องเขียนงาน ETL เอง และเหมาะกับการแปลงข้อมูลมากกว่าการซิงก์ต่อเนื่องจากฐานข้อมูล",
+      "B": "Kinesis Data Streams ต้องให้ทีมสร้างผู้ผลิตและผู้บริโภคข้อมูลเอง ซึ่งพัฒนามากกว่า",
+      "D": "EMR ต้องจัดการ cluster เอง และออกแบบมาเพื่อการประมวลผลข้อมูลขนาดใหญ่ ไม่ใช่การซิงก์จากฐานข้อมูล"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS DMS** บริการย้ายและซิงก์ข้อมูลระหว่างฐานข้อมูลแบบต่อเนื่อง\n• **Amazon RDS** ฐานข้อมูลเชิงสัมพันธ์ที่จัดการให้บางส่วน\n• **Amazon Redshift** คลังข้อมูลขนาดใหญ่แบบ columnar\n• **AWS Glue** บริการ ETL ที่ต้องเขียนงาน\n• **Amazon EMR** บริการ big data ที่ต้องจัดการ cluster",
+    "overviewTh": "เลือกบริการซิงก์ฐานข้อมูลที่ต้องพัฒนาน้อย:\n1) DMS เชื่อมต่อกับ RDS Oracle หรือ PostgreSQL\n2) DMS ซิงก์การเปลี่ยนแปลงไป Redshift อย่างต่อเนื่อง\n3) ไม่ต้องเขียนโค้ดหรือจัดการเซิร์ฟเวอร์",
+    "overviewFlow": [
+      "RDS Oracle หรือ PostgreSQL",
+      "DMS อ่านการเปลี่ยนแปลง",
+      "ซิงก์ไป Redshift"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ฐานข้อมูลต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Amazon RDS",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "RDS Oracle และ PostgreSQL",
+                  "detail": "ฐานข้อมูลต้นทาง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การซิงก์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS DMS",
+              "tag": "ตามคำตอบ C",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AWS DMS",
+                  "detail": "อ่านและซิงก์การเปลี่ยนแปลง",
+                  "via": "ซิงก์"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · คลังข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Redshift",
+              "tag": "ปลายทาง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Redshift",
+                  "detail": "คลังข้อมูลขนาดเพตะไบต์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DMS อ่านข้อมูลจาก RDS",
+        "ข้อมูลถูกซิงก์ไป Redshift"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ย้าย/ซิงก์จาก RDS ไป Redshift ด้วยการพัฒนาน้อย → AWS DMS (Glue ต้องเขียน ETL, Kinesis และ EMR ต้องพัฒนาหรือจัดการเพิ่ม)",
+    "references": [
+      {
+        "label": "What is AWS Database Migration Service",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+      },
+      {
+        "label": "Using Amazon Redshift as a target for AWS DMS",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.Redshift.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Oracle",
+      "PostgreSQL",
+      "Amazon RDS",
+      "Amazon Redshift",
+      "AWS Glue",
+      "Amazon Kinesis Data Streams",
+      "AWS Database Migration Service",
+      "Amazon EMR",
+      "petabyte-scale"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Oracle",
+        "meaning": "ระบบจัดการฐานข้อมูลเชิงสัมพันธ์เชิงพาณิชย์ที่ใช้กันอย่างแพร่หลาย"
+      },
+      {
+        "term": "PostgreSQL",
+        "meaning": "ระบบจัดการฐานข้อมูลเชิงสัมพันธ์โอเพนซอร์ส"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์ที่จัดการให้บางส่วน"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "คลังข้อมูลแบบ columnar สำหรับการวิเคราะห์ขนาดใหญ่"
+      },
+      {
+        "term": "AWS Glue",
+        "meaning": "บริการ ETL แบบ serverless ที่ต้องเขียนงานเอง"
+      },
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "บริการสตรีมข้อมูลแบบเรียลไทม์"
+      },
+      {
+        "term": "AWS Database Migration Service",
+        "meaning": "บริการย้ายและซิงก์ข้อมูลระหว่างฐานข้อมูลอย่างต่อเนื่อง"
+      },
+      {
+        "term": "Amazon EMR",
+        "meaning": "บริการ big data ที่รัน Hadoop และ Spark บน cluster"
+      },
+      {
+        "term": "Petabyte-scale",
+        "meaning": "ขนาดข้อมูลระดับเพตะไบต์ที่ต้องใช้คลังข้อมูลขนาดใหญ่"
+      },
+      {
+        "term": "Replication",
+        "meaning": "การคัดลอกข้อมูลจากระบบหนึ่งไปอีกระบบอย่างต่อเนื่อง"
+      }
+    ],
+    "format": 2
+  },
+  "553": {
+    "stemTh": "บริษัทรวบรวมข้อมูลจากอุปกรณ์ IoT หลายล้านเครื่องและเก็บไว้ใน Amazon S3 data lake นักวิเคราะห์ใช้ Amazon Athena และมักกรองตามประเภทอุปกรณ์และช่วงวันที่ บริษัทต้องการลดค่า query และเวลาสแกน ควรใช้รูปแบบไฟล์และการจัดวางแบบใด",
+    "optionsTh": {
+      "A": "ไฟล์ **Apache Parquet** แบ่ง partition ตามประเภทอุปกรณ์ และเรียงตามวันที่",
+      "B": "ไฟล์ **Apache ORC** แบ่ง partition ตามวันที่ และเรียงตามประเภทอุปกรณ์",
+      "C": "ไฟล์ CSV ที่บีบอัดและแบ่ง partition ตามวันที่",
+      "D": "ไฟล์ CSV ที่บีบอัดและแบ่ง partition ตาม status"
+    },
+    "answerTh": "คำตอบ **B** — รูปแบบ columnar เช่น ORC ลด byte ที่ต้องสแกน และการ partition ตามวันที่ทำให้ Athena ข้าม partition ที่ไม่เกี่ยวข้องกับช่วงวันที่ การเรียงตามประเภทอุปกรณ์ช่วยกรองภายในแต่ละ partition",
+    "distractorsTh": {
+      "A": "Parquet ก็เป็น columnar ที่ดี แต่การ partition ตามประเภทอุปกรณ์ไม่ตรงกับ pattern ที่ใช้กรองช่วงวันที่เป็นหลัก",
+      "C": "CSV เป็นรูปแบบ row-based ที่ต้องสแกนทั้งหมด และการ partition ตามวันที่อย่างเดียวไม่ลด byte ที่สแกนมากพอ",
+      "D": "partition ตาม status ไม่ตรงกับ pattern การกรอง และ CSV ยังสแกนข้อมูลมาก"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon S3 data lake** ที่เก็บข้อมูลดิบและข้อมูลวิเคราะห์ใน S3\n• **Amazon Athena** query ข้อมูลใน S3 ด้วย SQL\n• **Apache ORC / Parquet** รูปแบบ columnar ที่ลดการสแกน\n• **Partitioning** การแบ่งข้อมูลตามคอลัมน์เพื่อให้ข้ามข้อมูลที่ไม่ต้องการได้\n• **Sorting** การเรียงข้อมูลภายในไฟล์เพื่อให้กรองได้เร็วขึ้น",
+    "overviewTh": "ออกแบบให้ตรงกับ pattern การ query:\n1) ใช้รูปแบบ columnar เช่น ORC เพื่อลด byte ที่สแกน\n2) partition ตามวันที่เพราะ query กรองช่วงวันที่บ่อย\n3) เรียงตามประเภทอุปกรณ์ภายใน partition เพื่อกรองเพิ่ม",
+    "overviewFlow": [
+      "ข้อมูล IoT เข้า S3",
+      "แปลงเป็น ORC",
+      "แบ่ง partition ตามวันที่",
+      "เรียงตามประเภทอุปกรณ์",
+      "Athena อ่านเฉพาะส่วนที่ต้องการ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อุปกรณ์ IoT",
+              "tag": "ส่งข้อมูล",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อุปกรณ์หลายล้านเครื่อง",
+                  "detail": "ส่งข้อมูลเป็นระยะ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การจัดเก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 data lake",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ORC partition ตามวันที่",
+                  "detail": "แบ่งตามช่วงวันที่",
+                  "via": "แบ่ง"
+                },
+                {
+                  "title": "เรียงตามประเภทอุปกรณ์",
+                  "detail": "กรองเร็วขึ้นภายในไฟล์",
+                  "via": "เรียง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การวิเคราะห์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Athena",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Amazon Athena",
+                  "detail": "query เฉพาะ partition ที่ต้องการ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ข้อมูลถูกแบ่ง partition และเรียงในไฟล์ ORC",
+        "Athena สแกนเฉพาะข้อมูลที่ต้องการ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "Athena + S3: columnar (ORC/Parquet) ลดการสแกน, partition ตาม pattern การกรองหลัก (วันที่), sort ตามคอลัมน์รอง (ประเภทอุปกรณ์)",
+    "references": [
+      {
+        "label": "Amazon Athena performance tips",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html"
+      },
+      {
+        "label": "Columnar storage formats in Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "IoT",
+      "Amazon S3",
+      "data lake",
+      "Amazon Athena",
+      "device type",
+      "date",
+      "Parquet",
+      "ORC",
+      "CSV",
+      "partitioned",
+      "sorted",
+      "compressed"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "IoT",
+        "meaning": "อุปกรณ์ที่เชื่อมต่ออินเทอร์เน็ตและส่งข้อมูลเซนเซอร์"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บออบเจกต์ที่ใช้เป็น data lake ได้"
+      },
+      {
+        "term": "Data lake",
+        "meaning": "ที่เก็บข้อมูลดิบและข้อมูลวิเคราะห์จำนวนมากในรูปแบบดั้งเดิม"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลใน S3 ด้วย SQL แบบ serverless"
+      },
+      {
+        "term": "Apache Parquet",
+        "meaning": "รูปแบบไฟล์ columnar ที่ลดการสแกนข้อมูล"
+      },
+      {
+        "term": "Apache ORC",
+        "meaning": "รูปแบบไฟล์ columnar ที่ออกแบบมาเพื่อการวิเคราะห์"
+      },
+      {
+        "term": "CSV",
+        "meaning": "รูปแบบไฟล์ข้อความแบบแถวที่อ่านได้ง่าย"
+      },
+      {
+        "term": "Partition",
+        "meaning": "การแบ่งข้อมูลเป็นกลุ่มตามคอลัมน์ เช่น วันที่"
+      },
+      {
+        "term": "Sorted",
+        "meaning": "การเรียงข้อมูลภายในไฟล์ตามคอลัมน์ที่กำหนด"
+      },
+      {
+        "term": "Compressed",
+        "meaning": "การบีบอัดข้อมูลเพื่อลดขนาดไฟล์"
+      }
+    ],
+    "format": 2
+  },
+  "554": {
+    "stemTh": "ทีมเข้ารหัสออบเจกต์ฝั่งไคลเอนต์ก่อนอัปโหลดไปยัง Amazon S3 ด้วย customer managed AWS KMS key การอัปโหลดล้มเหลวด้วย access denied นโยบาย IAM ของ role ที่อัปโหลดอนุญาต s3:PutObject และ kms:Encrypt แต่ยังล้มเหลว สิทธิ์ใดที่ขาดหายไปมีแนวโน้มเป็นสาเหตุมากที่สุด",
+    "optionsTh": {
+      "A": "kms:GetPublicKey",
+      "B": "kms:GetDataKey",
+      "C": "kms:GetKeyPolicy",
+      "D": "kms:GenerateDataKey"
+    },
+    "answerTh": "คำตอบ **D** — การเข้ารหัสฝั่งไคลเอนต์ด้วย KMS ต้องเรียก GenerateDataKey เพื่อขอ data key สำหรับเข้ารหัสแต่ละออบเจกต์ หากไม่มีสิทธิ์นี้การอัปโหลดจะล้มเหลวแม้มี kms:Encrypt แล้ว",
+    "distractorsTh": {
+      "A": "GetPublicKey ใช้กับคีย์แบบอสมมาตรเพื่อดึง public key ไม่ใช่การขอ data key",
+      "B": "GetDataKey ไม่ใช่ operation ของ KMS สำหรับการสร้าง data key ฝั่งไคลเอนต์",
+      "C": "GetKeyPolicy ใช้อ่าน key policy ไม่ได้ใช้เข้ารหัสออบเจกต์"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Client-side encryption** การเข้ารหัสก่อนส่งข้อมูลขึ้นไปยัง S3\n• **AWS KMS** บริการจัดการคีย์การเข้ารหัส\n• **Customer managed key** คีย์ที่ผู้ใช้สร้างและควบคุมเอง\n• **GenerateDataKey** operation ที่สร้าง data key และส่งคืน plaintext และ encrypted copy\n• **Data key** คีย์ที่ใช้เข้ารหัสข้อมูลจริงในแต่ละออบเจกต์",
+    "overviewTh": "การเข้ารหัสฝั่งไคลเอนต์ใช้ data key:\n1) SDK เรียก KMS เพื่อ GenerateDataKey\n2) ใช้ plaintext data key เข้ารหัสออบเจกต์\n3) อัปโหลดออบเจกต์ที่เข้ารหัสแล้วพร้อม encrypted data key\n4) ถ้าไม่มี GenerateDataKey การขอ data key ล้มเหลว",
+    "overviewFlow": [
+      "SDK เรียก GenerateDataKey",
+      "ได้ data key",
+      "เข้ารหัสออบเจกต์ฝั่งไคลเอนต์",
+      "PutObject อัปโหลด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ไคลเอนต์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปพลิเคชัน",
+              "tag": "เข้ารหัสก่อนอัปโหลด",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SDK ฝั่งไคลเอนต์",
+                  "detail": "เรียก KMS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · KMS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS KMS",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "GenerateDataKey",
+                  "detail": "สร้าง data key สำหรับเข้ารหัส",
+                  "via": "ขอ data key"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 object",
+                  "detail": "เก็บออบเจกต์ที่เข้ารหัสแล้ว",
+                  "via": "PutObject"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SDK ขอ data key จาก KMS",
+        "ออบเจกต์ที่เข้ารหัสแล้วถูกอัปโหลด"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "client-side encryption กับ KMS → ต้องมี GenerateDataKey (ไม่ใช่ GetDataKey) นอกเหนือจาก kms:Encrypt",
+    "references": [
+      {
+        "label": "AWS KMS API GenerateDataKey",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKey.html"
+      },
+      {
+        "label": "Client-side encryption with Amazon S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "client-side",
+      "Amazon S3",
+      "AWS KMS",
+      "customer managed",
+      "IAM policy",
+      "s3:PutObject",
+      "kms:Encrypt",
+      "kms:GetPublicKey",
+      "kms:GetDataKey",
+      "kms:GetKeyPolicy",
+      "kms:GenerateDataKey"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Client-side encryption",
+        "meaning": "การเข้ารหัสข้อมูลที่ฝั่งไคลเอนต์ก่อนส่งขึ้นไปเก็บ"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บออบเจกต์ของ AWS"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการคีย์การเข้ารหัสของ AWS"
+      },
+      {
+        "term": "Customer managed key",
+        "meaning": "คีย์ KMS ที่ผู้ใช้สร้างและควบคุม policy เอง"
+      },
+      {
+        "term": "IAM policy",
+        "meaning": "เอกสารกำหนดสิทธิ์ใน IAM"
+      },
+      {
+        "term": "s3:PutObject",
+        "meaning": "สิทธิ์อัปโหลดออบเจกต์เข้า bucket"
+      },
+      {
+        "term": "kms:Encrypt",
+        "meaning": "สิทธิ์ใช้คีย์ KMS เข้ารหัสข้อมูลโดยตรง"
+      },
+      {
+        "term": "kms:GenerateDataKey",
+        "meaning": "สิทธิ์สร้าง data key ที่ใช้เข้ารหัสข้อมูลจริง"
+      },
+      {
+        "term": "kms:GetPublicKey",
+        "meaning": "สิทธิ์ดึง public key ของคีย์แบบอสมมาตร"
+      },
+      {
+        "term": "kms:GetKeyPolicy",
+        "meaning": "สิทธิ์อ่าน key policy ของคีย์"
+      },
+      {
+        "term": "Data key",
+        "meaning": "คีย์ที่ใช้เข้ารหัสข้อมูลจริงหนึ่งชุด"
+      }
+    ],
+    "format": 2
+  },
+  "555": {
+    "stemTh": "บริษัทบริการการเงินใช้ AWS WAF ปกป้องเว็บแอปพลิเคชันหลายบัญชี AWS ที่จัดกลุ่มใน OU ของ AWS Organizations บริษัทต้องการโซลูชันที่อัปเดตและแก้ไข WAF rule ที่ไม่ตรงตามกฎโดยอัตโนมัติในทุกบัญชี และเพิ่มหรือลบบัญชีหรือ OU ออกจากชุด rule ที่จัดการได้ โซลูชันใดมีประสิทธิภาพในการดำเนินงานมากที่สุด",
+    "optionsTh": {
+      "A": "ใช้ **AWS Firewall Manager** จัดการ WAF rule ใช้ Parameter Store เก็บเลขบัญชีและ OU สร้าง cross-account IAM role และใช้ Lambda รับ role เพื่อแก้ไข WAF rule",
+      "B": "ใช้ AWS Control Tower จัดการ WAF rule เก็บเลขบัญชีและ OU ใน Secrets Manager และใช้ Lambda กับ cross-account role",
+      "C": "ใช้ AWS Security Hub จัดการ WAF rule เก็บเลขบัญชีและ OU ใน KMS และใช้ IAM user ในทุกบัญชีสมาชิก",
+      "D": "สร้าง AWS Config rule ระดับ organization ที่กำหนดให้ resource ใน OU ที่เลือกผูกกับ WAF rule ตั้งค่า remediation ด้วย **AWS Systems Manager Automation** และ deploy WAF ด้วย **CloudFormation StackSets** ไปยัง OU เดียวกัน"
+    },
+    "answerTh": "คำตอบ **D** — Config rule ระดับ organization ตรวจหา resource ที่ไม่ตรงตามกฎทั่วทุก OU, Systems Manager Automation แก้ไขโดยอัตโนมัติ และ StackSets deploy การตั้งค่า WAF ไปยัง OU เป้าหมาย การเพิ่มหรือลด OU ทำได้โดยเปลี่ยนเป้าหมาย",
+    "distractorsTh": {
+      "A": "Firewall Manager จัดการ WAF ได้ดี แต่ต้องสร้าง Lambda และ cross-account role เอง เพิ่มภาระการดูแลและการจัดการ credential",
+      "B": "Control Tower ไม่ได้ออกแบบมาเพื่อจัดการ WAF rule และ Secrets Manager ไม่ใช่ที่เก็บรายการ OU สำหรับโซลูชันนี้",
+      "C": "Security Hub รวม finding ด้านความปลอดภัยแต่ไม่ได้จัดการ WAF rule และการใช้ IAM user พร้อม access key เพิ่มความเสี่ยง"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS WAF** firewall ระดับ web application\n• **AWS Config rule** ตรวจสอบว่า resource เป็นไปตามกฎที่กำหนดหรือไม่\n• **Systems Manager Automation** รัน runbook แก้ไขอัตโนมัติ\n• **CloudFormation StackSets** deploy stack ไปยังหลายบัญชีและ Region\n• **AWS Organizations OU** กลุ่มบัญชีที่ใช้เป้าหมายการ deploy และ policy\n• **Remediation** การแก้ไข resource ที่ไม่ตรงตามกฎ",
+    "overviewTh": "โซลูชันเชิงประกาศที่ปรับตาม OU ได้โดยไม่ต้องดูแล credential:\n1) Config rule ระดับ organization ตรวจ WAF ทุก OU\n2) Automation แก้ resource ที่ไม่ตรงตามกฎ\n3) StackSets deploy WAF ไป OU เป้าหมาย และเพิ่มหรือลด OU ได้โดยแก้เป้าหมาย",
+    "overviewFlow": [
+      "Config rule ตรวจ WAF ในทุกบัญชี",
+      "Automation แก้ resource ที่ไม่ตรงกฎ",
+      "StackSets deploy WAF ไป OU",
+      "เพิ่มหรือลด OU โดยแก้เป้าหมาย"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · องค์กร",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Organizations",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "OU หลายแห่ง",
+                  "detail": "กลุ่มบัญชีที่มี WAF"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การตรวจและ deploy",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Config และ StackSets",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Org-wide Config rule",
+                  "detail": "ตรวจ WAF ทุก OU",
+                  "via": "ตรวจ"
+                },
+                {
+                  "title": "CloudFormation StackSets",
+                  "detail": "deploy WAF ไป OU",
+                  "via": "deploy"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · แก้ไข",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Automation",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Systems Manager Automation",
+                  "detail": "แก้ resource ที่ไม่ตรงกฎ",
+                  "via": "แก้ไข"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Config ตรวจ WAF ในทุก OU",
+        "Automation แก้ไขและ StackSets deploy"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ตรวจทั้งองค์กร → org-wide Config rule, แก้อัตโนมัติ → Systems Manager Automation, deploy ไป OU → StackSets (ไม่ต้องเก็บ credential)",
+    "references": [
+      {
+        "label": "AWS Config conformance packs and organization rules",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/config-rule-multi-account-deployment.html"
+      },
+      {
+        "label": "AWS CloudFormation StackSets",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS WAF",
+      "AWS Organizations",
+      "Organization Units",
+      "AWS Firewall Manager",
+      "Systems Manager Parameter Store",
+      "AWS Config rule",
+      "Systems Manager Automation",
+      "CloudFormation StackSets",
+      "AWS Control Tower",
+      "Secrets Manager",
+      "AWS KMS",
+      "AWS Security Hub",
+      "IAM"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS WAF",
+        "meaning": "web application firewall ที่กรอง HTTP request ตามกฎ"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดการหลายบัญชี AWS"
+      },
+      {
+        "term": "Organizational unit (OU)",
+        "meaning": "กลุ่มบัญชีในองค์กรที่ใช้ policy และการ deploy ร่วมกัน"
+      },
+      {
+        "term": "AWS Firewall Manager",
+        "meaning": "บริการจัดการ firewall และ WAF rule ข้ามบัญชี"
+      },
+      {
+        "term": "Parameter Store",
+        "meaning": "บริการเก็บค่าคอนฟิกและพารามิเตอร์ของ Systems Manager"
+      },
+      {
+        "term": "AWS Config rule",
+        "meaning": "กฎตรวจว่า resource เป็นไปตามการตั้งค่าที่กำหนดหรือไม่"
+      },
+      {
+        "term": "Systems Manager Automation",
+        "meaning": "บริการรัน runbook เพื่อแก้ไขหรือจัดการ resource อัตโนมัติ"
+      },
+      {
+        "term": "CloudFormation StackSets",
+        "meaning": "บริการ deploy CloudFormation stack ไปยังหลายบัญชีและ Region"
+      },
+      {
+        "term": "AWS Control Tower",
+        "meaning": "บริการตั้งค่าและกำกับสภาพแวดล้อมหลายบัญชี"
+      },
+      {
+        "term": "Secrets Manager",
+        "meaning": "บริการเก็บและหมุนเวียน secret และ credential"
+      },
+      {
+        "term": "AWS Security Hub",
+        "meaning": "บริการรวม finding ด้านความปลอดภัยจากหลายบริการ"
+      }
+    ],
+    "format": 2
+  },
+  "556": {
+    "stemTh": "บริษัท SaaS เก็บข้อมูลของ tenant ใน Amazon DynamoDB และต้องคิดค่าบริการแต่ละ tenant ตามการใช้ DynamoDB จริง บริษัทได้ข้อมูลค่าใช้จ่ายจาก AWS Cost and Usage Report และ tenant ID ไม่สามารถใช้เป็น cost allocation tag บนตาราง DynamoDB ได้ โซลูชันใดให้การจัดสรรค่าใช้จ่ายต่อ tenant ด้วยการพัฒนาน้อยที่สุด",
+    "optionsTh": {
+      "A": "เปิด DynamoDB Streams และใช้ Lambda บันทึกการใช้งานของแต่ละ tenant",
+      "B": "บันทึก provider ID ของแต่ละคำขอใน CloudWatch Logs ประมาณค่า read และ write capacity unit ของแต่ละ tenant และใช้ **Cost Explorer API** จัดสรรค่าใช้จ่าย DynamoDB",
+      "C": "ใช้ cost allocation tag ที่มี provider ID กับตาราง DynamoDB และใช้ tag นั้นคิดค่าบริการ",
+      "D": "ส่ง custom metric ด้วย PutMetricData ของแต่ละ tenant และเรียกเก็บเงินจาก CloudWatch dashboard"
+    },
+    "answerTh": "คำตอบ **B** — การบันทึกแต่ละคำขอพร้อม tenant ID และประมาณ capacity unit ที่ใช้ทำให้จัดสรรค่าใช้จ่ายร่วมได้ตามสัดส่วน และ Cost Explorer API ให้ยอดรวมที่ต้องแบ่ง",
+    "distractorsTh": {
+      "A": "DynamoDB Streams บันทึกการเปลี่ยนแปลงของ item ไม่ได้บันทึก capacity ที่ใช้ และต้องพัฒนาเพิ่ม",
+      "C": "cost allocation tag ไม่สามารถแยกค่าใช้จ่ายรายหนึ่งตาม tenant บนตารางที่ใช้ร่วมกันได้",
+      "D": "custom metric ต้องสร้างและดูแล pipeline ของ metric เอง และ dashboard ไม่ได้ทำการคิดเงิน"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Cost and Usage Report (CUR)** รายงานค่าใช้จ่ายและการใช้งานละเอียดของ AWS\n• **Cost allocation tag** แท็กที่ใช้แยกค่าใช้จ่ายตามมิติที่กำหนด\n• **Capacity unit (RCU/WCU)** หน่วยการอ่านและเขียนของ DynamoDB\n• **Cost Explorer API** เรียกข้อมูลค่าใช้จ่ายจากโปรแกรม\n• **DynamoDB Streams** บันทึกการเปลี่ยนแปลง item\n• **Tenant** ลูกค้าที่ใช้ระบบร่วมกัน",
+    "overviewTh": "จัดสรรค่าใช้จ่ายร่วมตามการใช้งานจริง:\n1) บันทึก provider ID ของทุกคำขอใน CloudWatch Logs\n2) ประมาณ RCU และ WCU ที่แต่ละ tenant ใช้\n3) ดึงค่าใช้จ่ายรวมจาก Cost Explorer API และแบ่งตามสัดส่วน",
+    "overviewFlow": [
+      "บันทึก provider ID ของคำขอ",
+      "ประมาณ RCU และ WCU ต่อ tenant",
+      "ดึงค่าใช้จ่ายรวมจาก Cost Explorer API",
+      "แบ่งค่าใช้จ่ายตามสัดส่วน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · คำขอ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Tenant",
+              "tag": "ส่งคำขอ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอจาก tenant",
+                  "detail": "มี provider ID"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การบันทึก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudWatch Logs",
+              "tag": "ตามคำตอบ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Log ต่อคำขอ",
+                  "detail": "บันทึก provider ID และ capacity",
+                  "via": "บันทึก"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การคิดค่าใช้จ่าย",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Cost Explorer",
+              "tag": "ตามคำตอบ B",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Cost Explorer API",
+                  "detail": "ยอดค่าใช้จ่ายรวม",
+                  "via": "ดึงยอด"
+                },
+                {
+                  "title": "การแบ่งสัดส่วน",
+                  "detail": "คิดค่าใช้จ่ายต่อ tenant"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอถูกบันทึกพร้อม provider ID",
+        "Cost Explorer ให้ยอดรวมให้แบ่งตามสัดส่วน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "ค่าใช้จ่ายร่วมของ DynamoDB ต่อ tenant → บันทึก provider ID + ประมาณ capacity + Cost Explorer API (tag ใช้กับตารางร่วมไม่ได้)",
+    "references": [
+      {
+        "label": "Cost Explorer API reference",
+        "url": "https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html"
+      },
+      {
+        "label": "DynamoDB read and write capacity",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "DynamoDB",
+      "AWS Cost and Usage Report",
+      "cost allocation tags",
+      "provider ID",
+      "CloudWatch Logs",
+      "Cost Explorer API",
+      "DynamoDB Streams",
+      "PutMetricData",
+      "CloudWatch dashboards",
+      "RCUs",
+      "WCUs"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ key-value และ document ที่จัดการให้"
+      },
+      {
+        "term": "AWS Cost and Usage Report",
+        "meaning": "รายงานค่าใช้จ่ายและการใช้งานละเอียดของ AWS"
+      },
+      {
+        "term": "Cost allocation tags",
+        "meaning": "แท็กที่ใช้แยกค่าใช้จ่ายตามมิติของ resource"
+      },
+      {
+        "term": "Provider ID",
+        "meaning": "ตัวระบุผู้ให้บริการหรือ tenant ที่ใช้ในการบันทึกคำขอ"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "บริการเก็บและวิเคราะห์ log"
+      },
+      {
+        "term": "Cost Explorer API",
+        "meaning": "API สำหรับดึงข้อมูลค่าใช้จ่ายและการใช้งานจากโปรแกรม"
+      },
+      {
+        "term": "DynamoDB Streams",
+        "meaning": "บริการบันทึกการเปลี่ยนแปลง item ของตาราง DynamoDB"
+      },
+      {
+        "term": "PutMetricData",
+        "meaning": "API ที่ส่ง custom metric ไปยัง CloudWatch"
+      },
+      {
+        "term": "RCU (Read capacity unit)",
+        "meaning": "หน่วยความจุสำหรับการอ่านข้อมูลของ DynamoDB"
+      },
+      {
+        "term": "WCU (Write capacity unit)",
+        "meaning": "หน่วยความจุสำหรับการเขียนข้อมูลของ DynamoDB"
+      },
+      {
+        "term": "Tenant",
+        "meaning": "ลูกค้าหรือองค์กรที่ใช้ระบบร่วมกันในโซลูชัน SaaS"
+      }
+    ],
+    "format": 2
+  },
+  "557": {
+    "stemTh": "บริษัทดำเนินแพลตฟอร์มวิดีโอตามความต้องการ (VOD) ที่มีผู้ใช้ประมาณ 1 ล้านคน ไฟล์วิดีโอต้องเก็บอย่างคุ้มค่า และวิดีโอยอดนิยมต้องพร้อมใช้งานทันทีด้วย latency ต่ำ โซลูชันใดตอบโจทย์",
+    "optionsTh": {
+      "A": "เก็บวิดีโอใน **Amazon S3 Intelligent-Tiering** และส่งผ่าน **Amazon CloudFront**",
+      "B": "แปลงวิดีโอด้วย AWS Elemental MediaConvert และแพ็กเกจด้วย AWS Elemental MediaPackage",
+      "C": "เก็บวิดีโอบน Amazon EFS แบบ Intelligent-Tiering และให้บริการจาก EC2",
+      "D": "เก็บวิดีโอบน Amazon EFS Standard พร้อม lifecycle ย้ายไป Infrequent Access และส่งผ่าน CloudFront"
+    },
+    "answerTh": "คำตอบ **A** — S3 Intelligent-Tiering ย้ายออบเจกต์ระหว่าง tier ตามการใช้งานโดยไม่มีเวลารอดึงสำหรับ tier ที่ใช้บ่อย และ CloudFront แคชวิดีโอยอดนิยมที่ edge",
+    "distractorsTh": {
+      "B": "MediaConvert และ MediaPackage แปลงและแพ็กเกจวิดีโอ แต่ไม่ได้เป็นที่เก็บที่คุ้มค่า",
+      "C": "EFS มีค่าใช้จ่ายสูงกว่าสำหรับการเก็บไฟล์ขนาดใหญ่ และการให้บริการจาก EC2 เพิ่มภาระการดูแล",
+      "D": "EFS Standard มีค่าใช้จ่ายสูงกว่า S3 สำหรับการเก็บวิดีโอจำนวนมาก แม้จะมี lifecycle ก็ยังไม่คุ้มค่าเท่า"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **S3 Intelligent-Tiering** ย้ายออบเจกต์อัตโนมัติระหว่าง tier ตามรูปแบบการเข้าถึง\n• **Amazon CloudFront** CDN ที่แคชเนื้อหาที่ edge\n• **AWS Elemental MediaConvert** บริการแปลงไฟล์วิดีโอ\n• **AWS Elemental MediaPackage** บริการแพ็กเกจวิดีโอสำหรับการสตรีม\n• **Amazon EFS** ระบบไฟล์แชร์ที่มีค่าใช้จ่ายสูงกว่า object storage\n• **Video on demand (VOD)** การเล่นวิดีโอตามความต้องการ",
+    "overviewTh": "เก็บที่ราคาประหยัดและส่งผ่าน CDN:\n1) เก็บวิดีโอใน S3 Intelligent-Tiering เพื่อให้ราคาคุ้มค่าตามการใช้งาน\n2) ส่งผ่าน CloudFront ให้วิดีโอยอดนิยมแคชใกล้ผู้ใช้\n3) ได้ latency ต่ำและค่าใช้จ่ายเหมาะสม",
+    "overviewFlow": [
+      "วิดีโอเก็บใน S3 Intelligent-Tiering",
+      "CloudFront แคชที่ edge",
+      "ผู้ใช้ได้รับวิดีโอด้วย latency ต่ำ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ชมวิดีโอ",
+              "tag": "ดูวิดีโอ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ใช้ 1 ล้านคน",
+                  "detail": "ขอวิดีโอ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · CDN",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudFront edge",
+                  "detail": "แคชวิดีโอยอดนิยม",
+                  "via": "แคช"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 Intelligent-Tiering",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไฟล์วิดีโอ",
+                  "detail": "ย้าย tier อัตโนมัติ",
+                  "via": "ส่งไฟล์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFront แคชวิดีโอที่ edge",
+        "ไฟล์ดึงจาก S3 Intelligent-Tiering เมื่อ cache ไม่มี"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "วิดีโอ VOD ที่ราคาคุ้ม + เข้าถึงทันที → S3 Intelligent-Tiering + CloudFront (EFS แพงกว่า MediaConvert ไม่ใช่ที่เก็บ)",
+    "references": [
+      {
+        "label": "S3 Intelligent-Tiering storage class",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering.html"
+      },
+      {
+        "label": "Amazon CloudFront Developer Guide",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "video-on-demand",
+      "Amazon S3 Intelligent-Tiering",
+      "Amazon CloudFront",
+      "AWS Elemental MediaConvert",
+      "AWS Elemental MediaPackage",
+      "Amazon EFS",
+      "Infrequent Access",
+      "EC2",
+      "low latency"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Video-on-demand (VOD)",
+        "meaning": "บริการที่ให้ผู้ใช้เลือกดูวิดีโอตามต้องการ"
+      },
+      {
+        "term": "S3 Intelligent-Tiering",
+        "meaning": "storage class ที่ย้ายออบเจกต์ระหว่าง tier อัตโนมัติตามการเข้าถึง"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่แคชเนื้อหาที่ edge location"
+      },
+      {
+        "term": "AWS Elemental MediaConvert",
+        "meaning": "บริการแปลงไฟล์วิดีโอให้อยู่ในรูปแบบที่ต้องการ"
+      },
+      {
+        "term": "AWS Elemental MediaPackage",
+        "meaning": "บริการแพ็กเกจวิดีโอสำหรับการสตรีม"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "ระบบไฟล์แชร์แบบ NFS ที่จัดการให้"
+      },
+      {
+        "term": "Infrequent Access",
+        "meaning": "tier ที่มีค่าเก็บต่ำกว่าแต่มีค่าเรียกคืนสำหรับข้อมูลที่เข้าถึงไม่บ่อย"
+      },
+      {
+        "term": "Amazon EC2",
+        "meaning": "บริการเครื่องเสมือนที่ผู้ใช้จัดการเอง"
+      },
+      {
+        "term": "Low latency",
+        "meaning": "เวลาหน่วงต่ำ ทำให้การเล่นวิดีโอราบรื่น"
+      }
+    ],
+    "format": 2
+  },
+  "558": {
+    "stemTh": "แอปพลิเคชันทำงานหลัง Application Load Balancer โดยมี EC2 หนึ่ง instance ใน Availability Zone X และสี่ instance ใน Availability Zone Y ปิด cross-zone load balancing อยู่ ข้อความใดอธิบายการกระจาย request ของ load balancer ได้ถูกต้อง",
+    "optionsTh": {
+      "A": "แต่ละ instance ได้รับ 20% ของ request ไม่ว่าจะเปิดหรือปิด cross-zone load balancing",
+      "B": "เมื่อปิด cross-zone load balancing แต่ละ instance ได้รับ 20% ของ request",
+      "C": "เมื่อเปิด cross-zone load balancing instance ใน Availability Zone X ได้รับ 50% ของ request",
+      "D": "เมื่อปิด cross-zone load balancing instance ใน Availability Zone X ได้รับ 50% ของ request และแต่ละ instance ใน Availability Zone Y ได้รับ 12.5%"
+    },
+    "answerTh": "คำตอบ **D** — เมื่อปิด cross-zone load balancing แต่ละ node ของ load balancer ส่ง request เฉพาะไป target ใน AZ ของตนเอง แต่ละ AZ จึงได้สัดส่วนเท่ากัน คือ X ได้ 50% และ Y ได้ 50% แบ่งเป็นสี่ instance ละ 12.5%",
+    "distractorsTh": {
+      "A": "ค่าการกระจายเปลี่ยนไปเมื่อเปิดหรือปิด cross-zone จึงไม่ได้เท่ากันทุกกรณี",
+      "B": "การปิด cross-zone ทำให้การกระจายขึ้นกับจำนวน instance ในแต่ละ AZ ไม่ได้เท่ากันทุกตัว",
+      "C": "เมื่อเปิด cross-zone ทุก instance ได้ 20% เท่ากัน ไม่ใช่ 50% ที่ instance เดียว"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Application Load Balancer** load balancer ระดับ HTTP ที่กระจาย request\n• **Cross-zone load balancing** การกระจาย request ข้ามทุก AZ ที่ลงทะเบียน\n• **Availability Zone (AZ)** ศูนย์ข้อมูลแยกภายใน Region\n• **Target** instance ที่รับ request จาก load balancer\n• **Load balancer node** จุดรับ request ใน AZ หนึ่งๆ",
+    "overviewTh": "คำนวณจาก node ของแต่ละ AZ:\n1) ปิด cross-zone: node ใน AZ X ส่งให้ instance เดียวใน X (50% ของ traffic)\n2) node ใน AZ Y แบ่ง 50% ให้สี่ instance (ละ 12.5%)\n3) เปิด cross-zone: traffic กระจายเท่ากันที่ 20% ต่อ instance",
+    "overviewFlow": [
+      "request เข้า load balancer node แต่ละ AZ",
+      "ปิด cross-zone: node ส่งเฉพาะใน AZ ตนเอง",
+      "AZ X ได้ 50%, AZ Y แบ่ง 12.5% ต่อ instance"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Client",
+              "tag": "ส่ง request",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client",
+                  "detail": "เรียกผ่าน ALB"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ALB",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Load balancer nodes",
+              "tag": "ตามคำตอบ D",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB node ใน AZ X",
+                  "detail": "ส่งให้ instance ใน X",
+                  "via": "ส่ง"
+                },
+                {
+                  "title": "ALB node ใน AZ Y",
+                  "detail": "ส่งให้ instance ใน Y",
+                  "via": "ส่ง"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · instance",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 targets",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "1 instance ใน AZ X",
+                  "detail": "ได้ 50%"
+                },
+                {
+                  "title": "4 instance ใน AZ Y",
+                  "detail": "ละ 12.5%"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ALB node ส่งเฉพาะ target ใน AZ ตนเอง",
+        "สัดส่วน 50% ถึง X และ 50% รวมถึง Y"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "cross-zone ปิด → แต่ละ AZ แบ่ง traffic ของตนเองเท่ากัน (ไม่ใช่รายตัว): X=50%, Y แบ่ง 12.5% ต่อตัว; เปิด → 20% ต่อตัว",
+    "references": [
+      {
+        "label": "Cross-zone load balancing for Application Load Balancers",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/disable-cross-zone-load-balancing.html"
+      },
+      {
+        "label": "Application Load Balancer User Guide",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "EC2",
+      "Availability Zone",
+      "cross-zone load balancing",
+      "load balancer nodes",
+      "targets",
+      "requests"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ระดับ HTTP ที่กระจาย request ตามเส้นทางและเนื้อหา"
+      },
+      {
+        "term": "EC2",
+        "meaning": "บริการเครื่องเสมือนที่ผู้ใช้จัดการเอง"
+      },
+      {
+        "term": "Availability Zone",
+        "meaning": "ศูนย์ข้อมูลแยกอิสระภายใน Region เดียวกัน"
+      },
+      {
+        "term": "Cross-zone load balancing",
+        "meaning": "การกระจาย request ข้ามทุก AZ ที่ลงทะเบียนไว้"
+      },
+      {
+        "term": "Load balancer node",
+        "meaning": "จุดรับและส่งต่อ request ของ load balancer ใน AZ หนึ่ง"
+      },
+      {
+        "term": "Target",
+        "meaning": "ทรัพยากรที่ load balancer ส่ง request ไปให้ เช่น EC2 instance"
+      },
+      {
+        "term": "Request",
+        "meaning": "คำขอ HTTP จากไคลเอนต์ที่เข้ามาที่ load balancer"
+      }
+    ],
+    "format": 2
+  },
+  "559": {
+    "stemTh": "บริษัทการเงินรันแอปพลิเคชันหลายตัวบนหลายบัญชี AWS แต่ละ EC2 instance ติดตั้ง CloudWatch Logs agent แล้ว บริษัทต้องการบัญชี logging กลางที่เก็บเหตุการณ์ความปลอดภัยทั้งหมด และให้ทีมปฏิบัติการวิเคราะห์ได้แบบ near real time ข้ามบัญชี โซลูชันใดตอบโจทย์",
+    "optionsTh": {
+      "A": "สร้าง **Kinesis Data Firehose** delivery stream ในบัญชี logging, ทำ subscription filter ให้ CloudWatch Logs ของบัญชีแอปส่งเข้า stream นี้ และเก็บ log ใน S3 bucket ของบัญชี logging",
+      "B": "สร้าง IAM role ในแต่ละบัญชีแอปเพื่อดู CloudWatch Logs และใช้ Lambda ส่งออกข้อมูลทุกชั่วโมงไปยัง S3 ของบัญชี logging",
+      "C": "ส่งต่อ CloudWatch Logs stream จากแต่ละบัญชีแอปไปยังบัญชี logging และ subscribe Firehose ไปยัง Amazon EventBridge events แล้วเก็บไป S3",
+      "D": "ตั้งค่า CloudWatch Logs agent ให้ส่งไปยัง Firehose ในบัญชี logging และใช้ Lambda อ่าน stream แล้วเขียนไป S3"
+    },
+    "answerTh": "คำตอบ **A** — subscription filter ส่ง log event จากบัญชีแอปไปยัง Firehose ในบัญชี logging แบบเกือบเรียลไทม์ และ Firehose ส่งต่อไปยัง S3 ได้ทันที การส่งออกทุกชั่วโมงทำให้เกิดความหน่วง",
+    "distractorsTh": {
+      "B": "การส่งออกทุกชั่วโมงทำให้ข้อมูลมาถึงช้า และการ export ด้วย Lambda ไม่ใช่การสตรีมแบบเรียลไทม์",
+      "C": "EventBridge ไม่ใช่แหล่งสตรีม log ของ CloudWatch Logs ทำให้เส้นทางนี้ใช้ไม่ได้",
+      "D": "CloudWatch Logs agent ส่งไป CloudWatch Logs โดยตรง และการเพิ่ม Lambda ระหว่างทางเพิ่มความซับซ้อนโดยไม่จำเป็น"
+    },
+    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **CloudWatch Logs subscription filter** ส่ง log event แบบเรียลไทม์ไปยังปลายทาง\n• **Kinesis Data Firehose** ส่งข้อมูลสตรีมไปยัง S3 โดยจัดการการ scale ให้\n• **Centralized logging account** บัญชีกลางที่เก็บ log จากหลายบัญชี\n• **CloudWatch Logs agent** ส่งไฟล์ log จาก EC2 ไปยัง CloudWatch Logs\n• **Near real time** การส่งข้อมูลที่เกือบทันทีหลังเกิดเหตุการณ์",
+    "overviewTh": "ตั้งบัญชี logging เป็นปลายทางกลาง:\n1) สร้าง Firehose ในบัญชี logging ที่ส่งไปยัง S3\n2) ตั้ง subscription filter ในบัญชีแอปให้ส่ง log event ไปยัง Firehose\n3) ทีมปฏิบัติการวิเคราะห์ข้อมูลจาก S3 และ log ที่รวมศูนย์",
+    "overviewFlow": [
+      "CloudWatch Logs ในบัญชีแอปมี log",
+      "subscription filter ส่ง log event",
+      "Firehose ในบัญชี logging รับ",
+      "Firehose เก็บใน S3"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · บัญชีแอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "บัญชีแอปพลิเคชัน",
+              "tag": "หลายบัญชี",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "CloudWatch Logs",
+                  "detail": "มี log จาก EC2",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การสตรีม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "บัญชี logging",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Subscription filter",
+                  "detail": "ส่ง log event เกือบเรียลไทม์",
+                  "via": "สตรีม"
+                },
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "รับและส่งต่อ log",
+                  "via": "ส่งต่อ"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การเก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 ของบัญชี logging",
+              "tag": "ตามคำตอบ A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บ log ที่รวมศูนย์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "subscription filter ส่ง log event ไป Firehose",
+        "Firehose เก็บ log ใน S3 ของบัญชี logging"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+    },
+    "memoryTipTh": "log รวมศูนย์ข้ามบัญชีแบบเรียลไทม์ → CloudWatch Logs subscription filter ไป Firehose ในบัญชี logging แล้วเก็บใน S3 (ไม่มี EventBridge และไม่ export ทุกชั่วโมง)",
+    "references": [
+      {
+        "label": "Real-time processing of log data with subscriptions",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html"
+      },
+      {
+        "label": "Amazon Kinesis Data Firehose Developer Guide",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudWatch Logs agent",
+      "EC2",
+      "AWS accounts",
+      "centralized",
+      "security events",
+      "near-real-time",
+      "Kinesis Data Firehose",
+      "subscription filters",
+      "Amazon S3",
+      "EventBridge",
+      "Lambda",
+      "IAM role",
+      "hourly"
+    ],
+    "sourceGlossaryTh": [
+      {
+        "term": "CloudWatch Logs agent",
+        "meaning": "ซอฟต์แวร์ที่ส่งไฟล์ log จาก EC2 ไป CloudWatch Logs"
+      },
+      {
+        "term": "EC2",
+        "meaning": "บริการเครื่องเสมือนที่ผู้ใช้จัดการเอง"
+      },
+      {
+        "term": "Centralized logging account",
+        "meaning": "บัญชีกลางที่เก็บ log จากหลายบัญชีไว้ในที่เดียว"
+      },
+      {
+        "term": "Kinesis Data Firehose",
+        "meaning": "บริการส่งข้อมูลสตรีมไปยังปลายทาง เช่น S3 โดยจัดการการ scale ให้"
+      },
+      {
+        "term": "Subscription filter",
+        "meaning": "กลไกที่ส่ง log event จาก CloudWatch Logs ไปยังปลายทางแบบเรียลไทม์"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการจัดเก็บออบเจกต์ของ AWS"
+      },
+      {
+        "term": "Amazon EventBridge",
+        "meaning": "บริการ event bus สำหรับส่งเหตุการณ์ระหว่างบริการ"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ชุดสิทธิ์ที่ผู้ใช้หรือบริการรับมาใช้ชั่วคราว"
+      },
+      {
+        "term": "Near real time",
+        "meaning": "การส่งข้อมูลที่เกือบทันทีหลังเกิดเหตุการณ์"
+      },
+      {
+        "term": "Security events",
+        "meaning": "เหตุการณ์ที่เกี่ยวกับความปลอดภัยที่บันทึกไว้ใน log"
+      }
+    ],
+    "format": 2
+  }
+}
