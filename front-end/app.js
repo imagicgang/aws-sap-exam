@@ -16,7 +16,7 @@ themeButton.addEventListener("click", () => {
 });
 
 const SESSION_KEY = "sap-c02-practice-session-v1";
-const response = await fetch("/data/questions.json?v=answers-135-361-414-526");
+const response = await fetch("/data/questions.json?v=practice-mode-1");
 if (!response.ok) throw new Error("โหลดคลังข้อสอบไม่สำเร็จ");
 const questions = await response.json();
 const byId = new Map(questions.map((q) => [q.id, q]));
@@ -34,6 +34,11 @@ function loadSession() {
 }
 function validId(id) { return Number.isInteger(id) && id >= 1 && id <= questions.length; }
 let session = loadSession();
+const PRACTICE_KEY = "sap-practice-mode";
+let practiceMode = (() => { try { return localStorage.getItem(PRACTICE_KEY) === "on"; } catch { return false; } })();
+// Practice mode hides answers saved before this page load; `attemptedThisLoad` keeps answers made in this visit visible.
+const hiddenPrior = new Set();
+const attemptedThisLoad = new Set();
 const cloudAuth = await createAuth(await loadAuthConfig());
 let cloudReady = false;
 let syncTimer;
@@ -141,6 +146,15 @@ function responseFor(id) {
   return { ...response, correct: Boolean(response.submitted && question && exactMatch(response.selected, question.answers)) };
 }
 function exactMatch(a, b) { return a.length === b.length && a.every((x) => b.includes(x)); }
+function markEntry(id) {
+  if (!practiceMode || attemptedThisLoad.has(id)) return;
+  const stored = session.responses[id];
+  if (stored?.submitted || stored?.selected?.length) hiddenPrior.add(id);
+}
+function displayResponseFor(id) {
+  if (practiceMode && hiddenPrior.has(id)) return { selected: [], submitted: false, correct: false };
+  return responseFor(id);
+}
 
 function renderGrid() {
   const frag = document.createDocumentFragment();
@@ -337,7 +351,7 @@ function render() {
   }
   el("ai-context-label").textContent = `ถามเพิ่มเติมเกี่ยวกับข้อ ${q.label || q.id} ได้เลย`;
   renderAIChat();
-  const r = responseFor(q.id);
+  const r = displayResponseFor(q.id);
   const letters = q.options.map((o) => o.letter);
   el("question-position").textContent = q.label ? `QUESTION ${q.label} (ลำดับ ${q.id}) OF ${questions.length}` : `QUESTION ${q.id} OF ${questions.length}`;
   el("question-number").textContent = `QUESTION ${q.label || String(q.id).padStart(3, "0")}`;
@@ -367,7 +381,8 @@ function render() {
     input.checked = selected;
     input.disabled = r.submitted;
     input.addEventListener("change", () => {
-      const current = responseFor(q.id);
+      const current = displayResponseFor(q.id);
+      hiddenPrior.delete(q.id);
       if (input.type === "radio") current.selected = [option.letter];
       else current.selected = input.checked ? [...current.selected, option.letter] : current.selected.filter((x) => x !== option.letter);
       current.submitted = false;
@@ -393,6 +408,7 @@ function render() {
 function goTo(id) {
   if (!validId(id)) return;
   session.current = id;
+  markEntry(id);
   save();
   history.replaceState(null, "", `?q=${id}`);
   render();
@@ -405,6 +421,8 @@ el("submit-button").addEventListener("click", () => {
   if (r.selected.length !== q.selectCount) return;
   r.submitted = true;
   r.correct = exactMatch(r.selected, q.answers);
+  hiddenPrior.delete(q.id);
+  attemptedThisLoad.add(q.id);
   session.responses[q.id] = r;
   save(); render();
   if (q.id < questions.length) el("next-button").focus({ preventScroll: true });
@@ -480,4 +498,19 @@ document.addEventListener("keydown", (event) => {
   if (event.altKey && event.key === "ArrowRight" && session.current < questions.length) goTo(session.current + 1);
   if (event.altKey && event.key === "ArrowLeft" && session.current > 1) goTo(session.current - 1);
 });
+const practiceButton = el("practice-toggle");
+function syncPracticeButton() {
+  practiceButton.textContent = practiceMode ? "โหมดฝึก: เปิด" : "โหมดฝึก: ปิด";
+  practiceButton.setAttribute("aria-pressed", String(practiceMode));
+}
+practiceButton.addEventListener("click", () => {
+  practiceMode = !practiceMode;
+  try { localStorage.setItem(PRACTICE_KEY, practiceMode ? "on" : "off"); } catch (_) {}
+  syncPracticeButton();
+  hiddenPrior.clear();
+  markEntry(session.current);
+  render();
+});
+syncPracticeButton();
+markEntry(session.current);
 render();
