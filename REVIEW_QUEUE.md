@@ -45,6 +45,13 @@
 | 453 | A | A หรือ B (ยืนยันไม่ได้) | เฉลย A สร้าง IAM role ใหม่และแผน backup ใหม่ แต่ AWS Backup ใช้ service-linked role AWSServiceRoleForBackup อยู่แล้ว ตัวเลือก 1 ใช้ role นั้นและตั้ง cron ทุก 30 นาที ซึ่งตอบ RPO 100 นาทีได้เช่นกันและไม่ต้องสร้าง role ใหม่ ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (ยังเป็น note format เก่า ยังไม่แทนที่) |
 | 479 | A | A หรือ C (ยืนยันไม่ได้) | เฉลย A ให้ ticketing service รับและส่งต่อ traffic ของ waiting room เอง จึงยังไม่แยกโหลดของ waiting room ออกจาก ticketing service ตัวเลือก C แยกที่ CloudFront แต่ CloudFront function เลือก origin ไม่ได้เอง ต้องตรวจ PDF ต้นฉบับ | รอตรวจ (มี note format 2 เดิมอยู่ ยังไม่แก้ ตรวจก่อนใช้) |
 
+## A3. ชุด A (A1–A30, id 530–559 — แทนที่ด้วยโจทย์จาก exambanks-v2 part-1 แล้ว)
+
+| ข้อ | เฉลยปัจจุบัน | เหตุผลที่ข้าม / สงสัย | สถานะ |
+|---:|:---:|---|---|
+| A12 (id 541) | A | ตัวเลือกในไฟล์ต้นทางผิด: ตัวเลือก A ระบุว่าเมื่อปิด cross-zone instance ใน AZ X "ไม่ได้รับทราฟฟิก และแต่ละ instance ใน AZ Y ได้ 25%" ซึ่งไม่ตรงกับพฤติกรรมจริงของ ALB (ปิด cross-zone: X ได้ 50%, Y ได้ 12.5% ต่อตัว) ส่วนตัวเลือก B กับ C มีข้อความเหมือนกันทุกตัวอักษร คำอธิบายในไฟล์ต้นทางระบุว่าเฉลย A หมายถึง "เปิด: 20% ทุกตัว / ปิด: 50% และ 12.5%" น่าจะเป็นข้อความตัวเลือกที่ถอดผิด ไม่ได้แก้เองเพราะต้องเปลี่ยนตัวเลข (กฎหัวข้อ 7) https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html | ข้าม ไม่มี note format 2 รอ William ยืนยันข้อความตัวเลือก A/B/C |
+| A18 (id 547) | B | เฉลยตามไฟล์ต้นทาง (คำตอบที่ทำเครื่องหมายว่าถูก) แต่ AWS Firewall Manager คือบริการที่ออกแบบมาจัดการ WAF rule ข้าม organization และ auto-remediate ตัวเลือก C เอ่ยถึง Firewall Manager แต่ผนวก Lambda/cross-account role ที่ไม่จำเป็น จึงทำ note ตามเฉลย B และใส่ `sourceCaveatTh` ไว้ https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html | ทำ note แล้ว (ตามเฉลย B) ขอให้ตรวจ |
+
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
 ### B1. รอบ 475–529 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
