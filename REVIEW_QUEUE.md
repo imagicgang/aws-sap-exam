@@ -52,6 +52,28 @@
 | A12 (id 541) | A | ตัวเลือกในไฟล์ต้นทางผิด: ตัวเลือก A ระบุว่าเมื่อปิด cross-zone instance ใน AZ X "ไม่ได้รับทราฟฟิก และแต่ละ instance ใน AZ Y ได้ 25%" ซึ่งไม่ตรงกับพฤติกรรมจริงของ ALB (ปิด cross-zone: X ได้ 50%, Y ได้ 12.5% ต่อตัว) ส่วนตัวเลือก B กับ C มีข้อความเหมือนกันทุกตัวอักษร คำอธิบายในไฟล์ต้นทางระบุว่าเฉลย A หมายถึง "เปิด: 20% ทุกตัว / ปิด: 50% และ 12.5%" น่าจะเป็นข้อความตัวเลือกที่ถอดผิด ไม่ได้แก้เองเพราะต้องเปลี่ยนตัวเลข (กฎหัวข้อ 7) https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html | ข้าม ไม่มี note format 2 รอ William ยืนยันข้อความตัวเลือก A/B/C |
 | A18 (id 547) | B | เฉลยตามไฟล์ต้นทาง (คำตอบที่ทำเครื่องหมายว่าถูก) แต่ AWS Firewall Manager คือบริการที่ออกแบบมาจัดการ WAF rule ข้าม organization และ auto-remediate ตัวเลือก C เอ่ยถึง Firewall Manager แต่ผนวก Lambda/cross-account role ที่ไม่จำเป็น จึงทำ note ตามเฉลย B และใส่ `sourceCaveatTh` ไว้ https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html | ทำ note แล้ว (ตามเฉลย B) ขอให้ตรวจ |
 
+## A4. ชุด B (B1–B75 = id 560–634) และ C (C1–C75 = id 635–709) — ทำ note ครบ 150 ข้อ แต่ควรตรวจเฉลยบางข้อเพิ่ม
+
+ทุกข้อใช้เฉลยจากไฟล์ต้นทาง (part-2, part-3) และ note ทำครบ format 2 แล้ว ข้อด้านล่างคือข้อที่เฉลยหรือข้อความตัวเลือกน่าสงสัย หรือทำ note ตามเฉลยแต่มี nuance ที่ควรตรวจกับ PDF ต้นฉบับ (ดู `sourceCaveatTh` ของแต่ละข้อ)
+
+| id | ข้อ | เฉลยปัจจุบัน | เหตุผลที่ควรตรวจ | สถานะ |
+|---:|---|:---:|---|---|
+| 589 | B30 | B, C | S3 Select ScanRange ระบุว่าใช้กับ CSV/JSON/Parquet ไม่ใช่ไฟล์ทั่วไป จึงน่าสงสัยว่า B ควรเป็นเฉลยหรือไม่ | ทำ note แล้ว ขอให้ตรวจ |
+| 594 | B35 | A, B | ข้อ A อ้างว่า CloudFront เร่งการอัปโหลด ซึ่งไม่ตรงกับการใช้งานทั่วไปของ CloudFront | ทำ note แล้ว ขอให้ตรวจ |
+| 607 | B48 | B, E | instance store ไม่คงทนเมื่อ instance หยุด ควรตรวจว่าเฉลย E เหมาะกับโจทย์ชั้นบริการหรือไม่ | ทำ note แล้ว ขอให้ตรวจ |
+| 624 | B65 | B, E | เฉลยไม่ตรงกับข้อ C ที่ execution log ก็ช่วยได้เช่นกัน | ทำ note แล้ว ขอให้ตรวจ |
+| 642 | C8 | B | ตัวเลือก B และ C ใกล้เคียงกันมาก ทำ note ตาม B | ทำ note แล้ว ขอให้ตรวจ |
+| 652 | C18 | A | การใช้ inbound endpoint กับ private hosted zone ควรตรวจกับเอกสาร | ทำ note แล้ว |
+| 658 | C24 | D | ตามเฉลยใช้ NLB หน้า ALB เพื่อ static IP ขณะที่ Global Accelerator (A) เป็นทางเลือกที่ AWS แนะนำมากกว่า | ทำ note แล้ว ขอให้ตรวจ |
+| 670 | C36 | A | S3 event notification ไม่ได้ตอบ replication timing โดยตรง EventBridge (B) น่าจะถูกต้องกว่า | ทำ note แล้ว ขอให้ตรวจ |
+| 692 | C58 | A, C | ข้อ C ("DynamoDB เท่านั้นสำหรับ checkpoint") ควรตรวจกับเอกสาร KCL ปัจจุบัน | ทำ note แล้ว ขอให้ตรวจ |
+| 705 | C71 | B, E | ข้อ B อ้างเงื่อนไข public IP สำหรับ private zone ควรตรวจกับเอกสาร | ทำ note แล้ว |
+| 706 | C72 | B | เลือก S3 Standard สำหรับข้อมูล 24 ชั่วโมง ควรตรวจกับราคาจริง | ทำ note แล้ว |
+| 633 | B74 | B, C, D | ข้อ E ในตัวเลือกมีข้อความที่ควรตรวจกับเอกสาร Lambda | ทำ note แล้ว ขอให้ตรวจ |
+| 654 | C20 | C, D | เลือก S3 Standard-IA + Athena ไม่ใช่ Redshift Spectrum ตามที่เฉลยแนะนำ | ทำ note แล้ว ขอให้ตรวจ |
+
+ข้อสังเกตอื่น: note ของข้อ 530–559 (A-set) และ 560–709 ยังมีคำอธิบาย (`explanation`) เป็นภาษาอังกฤษที่เขียนใหม่ ส่วนคำแปลไทยทั้งหมดมาจากไฟล์ต้นทาง/เขียนใหม่
+
 ## B. Typo ในโจทย์ที่แก้แล้ว (แก้ใน exam-banks.md)
 
 ### B1. รอบ 475–529 (แก้ใน exam-banks.md แล้ว และ regenerate questions.json แล้ว)
