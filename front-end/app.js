@@ -36,8 +36,10 @@ function loadSession() {
 }
 function validId(id) { return Number.isInteger(id) && id >= 1 && id <= questions.length; }
 let session = loadSession();
-const PRACTICE_KEY = "sap-practice-mode";
-let practiceMode = (() => { try { return localStorage.getItem(PRACTICE_KEY) === "on"; } catch { return false; } })();
+const VIEW_KEY = "sap-view-mode";
+const VIEW_MODES = ["answer", "normal", "practice"];
+// answer = เฉลยทันที (ค่าเริ่มต้น), normal = แสดงผลที่เคยทำ, practice = ซ่อนผลเดิมจนกว่าจะทำซ้ำ
+let viewMode = (() => { try { const v = localStorage.getItem(VIEW_KEY); return VIEW_MODES.includes(v) ? v : "answer"; } catch { return "answer"; } })();
 // Practice mode hides answers saved before this page load; `attemptedThisLoad` keeps answers made in this visit visible.
 const hiddenPrior = new Set();
 const attemptedThisLoad = new Set();
@@ -149,12 +151,16 @@ function responseFor(id) {
 }
 function exactMatch(a, b) { return a.length === b.length && a.every((x) => b.includes(x)); }
 function markEntry(id) {
-  if (!practiceMode || attemptedThisLoad.has(id)) return;
+  if (viewMode !== "practice" || attemptedThisLoad.has(id)) return;
   const stored = session.responses[id];
   if (stored?.submitted || stored?.selected?.length) hiddenPrior.add(id);
 }
+function answerView(id) {
+  const s = responseFor(id);
+  return { ...s, submitted: true, correct: exactMatch(s.selected, byId.get(id).answers) };
+}
 function displayResponseFor(id) {
-  if (practiceMode && hiddenPrior.has(id)) return { selected: [], submitted: false, correct: false };
+  if (viewMode === "practice" && hiddenPrior.has(id)) return { selected: [], submitted: false, correct: false };
   return responseFor(id);
 }
 
@@ -353,7 +359,8 @@ function render() {
   }
   el("ai-context-label").textContent = `ถามเพิ่มเติมเกี่ยวกับข้อ ${q.label || q.id} ได้เลย`;
   renderAIChat();
-  const r = displayResponseFor(q.id);
+  const stored = responseFor(q.id);
+  const r = viewMode === "answer" ? answerView(q.id) : displayResponseFor(q.id);
   const letters = q.options.map((o) => o.letter);
   el("question-position").textContent = q.label ? `QUESTION ${q.label} (ลำดับ ${q.id}) OF ${questions.length}` : `QUESTION ${q.id} OF ${questions.length}`;
   el("question-number").textContent = `QUESTION ${q.label || String(q.id).padStart(3, "0")}`;
@@ -362,7 +369,7 @@ function render() {
   el("select-hint").textContent = q.selectCount > 1 ? `เลือกให้ครบ ${q.selectCount} ข้อจึงจะส่งคำตอบได้` : "เลือกคำตอบที่ถูกต้องที่สุดหนึ่งข้อ";
   el("source-warning").textContent = q.sourceNote || "";
   el("source-warning").classList.toggle("hidden", !q.sourceNote);
-  el("answered-badge").classList.toggle("hidden", !r.submitted);
+  el("answered-badge").classList.toggle("hidden", !stored.submitted);
   el("reset-question-button").classList.toggle("hidden", !r.selected.length);
   el("nav-current").textContent = q.label || q.id;
   el("previous-button").disabled = q.id === 1;
@@ -401,7 +408,7 @@ function render() {
     label.append(input, mark, text);
     optionContainer.append(label);
   });
-  el("selection-note").textContent = r.submitted ? "ส่งคำตอบแล้ว · คำตอบถูกไฮไลต์สีเขียว" : r.selected.length ? `เลือกแล้ว ${r.selected.length}${q.selectCount > 1 ? ` / ${q.selectCount}` : ""} คำตอบ` : "เลือกคำตอบเพื่อเริ่มทำข้อนี้";
+  el("selection-note").textContent = viewMode === "answer" ? "โหมดเฉลย · คำตอบที่ถูกไฮไลต์สีเขียว" : r.submitted ? "ส่งคำตอบแล้ว · คำตอบถูกไฮไลต์สีเขียว" : r.selected.length ? `เลือกแล้ว ${r.selected.length}${q.selectCount > 1 ? ` / ${q.selectCount}` : ""} คำตอบ` : "เลือกคำตอบเพื่อเริ่มทำข้อนี้";
   el("submit-button").disabled = r.submitted || r.selected.length !== q.selectCount;
   renderReview(q, r);
   renderGrid();
@@ -500,19 +507,29 @@ document.addEventListener("keydown", (event) => {
   if (event.altKey && event.key === "ArrowRight" && session.current < questions.length) goTo(session.current + 1);
   if (event.altKey && event.key === "ArrowLeft" && session.current > 1) goTo(session.current - 1);
 });
-const practiceButton = el("practice-toggle");
-function syncPracticeButton() {
-  practiceButton.textContent = practiceMode ? "โหมดฝึก: เปิด" : "โหมดฝึก: ปิด";
-  practiceButton.setAttribute("aria-pressed", String(practiceMode));
-}
-practiceButton.addEventListener("click", () => {
-  practiceMode = !practiceMode;
-  try { localStorage.setItem(PRACTICE_KEY, practiceMode ? "on" : "off"); } catch (_) {}
-  syncPracticeButton();
+const viewButtons = [...document.querySelectorAll(".view-mode-btn")];
+const syncViewButtons = () => viewButtons.forEach((btn) => btn.setAttribute("aria-checked", String(btn.dataset.mode === viewMode)));
+viewButtons.forEach((btn) => btn.addEventListener("click", () => {
+  viewMode = VIEW_MODES.includes(btn.dataset.mode) ? btn.dataset.mode : "answer";
+  try { localStorage.setItem(VIEW_KEY, viewMode); } catch (_) {}
+  syncViewButtons();
   hiddenPrior.clear();
   markEntry(session.current);
   render();
+}));
+syncViewButtons();
+const menuToggle = document.getElementById("menu-toggle");
+const topbarMenu = document.getElementById("topbar-menu");
+const setMenuOpen = (open) => {
+  topbarMenu.classList.toggle("is-open", open);
+  menuToggle.setAttribute("aria-expanded", String(open));
+};
+menuToggle.addEventListener("click", (event) => {
+  event.stopPropagation();
+  setMenuOpen(!topbarMenu.classList.contains("is-open"));
 });
-syncPracticeButton();
+document.addEventListener("click", (event) => {
+  if (!topbarMenu.contains(event.target)) setMenuOpen(false);
+});
 markEntry(session.current);
 render();
