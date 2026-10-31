@@ -120,6 +120,8 @@ def main() -> None:
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     for q in questions:
+        if q["id"] >= 530:
+            q["label"] = f"A{q['id'] - 529}"
         note = study_notes.get(str(q["id"]))
         if note:
             q["study"] = note

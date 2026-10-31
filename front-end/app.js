@@ -150,8 +150,8 @@ function renderGrid() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `q-chip${q.id === session.current ? " current" : ""}${r.submitted ? (r.correct ? " correct" : " wrong") : ""}`;
-    btn.textContent = q.id;
-    btn.setAttribute("aria-label", `ข้อ ${q.id}${r.submitted ? r.correct ? " ตอบถูก" : " ตอบผิด" : r.selected.length ? " เลือกคำตอบแล้ว" : " ยังไม่ทำ"}`);
+    btn.textContent = q.label || q.id;
+    btn.setAttribute("aria-label", `ข้อ ${q.label || q.id}${r.submitted ? r.correct ? " ตอบถูก" : " ตอบผิด" : r.selected.length ? " เลือกคำตอบแล้ว" : " ยังไม่ทำ"}`);
     btn.setAttribute("aria-current", q.id === session.current ? "true" : "false");
     btn.addEventListener("click", () => goTo(q.id));
     frag.append(btn);
@@ -335,12 +335,12 @@ function render() {
     aiMessages.splice(0, aiMessages.length);
     aiError = "";
   }
-  el("ai-context-label").textContent = `ถามเพิ่มเติมเกี่ยวกับข้อ ${q.id} ได้เลย`;
+  el("ai-context-label").textContent = `ถามเพิ่มเติมเกี่ยวกับข้อ ${q.label || q.id} ได้เลย`;
   renderAIChat();
   const r = responseFor(q.id);
   const letters = q.options.map((o) => o.letter);
-  el("question-position").textContent = `QUESTION ${q.id} OF ${questions.length}`;
-  el("question-number").textContent = `QUESTION ${String(q.id).padStart(3, "0")}`;
+  el("question-position").textContent = q.label ? `QUESTION ${q.label} (ลำดับ ${q.id}) OF ${questions.length}` : `QUESTION ${q.id} OF ${questions.length}`;
+  el("question-number").textContent = `QUESTION ${q.label || String(q.id).padStart(3, "0")}`;
   el("question-stem").textContent = q.stem;
   el("question-type").textContent = q.selectCount > 1 ? `เลือก ${q.selectCount} คำตอบ` : "เลือก 1 คำตอบ";
   el("select-hint").textContent = q.selectCount > 1 ? `เลือกให้ครบ ${q.selectCount} ข้อจึงจะส่งคำตอบได้` : "เลือกคำตอบที่ถูกต้องที่สุดหนึ่งข้อ";
@@ -348,7 +348,7 @@ function render() {
   el("source-warning").classList.toggle("hidden", !q.sourceNote);
   el("answered-badge").classList.toggle("hidden", !r.submitted);
   el("reset-question-button").classList.toggle("hidden", !r.selected.length);
-  el("nav-current").textContent = q.id;
+  el("nav-current").textContent = q.label || q.id;
   el("previous-button").disabled = q.id === 1;
   el("next-button").disabled = q.id === questions.length;
 
