@@ -1,0 +1,1528 @@
+{
+  "690": {
+    "stemTh": "บริษัทสื่อใช้ Amazon S3 เป็นพื้นฐานของบริการที่ลูกค้าอัปโหลดและดูไฟล์มีเดียได้ทันที ปัจจุบันไฟล์ของลูกค้าทั้งหมดถูกอัปโหลดตรงเข้าไปยัง S3 bucket เดียว ทีมผู้ดูแลระบบพบปัญหาการขยายตัว การอัปโหลดของลูกค้าล้มเหลวช่วง peak ที่มากกว่า 5,000 request ต่อวินาที\nวิธีใดที่ประหยัดทรัพยากรและคุ้มค่าที่สุดในการแก้ปัญหานี้?",
+    "optionsTh": {
+      "A": "เปลี่ยนสถาปัตยกรรมแอปให้สร้าง **prefix** เฉพาะลูกค้าภายใน **bucket** เดียว แล้วอัปโหลดไฟล์รายวันไปยัง **prefix** เหล่านั้น",
+      "B": "เปลี่ยนสถาปัตยกรรมแอปให้ใช้ **S3 Glacier Deep Archive storage class**",
+      "C": "เปลี่ยนสถาปัตยกรรมแอปให้สร้าง **S3 bucket** ใหม่สำหรับลูกค้าแต่ละราย และอัปโหลดไฟล์ของลูกค้าแต่ละรายลง **bucket** ของตน",
+      "D": "เปลี่ยนสถาปัตยกรรมแอปให้สร้าง **S3 bucket** ใหม่สำหรับข้อมูลของแต่ละวัน และอัปโหลดไฟล์รายวันลง **bucket** ของวันนั้น"
+    },
+    "answerTh": "คำตอบ **A** — **S3** กระจายความจุ **request** ตาม **key prefix** การใช้ **prefix** หลายชุดภายใน **bucket** เดียวเพิ่มอัตรา **request** ที่รองรับได้ จึงแก้ปัญหา **peak** โดยไม่ต้องสร้าง **bucket** จำนวนมาก",
+    "distractorsTh": {
+      "B": "**Glacier Deep Archive** เหมาะกับการเก็บถาวรที่เข้าถึงน้อย ไม่ได้เพิ่มความเร็วการอัปโหลด",
+      "C": "**bucket** ต่อลูกค้าเพิ่มภาระการจัดการและมีขีดจำกัดจำนวน **bucket** ต่อบัญชี",
+      "D": "**bucket** ต่อวันเพิ่มภาระการจัดการและไม่ได้แก้ปัญหาอัตรา **request** ของ **prefix** ที่ร้อนที่สุด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Key prefix** → กระจายความจุ **request**\n• **Customer-specific prefix** → เพิ่ม **throughput**\n• **Glacier Deep Archive** → **archive** ไม่ใช่การเขียนเร็ว\n• ตัวหลอก: **bucket** ต่อลูกค้า, **bucket** ต่อวัน, **Glacier Deep Archive**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 request rate",
+        "meaning": "อัตรา request ที่ S3 รองรับต่อ prefix"
+      },
+      {
+        "term": "Key prefix",
+        "meaning": "คำนำหน้า object key ที่ใช้กระจายโหลด"
+      },
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "ชั้น archive ราคาต่ำมาก"
+      },
+      {
+        "term": "Hot prefix",
+        "meaning": "prefix ที่ถูกเขียนหนักพร้อมกัน"
+      },
+      {
+        "term": "Customer-specific prefix",
+        "meaning": "prefix แยกตามลูกค้า"
+      },
+      {
+        "term": "Upload throughput",
+        "meaning": "จำนวนการอัปโหลดต่อวินาที"
+      },
+      {
+        "term": "Peak traffic",
+        "meaning": "ช่วงโหลดสูงสุด"
+      },
+      {
+        "term": "Bucket limit",
+        "meaning": "ข้อจำกัดจำนวน bucket ต่อบัญชี"
+      },
+      {
+        "term": "Media files",
+        "meaning": "ไฟล์สื่อ เช่น วิดีโอและภาพ"
+      }
+    ],
+    "overviewTh": "กระจายโหลดการอัปโหลดด้วย prefix:\n1) สร้าง prefix เฉพาะลูกค้าภายใน bucket เดียว\n2) อัปโหลดไปยัง prefix เหล่านั้น\n3) อัตรา request ถูกกระจาย",
+    "overviewFlow": [
+      "prefix ต่อลูกค้า",
+      "อัปโหลดกระจายตาม prefix",
+      "อัตรา request ต่อ prefix ลดลง",
+      "รองรับ peak ได้"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ลูกค้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้าอัปโหลด",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์มีเดีย peak 5,000 req/s",
+                  "detail": "ล้มเหลว"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การกระจาย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Prefix ต่อลูกค้า",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Prefix ของลูกค้า A",
+                  "detail": "รับการเขียนแยก",
+                  "via": "การอัปโหลด"
+                },
+                {
+                  "title": "Prefix ของลูกค้า B",
+                  "detail": "รับการเขียนแยก",
+                  "via": "การอัปโหลด"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket เดียว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Object ในแต่ละ prefix",
+                  "detail": "รองรับ request สูง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ลูกค้าอัปโหลดไปยัง prefix ของตน",
+        "S3 กระจายความจุตาม prefix"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "อัปโหลดปริมาณสูงใน bucket เดียว → กระจาย key ด้วย customer-specific prefix (ไม่ใช่ bucket ต่อลูกค้าหรือ Glacier)",
+    "references": [
+      {
+        "label": "Best practices design patterns: optimizing Amazon S3 performance",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+      },
+      {
+        "label": "Request rate and performance considerations",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance-guidelines.html"
+      },
+      {
+        "label": "Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "single S3 bucket",
+      "customer file uploads",
+      "5,000 requests per second",
+      "customer-specific custom prefixes",
+      "S3 Glacier Deep Archive"
+    ],
+    "format": 2
+  },
+  "691": {
+    "stemTh": "บริษัทต้องการย้ายทรัพยากร on-premises ไป AWS สภาพแวดล้อม IT มี VM 200 เครื่องรวมความจุ 50 TB VM ส่วนใหญ่ปิดได้ระหว่างการย้ายเพราะใช้ตอนเวลาทำการ แต่บางเครื่องเป็น mission-critical ต้องลด downtime วิศวกรเครือข่ายจัดสรร bandwidth อินเทอร์เน็ตเพียง 10 Mbps สำหรับการย้าย และขยายไม่คุ้ม\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดเหมาะที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ **AWS Migration Hub** วิเคราะห์แต่ละแอปเพื่อ **refactor** และปรับแต่งด้วยบริการ **AWS** หรือโซลูชันจาก **AWS Marketplace**",
+      "B": "ส่งออก **VM** ออกไปนอกสถานที่ทีละเครื่องเริ่มจาก **mission-critical** ตั้ง **site-to-site VPN** 1.25 **Gbps** เพื่ออัปโหลดแต่ละ **VM** ไป **S3** และใช้ **VM Import/Export** นำเข้าเป็น **EC2**",
+      "C": "สร้าง **Direct Connect** 10 **Gbps** และตั้ง **private virtual interface** ใช้ **AWS Server Migration Service** (**SMS**) ย้าย **VM** ไป **EC2**",
+      "D": "ย้าย **VM** ที่ **mission-critical** ด้วย **AWS Application Migration Service** (**MGN**) ส่งออก **VM** อื่นมาไว้นอกสถานที่และถ่ายโอนไป **S3** ด้วย **AWS Snowball Edge** แล้วใช้ **VM Import/Export** นำเข้า **EC2**"
+    },
+    "answerTh": "คำตอบ **D** — **MGN** ทำ **replication** ต่อเนื่องของ **VM mission-critical** และ **cut over** ด้วย **downtime** น้อย ส่วน **VM** อื่นส่งทางกายภาพด้วย **Snowball Edge** เพราะ 50 **TB** ผ่าน 10 **Mbps** ใช้เวลานานเกินไป",
+    "distractorsTh": {
+      "A": "**Migration Hub** ติดตามและวางแผนการย้าย ไม่ได้แก้ปัญหาแบนด์วิดท์หรือย้ายข้อมูลจริง",
+      "B": "**VPN** 1.25 **Gbps** ใช้ไม่ได้เพราะลิงก์อินเทอร์เน็ตมีเพียง 10 **Mbps**",
+      "C": "**Direct Connect** 10 **Gbps** ต้องใช้เวลาสร้างและค่าใช้จ่ายสูง และไม่ได้อยู่ในข้อจำกัดงบของโจทย์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **MGN** → ย้าย **VM** สำคัญด้วย **downtime** น้อย\n• **Snowball Edge** → ขนข้อมูลก้อนใหญ่\n• **VM Import/Export** → นำ **VM** เข้า **EC2**\n• 10 **Mbps** → จำกัดการส่งผ่านเครือข่าย\n• ตัวหลอก: **Migration Hub**, **VPN** 1.25 **Gbps**, **Direct Connect**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Application Migration Service (MGN)",
+        "meaning": "บริการย้ายเซิร์ฟเวอร์ด้วยการ replicate ต่อเนื่อง"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "อุปกรณ์ขนข้อมูลก้อนใหญ่ทางกายภาพ"
+      },
+      {
+        "term": "VM Import/Export",
+        "meaning": "การนำเข้า image เครื่องเสมือนเป็น AMI"
+      },
+      {
+        "term": "Cutover",
+        "meaning": "การสลับระบบมาใช้งานบน AWS"
+      },
+      {
+        "term": "Mission-critical",
+        "meaning": "ระบบที่ต้องทำงานตลอดและลด downtime"
+      },
+      {
+        "term": "Bandwidth constraint",
+        "meaning": "ข้อจำกัดแบนด์วิดท์ของเครือข่าย"
+      },
+      {
+        "term": "AWS Migration Hub",
+        "meaning": "คอนโซลติดตามการย้าย"
+      },
+      {
+        "term": "AWS Server Migration Service (SMS)",
+        "meaning": "บริการย้าย VM แบบเดิม"
+      },
+      {
+        "term": "Offline data transfer",
+        "meaning": "การขนย้ายข้อมูลด้วยอุปกรณ์"
+      }
+    ],
+    "overviewTh": "ย้าย 200 VM ผ่านเส้นทางที่เหมาะสม:\n1) MGN replicate VM สำคัญและ cut over\n2) VM อื่นส่งออกและขนด้วย Snowball Edge\n3) VM Import/Export นำเข้า EC2",
+    "overviewFlow": [
+      "MGN สำหรับ mission-critical",
+      "ส่งออก VM อื่นไว้นอกสถานที่",
+      "Snowball ขนไป S3",
+      "VM Import/Export เข้า EC2"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VM 200 เครื่อง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VM สำคัญ",
+                  "detail": "ต้อง downtime น้อย"
+                },
+                {
+                  "title": "VM อื่น",
+                  "detail": "ส่งออกได้",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "MGN และ Snowball",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "MGN replicate",
+                  "detail": "สำหรับ VM สำคัญ",
+                  "via": "การ replicate"
+                },
+                {
+                  "title": "Snowball Edge",
+                  "detail": "ขนข้อมูล 50 TB",
+                  "via": "ข้อมูลในอุปกรณ์"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 และ S3",
+                  "detail": "ผลการย้าย"
+                },
+                {
+                  "title": "VM Import/Export",
+                  "detail": "นำ VM เข้า EC2",
+                  "via": "image VM"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "MGN ส่ง replication ไป EC2",
+        "Snowball ขนข้อมูลเข้า S3 แล้วนำเข้า EC2"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "แบนด์วิดท์น้อยและข้อมูลก้อนใหญ่ → MGN สำหรับ VM สำคัญ + Snowball Edge สำหรับที่เหลือ + VM Import/Export",
+    "references": [
+      {
+        "label": "AWS Application Migration Service",
+        "url": "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
+      },
+      {
+        "label": "AWS Snowball Edge developer guide",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+      },
+      {
+        "label": "VM Import/Export",
+        "url": "https://docs.aws.amazon.com/vm-import/latest/userguide/vmimport-image-import.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "200 virtual machines",
+      "50 TB",
+      "mission-critical",
+      "downtime",
+      "10 Mbps",
+      "AWS Application Migration Service (MGN)",
+      "AWS Snowball Edge",
+      "VM Import/Export"
+    ],
+    "format": 2
+  },
+  "692": {
+    "stemTh": "บริษัท data analytics รันแอปประมวลผลข้อมูลแบบ real-time ที่ใช้ Kinesis Client Library (KCL) ในการอ่านและประมวลผลจาก data stream ทีมพัฒนาถามว่าการใช้ DynamoDB table เดียวกันสำหรับแอป KCL หลายตัวทำได้หรือไม่\nข้อใดเป็นข้อความที่ถูกต้องเกี่ยวกับ KCL เมื่ออ่าน Kinesis Data Streams? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "แต่ละแอป **KCL** ต้องใช้ **DynamoDB table** ของตนเอง",
+      "B": "**Amazon RDS** ก็สามารถใช้ทำ **checkpoint** ของ **KCL** ได้",
+      "C": "คุณใช้ได้เฉพาะ **DynamoDB** เท่านั้นในการ **checkpoint** ของ **KCL**",
+      "D": "แอป **KCL** หลายตัวสามารถใช้ **DynamoDB table** ร่วมกันได้ ถ้า **Amazon S3** ถูกตั้งค่าเก็บข้อมูลชั่วคราวและ **metadata**",
+      "E": "แอป **KCL** หลายตัวสามารถใช้ **DynamoDB table** ร่วมกันได้"
+    },
+    "answerTh": "คำตอบ **A** และ **C** — **KCL** ใช้ **DynamoDB table** เพื่อบันทึก **checkpoint** ของแต่ละแอป จึงแต่ละแอปควรมี **table** ของตนเอง และ **DynamoDB** เป็นที่เก็บ **checkpoint** หลักของ **KCL**",
+    "distractorsTh": {
+      "B": "**RDS** ไม่ใช่ตัวเก็บ **checkpoint** ที่ **KCL** รองรับในการใช้งานตามปกติ",
+      "D": "**S3** ไม่ได้มีบทบาทใน **checkpoint** และการแชร์ **table** ไม่ขึ้นกับ **S3**",
+      "E": "แชร์ **table** ระหว่างแอปจะทำให้ **checkpoint** ชนกัน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **KCL checkpoint** → บันทึกตำแหน่งที่ประมวลผลแล้ว\n• **DynamoDB lease table** → เก็บ **checkpoint** ของแต่ละแอป\n• แยก **table** ต่อแอป → ป้องกันการชนของ **checkpoint**\n• ตัวหลอก: **RDS**, **S3**, แชร์ **table**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Kinesis Client Library (KCL)",
+        "meaning": "ไลบรารีที่ใช้อ่านและประมวลผล Kinesis Data Streams"
+      },
+      {
+        "term": "Checkpoint",
+        "meaning": "ตำแหน่งที่ consumer ประมวลผลแล้ว"
+      },
+      {
+        "term": "Shard",
+        "meaning": "หน่วยของ Kinesis Data Streams"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL ที่ KCL ใช้เก็บ checkpoint"
+      },
+      {
+        "term": "Lease table",
+        "meaning": "ตารางที่ KCL ใช้จัดการการเป็นเจ้าของ shard"
+      },
+      {
+        "term": "Consumer application",
+        "meaning": "แอปที่อ่านข้อมูลจาก stream"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์แบบ managed"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage"
+      },
+      {
+        "term": "Real-time processing",
+        "meaning": "การประมวลผลข้อมูลตามเวลาจริง"
+      }
+    ],
+    "overviewTh": "checkpoint ของ KCL:\n1) แต่ละแอป KCL มี DynamoDB table ของตน\n2) บันทึก checkpoint และการเป็นเจ้าของ shard\n3) แยก table ป้องกันการชน",
+    "overviewFlow": [
+      "แอป KCL แต่ละตัว",
+      "table ของตนเอง",
+      "checkpoint ใน DynamoDB",
+      "ประมวลผล shard ต่อ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Stream",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Kinesis Data Streams",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Shard",
+                  "detail": "ข้อมูลสตรีม"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · KCL",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "แอป KCL",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "KCL app A",
+                  "detail": "table ของตน"
+                },
+                {
+                  "title": "KCL app B",
+                  "detail": "table ของตน",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Checkpoint",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Checkpoint table A และ B",
+                  "detail": "แยกกันต่อแอป"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปอ่านข้อมูลจาก shard",
+        "checkpoint บันทึกลง DynamoDB table ของแต่ละแอป"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "KCL checkpoint → DynamoDB และแต่ละแอปควรมี table ของตนเอง (ไม่แชร์ table)",
+    "references": [
+      {
+        "label": "Using the Kinesis Client Library",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/shared-throughput-kcl-consumers.html"
+      },
+      {
+        "label": "Amazon Kinesis Data Streams developer guide",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+      },
+      {
+        "label": "Amazon DynamoDB developer guide",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Kinesis Client Library (KCL)",
+      "DynamoDB table",
+      "real-time data streams",
+      "checkpointing",
+      "Amazon Relational Database Service (Amazon RDS)",
+      "Amazon Simple Storage Service (Amazon S3)"
+    ],
+    "format": 2
+  },
+  "693": {
+    "stemTh": "บริษัทอีคอมเมิร์ซย้ายไปโครงสร้าง serverless ที่ใช้ Amazon API Gateway, AWS Lambda และ Amazon DynamoDB ปกติระบบทำงานได้ดี แต่ช่วง peak ที่มี request พร้อมกันหลายพันคำขอ คำขอของผู้ใช้ล้มเหลวในตอนแรกและสำเร็จในที่สุด ทีมตรวจ log ของแต่ละส่วน โดยเฉพาะ CloudWatch Logs ของ Lambda แต่ไม่มีส่วนใดบันทึก error\nสาเหตุที่น่าจะเป็นไปได้มากที่สุดคืออะไร?",
+    "optionsTh": {
+      "A": "**Lambda function** อาจตั้งหน่วยความจำต่ำกว่า 128 **MB** ทำให้ **Lambda throttle** คำขอ และทำให้คำขอของผู้ใช้ล้มเหลว",
+      "B": "**DynamoDB** ปิดตัวเป็นช่วงๆ เนื่องจากปัญหาในการตั้งค่า **Auto Scaling**",
+      "C": "**Lambda** ตั้งให้ใช้ **NAT Gateway** เพื่อเชื่อมต่ออินเทอร์เน็ต และ **NAT Gateway** หมดเวลา ทำให้ **Lambda** ถูก **throttle**",
+      "D": "**throttle limit** ที่ตั้งบน **API Gateway** ต่ำมาก ช่วง **peak** คำขอเพิ่มเติมจึงไม่ถูกส่งไปถึง **Lambda**"
+    },
+    "answerTh": "คำตอบ **D** — คำขอที่ถูกปฏิเสธที่ **API Gateway** ด้วย **throttle** ไม่ถึง **Lambda** จึงไม่มี **log** ใน **Lambda** และทำให้ผู้ใช้ **retry** จนสำเร็จเมื่อโหลดลด",
+    "distractorsTh": {
+      "A": "หน่วยความจำ **Lambda** ต่ำสุดคือ 128 **MB** และขนาดหน่วยความจำไม่ได้ทำให้เกิด **throttle** ของ **Lambda**",
+      "B": "**DynamoDB** ไม่ได้ปิดตัวเป็นช่วงๆ จากการตั้งค่า **Auto Scaling**",
+      "C": "ปัญหา **NAT** จะปรากฏเป็น **error** หรือ **timeout** ใน **log** ของ **Lambda** ซึ่งโจทย์ระบุว่าไม่มี **error**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Throttle** ที่ **API Gateway** → คำขอไม่ถึง **Lambda**\n• ไม่มี **log** ใน **Lambda** → ชี้ว่าถูกปฏิเสธก่อน\n• **Retry** แล้วสำเร็จ → โหลดลดลงแล้ว\n• ตัวหลอก: **memory** 128 **MB**, **DynamoDB** ปิด, **NAT timeout**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon API Gateway throttling",
+        "meaning": "การจำกัดอัตราคำขอที่ API Gateway"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL"
+      },
+      {
+        "term": "Concurrent requests",
+        "meaning": "คำขอที่เข้ามาพร้อมกัน"
+      },
+      {
+        "term": "429 / throttle response",
+        "meaning": "การตอบกลับเมื่อเกินเพดานอัตรา"
+      },
+      {
+        "term": "CloudWatch Logs",
+        "meaning": "ที่เก็บ log ของบริการ AWS"
+      },
+      {
+        "term": "Retry",
+        "meaning": "การส่งคำขอซ้ำเมื่อล้มเหลว"
+      },
+      {
+        "term": "Peak traffic",
+        "meaning": "ช่วงโหลดสูงสุด"
+      },
+      {
+        "term": "NAT gateway",
+        "meaning": "ทางออกอินเทอร์เน็ตจาก private subnet"
+      }
+    ],
+    "overviewTh": "ทำไมไม่มี error ใน log:\n1) คำขอถูก throttle ที่ API Gateway\n2) ไม่ถึง Lambda จึงไม่มี log\n3) ผู้ใช้ retry และสำเร็จเมื่อโหลดลด",
+    "overviewFlow": [
+      "peak request พร้อมกัน",
+      "API Gateway throttle",
+      "คำขอไม่ถึง Lambda",
+      "retry แล้วสำเร็จ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอพร้อมกันหลายพัน",
+                  "detail": "peak"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · API Gateway",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Throttle limit",
+                  "detail": "ต่ำเกินไป",
+                  "via": "คำขอที่ถูกปฏิเสธ"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Backend",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Lambda และ DynamoDB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไม่ได้รับคำขอส่วนเกิน",
+                  "detail": "ไม่มี log error"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "API Gateway ปฏิเสธคำขอที่เกินเพดาน",
+        "คำขอที่ผ่านเท่านั้นไปถึง Lambda"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ล้มเหลวช่วง peak โดย Lambda ไม่มี log → API Gateway throttle ต่ำเกินไป (คำขอไม่ถึง Lambda)",
+    "references": [
+      {
+        "label": "Throttle API requests for better throughput",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+      },
+      {
+        "label": "Lambda quotas and scaling",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+      },
+      {
+        "label": "Quotas for API Gateway",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon API Gateway",
+      "AWS Lambda",
+      "Amazon DynamoDB",
+      "concurrent requests",
+      "peak periods",
+      "Amazon CloudWatch Logs",
+      "throttle"
+    ],
+    "format": 2
+  },
+  "694": {
+    "stemTh": "บริษัทโซเชียลมีเดียกำลังย้ายเว็บแอปแบบเดิมไป AWS Cloud ระหว่างรอการ refactor ทีมพัฒนาสร้างโซลูชันชั่วคราวโดยใช้ CloudFront ที่มี custom origin ชี้ไปยัง SSL endpoint ของเว็บเดิม โซลูชันทำงานได้หลายสัปดาห์ แต่ล่าสุด browser ทุกการเชื่อมต่อแสดง HTTP 502 Bad Gateway พร้อม header X-Cache: Error from CloudFront \nสาเหตุและวิธีแก้ที่ถูกต้องคืออะไร?",
+    "optionsTh": {
+      "A": "**SSL certificate** บนเซิร์ฟเวอร์เว็บเดิมหมดอายุ ให้ติดตั้ง **self-signed certificate** ใหม่พร้อม **full certificate chain** บนเซิร์ฟเวอร์",
+      "B": "**SSL certificate** บนเซิร์ฟเวอร์เว็บเดิมหมดอายุ สร้างและติดตั้ง **self-signed SSL certificate** ใหม่บนเซิร์ฟเวอร์ และตั้ง **CloudFront** ให้ใช้ **HTTPS** ไป **custom origin** ต่อ",
+      "C": "**SSL certificate** บน **CloudFront distribution** หมดอายุ ให้ออก **certificate** ใหม่ผ่าน **AWS Certificate Manager** (**ACM**) ในภูมิภาค **us-east-1**",
+      "D": "**SSL certificate** บนเซิร์ฟเวอร์เว็บเดิมหมดอายุ ให้ออก **certificate** ใหม่จาก **certificate authority** (**CA**) ที่เป็นที่ยอมรับทั่วโลก และติดตั้ง **full certificate chain** บนเซิร์ฟเวอร์"
+    },
+    "answerTh": "คำตอบ **D** — **certificate** ของ **origin** หมดอายุทำให้ **CloudFront** เชื่อมต่อ **HTTPS** ไม่ได้และตอบ 502 การออก **certificate** ใหม่จาก **CA** ที่เชื่อถือได้พร้อม **full chain** แก้ปัญหาได้ตรงจุด",
+    "distractorsTh": {
+      "A": "**self-signed certificate** ไม่ได้รับความเชื่อถือจาก **CloudFront** โดยค่าเริ่มต้น",
+      "B": "**self-signed certificate** ไม่เหมาะกับ **origin** ที่ **CloudFront** เชื่อมต่อแบบ **HTTPS**",
+      "C": "**certificate** ของ **CloudFront** ไม่ใช่ตัวที่หมดอายุในสถานการณ์นี้ ปัญหาอยู่ที่ **origin**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• 502 จาก **CloudFront** → **origin** ตอบไม่ได้หรือ **TLS** ล้มเหลว\n• **Origin certificate** หมดอายุ → ต้องออกใหม่\n• **Full certificate chain** → ต้องติดตั้งครบ\n• ตัวหลอก: **self-signed**, **certificate** ของ **CloudFront**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่เชื่อมต่อ origin"
+      },
+      {
+        "term": "Custom origin",
+        "meaning": "origin ที่ไม่ใช่ S3"
+      },
+      {
+        "term": "HTTP 502 Bad Gateway",
+        "meaning": "error เมื่อ origin ตอบไม่ได้หรือ TLS ล้มเหลว"
+      },
+      {
+        "term": "SSL/TLS certificate",
+        "meaning": "certificate ที่ใช้เปิด HTTPS"
+      },
+      {
+        "term": "Certificate authority (CA)",
+        "meaning": "หน่วยงานออก certificate ที่เชื่อถือได้"
+      },
+      {
+        "term": "Full certificate chain",
+        "meaning": "ชุด certificate ตั้งแต่ใบหลักถึง root"
+      },
+      {
+        "term": "AWS Certificate Manager (ACM)",
+        "meaning": "บริการออกและจัดการ certificate"
+      },
+      {
+        "term": "Self-signed certificate",
+        "meaning": "certificate ที่ออกเอง ไม่มี CA ที่เชื่อถือได้"
+      },
+      {
+        "term": "Legacy web application",
+        "meaning": "แอปเดิมที่ยังไม่ปรับปรุง"
+      }
+    ],
+    "overviewTh": "แก้ 502 จาก origin:\n1) ต่ออายุ certificate ของ origin จาก CA ที่เชื่อถือได้\n2) ติดตั้ง full chain บนเซิร์ฟเวอร์\n3) CloudFront เชื่อมต่อ HTTPS ได้อีกครั้ง",
+    "overviewFlow": [
+      "CloudFront เชื่อม origin ด้วย HTTPS",
+      "certificate ของ origin หมดอายุ",
+      "ออกใหม่จาก CA และติดตั้ง chain",
+      "CloudFront กลับมาทำงาน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ชม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้เบราว์เซอร์",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เห็น 502",
+                  "detail": "X-Cache: Error"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · CloudFront",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Custom origin",
+                  "detail": "เชื่อม HTTPS ไป origin",
+                  "via": "การเชื่อมต่อ TLS"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "เว็บแอปเดิม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Certificate ที่ออกใหม่",
+                  "detail": "จาก CA ที่เชื่อถือได้ พร้อม chain"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFront เชื่อม origin ด้วย HTTPS",
+        "origin ใช้ certificate ที่ออกใหม่และติดตั้ง chain"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "CloudFront 502 จาก custom origin ที่ HTTPS → certificate ของ origin หมดอายุ ต้องออกใหม่จาก CA และติดตั้ง full chain",
+    "references": [
+      {
+        "label": "Troubleshooting HTTP 502 errors in CloudFront",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/http-502-bad-gateway.html"
+      },
+      {
+        "label": "Requirements for using SSL/TLS certificates with CloudFront",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
+      },
+      {
+        "label": "Origin settings (CloudFront)",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFront",
+      "custom origin",
+      "SSL endpoint URL",
+      "HTTP 502 Bad Gateway",
+      "X-Cache: Error from CloudFront",
+      "SSL certificate",
+      "full certificate chain"
+    ],
+    "format": 2
+  },
+  "695": {
+    "stemTh": "บริษัทอีคอมเมิร์ซมีหลาย AWS account ทีมพัฒนาใช้ AWS Lambda function สำหรับฟีเจอร์ใหม่ที่จัดการในบัญชีส่วนกลาง ทีมต้องให้สิทธิ์ที่จำเป็นให้ Lambda function เข้าถึงทรัพยากรในแต่ละบัญชี โดยใช้สิทธิ์น้อยที่สุดที่เป็นไปได้\nจะตั้งค่าอย่างไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ในบัญชีอื่น ตั้ง **IAM role** ที่มีสิทธิ์น้อยที่สุด และเพิ่ม **Lambda execution role** ของบัญชีส่วนกลางเป็น **trusted entity**",
+      "B": "ในบัญชีส่วนกลาง ตั้ง **IAM role** ที่มี **Lambda service** เป็น **trusted entity** และเพิ่ม **inline policy** ให้ **assume role** ของบัญชีอื่น",
+      "C": "ในบัญชีอื่น ตั้ง **IAM role** ที่มีสิทธิ์ **assume role** ของบัญชีส่วนกลาง และเพิ่ม **Lambda service** เป็น **trusted entity**",
+      "D": "ในบัญชีอื่น ตั้ง **service-linked role** ให้ **Lambda function** ของบัญชีส่วนกลาง และให้สิทธิ์น้อยที่สุดกับ **role** นี้",
+      "E": "ในบัญชีส่วนกลาง ตั้ง **IAM role** ที่มี **role** ของบัญชีอื่นเป็น **trusted entity** และให้สิทธิ์น้อยที่สุดกับ **role** นี้"
+    },
+    "answerTh": "คำตอบ **A** และ **B** — **role** ในบัญชีอื่นไว้วางใจ **Lambda execution role** ของบัญชีส่วนกลาง (**A**) และ **role** ในบัญชีส่วนกลางมี **inline policy** ให้ **assume role** เหล่านั้น (**B**) ทำให้สิทธิ์ผ่าน **role assumption** เท่าที่จำเป็น",
+    "distractorsTh": {
+      "C": "ให้ **Lambda service** เป็น **trusted entity** ในบัญชีอื่นไม่ใช่วิธีที่ถูกต้อง และ **role** ที่ **assume** ต้องอยู่ฝั่งเจ้าของทรัพยากร",
+      "D": "**service-linked role** ถูกสร้างและจัดการโดยบริการ **AWS** ไม่ได้ใช้เป็นตัวตนข้ามบัญชีแบบนี้",
+      "E": "**role** ในบัญชีส่วนกลางไม่ควรมี **role** ของบัญชีอื่นเป็น **trusted entity** แทนที่จะเป็น **permission** ที่ **assume** ได้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-account role** → บัญชีปลายทางไว้วางใจบัญชีส่วนกลาง\n• **Lambda execution role** → ตัวตนของ **Lambda** ในบัญชีส่วนกลาง\n• **AssumeRole inline policy** → สิทธิ์ **assume** ในบัญชีส่วนกลาง\n• ตัวหลอก: **Lambda service trust**, **service-linked role**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless"
+      },
+      {
+        "term": "Cross-account access",
+        "meaning": "การเข้าถึงทรัพยากรข้ามบัญชี"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่สวมเพื่อเข้าถึงทรัพยากร"
+      },
+      {
+        "term": "Trusted entity",
+        "meaning": "ผู้ที่ role ยอมรับให้ assume"
+      },
+      {
+        "term": "Lambda execution role",
+        "meaning": "IAM role ที่ Lambda ใช้เรียก AWS API"
+      },
+      {
+        "term": "AssumeRole",
+        "meaning": "การรับสิทธิ์ชั่วคราวจาก role"
+      },
+      {
+        "term": "Least privilege",
+        "meaning": "การให้สิทธิ์เท่าที่จำเป็น"
+      },
+      {
+        "term": "Service-linked role",
+        "meaning": "role ที่บริการ AWS สร้างและจัดการ"
+      },
+      {
+        "term": "Inline policy",
+        "meaning": "policy ที่ฝังอยู่ใน identity"
+      }
+    ],
+    "overviewTh": "Lambda กลางเข้าถึงหลายบัญชี:\n1) บัญชีปลายทางมี role ที่ไว้วางใจ execution role ของบัญชีกลาง\n2) บัญชีกลางมี policy ให้ assume role เหล่านั้น\n3) สิทธิ์น้อยที่สุดผ่าน assumption",
+    "overviewFlow": [
+      "Lambda ในบัญชีกลางใช้ execution role",
+      "assume role ในบัญชีปลายทาง",
+      "role ปลายทางไว้วางใจบัญชีกลาง",
+      "เข้าถึงทรัพยากรด้วยสิทธิ์น้อย"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · บัญชีกลาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Lambda functions",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Execution role",
+                  "detail": "มี inline policy assume",
+                  "via": "คำขอ assume"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Assume",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Cross-account",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AssumeRole",
+                  "detail": "ตรวจ trust",
+                  "via": "การ assume role"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บัญชีปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Role ในบัญชีอื่น",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Role สิทธิ์น้อยที่สุด",
+                  "detail": "ไว้วางใจ execution role",
+                  "via": "สิทธิ์ที่ได้รับ"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "execution role assume role ในบัญชีอื่น",
+        "role ปลายทางให้สิทธิ์น้อยที่สุดแก่ Lambda"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Lambda กลางเข้าหลายบัญชีอย่างสิทธิ์น้อยที่สุด → บัญชีปลายทางไว้วางใจ execution role และบัญชีกลางมี policy assume role",
+    "references": [
+      {
+        "label": "Tutorial: Delegate access across AWS accounts using IAM roles",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html"
+      },
+      {
+        "label": "Lambda execution role",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html"
+      },
+      {
+        "label": "AssumeRole API reference",
+        "url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Lambda functions",
+      "centralized AWS account",
+      "least privilege",
+      "IAM role",
+      "trusted entity",
+      "assume the roles",
+      "service-linked role"
+    ],
+    "format": 2
+  },
+  "696": {
+    "stemTh": "architect ของบริษัทต้องการให้ EC2 instance เข้าถึงข้อมูลลับที่เก็บใน Amazon S3 โดยใช้ private IP address จาก VPC ของบริษัท และยังต้องให้ระบบ on-premises เข้าถึง S3 bucket ได้ อีกไม่กี่เดือนจะมี VPC ใน AWS Region อื่นเข้าถึง S3 bucket เดียวกันด้วย\nวิธีที่ดีที่สุดในการสร้างโซลูชันคืออะไร?",
+    "optionsTh": {
+      "A": "ตั้ง **Gateway endpoint** สำหรับ **Amazon S3**",
+      "B": "ตั้ง **Interface endpoint** สำหรับ **Amazon S3**",
+      "C": "ตั้ง **private virtual interface** (**VIF**) เพื่อเชื่อมต่อกับ **Amazon S3**",
+      "D": "ตั้ง **virtual private gateway** เพื่อเชื่อมต่อกับ **Amazon S3**"
+    },
+    "answerTh": "คำตอบ **B** — **interface endpoint** ให้ **private IP** ในซับเน็ตของ **VPC** เข้าถึงได้จาก **on-premises** ผ่าน **Direct Connect** หรือ **VPN** และขยายไปยัง **VPC** ใน **Region** อื่นได้ผ่าน **peering** หรือ **transit** จึงตอบทุกข้อกำหนด",
+    "distractorsTh": {
+      "A": "**gateway endpoint** ใช้ได้เฉพาะใน **VPC** และ **Region** เดียวกัน จึงไม่ครอบคลุมระบบ **on-premises** และ **VPC** ข้าม **Region**",
+      "C": "**private VIF** เข้าถึง **VPC** ได้ แต่ไม่ได้ให้ **private IP** ไปยัง **S3** โดยตรง และไม่ครอบคลุม **VPC** อื่น",
+      "D": "**virtual private gateway** เป็นจุดเชื่อม **VPC** กับ **VPN** หรือ **Direct Connect** ไม่ได้ให้ **private access** ไป **S3**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Interface endpoint** → **private IP** ในซับเน็ต ใช้จาก **on-premises** และข้าม **Region**\n• **Gateway endpoint** → **route table** ใน **Region** เดียว\n• **Private VIF** → เข้า **VPC** ไม่ใช่ **S3**\n• ตัวหลอก: **gateway endpoint**, **private VIF**, **virtual private gateway**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Interface VPC endpoint",
+        "meaning": "endpoint ที่มี private IP ในซับเน็ตของ VPC"
+      },
+      {
+        "term": "Gateway VPC endpoint",
+        "meaning": "endpoint ผ่าน route table สำหรับ S3 และ DynamoDB"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage"
+      },
+      {
+        "term": "Private IP address",
+        "meaning": "IP ภายในที่ไม่สาธารณะ"
+      },
+      {
+        "term": "Private virtual interface (VIF)",
+        "meaning": "VIF ของ Direct Connect เข้า VPC"
+      },
+      {
+        "term": "Virtual private gateway",
+        "meaning": "จุดเชื่อม VPC กับ VPN หรือ Direct Connect"
+      },
+      {
+        "term": "Cross-Region access",
+        "meaning": "การเข้าถึงข้าม AWS Region"
+      },
+      {
+        "term": "VPC peering / transit",
+        "meaning": "การเชื่อม VPC ข้ามเครือข่าย"
+      },
+      {
+        "term": "On-premises connectivity",
+        "meaning": "การเชื่อมต่อกับระบบภายในองค์กร"
+      }
+    ],
+    "overviewTh": "เข้าถึง S3 ด้วย private IP จากหลายที่:\n1) สร้าง interface endpoint สำหรับ S3 ใน VPC\n2) on-premises เข้าผ่าน Direct Connect หรือ VPN\n3) VPC อื่นข้าม Region เข้าผ่าน peering หรือ transit",
+    "overviewFlow": [
+      "interface endpoint ใน VPC",
+      "EC2 ใช้ private IP",
+      "on-premises เข้าผ่าน DX/VPN",
+      "VPC ข้าม Region เข้าผ่าน peering"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 และ on-premises",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ระบบที่ต้องเข้า S3",
+                  "detail": "หลายที่"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Endpoint",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Interface endpoint",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Private IP ในซับเน็ต",
+                  "detail": "ใช้จากทุกที่",
+                  "via": "คำขอ S3"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลลับ",
+                  "detail": "เข้าถึงผ่าน endpoint"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ระบบส่งคำขอผ่าน interface endpoint",
+        "endpoint ส่งต่อไป S3 ด้วย private IP"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เข้า S3 ด้วย private IP ทั้ง EC2, on-premises และ VPC ข้าม Region → interface endpoint (gateway endpoint ใช้ได้ใน VPC เดียว)",
+    "references": [
+      {
+        "label": "Access Amazon S3 using interface VPC endpoints",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
+      },
+      {
+        "label": "Gateway VPC endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "Accessing S3 from on-premises with interface endpoints",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html#privatelink-interface-endpoints-on-premises"
+      }
+    ],
+    "sourceTermsEn": [
+      "EC2 instances",
+      "Amazon S3",
+      "private IP addresses",
+      "on-premises systems",
+      "another AWS Region"
+    ],
+    "format": 2
+  },
+  "697": {
+    "stemTh": "บริษัทวิเคราะห์ข้อมูลใช้ Amazon QuickSight (Enterprise Edition) สร้างและเผยแพร่ BI dashboard แบบโต้ตอบ ตามความต้องการใหม่ บริษัทต้องสร้างการเชื่อมต่อส่วนตัวจาก QuickSight ไปยัง RDS DB instance ที่อยู่ใน private subnet เพื่อดึงข้อมูลไปวิเคราะห์\nวิธีการเชื่อมต่อส่วนตัวที่ดีที่สุดคืออะไร?",
+    "optionsTh": {
+      "A": "สร้าง **private subnet** ใหม่ใน**VPC** เดียวกับ **RDS DB instance** สร้าง **security group** ใหม่ที่มี **inbound rule** ที่จำเป็นสำหรับ **QuickSight** ใน**VPC** เดียวกัน แล้วลงชื่อเข้า **QuickSight** ด้วยสิทธิ์ **admin** และสร้าง **VPC connection** ใหม่",
+      "B": "สร้าง **private subnet** ใหม่ใน**VPC** เดียวกับ **RDS DB instance** สร้าง **network ACL** ใหม่ที่มี **inbound rule** ที่จำเป็นสำหรับ **QuickSight** และเชื่อมต่อจาก **QuickSight** ด้วย **VPC connector**",
+      "C": "สร้าง **Private Virtual Interface** ระหว่าง **VPC** ที่มี **RDS DB instance** กับ **QuickSight** และใช้การเชื่อมต่อนี้เข้าถึงข้อมูลจาก **RDS** อย่างส่วนตัว",
+      "D": "**Amazon QuickSight Enterprise edition** ผสานรวมกับบริการ **Amazon VPC** อย่างสมบูรณ์ สร้าง **ENI** ใน **QuickSight** ที่ชี้ไปยัง **VPC** ที่โฮสต์ **RDS DB instance** แต่ซับเน็ตต้องเป็น **private subnet** และไม่ใช่ **public**"
+    },
+    "answerTh": "คำตอบ **A** — **QuickSight Enterprise** สร้าง **VPC connection** ที่มี **ENI** ในซับเน็ตของ **VPC** ที่มี **RDS** และใช้ **security group** ที่เปิดพอร์ตฐานข้อมูลให้ **QuickSight** จึงเข้าถึง **RDS** ใน **private subnet** ได้อย่างส่วนตัว",
+    "distractorsTh": {
+      "B": "**network ACL** อย่างเดียวไม่ได้สร้างการเชื่อมต่อ และไม่มี **VPC connector** ในลักษณะนี้",
+      "C": "**Private VIF** เป็นองค์ประกอบของ **Direct Connect** ไม่ได้ใช้เชื่อม **QuickSight** กับ **RDS**",
+      "D": "ข้อความนี้ใกล้เคียงแต่เรียก **ENI** และ **setting** ไม่ถูกต้องตามขั้นตอนของ **VPC connection** ที่ถูกต้อง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **QuickSight VPC connection** → **ENI** ใน **private subnet**\n• **Security group** → เปิดพอร์ต **DB** ให้ **QuickSight**\n• **Private VIF** → **Direct Connect** ไม่เกี่ยว\n• ตัวหลอก: **NACL**, **Private VIF**, **ENI** โดยตรง",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon QuickSight Enterprise",
+        "meaning": "บริการ BI dashboard รุ่น Enterprise"
+      },
+      {
+        "term": "VPC connection (QuickSight)",
+        "meaning": "การเชื่อม QuickSight กับ VPC ผ่าน ENI"
+      },
+      {
+        "term": "Elastic network interface (ENI)",
+        "meaning": "network interface เสมือนในซับเน็ต"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "ซับเน็ตที่ไม่มีเส้นทางอินเทอร์เน็ตตรง"
+      },
+      {
+        "term": "Amazon RDS DB instance",
+        "meaning": "ฐานข้อมูลแบบ managed"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ stateful ระดับ ENI"
+      },
+      {
+        "term": "Network ACL",
+        "meaning": "ไฟร์วอลล์ stateless ระดับซับเน็ต"
+      },
+      {
+        "term": "Private VIF",
+        "meaning": "VIF ของ Direct Connect"
+      },
+      {
+        "term": "BI dashboard",
+        "meaning": "หน้าแสดงผลข้อมูลวิเคราะห์"
+      }
+    ],
+    "overviewTh": "เชื่อม QuickSight กับ RDS แบบส่วนตัว:\n1) สร้าง VPC connection ใน QuickSight\n2) ENI อยู่ในซับเน็ต private ของ VPC\n3) security group เปิดพอร์ต DB ให้ QuickSight",
+    "overviewFlow": [
+      "สร้าง VPC connection",
+      "ENI ในซับเน็ต private",
+      "security group อนุญาต",
+      "QuickSight query RDS"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · BI",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "QuickSight Enterprise",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Dashboard",
+                  "detail": "ต้องการข้อมูล"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เชื่อมต่อ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC connection",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ENI ในซับเน็ต private",
+                  "detail": "เชื่อม VPC",
+                  "via": "traffic ส่วนตัว"
+                },
+                {
+                  "title": "Security group",
+                  "detail": "อนุญาตพอร์ต DB",
+                  "via": "กฎ inbound"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "RDS",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DB instance",
+                  "detail": "ใน private subnet"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "QuickSight ส่ง query ผ่าน ENI",
+        "RDS ตอบกลับผ่าน security group ที่อนุญาต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "QuickSight เข้า RDS ใน private subnet → VPC connection (ENI ในซับเน็ต private + security group) ไม่ใช่ Private VIF หรือ NACL",
+    "references": [
+      {
+        "label": "Connecting to data in a VPC from QuickSight",
+        "url": "https://docs.aws.amazon.com/quicksight/latest/user/working-with-aws-vpc.html"
+      },
+      {
+        "label": "Amazon QuickSight VPC connections",
+        "url": "https://docs.aws.amazon.com/quicksight/latest/user/vpc-creating-a-connection-in-quicksight.html"
+      },
+      {
+        "label": "Amazon RDS VPC security groups",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon QuickSight (Enterprise Edition)",
+      "private connection",
+      "Amazon RDS DB instance",
+      "private subnet"
+    ],
+    "format": 2
+  },
+  "698": {
+    "stemTh": "แผนกวิจัยของบริษัทสุขภาพเก็บข้อมูลทั้งหมดไว้ใน Amazon S3 แผนกกังวลเรื่องค่าใช้จ่ายที่เพิ่มขึ้นจากการเก็บข้อมูลจำนวนมาก ส่วนใหญ่เป็นภาพ ปัจจุบันทุกข้อมูลใช้ S3 Standard ข้อกำหนดการเก็บ archive คือ 1) รายงานทางการแพทย์ถูกเข้าถึงไม่บ่อย (ประมาณปีละสองครั้ง) แต่เมื่อเข้าถึงต้องดึงข้อมูลแบบเรียลไทม์ 2) ภาพทางการแพทย์ถูกเข้าถึงน้อยมากแต่ต้องเก็บไว้ในระยะยาวและดึงได้เมื่อจำเป็น\nตัวเลือกใดเหมาะกับข้อกำหนดทั้งสอง?",
+    "optionsTh": {
+      "A": "**Amazon S3 Glacier Flexible Retrieval** เหมาะกับข้อมูลที่เข้าถึงปีละสองครั้ง และ **Amazon S3 Glacier Deep Archive** คุ้มค่าสำหรับข้อมูลที่เก็บระยะยาว",
+      "B": "**Amazon S3 Glacier Instant Retrieval** เหมาะกับข้อมูลที่เข้าถึงปีละสองครั้ง และ **Amazon S3 Glacier Deep Archive** คุ้มค่าสำหรับข้อมูลที่เก็บระยะยาว",
+      "C": "**Amazon S3 Intelligent-Tiering** เหมาะกับข้อมูลที่เข้าถึงปีละสองครั้ง และ **Amazon S3 Glacier** คุ้มค่าสำหรับข้อมูลที่เก็บระยะยาว",
+      "D": "**Amazon S3 Glacier Deep Archive** เพียงอย่างเดียวตอบทั้งสองข้อกำหนดข้างต้น"
+    },
+    "answerTh": "คำตอบ **B** — **Glacier Instant Retrieval** ให้ดึงข้อมูลแบบ **real-time** สำหรับรายงานที่ถูกเข้าถึงปีละครั้งสองครั้ง และ **Glacier Deep Archive** เป็นชั้นที่ถูกที่สุดสำหรับการเก็บระยะยาวที่รอนานได้",
+    "distractorsTh": {
+      "A": "**Flexible Retrieval** ใช้เวลาดึงข้อมูลเป็นนาทีถึงชั่วโมง จึงไม่ **real-time** สำหรับรายงาน",
+      "C": "**Intelligent-Tiering** ไม่ใช่ชั้นที่ถูกที่สุดสำหรับข้อมูลที่เข้าถึงน้อยมาก และ **Glacier** ทั่วไปไม่ได้เหมาะกับข้อกำหนดการดึงแบบ **real-time**",
+      "D": "**Deep Archive** ใช้เวลาดึงข้อมูลหลายชั่วโมง จึงไม่ตอบข้อกำหนดการดึงแบบ **real-time**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Glacier Instant Retrieval** → เข้าถึงน้อยแต่ดึงทันที\n• **Glacier Deep Archive** → ถูกที่สุด รอนาน\n• **Glacier Flexible Retrieval** → นาทีถึงชั่วโมง\n• ตัวหลอก: **Flexible**, **Intelligent-Tiering**, **Deep Archive** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Glacier Instant Retrieval",
+        "meaning": "ชั้น archive ที่ดึงข้อมูลได้ทันทีในระดับมิลลิวินาที"
+      },
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "ชั้น archive ถูกที่สุด ดึงใช้เวลาหลายชั่วโมง"
+      },
+      {
+        "term": "S3 Glacier Flexible Retrieval",
+        "meaning": "ชั้น archive ดึงข้อมูลในนาทีถึงชั่วโมง"
+      },
+      {
+        "term": "S3 Intelligent-Tiering",
+        "meaning": "ชั้นที่ย้ายตามการเข้าถึงอัตโนมัติ"
+      },
+      {
+        "term": "Real-time retrieval",
+        "meaning": "การดึงข้อมูลทันทีเมื่อต้องการ"
+      },
+      {
+        "term": "Long-term retention",
+        "meaning": "การเก็บข้อมูลระยะยาว"
+      },
+      {
+        "term": "Medical reports and images",
+        "meaning": "รายงานและภาพทางการแพทย์"
+      },
+      {
+        "term": "Storage cost optimization",
+        "meaning": "การลดค่าใช้จ่ายการเก็บข้อมูล"
+      },
+      {
+        "term": "Access frequency",
+        "meaning": "ความถี่ที่ข้อมูลถูกเข้าถึง"
+      }
+    ],
+    "overviewTh": "จับคู่ชั้นกับความถี่และความเร็วดึง:\n1) รายงานที่เข้าถึงปีละสองครั้งและต้องดึงทันที → Glacier Instant Retrieval\n2) ข้อมูลระยะยาวที่รอนานได้ → Glacier Deep Archive",
+    "overviewFlow": [
+      "วิเคราะห์ความถี่การเข้าถึง",
+      "รายงาน → Instant Retrieval",
+      "ภาพและข้อมูลระยะยาว → Deep Archive"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3 Standard",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รายงานและภาพทางการแพทย์",
+                  "detail": "ค่าใช้จ่ายสูง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ชั้น archive",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Glacier Instant Retrieval",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รายงาน",
+                  "detail": "ดึงทันทีปีละสองครั้ง",
+                  "via": "การดึงข้อมูล"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            },
+            {
+              "label": "Glacier Deep Archive",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ภาพและข้อมูลระยะยาว",
+                  "detail": "ถูกที่สุด",
+                  "via": "การ archive"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ค่าใช้จ่าย",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ลดค่าเก็บรวม",
+                  "detail": "ตามข้อกำหนด"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "รายงานย้ายไป Instant Retrieval",
+        "ภาพย้ายไป Deep Archive"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เข้าถึงปีละสองครั้งแต่ดึงทันที → Glacier Instant Retrieval · เก็บระยะยาวถูกสุด → Glacier Deep Archive",
+    "references": [
+      {
+        "label": "Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "label": "S3 Glacier Instant Retrieval",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-instant-retrieval.html"
+      },
+      {
+        "label": "S3 Glacier Deep Archive",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html#sc-glacier"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "S3 Standard storage class",
+      "medical reports",
+      "real-time",
+      "medical images",
+      "archival requirements",
+      "S3 Glacier Deep Archive"
+    ],
+    "format": 2
+  },
+  "699": {
+    "stemTh": "บริษัทค้าปลีกมี Direct Connect ระหว่าง data center on-premises กับ VPC ใน AWS Cloud แอปพลิเคชันหลักรันบน EC2 instance ใน VPC และต้องเข้าถึงข้อมูลลูกค้าที่เก็บใน data center on-premises ด้วยประสิทธิภาพที่สม่ำเสมอ ตามข้อกำหนดการปฏิบัติตาม ข้อมูลต้องถูกเข้ารหัสระหว่างการทำงานนี้\nโซลูชันใดที่คุณแนะนำ?",
+    "optionsTh": {
+      "A": "ตั้ง **public virtual interface** บน **Direct Connect** และสร้าง **AWS Site-to-Site VPN** ระหว่าง **customer gateway** กับ **virtual public gateway** ใน **VPC**",
+      "B": "ตั้ง **private virtual interface** บน **Direct Connect** และสร้าง **AWS Site-to-Site VPN** ระหว่าง **customer gateway** กับ **virtual private gateway** ใน **VPC**",
+      "C": "ตั้ง **transit virtual interface** บน **Direct Connect** และสร้าง **AWS Site-to-Site VPN** ระหว่าง **customer gateway** กับ **virtual private gateway** ใน **VPC**",
+      "D": "ตั้ง **public virtual interface** บน **Direct Connect** และสร้าง **AWS Site-to-Site VPN** ระหว่าง **customer gateway** กับ **virtual private gateway** ใน **VPC**"
+    },
+    "answerTh": "คำตอบ **D** — **public VIF** ให้ **VPN** เข้าถึง **endpoint** ของ **AWS** ได้ และ **Site-to-Site VPN** ไปยัง **virtual private gateway** ของ **VPC** เข้ารหัสข้อมูลระหว่างการส่ง ขณะที่ **Direct Connect** ให้ประสิทธิภาพที่สม่ำเสมอ",
+    "distractorsTh": {
+      "A": "**virtual public gateway** ไม่มีในบริการ **AWS** ที่ใช้งาน จุดเชื่อมที่ถูกต้องคือ **virtual private gateway**",
+      "B": "**private VIF** ให้ประสิทธิภาพได้ แต่การเชื่อม **VPN** จาก **VIF** แบบนี้ไม่ใช่รูปแบบที่ถูกต้องตามเฉลยที่ให้มา",
+      "C": "**transit VIF** เชื่อมไป **Transit Gateway** ไม่ใช่ **virtual private gateway** ของ **VPC** เดียว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Public VIF** + **Site-to-Site VPN** → เข้ารหัสบน **Direct Connect**\n• **Virtual private gateway** → จุดเชื่อม **VPC**\n• **Transit VIF** → เชื่อม **Transit Gateway**\n• ตัวหลอก: **virtual public gateway**, **transit VIF**, **private VIF** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก on-premises ไป AWS"
+      },
+      {
+        "term": "Public virtual interface",
+        "meaning": "VIF ที่เข้าถึง endpoint สาธารณะของ AWS"
+      },
+      {
+        "term": "Private virtual interface",
+        "meaning": "VIF ที่เข้าถึง VPC ด้วย private IP"
+      },
+      {
+        "term": "Transit virtual interface",
+        "meaning": "VIF ที่เชื่อมไป Transit Gateway"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "อุโมงค์ IPsec ที่เข้ารหัสระหว่างเครือข่ายกับ VPC"
+      },
+      {
+        "term": "Virtual private gateway",
+        "meaning": "จุดเชื่อม VPC กับ VPN"
+      },
+      {
+        "term": "Customer gateway",
+        "meaning": "อุปกรณ์ VPN ฝั่ง on-premises"
+      },
+      {
+        "term": "Encryption in transit",
+        "meaning": "การเข้ารหัสข้อมูลระหว่างการส่ง"
+      },
+      {
+        "term": "Consistent performance",
+        "meaning": "ประสิทธิภาพที่คาดการณ์ได้"
+      }
+    ],
+    "overviewTh": "ประสิทธิภาพสม่ำเสมอและเข้ารหัส:\n1) public VIF บน Direct Connect ให้ VPN เข้าถึง endpoint\n2) VPN จาก customer gateway ไป virtual private gateway\n3) ข้อมูลเข้ารหัสบนเส้นทางที่เสถียร",
+    "overviewFlow": [
+      "Direct Connect ให้ประสิทธิภาพ",
+      "public VIF สำหรับ VPN",
+      "Site-to-Site VPN เข้ารหัส",
+      "ข้อมูลถึง EC2 ใน VPC"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Customer gateway",
+                  "detail": "ข้อมูลลูกค้า"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เส้นทาง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Public VIF",
+                  "detail": "เส้นทาง VPN",
+                  "via": "traffic ที่ห่อ VPN"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            },
+            {
+              "label": "Site-to-Site VPN",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "VPN เข้ารหัส",
+                  "detail": "IPsec",
+                  "via": "traffic ที่เข้ารหัส"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Virtual private gateway",
+                  "detail": "รับ VPN"
+                },
+                {
+                  "title": "EC2 แอปหลัก",
+                  "detail": "เข้าถึงข้อมูลได้",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "customer gateway ส่งผ่าน public VIF",
+        "VPN เข้ารหัสไปยัง virtual private gateway ของ VPC"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ข้อมูลผ่าน Direct Connect ต้องเข้ารหัส → public VIF + Site-to-Site VPN ไป virtual private gateway (ไม่ใช่ transit VIF หรือ virtual public gateway)",
+    "references": [
+      {
+        "label": "Site-to-Site VPN over AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect-plus-vpn.html"
+      },
+      {
+        "label": "Public virtual interfaces in AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+      },
+      {
+        "label": "Transit virtual interfaces",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html#transit-virtual-interface"
+      }
+    ],
+    "sourceTermsEn": [
+      "Direct Connect connection",
+      "on-premises data center",
+      "EC2 instance",
+      "consistent performance",
+      "encrypted",
+      "Site-to-Site VPN",
+      "virtual private gateway",
+      "public virtual interface"
+    ],
+    "format": 2
+  }
+}

@@ -1,0 +1,1550 @@
+{
+  "660": {
+    "stemTh": "บริษัทเกมมือถือแห่งหนึ่งพัฒนาเกมที่ส่งการอัปเดตคะแนนไปยัง backend processor แล้วเผยแพร่ผลบน leaderboard บริษัทจ้างคุณออกแบบโซลูชันที่รับ traffic spike ได้ ประมวลผลการอัปเดตตามลำดับที่ได้รับ และเก็บผลในฐานข้อมูลที่มีความพร้อมใช้งานสูง บริษัทต้องการลดภาระการดูแล\nตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ส่งการอัปเดตคะแนนไป **Kinesis Data Streams** ที่ใช้ **EC2 fleet** (ที่มี **Auto Scaling**) ประมวลผลการอัปเดต แล้วเก็บผลลัพธ์ใน **DynamoDB**",
+      "B": "ส่งการอัปเดตคะแนนไป **SNS topic** และ **subscribe Lambda function** ประมวลผล แล้วเก็บผลลัพธ์ใน **SQL database** บน **EC2**",
+      "C": "ส่งการอัปเดตคะแนนไป **Kinesis Data Streams** ที่ใช้ **Lambda function** ประมวลผล แล้วเก็บผลลัพธ์ใน **DynamoDB**",
+      "D": "ส่งการอัปเดตคะแนนไป **SQS queue** ที่ใช้ **EC2 fleet** (ที่มี **Auto Scaling**) ประมวลผล แล้วเก็บผลลัพธ์ใน **RDS MySQL**"
+    },
+    "answerTh": "คำตอบ **C** — **Kinesis Data Streams** รักษาลำดับของ **record** ภายใน **shard** และรองรับ **spike Lambda** ทำหน้าที่ประมวลผลโดยไม่ต้องดูแลเซิร์ฟเวอร์ และ **DynamoDB** เป็นฐานข้อมูลที่มี **availability** สูงและไม่ต้องวางแผน **capacity**",
+    "distractorsTh": {
+      "A": "**EC2 fleet** ต้องดูแลเครื่องและ **Auto Scaling** เอง ไม่ใช่ตัวเลือกที่ดูแลน้อยที่สุด",
+      "B": "**SNS** ไม่รักษาลำดับและไม่พักข้อความให้ **subscriber** ที่ช้า และ **SQL** บน **EC2** ต้องดูแลเอง",
+      "D": "**SQS standard** ไม่รับประกันลำดับ และ **EC2 fleet** กับ **RDS** ต้องดูแลมาก"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Kinesis Data Streams** → รักษาลำดับต่อ **shard** และรับ **spike**\n• **Lambda consumer** → ไม่มีเซิร์ฟเวอร์\n• **DynamoDB** → **HA** และไม่ต้องวาง **capacity**\n• ตัวหลอก: **SNS**, **SQS standard**, **EC2 fleet**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "สตรีมข้อมูลที่รักษาลำดับภายใน shard"
+      },
+      {
+        "term": "Shard",
+        "meaning": "หน่วยของ Kinesis Data Streams"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ managed"
+      },
+      {
+        "term": "Traffic spike",
+        "meaning": "โหลดที่พุ่งขึ้นฉับพลัน"
+      },
+      {
+        "term": "Message ordering",
+        "meaning": "การประมวลผลตามลำดับที่ได้รับ"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub ไม่รักษาลำดับ"
+      },
+      {
+        "term": "Amazon SQS standard queue",
+        "meaning": "คิวที่ไม่รับประกันลำดับ"
+      },
+      {
+        "term": "Leaderboard",
+        "meaning": "ตารางจัดอันดับผู้เล่น"
+      }
+    ],
+    "overviewTh": "ประมวลผลคะแนนตามลำดับ:\n1) คะแนนเข้า Kinesis Data Streams ตามลำดับ\n2) Lambda ประมวลผลและรักษาลำดับต่อ shard\n3) ผลลัพธ์เก็บใน DynamoDB",
+    "overviewFlow": [
+      "คะแนนเข้า KDS",
+      "Lambda ประมวลผลตามลำดับ",
+      "บันทึกลง DynamoDB",
+      "leaderboard อ่านผล"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · เกม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้เล่น",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "การอัปเดตคะแนน",
+                  "detail": "spike ตอนแข่ง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Kinesis และ Lambda",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Kinesis Data Streams",
+                  "detail": "รักษาลำดับต่อ shard",
+                  "via": "คะแนนตามลำดับ"
+                },
+                {
+                  "title": "Lambda",
+                  "detail": "ประมวลผลโดยไม่มีเซิร์ฟเวอร์",
+                  "via": "ผลที่ประมวลผล"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตารางผลคะแนน",
+                  "detail": "HA ไม่ต้องวาง capacity"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คะแนนเข้า Kinesis ตามลำดับ",
+        "Lambda เขียนผลลง DynamoDB"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "คะแนนตามลำดับ + spike + ดูแลน้อย → Kinesis Data Streams + Lambda + DynamoDB (ไม่ใช่ SNS หรือ SQS standard)",
+    "references": [
+      {
+        "label": "Using Lambda with Amazon Kinesis",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html"
+      },
+      {
+        "label": "Amazon Kinesis Data Streams developer guide",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+      },
+      {
+        "label": "Amazon DynamoDB developer guide",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "mobile game",
+      "score updates",
+      "traffic spikes",
+      "order of receipt",
+      "highly available database",
+      "management overhead",
+      "Kinesis Data Streams",
+      "Lambda function",
+      "DynamoDB"
+    ],
+    "format": 2
+  },
+  "661": {
+    "stemTh": "data center on-premises ที่ตั้งเมื่อสิบปีก่อนรันแอปทั้งหมดของธุรกิจ ธุรกิจต้องการย้ายไป AWS Cloud แต่เอกสารระบบล้าสมัยและไม่มีข้อมูลครบถ้วนของ workload ทั้งหมด data center มี VM ทั้ง Windows และ Linux ปนกัน\nในฐานะ solutions architect คุณจะรวบรวมข้อมูลของเครื่องที่มีอยู่อย่างไร?",
+    "optionsTh": {
+      "A": "ติดตั้ง **AWS Application Discovery Service** บนแต่ละ **VM** เพื่อเก็บข้อมูล **configuration** และ **utilization**",
+      "B": "ติดตั้ง **AWS Server Migration Service** (**AWS SMS**) **connector** ด้วย **OVA image** บน **VMware cluster** เพื่อเก็บข้อมูล **configuration** และ **utilization** จาก **VM**",
+      "C": "ใช้เครื่องมือ **AWS Migration Portfolio Assessment** (**MPA**) เชื่อมต่อกับแต่ละ **VM** เพื่อเก็บข้อมูล **configuration** และ **utilization**",
+      "D": "ลงทะเบียน **VM on-premises** กับ **AWS Migration Hub** เพื่อเก็บข้อมูล **configuration** และ **utilization**"
+    },
+    "answerTh": "คำตอบ **A** — **Application Discovery Service** ติดตั้ง **agent** บน **VM** เพื่อเก็บข้อมูล **configuration** และการใช้งานจริง ซึ่งเติมช่องว่างของเอกสารที่ล้าสมัย และส่งต่อเข้า **Migration Hub** สำหรับการวางแผนการย้าย",
+    "distractorsTh": {
+      "B": "**SMS connector** ใช้เพื่อย้าย **VM** ไปยัง **AWS** ไม่ใช่การค้นพบ **workload** ที่ครบถ้วน",
+      "C": "**MPA** เป็นเครื่องมือประเมินพอร์ตโฟลิโอ ไม่ใช่ตัวเก็บข้อมูลจาก **VM** ทุกเครื่อง",
+      "D": "**Migration Hub** เป็นคอนโซลติดตามความคืบหน้า ไม่ได้เก็บข้อมูลจาก **VM** เอง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Application Discovery Service** → เก็บข้อมูล **configuration** และการใช้งาน\n• **Migration Hub** → ติดตามการย้าย\n• **SMS connector** → ย้าย **VM**\n• ตัวหลอก: **SMS**, **MPA**, **Migration Hub**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Application Discovery Service",
+        "meaning": "บริการค้นพบ workload และเก็บข้อมูลการใช้งานจาก server"
+      },
+      {
+        "term": "Discovery agent",
+        "meaning": "ซอฟต์แวร์ที่ติดตั้งบนเครื่องเพื่อเก็บข้อมูล"
+      },
+      {
+        "term": "AWS Migration Hub",
+        "meaning": "คอนโซลติดตามการย้ายแอป"
+      },
+      {
+        "term": "AWS Server Migration Service (SMS)",
+        "meaning": "บริการย้าย VM ไป AWS"
+      },
+      {
+        "term": "Migration Portfolio Assessment (MPA)",
+        "meaning": "เครื่องมือประเมินพอร์ตโฟลิโอการย้าย"
+      },
+      {
+        "term": "Utilization data",
+        "meaning": "ข้อมูลการใช้งาน CPU หน่วยความจำ และอื่นๆ"
+      },
+      {
+        "term": "Configuration data",
+        "meaning": "ข้อมูลการตั้งค่าของเครื่อง"
+      },
+      {
+        "term": "Windows and Linux VMs",
+        "meaning": "เครื่องเสมือนสองระบบปฏิบัติการ"
+      },
+      {
+        "term": "VMware cluster",
+        "meaning": "กลุ่มเซิร์ฟเวอร์ VMware on-premises"
+      }
+    ],
+    "overviewTh": "ค้นพบ workload ก่อนวางแผนย้าย:\n1) ติดตั้ง agent ของ Application Discovery บนแต่ละ VM\n2) เก็บข้อมูล configuration และการใช้งาน\n3) ส่งต่อให้ Migration Hub วางแผนย้าย",
+    "overviewFlow": [
+      "ติดตั้ง agent บน VM",
+      "เก็บ configuration และ utilization",
+      "ส่งเข้า Migration Hub",
+      "วางแผนการย้าย"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VM Windows และ Linux",
+                  "detail": "ข้อมูลไม่ครบ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การค้นพบ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Application Discovery",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Agent บนแต่ละ VM",
+                  "detail": "เก็บ configuration และ utilization",
+                  "via": "ข้อมูลการค้นพบ"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การวางแผน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Migration Hub",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "พอร์ตโฟลิโอการย้าย",
+                  "detail": "ใช้วางแผน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "agent ส่งข้อมูลการค้นพบไป AWS",
+        "Migration Hub รับข้อมูลเพื่อวางแผน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ไม่รู้ข้อมูลระบบเดิม → Application Discovery Service agent บนแต่ละ VM (SMS ย้าย, Migration Hub ติดตาม)",
+    "references": [
+      {
+        "label": "AWS Application Discovery Service",
+        "url": "https://docs.aws.amazon.com/application-discovery/latest/userguide/what-is-appdiscovery.html"
+      },
+      {
+        "label": "Discovery agent for AWS Application Discovery Service",
+        "url": "https://docs.aws.amazon.com/application-discovery/latest/userguide/discovery-agent.html"
+      },
+      {
+        "label": "AWS Migration Hub",
+        "url": "https://docs.aws.amazon.com/migrationhub/latest/ug/whatishub.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "on-premises data center",
+      "virtual machines",
+      "Windows and Linux",
+      "AWS Application Discovery Service",
+      "AWS Server Migration Service",
+      "AWS Migration Hub"
+    ],
+    "format": 2
+  },
+  "662": {
+    "stemTh": "บริษัท supply-chain manufacturing จัดการ resource AWS ใน Elastic Beanstalk environment เพื่อรองรับข้อกำหนดความปลอดภัยใหม่ บริษัทต้องกำหนด IP address สาธารณะเดียวแบบคงที่ให้ Elastic Beanstalk environment ที่มี load balancer เพื่อระบุ traffic ที่มาจาก environment นี้\nในฐานะ solutions architect ตัวเลือกใดดีที่สุดที่ดูแลน้อยที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ **NAT instance** เพื่อ **map** หลาย **IP address** ให้เป็น **IP** สาธารณะเดียว",
+      "B": "ใช้ **NAT gateway** เพื่อ **map** หลาย **IP address** ให้เป็น **IP** สาธารณะเดียว",
+      "C": "แนบ **Elastic IP** เดียวกันกับทุก **instance** เพื่อให้ได้ **IP** สาธารณะเดียว",
+      "D": "ใช้ **Bastion host** เพื่อ **map** หลาย **IP address** ให้เป็น **IP** สาธารณะเดียว"
+    },
+    "answerTh": "คำตอบ **B** — **NAT gateway** เป็นบริการที่ **AWS** จัดการ ให้ทางออกอินเทอร์เน็ตด้วย **Elastic IP** คงที่เพียงตัวเดียวสำหรับทุกคำขอขาออกจาก **private subnet** ของ **environment** จึงดูแลน้อยที่สุด",
+    "distractorsTh": {
+      "A": "**NAT instance** ทำงานได้แต่ต้องดูแลเครื่องเอง ตรงข้ามกับเป้าดูแลน้อย",
+      "C": "**Elastic IP** หนึ่งตัวแนบกับ **instance** หนึ่งตัวเท่านั้น จึงแนบกับทุก **instance** ไม่ได้",
+      "D": "**Bastion host** ใช้สำหรับเข้าถึงเพื่อการจัดการ ไม่ได้ทำ **NAT** ขาออกของ **traffic** แอปพลิเคชัน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **NAT gateway** → **IP** สาธารณะคงที่เดียวสำหรับขาออก\n• **NAT instance** → ต้องดูแลเอง\n• **Elastic IP** → แนบกับ **instance** หนึ่งตัว\n• **Bastion host** → เข้าถึงเพื่อจัดการ\n• ตัวหลอก: **NAT instance**, **Elastic IP** กับทุก **instance**, **Bastion**",
+    "sourceGlossaryTh": [
+      {
+        "term": "NAT gateway",
+        "meaning": "บริการแปลงที่อยู่ให้ทราฟฟิกขาออกจาก private subnet"
+      },
+      {
+        "term": "NAT instance",
+        "meaning": "EC2 ที่ทำหน้าที่ NAT ต้องดูแลเอง"
+      },
+      {
+        "term": "Elastic IP",
+        "meaning": "IP สาธารณะคงที่"
+      },
+      {
+        "term": "Elastic Beanstalk environment",
+        "meaning": "สภาพแวดล้อมรันแอปของ Beanstalk"
+      },
+      {
+        "term": "Static public IP",
+        "meaning": "IP สาธารณะที่ไม่เปลี่ยนแปลง"
+      },
+      {
+        "term": "Bastion host",
+        "meaning": "เครื่องกลางสำหรับเข้าถึงระบบเพื่อการจัดการ"
+      },
+      {
+        "term": "Load-balanced environment",
+        "meaning": "environment ที่มี load balancer"
+      },
+      {
+        "term": "Outbound traffic",
+        "meaning": "traffic ขาออกจาก VPC"
+      },
+      {
+        "term": "Managed service",
+        "meaning": "บริการที่ AWS จัดการให้"
+      }
+    ],
+    "overviewTh": "IP คงที่ขาออกแบบดูแลน้อย:\n1) ให้ private subnet ของ environment ออกผ่าน NAT gateway\n2) NAT gateway ใช้ Elastic IP หนึ่งตัวเป็นทางออก\n3) ระบบที่ตรวจ traffic เห็น IP เดียว",
+    "overviewFlow": [
+      "ทราฟฟิกขาออกจาก environment",
+      "ผ่าน NAT gateway",
+      "ใช้ Elastic IP เดียว",
+      "ระบุ traffic ได้"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Environment",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Beanstalk environment",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Instance หลาย ตัว",
+                  "detail": "ออกอินเทอร์เน็ต"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · NAT",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "NAT gateway",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "NAT gateway",
+                  "detail": "แปลงเป็น IP เดียว",
+                  "via": "traffic ขาออก"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "อินเทอร์เน็ต",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ปลายทางภายนอก",
+                  "detail": "เห็น IP สาธารณะเดียว"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "instance ส่ง traffic ออกผ่าน NAT gateway",
+        "ปลายทางเห็น IP คงที่เดียว"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "IP สาธารณะเดียวคงที่สำหรับ traffic ขาออกที่ดูแลน้อย → NAT gateway (ไม่ใช่ NAT instance หรือ Elastic IP กับหลาย instance)",
+    "references": [
+      {
+        "label": "NAT gateways",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+      },
+      {
+        "label": "Elastic IP addresses",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html"
+      },
+      {
+        "label": "Elastic Beanstalk environment configuration",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/environment-configuration-methods-before.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Beanstalk environment",
+      "single static IP address",
+      "load-balanced",
+      "Network Address Translation (NAT) gateway",
+      "Bastion host"
+    ],
+    "format": 2
+  },
+  "663": {
+    "stemTh": "บริษัทกำลังสร้างแอปสตรีมมิงแบบ on-demand บน AWS Cloud เลือก Amazon S3 เป็นที่เก็บและย้ายวิดีโอที่มีอยู่แล้วไปยัง S3 bucket แอปต้องให้วิดีโอเริ่มเล่นได้เร็ว การกรอไปข้างหน้าต้องมีประสิทธิภาพ และประสบการณ์ผู้ใช้ราบรื่นโดยไม่กินแบนด์วิดท์ของผู้ใช้มากเกินไป\nบริการ AWS ใดช่วยให้โซลูชันนี้ทำงานได้อย่างมีประสิทธิภาพ?",
+    "optionsTh": {
+      "A": "ใช้ **Amazon S3** เป็นที่เก็บและ **Amazon CloudFront** เป็นการส่ง ใช้โปรโตคอลสตรีมวิดีโอ เช่น **HTTP Live Streaming** (**HLS**) และสร้าง **manifest file** ตั้ง **CloudFront distribution** ให้ชี้ไปที่ **manifest**",
+      "B": "ใช้ **AWS Elemental MediaConvert** สำหรับการประมวลผลวิดีโอแบบไฟล์ และ **Amazon CloudFront** สำหรับการส่ง สร้าง **CloudFront distribution** ที่ชี้ไป **S3 bucket** ที่มีวิดีโอ **CloudFront** จะส่งคำขอไป **edge location** ที่ดีที่สุดตามตำแหน่งผู้ใช้",
+      "C": "ใช้ **AWS Elemental MediaConvert** สำหรับการประมวลผลวิดีโอแบบไฟล์ และ **Amazon CloudFront** สำหรับการส่ง ใช้โปรโตคอลสตรีมวิดีโอ เช่น **HLS** และสร้าง **manifest file** ตั้ง **CloudFront distribution** ให้ชี้ไปที่ **manifest**",
+      "D": "ติดตั้งแอปบน **EC2 instance** ที่เข้าถึง **S3 bucket** ได้ ตั้งหลัง **Network Load Balancer** ติดตั้ง **stack** ของแอปหลาย **Region** ทั่วโลก และตั้ง **Global Accelerator** เพื่อส่งเนื้อหาให้ผู้ใช้"
+    },
+    "answerTh": "คำตอบ **C** — **MediaConvert** แปลงวิดีโอเป็น **HLS** ที่แบ่งเป็นส่วนย่อยพร้อม **manifest** ทำให้เริ่มเล่นได้เร็วและกรอได้มีประสิทธิภาพ **CloudFront** ส่ง **segment** จาก **edge** ใกล้ผู้ชม ช่วยลดการใช้แบนด์วิดท์และให้ประสบการณ์ราบรื่น",
+    "distractorsTh": {
+      "A": "วิดีโอที่อัปโหลดแล้วยังไม่ได้แปลงเป็น **HLS segment** จึงไม่มี **manifest** ตามที่ต้องการ",
+      "B": "**MediaConvert** แปลงเป็น **HLS** แต่ตัวเลือกนี้ไม่ได้ระบุ **HLS** และ **manifest** ซึ่งเป็นหัวใจของการสตรีมแบบปรับได้",
+      "D": "**EC2** หลาย **Region** กับ **Global Accelerator** ต้องดูแลมากและไม่ได้ให้การแบ่ง **segment** ที่ประหยัดแบนด์วิดท์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Elemental MediaConvert** → แปลงวิดีโอเป็น **HLS**\n• **HLS** + **manifest** → สตรีมแบ่ง **segment**\n• **CloudFront** → ส่งจาก **edge**\n• ตัวหลอก: **S3** เปล่า, **EC2** หลาย **Region**",
+    "sourceGlossaryTh": [
+      {
+        "term": "On-demand streaming",
+        "meaning": "การสตรีมวิดีโอตามคำขอของผู้ใช้"
+      },
+      {
+        "term": "HTTP Live Streaming (HLS)",
+        "meaning": "โปรโตคอลสตรีมที่แบ่งวิดีโอเป็น segment"
+      },
+      {
+        "term": "Manifest file",
+        "meaning": "ไฟล์รายการ segment และคุณภาพของสตรีม"
+      },
+      {
+        "term": "AWS Elemental MediaConvert",
+        "meaning": "บริการแปลงไฟล์วิดีโอ"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ส่ง segment จาก edge"
+      },
+      {
+        "term": "Adaptive bitrate streaming",
+        "meaning": "การปรับคุณภาพตามแบนด์วิดท์ของผู้ชม"
+      },
+      {
+        "term": "Fast-forward / seek",
+        "meaning": "การกระโดดไปยังจุดในวิดีโอ"
+      },
+      {
+        "term": "Edge location",
+        "meaning": "จุดกระจายเนื้อหาใกล้ผู้ใช้"
+      },
+      {
+        "term": "Transcoding",
+        "meaning": "การแปลงรูปแบบวิดีโอ"
+      }
+    ],
+    "overviewTh": "สตรีมวิดีโอที่ราบรื่น:\n1) MediaConvert แปลงวิดีโอเป็น HLS พร้อม manifest\n2) S3 เก็บ segment\n3) CloudFront ส่ง segment จาก edge",
+    "overviewFlow": [
+      "แปลงเป็น HLS ด้วย MediaConvert",
+      "เก็บใน S3",
+      "manifest ชี้ segment",
+      "CloudFront ส่งให้ผู้ชม"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ประมวลผล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "วิดีโอต้นฉบับ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์วิดีโอใน S3",
+                  "detail": "ยังไม่เป็น HLS"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "MediaConvert",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "แปลงเป็น HLS",
+                  "detail": "สร้าง segment และ manifest",
+                  "via": "segment ของ HLS"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เก็บและส่ง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Segment และ manifest",
+                  "detail": "เก็บไว้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "CloudFront",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Distribution",
+                  "detail": "ส่งจาก edge",
+                  "via": "segment ที่ส่ง"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ชม",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ผู้ชม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เล่นวิดีโอ",
+                  "detail": "เริ่มเร็ว กรอได้ดี"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "MediaConvert ส่ง segment ไป S3",
+        "CloudFront ส่ง segment ให้ผู้ชมตาม manifest"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "สตรีมเริ่มเร็วและกรอได้ดี → MediaConvert แปลงเป็น HLS + manifest แล้ว CloudFront ส่งจาก edge",
+    "references": [
+      {
+        "label": "What is AWS Elemental MediaConvert?",
+        "url": "https://docs.aws.amazon.com/mediaconvert/latest/ug/what-is.html"
+      },
+      {
+        "label": "Serving HLS with CloudFront",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/on-demand-video-streaming-with-cloudfront.html"
+      },
+      {
+        "label": "MediaConvert adaptive bitrate (HLS) outputs",
+        "url": "https://docs.aws.amazon.com/mediaconvert/latest/ug/outputs-file-ABR.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "on-demand streaming application",
+      "Amazon S3",
+      "video playback",
+      "fast-forwarding",
+      "HTTP Live Streaming (HLS)",
+      "AWS Elemental MediaConvert",
+      "Amazon CloudFront",
+      "manifest"
+    ],
+    "format": 2
+  },
+  "664": {
+    "stemTh": "บริษัท e-commerce รันแอปหลักบน EC2 instance ที่อยู่หลัง Application Load Balancer (ALB) Amazon Route 53 ให้บริการ DNS สาธารณะ URL ต่างกัน (mobile.ecomm.com, web.ecomm.com, api.ecomm.com) จะให้เนื้อหาที่ต้องการแก่ผู้ใช้\nในฐานะ AWS Certified Solutions Architect Professional บริการคู่ใดที่คุณจะใช้เพื่อให้เนื้อหาถึงผู้ใช้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **Path condition** ใน **ALB listener** เพื่อส่ง *.**ecomm.com** ไป **target group** ที่เหมาะสม",
+      "B": "ใช้ **Host condition** ใน **ALB listener** เพื่อส่ง $$$$.**ecomm.com** ไป **target group** ที่เหมาะสม",
+      "C": "ใช้ **Host condition** ใน **ALB listener** เพื่อส่ง **ecomm.com** ไป **target group** ที่เหมาะสม",
+      "D": "ใช้ **Host condition** ใน **ALB listener** เพื่อส่ง *.**ecomm.com** ไป **target group** ที่เหมาะสม",
+      "E": "ใช้ **Path component** ของ **Redirect action** ใน **ALB listener** เพื่อส่ง **ecomm.com** ไป **target group** ที่เหมาะสม"
+    },
+    "answerTh": "คำตอบ **C** และ **D** — **Host condition** ที่ระบุ **ecomm.com** (**C**) และ *.**ecomm.com** (**D**) ใน **ALB listener** ทำให้ **routing** ตามชื่อโฮสต์ของ **mobile/web/api** ได้ ส่วน **Path condition** ตรวจ **path** ไม่ใช่โฮสต์ และ **Redirect** ไม่ได้ทำ **routing** ไป **target group**",
+    "distractorsTh": {
+      "A": "**Path condition** ตรวจ **URL path** ไม่ใช่ชื่อโฮสต์ จึงไม่ตรงกับการแยก **subdomain**",
+      "B": "รูปแบบ $$$$.**ecomm.com** ไม่ใช่ **host pattern** ที่ถูกต้อง",
+      "E": "**Redirect action** เปลี่ยนเส้นทาง **URL** ไปที่อื่น ไม่ได้ **routing** ไป **target group** ตามโฮสต์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Host condition** → **routing** ตามชื่อโฮสต์\n• **Wildcard** *.**ecomm.com** → ครอบคลุม **subdomain** ทั้งหมด\n• **Path condition** → ตาม **URL path**\n• **Redirect action** → เปลี่ยนเส้นทาง ไม่ใช่ **routing**\n• ตัวหลอก: **path**, **redirect**, **pattern** ผิด",
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer listener",
+        "meaning": "ตัวรับคำขอของ ALB ที่มี rule"
+      },
+      {
+        "term": "Host-based routing",
+        "meaning": "การส่งคำขอตามชื่อโฮสต์"
+      },
+      {
+        "term": "Path-based routing",
+        "meaning": "การส่งคำขอตาม path ของ URL"
+      },
+      {
+        "term": "Target group",
+        "meaning": "กลุ่มเป้าหมายที่ ALB ส่งคำขอไป"
+      },
+      {
+        "term": "Wildcard host",
+        "meaning": "ชื่อโฮสต์แบบมีอักขระ * ครอบคลุม subdomain"
+      },
+      {
+        "term": "Apex domain",
+        "meaning": "โดเมนหลักที่ไม่มี subdomain"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS ที่ชี้โดเมนไป ALB"
+      },
+      {
+        "term": "Redirect action",
+        "meaning": "การตอบกลับให้ client ไป URL อื่น"
+      },
+      {
+        "term": "Subdomain",
+        "meaning": "ชื่อย่อยของโดเมน เช่น api.ecomm.com"
+      }
+    ],
+    "overviewTh": "แยกบริการตามชื่อโฮสต์:\n1) Route 53 ชี้โดเมนทั้งหมดไป ALB\n2) ALB listener มี host condition แยก mobile/web/api\n3) ส่งไป target group ที่เหมาะสม",
+    "overviewFlow": [
+      "Route 53 ชี้ไป ALB",
+      "ALB ตรวจ host header",
+      "host condition เลือก target group",
+      "คำขอไปยังบริการที่ถูกต้อง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · DNS",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Route 53",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ชื่อ mobile/web/api",
+                  "detail": "ชี้ไป ALB"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ALB",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ALB listener",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Host condition",
+                  "detail": "ตรวจชื่อโฮสต์",
+                  "via": "host header"
+                },
+                {
+                  "title": "Rule ไป target group",
+                  "detail": "เลือกกลุ่มตามโฮสต์",
+                  "via": "คำขอที่จัดเส้นทาง"
+                }
+              ],
+              "tag": "ตามคำตอบ C, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Target groups",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Target groups",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "กลุ่มมือถือ เว็บ API",
+                  "detail": "รับคำขอตามชื่อ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 ส่งคำขอของทุกชื่อไป ALB",
+        "ALB เลือก target group ตาม host condition"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "แยก subdomain ไป target group ต่างกัน → ALB host condition (ecomm.com และ *.ecomm.com) ไม่ใช่ path หรือ redirect",
+    "references": [
+      {
+        "label": "Listener rules for your Application Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html"
+      },
+      {
+        "label": "Host conditions for ALB listener rules",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html#host-conditions"
+      },
+      {
+        "label": "Routing policies in Route 53",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer (ALB)",
+      "Amazon Route 53",
+      "mobile.ecomm.com",
+      "web.ecomm.com",
+      "api.ecomm.com",
+      "Host conditions",
+      "Path conditions",
+      "Redirect actions"
+    ],
+    "format": 2
+  },
+  "665": {
+    "stemTh": "บริษัทพัฒนาเว็บมีลูกค้ากว่า 200 รายที่ใช้ FTP server สำหรับแชร์ไฟล์มีเดีย บริษัทต้องการลดต้นทุนและเวลาการดูแล บริษัทต้องการโซลูชัน AWS ที่ขยายได้ ค่าใช้จ่ายต่ำ และดูแลน้อย และนโยบายบังคับให้ข้อมูลของแต่ละลูกค้าเป็นส่วนตัวและแยกจากกันอย่างสมบูรณ์\nโซลูชันใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "สร้าง **S3 bucket** แยกสำหรับแต่ละลูกค้าพร้อม **Bucket Policy** ที่อนุญาตเฉพาะลูกค้านั้น และให้ลูกค้าใช้ **S3 client** แทน **FTP client**",
+      "B": "สร้าง **S3 bucket** หลักหนึ่งตัว สร้าง **child bucket** ของแต่ละลูกค้าภายใต้ **bucket** หลัก และให้สิทธิ์ผ่าน **IAM user** ของแต่ละลูกค้า และให้ลูกค้าใช้ **S3 client** แทน **FTP client**",
+      "C": "สร้าง **S3 bucket** เดียว สร้าง **IAM user** ให้แต่ละลูกค้า จัดกลุ่ม **user** ภายใต้ **IAM policy** ที่อนุญาตเข้าถึง **sub-folder** ของ **bucket** โดยใช้ **policy variable** ชื่อ **username** และให้ลูกค้าใช้ **S3 client** แทน **FTP client**",
+      "D": "สร้าง **S3 bucket** แยกสำหรับแต่ละลูกค้าพร้อม **Bucket Policy** ที่อนุญาตเฉพาะลูกค้านั้น เปิด **Requester Pays** เพื่อให้ลูกค้าจ่ายค่าใช้งาน และให้ลูกค้าใช้ **S3 client** แทน **FTP client**"
+    },
+    "answerTh": "คำตอบ **C** — **bucket** เดียวลดการดูแล และ **IAM policy** ที่ใช้ **policy variable** ${**aws:username**} จำกัดแต่ละ **IAM user** ให้เข้าถึงเฉพาะ **prefix** ของตน จึงแยกข้อมูลลูกค้าได้ โดยขยายตามจำนวนลูกค้า",
+    "distractorsTh": {
+      "A": "**bucket** แยกต่อลูกค้าดูแลยากเมื่อมีลูกค้าเพิ่ม และมีขีดจำกัดจำนวน **bucket** ต่อบัญชี",
+      "B": "**child bucket** ไม่ใช่โครงสร้างที่ **S3** รองรับ จึงใช้ไม่ได้",
+      "D": "**Requester Pays** เปลี่ยนผู้จ่ายค่า **transfer** แต่ไม่ได้แยกข้อมูลของลูกค้า"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Single bucket** + **prefix** ต่อลูกค้า → ลดการดูแล\n• **IAM user** ต่อลูกค้า + **policy variable** → แยกข้อมูล\n• **Requester Pays** → เปลี่ยนค่าใช้จ่าย ไม่ใช่การแยกข้อมูล\n• ตัวหลอก: **bucket** ต่อลูกค้า, **child bucket**, **Requester Pays**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 bucket",
+        "meaning": "ที่เก็บ object"
+      },
+      {
+        "term": "Prefix (S3 folder)",
+        "meaning": "คำนำหน้า object ที่ใช้จัดกลุ่มในหนึ่ง bucket"
+      },
+      {
+        "term": "IAM user",
+        "meaning": "ตัวตนของผู้ใช้ใน AWS"
+      },
+      {
+        "term": "IAM policy variable (${aws:username})",
+        "meaning": "ตัวแปรที่แทนชื่อผู้ใช้ใน policy"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "นโยบายระดับ bucket"
+      },
+      {
+        "term": "Requester Pays",
+        "meaning": "ฟีเจอร์ให้ผู้เรียกจ่ายค่า request และ transfer"
+      },
+      {
+        "term": "S3 client",
+        "meaning": "โปรแกรมที่เข้าถึง S3"
+      },
+      {
+        "term": "FTP server",
+        "meaning": "เซิร์ฟเวอร์ถ่ายโอนไฟล์แบบเดิม"
+      },
+      {
+        "term": "Data isolation",
+        "meaning": "การแยกข้อมูลระหว่างลูกค้า"
+      }
+    ],
+    "overviewTh": "แยกข้อมูลลูกค้าในบัคเก็ตเดียว:\n1) bucket เดียว แยก prefix ต่อลูกค้า\n2) IAM user ต่อลูกค้า\n3) policy จำกัดเข้าถึงด้วย username",
+    "overviewFlow": [
+      "bucket เดียวและ prefix ต่อลูกค้า",
+      "IAM user ต่อลูกค้า",
+      "policy ผูกกับ username",
+      "เข้าถึงเฉพาะของตน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ลูกค้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้า 200 ราย",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 client",
+                  "detail": "แทน FTP"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · สิทธิ์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "IAM",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "IAM user ต่อลูกค้า",
+                  "detail": "ยืนยันตัวตน"
+                },
+                {
+                  "title": "Policy ใช้ ${aws:username}",
+                  "detail": "จำกัดเข้าถึง prefix",
+                  "via": "สิทธิ์ที่บังคับ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket เดียว",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Prefix ต่อลูกค้า",
+                  "detail": "ข้อมูลแยกกัน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ลูกค้าใช้ IAM user เข้า S3",
+        "policy อนุญาตเฉพาะ prefix ที่ตรงกับ username"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ลูกค้าจำนวนมากต้องการข้อมูลแยกและดูแลน้อย → bucket เดียว + prefix + IAM user ต่อลูกค้า + policy ${aws:username}",
+    "references": [
+      {
+        "label": "IAM policy variables",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html"
+      },
+      {
+        "label": "Example: IAM policies that allow access to S3 with user-specific prefixes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies.html"
+      },
+      {
+        "label": "AWS Transfer Family (SFTP/FTPS on S3)",
+        "url": "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "FTP servers",
+      "200 odd clients",
+      "media assets",
+      "complete privacy and isolation",
+      "single Amazon S3 bucket",
+      "IAM user",
+      "username Policy variable",
+      "S3 client"
+    ],
+    "format": 2
+  },
+  "666": {
+    "stemTh": "บริษัทรันแอป three-tier บน AWS มี RDS MySQL Multi-AZ (มี standby หนึ่งตัว) เป็นชั้นฐานข้อมูล และ ElastiCache เป็นชั้น cache ผู้บริหารต้องการฟีเจอร์รายงานของกิจกรรมขายและการตลาด คุณต้องสร้างชั้นรายงานที่ดึงข้อมูลจากฐานข้อมูลและแสดงบน dashboard ทุกครึ่งชั่วโมง\nโซลูชันใดที่เหมาะที่สุดโดยกระทบประสิทธิภาพการปฏิบัติงานของฐานข้อมูลน้อยที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ **AWS Lambda** ส่ง **transaction log** จาก **primary database** ไป **S3** แบบ **asynchronous** และใช้ **Amazon Athena query** และสร้างรายงานจาก **S3**",
+      "B": "สร้าง **RDS Read Replica** ใหม่จาก **primary Multi-AZ** และสร้างรายงานโดย **query** จาก **Read Replica**",
+      "C": "**Multi-AZ** มี **standby replica** เพื่อ **disaster recovery** ใช้ **standby query** และสร้างรายงานสำหรับ **dashboard**",
+      "D": "ใช้ **in-memory cache layer** ของ **ElastiCache query** ข้อมูลและสร้างรายงานจาก **cache**"
+    },
+    "answerTh": "คำตอบ **B** — **Read Replica** รับ **read workload** ของรายงานแยกจาก **primary** ทำให้ฐานข้อมูลหลักไม่ถูกกระทบ และดึงข้อมูลได้ตามรอบครึ่งชั่วโมง",
+    "distractorsTh": {
+      "A": "การส่ง **log** ไป **S3** แล้ว **Athena** ต้องสร้าง **pipeline** เพิ่มและรายงานไม่ใช่เวลาจริงตามที่ต้องการ",
+      "C": "**standby** ของ **Multi-AZ** มีไว้เพื่อ **failover** และ **RDS** ไม่เปิดให้ **query** จาก **standby** โดยตรง",
+      "D": "**cache** ไม่ได้เก็บข้อมูลรายงานครบถ้วนและอาจหมดอายุ จึงไม่เหมาะกับรายงานที่ต้องการข้อมูลจากฐานข้อมูล"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Read Replica** → รับ **read** ของรายงาน\n• **Multi-AZ standby** → ไม่ใช่ตัวรับ **query**\n• **Athena** + **S3 pipeline** → เพิ่มความซับซ้อน\n• **ElastiCache** → ไม่ใช่แหล่งรายงานครบถ้วน\n• ตัวหลอก: **standby**, **ElastiCache**, **pipeline S3**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon RDS MySQL Multi-AZ",
+        "meaning": "ฐานข้อมูลที่มี standby ใน AZ อื่นเพื่อ failover"
+      },
+      {
+        "term": "Read Replica",
+        "meaning": "สำเนาอ่านอย่างเดียว"
+      },
+      {
+        "term": "Standby instance",
+        "meaning": "instance สำรองของ Multi-AZ ที่ใช้ failover"
+      },
+      {
+        "term": "Amazon ElastiCache",
+        "meaning": "บริการ in-memory cache"
+      },
+      {
+        "term": "Reporting workload",
+        "meaning": "งาน query เพื่อทำรายงาน"
+      },
+      {
+        "term": "Primary database",
+        "meaning": "ฐานข้อมูลหลักที่รับการเขียน"
+      },
+      {
+        "term": "Dashboard",
+        "meaning": "หน้าแสดงผลข้อมูลสรุป"
+      },
+      {
+        "term": "Offloading reads",
+        "meaning": "การย้าย read ออกจาก primary"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3"
+      }
+    ],
+    "overviewTh": "แยก workload รายงาน:\n1) สร้าง Read Replica จาก Multi-AZ primary\n2) dashboard ดึงข้อมูลจาก replica ทุกครึ่งชั่วโมง\n3) primary ไม่ถูกกระทบ",
+    "overviewFlow": [
+      "primary รับการเขียนของแอป",
+      "Read Replica รับ read ของรายงาน",
+      "dashboard ดึงทุกครึ่งชั่วโมง",
+      "primary ไม่ช้า"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอป three-tier",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "การเขียนและอ่านปกติ",
+                  "detail": "ใช้ primary"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ฐานข้อมูล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS MySQL",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Primary Multi-AZ",
+                  "detail": "รับการเขียน"
+                },
+                {
+                  "title": "Read Replica",
+                  "detail": "รับ query รายงาน",
+                  "via": "การ replicate"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · รายงาน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Dashboard",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รายงานครึ่งชั่วโมง",
+                  "detail": "ดึงจาก replica"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "primary replicate ไป Read Replica",
+        "dashboard query จาก replica"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "รายงานจากฐานข้อมูลโดยไม่กระทบ primary → Read Replica (ไม่ใช่ standby หรือ cache)",
+    "references": [
+      {
+        "label": "Working with read replicas for Amazon RDS",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      },
+      {
+        "label": "Multi-AZ DB instance deployments",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+      },
+      {
+        "label": "Amazon ElastiCache for Redis overview",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/WhatIs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Multi-AZ RDS MySQL",
+      "standby",
+      "Amazon ElastiCache",
+      "reporting feature",
+      "dashboards",
+      "every half an hour"
+    ],
+    "format": 2
+  },
+  "667": {
+    "stemTh": "บริษัทมี S3 bucket ที่มีไฟล์ในสองโฟลเดอร์ ได้แก่ s3://my-bucket/images และ s3://my-bucket/thumbnails ภาพใหม่ถูกดูหลายครั้ง หลัง 45 วันภาพแทบไม่ถูกเรียกใช้ แต่ thumbnail ยังถูกเรียกใช้อยู่ หลัง 180 วันบริษัทต้องการเก็บทั้งภาพและ thumbnail ไว้ใน archive และต้องการให้โซลูชันยังมีความพร้อมใช้งานสูงเพื่อป้องกันภัยทั้ง AZ\nตัวเลือกใดรวมกันแล้วคุ้มค่าที่สุด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ตั้ง **Lifecycle Policy** ให้ย้าย **object** ของ **prefix** ไป **S3 One Zone-IA** หลัง 45 วัน",
+      "B": "ตั้ง **Lifecycle Policy** ให้ย้าย **object** ของ **prefix** ไป **S3 Standard-IA** หลัง 45 วัน",
+      "C": "ตั้ง **Lifecycle Policy** ให้ย้าย **object** ทั้งหมดไป **S3 Standard-IA** หลัง 45 วัน",
+      "D": "ตั้ง **Lifecycle Policy** ให้ย้าย **object** ทั้งหมดไป **Glacier** หลัง 180 วัน",
+      "E": "ตั้ง **Lifecycle Policy** ให้ย้าย **object** ของ **prefix** ไป **Glacier** หลัง 180 วัน"
+    },
+    "answerTh": "คำตอบ **B** และ **D** — ย้ายเฉพาะ **prefix images** ไป **Standard-IA** หลัง 45 วัน (**B**) ซึ่งยังกระจายหลาย **AZ** และ **thumbnails** ยังอยู่ในชั้นปกติเพราะยังถูกเรียกใช้ และย้ายทั้งหมดไป **Glacier** หลัง 180 วัน (**D**) เพื่อ **archive** ทั้งภาพและ **thumbnail**",
+    "distractorsTh": {
+      "A": "**One Zone-IA** เก็บใน **AZ** เดียว ขัดกับข้อกำหนดความพร้อมใช้งานสูงที่ทนภัยทั้ง **AZ**",
+      "C": "**thumbnail** ยังถูกเรียกใช้ การย้ายทั้งหมดไป **Standard-IA** ทำให้ค่าดึงข้อมูลเพิ่มโดยไม่จำเป็น",
+      "E": "การย้ายเฉพาะ **prefix** ไป **Glacier** หลัง 180 วันไม่ครอบคลุมการ **archive** ทั้งสองโฟลเดอร์ตามที่ต้องการ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Standard-IA** → ราคาถูกลง หลาย **AZ**\n• **One Zone-IA** → **AZ** เดียว ไม่ตรงข้อกำหนด\n• **Glacier** หลัง 180 วัน → **archive** ทั้งหมด\n• **Lifecycle prefix** → เลือกเฉพาะ **images**\n• ตัวหลอก: **One Zone-IA**, **Standard-IA** ทั้งหมด",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 Lifecycle policy",
+        "meaning": "กฎย้ายชั้นเก็บตามอายุ object"
+      },
+      {
+        "term": "S3 Standard-IA",
+        "meaning": "ชั้นเข้าถึงไม่บ่อยที่กระจายหลาย AZ"
+      },
+      {
+        "term": "S3 One Zone-IA",
+        "meaning": "ชั้นเข้าถึงไม่บ่อยที่เก็บใน AZ เดียว"
+      },
+      {
+        "term": "S3 Glacier",
+        "meaning": "ชั้น archive ราคาต่ำ"
+      },
+      {
+        "term": "Prefix",
+        "meaning": "คำนำหน้า object ที่ใช้เลือกกลุ่ม"
+      },
+      {
+        "term": "Availability Zone",
+        "meaning": "data center แยกใน Region"
+      },
+      {
+        "term": "Thumbnail",
+        "meaning": "ภาพขนาดเล็กที่ถูกเรียกบ่อย"
+      },
+      {
+        "term": "Archival",
+        "meaning": "การเก็บข้อมูลระยะยาว"
+      },
+      {
+        "term": "High availability",
+        "meaning": "ความพร้อมใช้งานสูง"
+      }
+    ],
+    "overviewTh": "ลดต้นทุนตามการเข้าถึง:\n1) images ย้าย Standard-IA หลัง 45 วัน\n2) ทั้งหมดย้าย Glacier หลัง 180 วัน\n3) thumbnail ยังอยู่ชั้นปกติ",
+    "overviewFlow": [
+      "images เข้า Standard-IA หลัง 45 วัน",
+      "thumbnail คงชั้นเดิม",
+      "ทั้งหมดเข้า Glacier หลัง 180 วัน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · S3 bucket",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "images/",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ภาพใหม่",
+                  "detail": "ถูกดูหลายครั้ง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "thumbnails/",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Thumbnail",
+                  "detail": "ยังถูกเรียกอยู่"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Lifecycle",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Lifecycle rules",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Standard-IA หลัง 45 วัน",
+                  "detail": "เฉพาะ images",
+                  "via": "การย้ายชั้น"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            },
+            {
+              "label": "Glacier หลัง 180 วัน",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทั้งหมดเข้า Glacier",
+                  "detail": "archive",
+                  "via": "การย้ายชั้น"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ชั้นเก็บ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Standard-IA กระจาย AZ",
+                  "detail": "ความพร้อมใช้งานสูง"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "images ถูกย้ายเข้า Standard-IA หลัง 45 วัน",
+        "ทุก object ถูกย้ายเข้า Glacier หลัง 180 วัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ลดต้นทุนโดยไม่เสี่ยงทั้ง AZ → Standard-IA เฉพาะ prefix images หลัง 45 วัน + Glacier ทั้งหมดหลัง 180 วัน (ไม่ใช่ One Zone-IA)",
+    "references": [
+      {
+        "label": "Managing your storage lifecycle",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+      },
+      {
+        "label": "Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "label": "Lifecycle configuration elements",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 bucket",
+      "images",
+      "thumbnails",
+      "Lifecycle Policy",
+      "S3 One Zone IA",
+      "S3 Standard IA",
+      "Glacier",
+      "highly available"
+    ],
+    "format": 2
+  },
+  "668": {
+    "stemTh": "เว็บแอปรันบน EC2 instance อยู่หลัง ALB ที่มี Auto Scaling group และมี AWS WAF web ACL ป้องกัน ตามนโยบายความปลอดภัย AWS CloudTrail เปิดใช้งานและเก็บ log ไว้ที่ S3 และ CloudWatch Logs หลังโปรโมชันวันหยุดหนึ่งสัปดาห์ ทีมพัฒนาพบว่าบาง instance รีบูตและ log ไฟล์กับข้อมูลชั่วคราวหายไป เหตุการณ์เกิดช่วง off-peak และ CTO ต้องการให้แก้ช่องโหว่ความปลอดภัยที่ทำให้เหตุการณ์ไม่ถูกตรวจพบ\nคุณจะดำเนินการอย่างไรเพื่อบันทึก traffic ไว้อย่างถาวร?",
+    "optionsTh": {
+      "A": "ตั้ง **Elastic Load Balancing** ให้เขียน **access log** ไป **Amazon Kinesis Data Firehose** แล้วส่งต่อจาก **Firehose** ไป **S3 bucket** เพื่อวิเคราะห์และรายงาน",
+      "B": "ตั้ง **WAF web ACL** ให้ส่ง **log** ไป **Amazon Kinesis Data Firehose** ที่ตั้งให้เก็บ **log** ลง **S3 bucket** ในที่สุด และใช้ **Athena query log** เพื่อหา **error** และติดตาม",
+      "C": "เพื่อจับข้อมูล **IP traffic** ที่เข้าและออกจาก **network interface** ให้ตั้ง **VPC Flow Logs** ให้ส่งตรงไป **Kinesis Data Streams** และสร้าง **alarm** สำหรับการเฝ้าระวังอัตโนมัติ",
+      "D": "ตั้ง **WAF web ACL** ให้ส่ง **log** ไป **Amazon CloudTrail** และสร้าง **trail** ที่ใช้กับทุก **Region** เพื่อส่ง **log file** ไป **S3 bucket** และใช้ **Athena query**"
+    },
+    "answerTh": "คำตอบ **B** — **WAF logging** ส่ง **record** ของทุก **request** ไป **Firehose** ที่เก็บลง **S3** อย่างถาวร และ **Athena query** ได้ จึงไม่หายเมื่อ **instance** รีบูต",
+    "distractorsTh": {
+      "A": "**Elastic Load Balancing access log** ไม่ครอบคลุมการตัดสินใจของ **WAF**",
+      "C": "**VPC Flow Logs** ไม่มีรายละเอียดของ **HTTP request** และ **Kinesis Data Streams** ไม่ใช่ที่เก็บถาวรตามตัวเลือก",
+      "D": "**CloudTrail** บันทึก **API call** ไม่ใช่ **web request**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **WAF logging** → **Firehose** → **S3** → เก็บถาวรของ **request**\n• **Athena** → **query log** บน **S3**\n• **Instance-local log** → หายเมื่อ **terminate**\n• ตัวหลอก: **ELB access log**, **CloudTrail**, **VPC Flow Logs**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุดกฎกรอง web request"
+      },
+      {
+        "term": "WAF logging",
+        "meaning": "การส่ง log ของ request ที่ WAF ประมวลผล"
+      },
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งข้อมูลไปยัง S3"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "ที่เก็บ log ถาวร"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บันทึก API call"
+      },
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "บันทึก metadata ของ traffic ใน VPC"
+      },
+      {
+        "term": "Elastic Load Balancing access logs",
+        "meaning": "log ของ request ผ่าน load balancer"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ instance ถูกแทนที่ได้"
+      }
+    ],
+    "overviewTh": "เก็บ WAF log ให้ถาวร:\n1) เปิด WAF logging ไป Firehose\n2) Firehose เก็บลง S3\n3) Athena query log",
+    "overviewFlow": [
+      "WAF ประมวลผล request",
+      "log ส่งไป Firehose",
+      "Firehose เก็บลง S3",
+      "Athena query"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Traffic",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ผ่าน ALB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Web request",
+                  "detail": "ผ่าน WAF"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Logging",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "WAF และ Firehose",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "WAF logging",
+                  "detail": "บันทึกทุก request",
+                  "via": "WAF log"
+                },
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "ส่งต่อ log",
+                  "via": "stream ของ log"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เก็บและค้น",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 และ Athena",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บถาวร"
+                },
+                {
+                  "title": "Athena",
+                  "detail": "query",
+                  "via": "SQL query"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "WAF ส่ง log ไป Firehose",
+        "Firehose เก็บ log ลง S3 ให้ Athena ค้น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "บันทึก web traffic ถาวรเมื่อ instance รีบูต → WAF logging ไป Firehose ไป S3 แล้ว Athena (ไม่ใช่ CloudTrail หรือ VPC Flow Logs)",
+    "references": [
+      {
+        "label": "Logging web ACL traffic",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging.html"
+      },
+      {
+        "label": "Amazon Data Firehose for WAF logs",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging-kinesis.html"
+      },
+      {
+        "label": "Querying AWS WAF logs with Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/waf-logs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Auto Scaling group",
+      "AWS WAF web ACLs",
+      "AWS CloudTrail",
+      "Amazon S3",
+      "CloudWatch Logs",
+      "VPC Flow Logs"
+    ],
+    "format": 2
+  },
+  "669": {
+    "stemTh": "Amazon Redshift cluster ใช้เก็บข้อมูลละเอียดอ่อนของแอปที่สำคัญต่อธุรกิจ ข้อกำหนดการปฏิบัติตามกำหนดให้ติดตาม audit log ของ cluster บริษัทต้องเก็บ audit log อย่างปลอดภัยโดยเข้ารหัสที่ปลายทาง (at rest) เก็บอย่างน้อยหนึ่งปี และต้องทำ audit ทุกเดือน\nตัวเลือกใดคุ้มค่าและตอบข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "เปิดการเข้ารหัสบน **S3 bucket** โดยใช้ **SSE-KMS** สำหรับ **audit log** และใช้ **Amazon QuickSight query** ข้อมูลสำหรับ **audit** รายเดือน",
+      "B": "เปิดการเข้ารหัสบน **S3 bucket** โดยใช้ **SSE-KMS** สำหรับ **audit log** และใช้ **Amazon Redshift Spectrum query** ข้อมูลสำหรับ **audit** รายเดือน",
+      "C": "เปิดการเข้ารหัสแบบ **default** บน **S3 bucket** โดยใช้ **SSE-S3** (**AES-256**) สำหรับ **audit log** และคัดลอกข้อมูลเข้า **Amazon Redshift cluster** เมื่อต้อง **query** สำหรับ **audit** รายเดือน",
+      "D": "เปิดการเข้ารหัสแบบ **default** บน **S3 bucket** โดยใช้ **SSE-S3** (**AES-256**) สำหรับ **audit log** และใช้ **Amazon Redshift Spectrum query** ข้อมูลสำหรับ **audit** รายเดือน"
+    },
+    "answerTh": "คำตอบ **D** — **SSE-S3** เข้ารหัส **at rest** โดยไม่มีค่า **KMS key** และ **Redshift Spectrum query log** ใน **S3** ได้โดยไม่ต้องโหลดเข้า **cluster** จึงประหยัดที่สุดสำหรับการ **audit** รายเดือน",
+    "distractorsTh": {
+      "A": "**SSE-KMS** เพิ่มค่าใช้จ่าย **key** และ **QuickSight** ไม่ใช่เครื่องมือ **query log** ใน **S3** โดยตรงตามที่ต้องการ",
+      "B": "**SSE-KMS** แพงกว่า **SSE-S3** โดยไม่จำเป็นสำหรับข้อกำหนดนี้",
+      "C": "การคัดลอกเข้า **cluster** ต้องเก็บข้อมูลบนดิสก์ของ **cluster** ทำให้ค่าใช้จ่ายสูงกว่า **Spectrum**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SSE-S3** → เข้ารหัส **at rest** ไม่มีค่า **KMS**\n• **Redshift Spectrum** → **query S3** โดยไม่โหลด\n• **SSE-KMS** → จัดการ **key** เพิ่มค่าใช้จ่าย\n• ตัวหลอก: **SSE-KMS**, **QuickSight**, **copy** เข้า **cluster**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Redshift audit logging",
+        "meaning": "การบันทึก audit log ของ cluster ลง S3"
+      },
+      {
+        "term": "Server-side encryption (SSE)",
+        "meaning": "การเข้ารหัสที่ฝั่ง S3"
+      },
+      {
+        "term": "SSE-S3",
+        "meaning": "การเข้ารหัสด้วย key ที่ S3 จัดการ AES-256"
+      },
+      {
+        "term": "SSE-KMS",
+        "meaning": "การเข้ารหัสด้วย key ใน AWS KMS"
+      },
+      {
+        "term": "Redshift Spectrum",
+        "meaning": "ฟีเจอร์ query ข้อมูลใน S3 จาก Redshift"
+      },
+      {
+        "term": "Encryption at rest",
+        "meaning": "การเข้ารหัสข้อมูลที่เก็บไว้"
+      },
+      {
+        "term": "Audit retention",
+        "meaning": "ระยะเวลาเก็บ audit log"
+      },
+      {
+        "term": "Monthly audit",
+        "meaning": "การตรวจ audit ทุกเดือน"
+      },
+      {
+        "term": "Cost-effective storage",
+        "meaning": "การเก็บข้อมูลที่คุ้มค่า"
+      }
+    ],
+    "overviewTh": "เก็บ audit log ถูกและค้นได้:\n1) audit log ลง S3 เข้ารหัส SSE-S3\n2) Redshift Spectrum query รายเดือนโดยไม่โหลด\n3) เก็บอย่างน้อยหนึ่งปี",
+    "overviewFlow": [
+      "audit log ลง S3",
+      "เข้ารหัส SSE-S3",
+      "Spectrum query รายเดือน",
+      "เก็บหนึ่งปี"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Redshift",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Redshift cluster",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Audit log",
+                  "detail": "ต้องเก็บ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เก็บ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SSE-S3 default encryption",
+                  "detail": "เข้ารหัส at rest",
+                  "via": "audit log ที่เข้ารหัส"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Audit",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Redshift Spectrum",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Query รายเดือน",
+                  "detail": "อ่าน S3 โดยไม่โหลด",
+                  "via": "SQL query"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "audit log ถูกเก็บใน S3 ที่เข้ารหัส",
+        "Spectrum query ข้อมูลใน S3 สำหรับ audit"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Audit log เข้ารหัส at rest และ query รายเดือนถูก → SSE-S3 + Redshift Spectrum (ไม่ต้องโหลดเข้า cluster)",
+    "references": [
+      {
+        "label": "Amazon Redshift audit logging",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/db-auditing.html"
+      },
+      {
+        "label": "Protecting data using server-side encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html"
+      },
+      {
+        "label": "Querying external data using Amazon Redshift Spectrum",
+        "url": "https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Redshift cluster",
+      "audit logs",
+      "encrypting the logs at rest",
+      "monthly audits",
+      "SSE-S3",
+      "Amazon Redshift Spectrum",
+      "SSE-KMS"
+    ],
+    "format": 2
+  }
+}

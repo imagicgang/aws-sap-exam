@@ -1,0 +1,1539 @@
+{
+  "590": {
+    "stemTh": "ทีม DevOps ของบริษัท CRM SaaS ต้องการแผน patching บน AWS Cloud สำหรับฝูงเซิร์ฟเวอร์ผสม Windows และ Linux จำนวนมาก แผนต้องตรวจสอบได้และดำเนินการอย่างปลอดภัยเพื่อให้สอดคล้องกับข้อกำหนดธุรกิจ\nในฐานะ Solutions Architect Professional ตัวเลือกใดแนะนำเพื่อตอบข้อกำหนดนี้ด้วยความพยายามน้อยที่สุด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **patch baseline** ด้วย **SSM document** ชื่อ **AWS-RunPatchBaseline**",
+      "B": "ใช้ **patch baseline** ด้วย **SSM document** ชื่อ **AWS-ApplyPatchBaseline**",
+      "C": "ตั้งบริการ **patching** ที่เป็น **native** ของ **OS** เพื่อจัดการความถี่และการอนุมัติ และตั้ง **AWS Config** เพื่อรายงาน **audit** และ **compliance**",
+      "D": "ติดตั้ง **Systems Manager Agent** บนทุก **instance** เพื่อจัดการ **patching** ทดสอบ **patch** ใน **pre-production** แล้ว **deploy** เป็น **maintenance window task** พร้อมการอนุมัติที่เหมาะสม",
+      "E": "ตั้ง **OpsWorks automatic patching** สำหรับทุกแอปเพื่อให้ **OS** อัปเดตหลังการติดตั้งเริ่มต้น และตั้ง **AWS Config** เพื่อรายงาน **audit** และ **compliance**"
+    },
+    "answerTh": "คำตอบ **A** และ **D** — **AWS-RunPatchBaseline** (**A**) เป็น **SSM document** ของ **Patch Manager** ที่ใช้ได้ทั้ง **Windows** และ **Linux** และการติดตั้ง **SSM Agent** พร้อม **maintenance window** ที่มีการอนุมัติ (**D**) ทำให้ **patching** ทำซ้ำได้ ตรวจสอบได้และปลอดภัย โดยใช้งานน้อยที่สุด",
+    "distractorsTh": {
+      "B": "ชื่อ **SSM document** ที่ถูกต้องสำหรับ **Patch Manager** คือ **AWS-RunPatchBaseline** ไม่ใช่ **AWS-ApplyPatchBaseline**",
+      "C": "บริการ **OS-native patching** หลายตัวแยกกันทำให้ไม่รวมศูนย์ และ **AWS Config** ทำแค่รายงาน **compliance** ไม่ได้ทำ **patching**",
+      "E": "**OpsWorks automatic patching** ไม่ใช่วิธีมาตรฐานสำหรับเซิร์ฟเวอร์ผสมจำนวนมาก และ **AWS Config** ทำแค่รายงาน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Patch Manager** → บริการ **patching** ของ **Systems Manager**\n• **AWS-RunPatchBaseline** → **SSM document** สำหรับ **patch baseline**\n• **Maintenance window** → ช่วงเวลาที่กำหนดให้ทำงาน\n• **AWS Config** → รายงาน **compliance**\n• ตัวหลอก: ชื่อ **document** ผิด, **OpsWorks**, **OS-native**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Systems Manager Patch Manager",
+        "meaning": "บริการ patching อัตโนมัติสำหรับ Windows และ Linux"
+      },
+      {
+        "term": "Patch baseline",
+        "meaning": "กฎที่กำหนดว่า patch ใดควรติดตั้ง"
+      },
+      {
+        "term": "AWS-RunPatchBaseline",
+        "meaning": "SSM document ที่รัน patch baseline"
+      },
+      {
+        "term": "SSM Agent",
+        "meaning": "agent ที่ทำให้เครื่องรับคำสั่งจาก Systems Manager"
+      },
+      {
+        "term": "Maintenance window",
+        "meaning": "ช่วงเวลาที่กำหนดสำหรับงานบำรุงรักษา"
+      },
+      {
+        "term": "Patch approval",
+        "meaning": "การอนุมัติ patch ก่อนนำไปใช้"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการประเมิน compliance ของ resource"
+      },
+      {
+        "term": "Auditability",
+        "meaning": "ความสามารถตรวจสอบย้อนหลังได้"
+      },
+      {
+        "term": "Mixed fleet",
+        "meaning": "เซิร์ฟเวอร์ที่หลาย OS ปะปนกัน"
+      }
+    ],
+    "overviewTh": "แผน patching ที่ตรวจสอบได้:\n1) ติดตั้ง SSM Agent บนทุก instance\n2) ใช้ patch baseline ผ่าน AWS-RunPatchBaseline\n3) ทดสอบใน pre-production แล้ว deploy ผ่าน maintenance window ที่มีการอนุมัติ",
+    "overviewFlow": [
+      "SSM Agent บนทุก instance",
+      "patch baseline",
+      "ทดสอบ pre-production",
+      "deploy ผ่าน maintenance window"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ควบคุม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Systems Manager",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Patch baseline",
+                  "detail": "กฎการ patch",
+                  "via": "ค่าที่ตั้งไว้"
+                },
+                {
+                  "title": "Maintenance window",
+                  "detail": "กำหนดเวลา deploy",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ A, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Fleet",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "เซิร์ฟเวอร์ Windows และ Linux",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SSM Agent",
+                  "detail": "รับคำสั่ง patch",
+                  "via": "คำสั่ง patch"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Audit",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ผลการ patch",
+                  "detail": "ตรวจสอบได้"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Systems Manager สั่งผ่าน agent",
+        "ผลการ patch ถูกบันทึกเพื่อ audit"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Patching ผสม Windows/Linux ที่ตรวจได้ → SSM Agent + Patch Manager (AWS-RunPatchBaseline) + maintenance window พร้อมอนุมัติ",
+    "references": [
+      {
+        "label": "AWS Systems Manager Patch Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-patch.html"
+      },
+      {
+        "label": "AWS-RunPatchBaseline document",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-about-aws-runpatchbaseline.html"
+      },
+      {
+        "label": "AWS Systems Manager maintenance windows",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/maintenance-windows.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "patching plan",
+      "Windows and Linux servers",
+      "AWS-RunPatchBaseline",
+      "AWS-ApplyPatchBaseline",
+      "Systems Manager Agent",
+      "maintenance window",
+      "AWS Config",
+      "OpsWorks"
+    ],
+    "format": 2
+  },
+  "591": {
+    "stemTh": "บริษัท data analytics เก็บข้อมูล event ไว้ใน PostgreSQL บน on-premises เมื่อจำนวนลูกค้าเพิ่มขึ้น บริษัทใช้ทรัพยากรมากในการดูแล infrastructure และประสิทธิภาพลดลง บริษัทเชื่อมต่อระหว่าง on-premises กับ AWS แล้วและต้องการโซลูชันแบบ hybrid ที่บัฟเฟอร์และแปลงข้อมูล event อัตโนมัติอย่างขยายได้ และสร้าง visualization เพื่อติดตาม event แบบ real time ข้อมูลที่แปลงแล้วอยู่ในรูปแบบ semi-structured JSON และมี schema ที่เปลี่ยนแปลงได้\nชุดบริการใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ตั้ง **Kinesis Data Firehose** บัฟเฟอร์ **event** และ **Lambda function** แปลงข้อมูล จัดหา **Amazon Aurora PostgreSQL DB cluster** รับข้อมูลที่แปลงแล้วจาก **Firehose** และใช้ **QuickSight** สร้าง **dashboard** แบบ **near real time**",
+      "B": "ตั้ง **Kinesis Data Stream** บัฟเฟอร์ **event** และ **Lambda function** แปลงข้อมูล ใช้ **AWS Athena** สร้าง **visualization** แบบ **real time**",
+      "C": "ตั้ง **Kinesis Data Firehose** บัฟเฟอร์ **event** และ **Lambda function** แปลงข้อมูล จัดหา **Amazon Aurora Neptune DB cluster** รับข้อมูลที่แปลงแล้วจาก **Firehose** และใช้ **QuickSight** สร้าง **dashboard** แบบ **near real time**",
+      "D": "ตั้ง **Kinesis Data Firehose** บัฟเฟอร์ **event** และ **Lambda function** แปลงข้อมูล ตั้ง **Amazon OpenSearch** รับข้อมูลที่แปลงแล้ว และใช้ **Kibana endpoint** ที่มาพร้อม **OpenSearch** สร้าง **dashboard** แบบ **near real time**"
+    },
+    "answerTh": "คำตอบ **D** — **Firehose** บัฟเฟอร์ข้อมูลอย่างขยายได้ **Lambda** แปลงให้เป็น **JSON** และ **OpenSearch** จัดเก็บเอกสาร **JSON** ที่ **schema** ยืดหยุ่นได้พร้อม **Kibana/OpenSearch Dashboards** สำหรับ **visualization** แบบ **near real time**",
+    "distractorsTh": {
+      "A": "**Aurora PostgreSQL** เป็นฐานข้อมูลเชิงสัมพันธ์ที่ต้องกำหนด **schema** และไม่เหมาะกับ **JSON** ที่ **schema** เปลี่ยนบ่อย",
+      "B": "**Athena** เป็น **query** บน **S3** แบบ **batch** ไม่ได้ให้ **dashboard** แบบ **real time** และ **Kinesis Data Stream** ต้องจัดการ **shard** เอง",
+      "C": "**Neptune** เป็นฐานข้อมูลกราฟ ไม่เหมาะกับการเก็บ **event JSON** ที่ **schema** เปลี่ยนและการสร้าง **dashboard real time**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Kinesis Data Firehose** → บัฟเฟอร์และส่งข้อมูลอัตโนมัติ\n• **Lambda** แปลงข้อมูล → เปลี่ยนเป็น **JSON**\n• **OpenSearch** + **Kibana** / **Dashboards** → เก็บ **JSON** และ **visualization**\n• **Dynamic schema** → เอกสาร **JSON** ยืดหยุ่น\n• ตัวหลอก: **Aurora**, **Neptune**, **Athena**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการบัฟเฟอร์และส่งข้อมูลสตรีมไปปลายทาง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless สำหรับแปลงข้อมูล"
+      },
+      {
+        "term": "Semi-structured JSON",
+        "meaning": "ข้อมูลที่มีโครงสร้างยืดหยุ่น"
+      },
+      {
+        "term": "Dynamic schema",
+        "meaning": "schema ที่เปลี่ยนแปลงตามข้อมูล"
+      },
+      {
+        "term": "Amazon OpenSearch Service",
+        "meaning": "บริการค้นหาและวิเคราะห์เอกสาร"
+      },
+      {
+        "term": "Kibana / OpenSearch Dashboards",
+        "meaning": "เครื่องมือ visualization ของ OpenSearch"
+      },
+      {
+        "term": "Near real-time",
+        "meaning": "การแสดงผลที่ล่าช้าเพียงเล็กน้อย"
+      },
+      {
+        "term": "Amazon Aurora PostgreSQL",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์แบบ managed"
+      },
+      {
+        "term": "Amazon Neptune",
+        "meaning": "ฐานข้อมูลกราฟ"
+      }
+    ],
+    "overviewTh": "ไปป์ไลน์ event ที่ชนะ:\n1) Firehose รับและบัฟเฟอร์ event จาก on-premises\n2) Lambda แปลงเป็น JSON\n3) OpenSearch เก็บเอกสาร JSON ที่ schema ยืดหยุ่น\n4) Kibana/OpenSearch Dashboards แสดง dashboard แบบ near real time",
+    "overviewFlow": [
+      "event เข้า Firehose",
+      "Lambda แปลงเป็น JSON",
+      "OpenSearch เก็บ",
+      "dashboard near real time"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "On-premises",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "PostgreSQL event",
+                  "detail": "เริ่มต้นจากระบบเดิม"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · บัฟเฟอร์และแปลง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Firehose + Lambda",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "บัฟเฟอร์ event",
+                  "via": "event"
+                },
+                {
+                  "title": "Lambda",
+                  "detail": "แปลงเป็น JSON",
+                  "via": "ข้อมูลที่แปลง"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เก็บและแสดงผล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "OpenSearch",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "OpenSearch index",
+                  "detail": "เก็บ JSON ที่ schema ยืดหยุ่น"
+                },
+                {
+                  "title": "Kibana / Dashboards",
+                  "detail": "visualization",
+                  "via": "คำค้น"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "event ส่งจาก on-premises เข้า Firehose",
+        "Lambda ส่งข้อมูลที่แปลงแล้วไป OpenSearch"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Event JSON schema ยืดหยุ่น + dashboard real time → Firehose + Lambda + OpenSearch (Kibana) (ไม่ใช่ Aurora, Neptune หรือ Athena)",
+    "references": [
+      {
+        "label": "Amazon Data Firehose to Amazon OpenSearch Service",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html"
+      },
+      {
+        "label": "What is Amazon OpenSearch Service?",
+        "url": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+      },
+      {
+        "label": "Data transformation in Amazon Data Firehose",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "PostgreSQL",
+      "hybrid solution",
+      "Kinesis Data Firehose",
+      "AWS Lambda",
+      "semi-structured JSON",
+      "dynamic schemas",
+      "Amazon Aurora PostgreSQL",
+      "QuickSight",
+      "Amazon OpenSearch",
+      "Kibana"
+    ],
+    "format": 2
+  },
+  "592": {
+    "stemTh": "บริษัทเคเบิลทีวีใหญ่ที่สุดในโลกใช้ AWS ในสภาพแวดล้อม hybrid เพื่อพัฒนาและ deploy ฟีเจอร์ของผลิตภัณฑ์วิดีโอหลักบ่อยครั้ง ทีมวิศวกรสร้าง private hosted zone และเชื่อมกับ VPC แต่ชื่อโดเมนยังไม่ถูก resolve ทำให้เกิด error\nตัวเลือกการตั้งค่า VPC ใดที่ทำให้ private hosted zone ทำงานได้?",
+    "optionsTh": {
+      "A": "ค่า **NS record** และ **SOA record** ต้องถูกต้อง",
+      "B": "มีทั้ง **private hosted zone** และ **Resolver rule** ที่ส่งทราฟฟิกไปเครือข่ายสำหรับโดเมนเดียวกัน ทำให้กฎ **routing** กำกวม",
+      "C": "เพื่อใช้ **private hosted zone** ต้องเปิด **DNS hostnames** และ **DNS resolution** สำหรับ **VPC**",
+      "D": "**private hosted zone** และ **public hosted zone** ต้องไม่มี **namespace** ซ้อนกัน"
+    },
+    "answerTh": "คำตอบ **C** — **VPC** ต้องเปิดทั้ง **DNS resolution** และ **DNS hostnames** จึงจะ **query private hosted zone** ที่เชื่อมอยู่ได้ การไม่เปิดสองค่านี้ทำให้ชื่อโดเมนไม่ถูก **resolve**",
+    "distractorsTh": {
+      "A": "**NS** และ **SOA** เป็นระเบียนที่ **Route** 53 สร้างให้โดยอัตโนมัติ และไม่ใช่สาเหตุที่ **VPC** มองไม่เห็น **private zone**",
+      "B": "การมี **Resolver rule** กับโดเมนเดียวกันเป็นสถานการณ์เฉพาะ ไม่ใช่สาเหตุทั่วไปที่ทำให้ **private zone** ไม่ทำงาน",
+      "D": "**namespace** ซ้อนกันระหว่าง **public** กับ **private zone** เป็นข้อควรระวัง แต่ไม่ใช่การตั้งค่า **VPC** ที่ทำให้ **private zone** ทำงาน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Private hosted zone** → โซน **DNS** ที่ใช้ได้ภายใน **VPC**\n• **DNS resolution** → **VPC** ทำ **DNS query** ได้\n• **DNS hostnames** → **VPC** กำหนดชื่อ **host** ให้ **instance**\n• **Resolver rule** → กฎ **forwarding** ของ **Route** 53 **Resolver**\n• ตัวหลอก: **NS/SOA**, **namespace** ซ้อน, **Resolver rule**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53 private hosted zone",
+        "meaning": "โซน DNS ที่ใช้ resolve ภายใน VPC ที่เชื่อม"
+      },
+      {
+        "term": "DNS resolution (VPC setting)",
+        "meaning": "การเปิดให้ VPC ทำ DNS query ผ่าน Route 53 Resolver"
+      },
+      {
+        "term": "DNS hostnames (VPC setting)",
+        "meaning": "การให้ instance ได้ชื่อ DNS สาธารณะหรือ private"
+      },
+      {
+        "term": "NS record",
+        "meaning": "ระเบียนที่บอกเซิร์ฟเวอร์ DNS ของโซน"
+      },
+      {
+        "term": "SOA record",
+        "meaning": "ระเบียนหลักของโซน"
+      },
+      {
+        "term": "Route 53 Resolver rule",
+        "meaning": "กฎส่งต่อ DNS query ไปเครือข่ายอื่น"
+      },
+      {
+        "term": "Namespace overlap",
+        "meaning": "โดเมนเดียวกันอยู่ในหลายโซนทำให้ routing ซ้ำซ้อน"
+      },
+      {
+        "term": "Public hosted zone",
+        "meaning": "โซน DNS ที่ resolve จากอินเทอร์เน็ต"
+      },
+      {
+        "term": "VPC association",
+        "meaning": "การเชื่อม private hosted zone กับ VPC"
+      }
+    ],
+    "overviewTh": "การทำให้ private zone ทำงาน:\n1) เชื่อม private hosted zone กับ VPC\n2) เปิด DNS resolution และ DNS hostnames บน VPC\n3) VPC query ชื่อใน private zone ได้",
+    "overviewFlow": [
+      "สร้าง private hosted zone",
+      "เชื่อมกับ VPC",
+      "เปิด DNS resolution และ hostnames",
+      "resolve ชื่อได้"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Route 53",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Private hosted zone",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "โซนชื่อโดเมนภายใน",
+                  "detail": "เชื่อมกับ VPC"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · VPC",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DNS resolution เปิด",
+                  "detail": "ตามคำตอบ C"
+                },
+                {
+                  "title": "DNS hostnames เปิด",
+                  "detail": "ตามคำตอบ C",
+                  "via": "การ query ไปยัง zone"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Instance",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ชื่อโดเมน resolve ได้",
+                  "detail": "ไม่เกิด error"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "VPC query ผ่าน Route 53 Resolver",
+        "Route 53 ตอบชื่อจาก private zone"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Private hosted zone ไม่ทำงาน → เปิด DNS resolution และ DNS hostnames บน VPC",
+    "references": [
+      {
+        "label": "Working with private hosted zones",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html"
+      },
+      {
+        "label": "Using DNS with your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html"
+      },
+      {
+        "label": "Route 53 Resolver overview",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "private hosted zone",
+      "virtual private cloud (VPC)",
+      "domain names",
+      "DNS hostnames",
+      "DNS resolution",
+      "Name server (NS) record",
+      "Start Of Authority (SOA)",
+      "Resolver rule",
+      "public hosted zone"
+    ],
+    "format": 2
+  },
+  "593": {
+    "stemTh": "บริษัท IoT แห่งหนึ่งต้องพัฒนาแพลตฟอร์มวิเคราะห์ clickstream แบบ real time จาก sensor ฝังในอุปกรณ์อิเล็กทรอนิกส์ผู้บริโภค บริษัทจ้างคุณซึ่งเป็น AWS Certified Solutions Architect Professional กลุ่มต่างๆ จะทำงานอย่างอิสระและต้องการเข้าถึงข้อมูล clickstream แบบ real time สำหรับแอปของตน\nตัวเลือกใดให้โซลูชันที่มี high availability และ fault tolerance สำหรับการรับ clickstream และป้อนข้อมูลสตรีมให้แอปปลายทางพร้อมกัน?",
+    "optionsTh": {
+      "A": "ใช้ **AWS Kinesis Data Firehose** เพื่อให้แอปหลายตัวบริโภคสตรีมข้อมูลเดียวกันพร้อมกันและเป็นอิสระต่อกัน",
+      "B": "ใช้ **Amazon SQS** เพื่อให้แอปหลายตัวประมวลผลสตรีมข้อมูลเดียวกันพร้อมกันและเป็นอิสระต่อกัน",
+      "C": "ใช้ **AWS Kinesis Data Analytics** เพื่อให้แอปหลายตัวบริโภคและวิเคราะห์สตรีมข้อมูลเดียวกันพร้อมกันและเป็นอิสระต่อกัน",
+      "D": "ใช้ **AWS Kinesis Data Streams** เพื่อให้แอปหลายตัวบริโภคสตรีมข้อมูลเดียวกันพร้อมกันและเป็นอิสระต่อกัน"
+    },
+    "answerTh": "คำตอบ **D** — **Kinesis Data Streams** ให้หลาย **consumer** อ่านสตรีมเดียวกันพร้อมกันและเป็นอิสระต่อกัน โดยยังมี **high availability** และ **fault tolerance** ข้าม **AZ** ส่วน **Firehose** ส่งไปปลายทางเดียวและ **SQS** ลบข้อความหลังอ่านหนึ่งครั้ง",
+    "distractorsTh": {
+      "A": "**Firehose** ส่งข้อมูลไปยังปลายทางที่กำหนด ไม่ได้ให้หลาย **consumer** อ่านสตรีมเดียวกันอย่างอิสระ",
+      "B": "**SQS** ลบข้อความหลังถูกประมวลผลโดย **consumer** หนึ่งราย จึงไม่ได้ส่งให้หลายแอปพร้อมกัน",
+      "C": "**Kinesis Data Analytics** เป็นการประมวลผลและวิเคราะห์สตรีม ไม่ใช่การกระจายสตรีมให้ **consumer** หลายราย"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Kinesis Data Streams** → สตรีม **real-time** หลาย **consumer**\n• **Enhanced fan-out** / **shared consumers** → หลาย **consumer** อ่านอิสระ\n• **Firehose** → ส่งไปปลายทางเดียว\n• **SQS** → ข้อความถูกลบหลังอ่าน\n• ตัวหลอก: **Firehose**, **SQS**, **Kinesis Data Analytics**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Clickstream",
+        "meaning": "ลำดับเหตุการณ์การคลิกหรือการใช้งานของผู้ใช้"
+      },
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "บริการสตรีมข้อมูล real-time ที่หลาย consumer อ่านได้"
+      },
+      {
+        "term": "Consumer",
+        "meaning": "แอปที่อ่านข้อมูลจากสตรีม"
+      },
+      {
+        "term": "Fan-out",
+        "meaning": "การกระจายข้อมูลเดียวกันไปยังหลาย consumer"
+      },
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งสตรีมไปปลายทางที่กำหนด"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวที่ข้อความถูกลบหลังถูกประมวลผล"
+      },
+      {
+        "term": "Kinesis Data Analytics",
+        "meaning": "บริการวิเคราะห์สตรีมด้วย SQL หรือ Flink"
+      },
+      {
+        "term": "High availability",
+        "meaning": "ระบบยังใช้งานได้แม้มีความล้มเหลว"
+      },
+      {
+        "term": "Fault tolerance",
+        "meaning": "ความสามารถทนต่อความล้มเหลวของส่วนประกอบ"
+      }
+    ],
+    "overviewTh": "การกระจายสตรีม clickstream:\n1) sensor ส่ง clickstream เข้า Kinesis Data Streams\n2) แต่ละกลุ่มเป็น consumer ที่อ่านสตรีมเดียวกันอย่างอิสระ\n3) ระบบกระจายข้าม AZ จึงมี high availability",
+    "overviewFlow": [
+      "sensor ส่งเข้า KDS",
+      "consumer วิทยาศาสตร์ข้อมูล",
+      "consumer อัลกอริทึม",
+      "consumer แดชบอร์ด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อุปกรณ์ IoT",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Clickstream sensor",
+                  "detail": "ส่งเหตุการณ์"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · สตรีม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Kinesis Data Streams",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stream",
+                  "detail": "เก็บเหตุการณ์ข้าม AZ",
+                  "via": "เหตุการณ์"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Consumers",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "แอปที่เป็นอิสระ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Data science",
+                  "detail": "อ่านสตรีมเดียวกัน"
+                },
+                {
+                  "title": "Dashboard",
+                  "detail": "อ่านสตรีมเดียวกัน",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "sensor ส่งเหตุการณ์เข้า stream",
+        "consumer แต่ละกลุ่มอ่านอิสระจาก stream เดียวกัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "หลาย consumer อ่านสตรีมเดียวกันพร้อมกันและอิสระ + HA/fault tolerant → Kinesis Data Streams (ไม่ใช่ Firehose, SQS หรือ Kinesis Data Analytics)",
+    "references": [
+      {
+        "label": "What is Amazon Kinesis Data Streams?",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+      },
+      {
+        "label": "Enhanced fan-out for Kinesis Data Streams",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+      },
+      {
+        "label": "Amazon SQS developer guide",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "clickstream events",
+      "embedded sensors",
+      "data science",
+      "simultaneous feed",
+      "AWS Kinesis Data Streams",
+      "highly available",
+      "fault-tolerant"
+    ],
+    "format": 2
+  },
+  "594": {
+    "stemTh": "บริษัท retail ระดับโลกใช้ Amazon S3 จัดเก็บสื่อ เช่น รูปและวิดีโอของสินค้า ทีม product planning อัปโหลดและดาวน์โหลดไฟล์วิดีโอขนาดประมาณ 100 MB ไปยัง S3 bucket เดียวกันเป็นประจำ ตอนแรกทีมอยู่ใน Region เดียว แต่เมื่อบริษัทขยายตัวและมีสำนักงานหลายประเทศ เกิด latency แย่ในการเข้าถึงและอัปโหลดข้อมูล บริษัทต้องการใช้ serverless ต่อไปแต่ต้องการประสิทธิภาพที่ดีขึ้น\nในฐานะ solutions architect ตัวเลือกใดเสนอเพื่อแก้ปัญหานี้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **Amazon CloudFront distribution** ที่มี **origin** เป็น **S3 bucket** ซึ่งจะเร่งทั้งการอัปโหลดและดาวน์โหลดไฟล์วิดีโอ",
+      "B": "เปิด **Amazon S3 Transfer Acceleration** บน **S3 bucket** ซึ่งจะเร่งทั้งการอัปโหลดและดาวน์โหลดไฟล์วิดีโอ",
+      "C": "สร้าง **S3 bucket** ใหม่ในทุก **Region** ที่บริษัทมีสำนักงาน เพื่อให้แต่ละสำนักงานเก็บสื่อของตนเอง",
+      "D": "ย้ายข้อมูล **S3** ไปยัง **EFS file system** ที่สร้างใน **US Region** แล้วเชื่อมต่อจาก **EC2 instance** ใน **Region** อื่นด้วย **inter-region VPC peering**",
+      "E": "สร้าง **EC2 instance** ในทุก **Region** ที่มีสำนักงาน และตั้ง **daily job** คัดลอกข้อมูล **S3** ไปยัง **EBS volume** ที่ต่อกับ **instance**"
+    },
+    "answerTh": "คำตอบ **A** และ **B** — **S3 Transfer Acceleration** เร่งการอัปโหลดและดาวน์โหลดผ่าน **edge location** ของ **AWS** (**B**) และ **CloudFront** ที่ใช้ **S3** เป็น **origin** ช่วยให้ผู้ใช้ทั่วโลกดาวน์โหลดไฟล์ได้เร็วขึ้นและยังคง **serverless** (**A**)",
+    "distractorsTh": {
+      "C": "การสร้าง **bucket** ในทุก **Region** ทำให้ข้อมูลแยกกันและจัดการซ้ำซ้อน ไม่ได้แก้ปัญหาการเข้าถึงข้อมูลกลาง",
+      "D": "**EFS** และ **VPC peering** ไม่ **serverless** และมีค่าใช้จ่ายสูง รวมถึงไม่ได้เร่งการเข้าถึง **S3** โดยตรง",
+      "E": "**EC2** และ **EBS** ไม่ **serverless** และ **daily job** ทำให้ข้อมูลไม่เป็นปัจจุบันตามเวลาจริง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Transfer Acceleration** → เร่งอัปโหลดและดาวน์โหลดระยะไกล\n• **CloudFront** + **S3 origin** → เร่งการดาวน์โหลดทั่วโลก\n• **Serverless** → เก็บบน **S3** ต่อไป\n• ตัวหลอก: **bucket** ต่อ **Region**, **EFS**, **EC2 daily copy**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage สำหรับสื่อ"
+      },
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "การอัปโหลดและดาวน์โหลดผ่าน edge ของ AWS"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ส่งเนื้อหาจาก edge"
+      },
+      {
+        "term": "Origin",
+        "meaning": "ต้นทางของเนื้อหา เช่น S3 bucket"
+      },
+      {
+        "term": "Serverless storage",
+        "meaning": "การเก็บข้อมูลที่ไม่ต้องจัดการเซิร์ฟเวอร์"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system NFS แบบ managed"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัว"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับ EC2"
+      },
+      {
+        "term": "Latency",
+        "meaning": "ความหน่วงในการเข้าถึงข้อมูล"
+      }
+    ],
+    "overviewTh": "การเร่งการเข้าถึงสื่อทั่วโลก:\n1) เปิด Transfer Acceleration บน bucket เดิม\n2) ใช้ CloudFront ที่มี S3 origin สำหรับการส่งต่อทั่วโลก\n3) ยังคงเก็บใน S3 แบบ serverless",
+    "overviewFlow": [
+      "bucket เดิมใน S3",
+      "เปิด Transfer Acceleration",
+      "CloudFront ส่งจาก edge",
+      "ผู้ใช้ทั่วโลกได้ latency ต่ำ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "สำนักงานหลายประเทศ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ทีม product planning",
+                  "detail": "อัปโหลดและดาวน์โหลดวิดีโอ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Edge network",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 Transfer Acceleration",
+                  "detail": "เร่งการอัปโหลด",
+                  "via": "ไฟล์วิดีโอ"
+                },
+                {
+                  "title": "CloudFront",
+                  "detail": "เร่งการดาวน์โหลด",
+                  "via": "ไฟล์วิดีโอ"
+                }
+              ],
+              "tag": "ตามคำตอบ A, B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket เดิม",
+                  "detail": "เก็บสื่อ serverless"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เชื่อมผ่าน edge",
+        "edge ส่งต่อไป S3 bucket เดิม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "อัปโหลด/ดาวน์โหลดไฟล์ใหญ่จากหลายประเทศแบบ serverless → S3 Transfer Acceleration + CloudFront ที่มี S3 origin",
+    "references": [
+      {
+        "label": "Amazon S3 Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+      },
+      {
+        "label": "Using Amazon S3 origins with CloudFront",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html"
+      },
+      {
+        "label": "Amazon CloudFront overview",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "static media assets",
+      "video files",
+      "poor latency",
+      "CloudFront distribution",
+      "S3 Transfer Acceleration",
+      "EFS file system",
+      "inter-region VPC peering"
+    ],
+    "format": 2
+  },
+  "595": {
+    "stemTh": "บริษัท e-commerce กำลังย้าย IT infrastructure จาก data center on-premises ไปยัง AWS Cloud เพื่อรองรับช่วงลดราคา Holiday Sale CTO จ้างคุณซึ่งเป็น AWS Certified Solutions Architect Professional เพื่อออกแบบแอปประมวลผลคำสั่งซื้อที่กระจาย มีความพร้อมใช้งานสูง และ loosely coupled แอปรับและประมวลผลคำสั่งซื้อก่อนเก็บลง DynamoDB ที่ผ่านมามี traffic spike เป็นครั้งคราว CTO ต้องการให้แอปขยายได้ระหว่างแคมเปญการตลาดโดยรบกวนน้อยที่สุด\nตัวเลือกใดเป็นโซลูชันที่น่าเชื่อถือที่สุด?",
+    "optionsTh": {
+      "A": "ส่งคำสั่งซื้อเข้า **Kinesis Data Streams** และใช้ **EC2 instance** ประมวลผล",
+      "B": "ส่งคำสั่งซื้อเข้า **SNS topic** และ **subscribe Lambda function** เพื่อประมวลผล",
+      "C": "รับคำสั่งซื้อเข้า **SQS queue** และ **trigger Lambda function** เพื่อประมวลผล",
+      "D": "รับคำสั่งซื้อผ่าน **Step Functions state machine** และ **trigger ECS container** เพื่อประมวลผล"
+    },
+    "answerTh": "คำตอบ **C** — **SQS queue** แยกผู้ส่งจากผู้ประมวลผลและเก็บข้อความจนกว่าจะประมวลผลสำเร็จ **Lambda** ขยายตามจำนวนข้อความอัตโนมัติจึงรับ **spike** ได้โดยไม่รบกวนระบบ ทั้งยัง **loosely coupled** ตามที่โจทย์ต้องการ",
+    "distractorsTh": {
+      "A": "**Kinesis Data Streams** และ **EC2** ต้องจัดการ **shard** และจำนวน **instance** เองเมื่อโหลดเพิ่ม",
+      "B": "**SNS** ไม่เก็บข้อความให้ **subscriber** ที่ไม่พร้อม จึงเสี่ยงสูญหายตอน **spike**",
+      "D": "**Step Functions** และ **ECS** เพิ่มการจัดการ **orchestration** และ **capacity** ที่ไม่จำเป็น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SQS queue** → คิวที่แยกผู้ส่งและผู้ประมวลผล\n• **Lambda** + **queue** → ขยายอัตโนมัติตามข้อความ\n• **Loosely coupled** → ส่วนประกอบทำงานอิสระ\n• **SNS** → ไม่เก็บข้อความให้ **subscriber** ที่ล่าช้า\n• ตัวหลอก: **Kinesis**+**EC2**, **SNS**, **Step Functions**+**ECS**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวข้อความ managed ที่เก็บข้อความจนประมวลผลสำเร็จ"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless ที่ขยายตามจำนวนข้อความ"
+      },
+      {
+        "term": "Loose coupling",
+        "meaning": "ส่วนประกอบที่ไม่พึ่งพากันโดยตรง"
+      },
+      {
+        "term": "Traffic spike",
+        "meaning": "ช่วงที่มีโหลดสูงขึ้นอย่างฉับพลัน"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub ส่งข้อความไปยังผู้ติดตาม"
+      },
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "สตรีมข้อมูลที่ต้องจัดการ shard"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการ orchestrate workflow"
+      },
+      {
+        "term": "Amazon ECS",
+        "meaning": "บริการรัน container"
+      },
+      {
+        "term": "DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL สำหรับเก็บคำสั่งซื้อ"
+      }
+    ],
+    "overviewTh": "การประมวลผลคำสั่งซื้อที่เชื่อถือได้:\n1) คำสั่งซื้อเข้า SQS queue\n2) Lambda ดึงข้อความและประมวลผลตามจำนวนที่ค้าง\n3) บันทึกลง DynamoDB และข้อความล้มเหลวยังอยู่ในคิวเพื่อลองใหม่",
+    "overviewFlow": [
+      "คำสั่งซื้อเข้า SQS",
+      "Lambda ประมวลผล",
+      "บันทึกลง DynamoDB",
+      "ขยายตามจำนวนข้อความ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · รับคำสั่งซื้อ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้า",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำสั่งซื้อ",
+                  "detail": "มี spike ตามแคมเปญ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คิวและประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SQS และ Lambda",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQS queue",
+                  "detail": "พักคำสั่งซื้อ",
+                  "via": "ข้อความคำสั่งซื้อ"
+                },
+                {
+                  "title": "Lambda",
+                  "detail": "ประมวลผลตามจำนวนคิว",
+                  "via": "คำสั่งที่ดึงมา"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ตาราง orders",
+                  "detail": "เก็บคำสั่งซื้อ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำสั่งซื้อส่งเข้า SQS",
+        "Lambda เขียนผลลง DynamoDB"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "รับ spike และ loosely coupled แบบเชื่อถือได้ → SQS + Lambda (ไม่ใช่ SNS, Kinesis+EC2 หรือ Step Functions+ECS)",
+    "references": [
+      {
+        "label": "Using Lambda with Amazon SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "What is Amazon SQS?",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      },
+      {
+        "label": "Amazon SQS developer guide",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "distributed",
+      "highly available",
+      "loosely coupled",
+      "order processing application",
+      "DynamoDB table",
+      "traffic spikes",
+      "Amazon SQS queue",
+      "AWS Lambda"
+    ],
+    "format": 2
+  },
+  "596": {
+    "stemTh": "บริษัท big data analytics ใช้ workflow ที่พัฒนาเองบน Redshift เพื่อเชื่อม traffic กับแคมเปญการตลาด และช่วยให้ retailer ปรับเวลาทำการที่ peak Redshift cluster กลายเป็นส่วนสำคัญของเทคโนโลยี บริษัทจ้างคุณให้ปรับปรุง reliability และ availability ของ cluster เมื่อเกิดภัยพิบัติ และให้ตัวเลือกที่ cluster ทำงานต่อได้หรือกู้คืนได้ภายใน 5 ชั่วโมง\nตัวเลือกใดดีที่สุดและคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "ตั้ง **Redshift cluster** ให้ใช้ **Auto Scaling group** โดยกระจาย **node** ไปหลาย **Availability Zone** เมื่อเกิดภัยพิบัติ **node** ใน **AZ** อื่นจะรับประกันความน่าเชื่อถือ",
+      "B": "ตั้ง **Redshift cluster** เหมือนกันสองชุดใน **Region** ต่างกันแบบ **primary-secondary** พัฒนาโซลูชันที่ใช้ **Kinesis Data Streams** รวบรวมข้อมูลก่อนเข้า **primary cluster** และส่งข้อมูลไป **secondary cluster**",
+      "C": "ตั้ง **CloudFormation stack set** สำหรับสร้าง **Redshift cluster** เพื่อให้เปิดใน **Region** อื่นได้ และตั้ง **Amazon Redshift** ให้คัดลอก **snapshot** ของ **cluster** ไปยัง **Region** อื่นอัตโนมัติ เมื่อเกิดภัยพิบัติให้กู้คืน **cluster** ใน **Region** นั้นจาก **snapshot**",
+      "D": "ตั้ง **Redshift cluster** เหมือนกันสองชุดใน **Region** ต่างกันแบบ **primary-secondary** สร้าง **cron job** รัน **UNLOAD** ทุก 5 ชั่วโมงเพื่อส่งข้อมูลทุกตารางไป **S3** ใช้ **cross-Region replication** และสร้าง **cron job** อีกตัวเพื่อ **LOAD** ข้อมูลเข้า **secondary cluster**"
+    },
+    "answerTh": "คำตอบ **C** — การคัดลอก **snapshot** ไป **Region** อื่นอัตโนมัติ และ **CloudFormation stack set** สำหรับสร้าง **cluster** ที่ปลายทาง ทำให้กู้คืนได้ภายใน 5 ชั่วโมงในต้นทุนต่ำกว่าการรัน **cluster** สองชุดตลอดเวลาหรือการทำ **UNLOAD/LOAD**",
+    "distractorsTh": {
+      "A": "**node** ที่กระจาย **AZ** ป้องกันความล้มเหลวของ **AZ** แต่ไม่ป้องกันภัยระดับ **Region** และ **Redshift** ไม่ได้ใช้ **Auto Scaling group** ในความหมายนี้",
+      "B": "การรัน **cluster** สองชุดพร้อมสตรีมข้อมูลมีค่าใช้จ่ายสูงและซับซ้อนเกินความต้องการ",
+      "D": "**cron UNLOAD/LOAD** ทุก 5 ชั่วโมงมีความซับซ้อน มีความเสี่ยงข้อมูลไม่สอดคล้อง และไม่คุ้มค่าเท่าการคัดลอก **snapshot**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cross-Region snapshot copy** → เก็บจุดกู้คืนใน **Region** อื่น\n• **CloudFormation StackSets** → สร้าง **stack** ซ้ำในหลาย **Region**\n• **RTO** 5 ชั่วโมง → ต้องกู้คืนได้เร็ว\n• ตัวหลอก: **Multi-AZ** อย่างเดียว, **cluster** คู่, **cron UNLOAD/LOAD**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ managed"
+      },
+      {
+        "term": "Snapshot",
+        "meaning": "สำเนาสถานะ cluster สำหรับกู้คืน"
+      },
+      {
+        "term": "Cross-Region snapshot copy",
+        "meaning": "การคัดลอก snapshot ไป Region อื่นอัตโนมัติ"
+      },
+      {
+        "term": "CloudFormation StackSets",
+        "meaning": "การสร้าง stack ซ้ำในหลาย Region/account"
+      },
+      {
+        "term": "Recovery Time Objective (RTO)",
+        "meaning": "เวลาสูงสุดที่ยอมให้กู้ระบบ (ที่นี่ 5 ชั่วโมง)"
+      },
+      {
+        "term": "UNLOAD / LOAD",
+        "meaning": "คำสั่งส่งออกและนำเข้าข้อมูล Redshift ผ่าน S3"
+      },
+      {
+        "term": "Availability Zone",
+        "meaning": "data center แยกใน Region"
+      },
+      {
+        "term": "Primary-secondary",
+        "meaning": "รูปแบบ cluster หลักและสำรอง"
+      },
+      {
+        "term": "Disaster recovery",
+        "meaning": "การกู้ระบบเมื่อเกิดภัยระดับ Region"
+      }
+    ],
+    "overviewTh": "การกู้คืน Redshift ข้าม Region:\n1) ตั้งค่า cross-Region snapshot copy อัตโนมัติ\n2) เตรียม CloudFormation stack set ไว้ที่ Region ปลายทาง\n3) เมื่อเกิดภัย กู้คืน cluster จาก snapshot ใน Region นั้นภายใน 5 ชั่วโมง",
+    "overviewFlow": [
+      "snapshot ถูกคัดลอกอัตโนมัติ",
+      "เตรียม template ด้วย stack set",
+      "เกิดภัย",
+      "กู้คืนจาก snapshot ใน Region ปลายทาง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Redshift cluster",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Cluster ที่ใช้งาน",
+                  "detail": "สร้าง snapshot"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การคัดลอก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Snapshot copy",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Automatic snapshot copy",
+                  "detail": "คัดลอกข้าม Region",
+                  "via": "snapshot"
+                },
+                {
+                  "title": "CloudFormation StackSets",
+                  "detail": "template สร้าง cluster",
+                  "via": "template"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Region สำรอง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Cluster ที่กู้คืน",
+                  "detail": "กู้จาก snapshot ภายใน 5 ชม."
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "snapshot ถูกคัดลอกไป Region สำรอง",
+        "template สร้าง cluster แล้วกู้คืนจาก snapshot"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Redshift กู้คืนข้าม Region ภายใน RTO ต้นทุนต่ำ → cross-Region snapshot copy + CloudFormation StackSets (ไม่ใช่ Multi-AZ หรือ cron UNLOAD/LOAD)",
+    "references": [
+      {
+        "label": "Copying Amazon Redshift snapshots across Regions",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/managing-snapshots-console.html"
+      },
+      {
+        "label": "Amazon Redshift snapshots",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/working-with-snapshots.html"
+      },
+      {
+        "label": "AWS CloudFormation StackSets",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Redshift",
+      "disaster",
+      "five hours",
+      "Kinesis Data Streams",
+      "CloudFormation stack set",
+      "snapshots",
+      "UNLOAD",
+      "LOAD",
+      "cross-region replication"
+    ],
+    "format": 2
+  },
+  "597": {
+    "stemTh": "บริษัท financial services ดูแล microservices ด้าน core banking มากกว่า 400 ตัวบน AWS และแยกโครงสร้างด้วยหลาย AWS account บริษัทใช้ account แยกสำหรับ production, non-production และการจัดการผู้ใช้ และมี AWS Organizations ดูแลสถานการณ์เหล่านี้ บริษัทต้องการ VPC แบบ shared และจัดการจากศูนย์กลางให้ทุกหน่วยธุรกิจสำหรับแอปที่ต้องเชื่อมต่อกันสูง\nในฐานะ solutions architect ตัวเลือกใดเหมาะกับกรณีนี้?",
+    "optionsTh": {
+      "A": "ใช้ **VPC sharing** เพื่อแชร์ **subnet** หนึ่งหรือหลาย **subnet** ให้ **AWS account** อื่นที่อยู่ภายใต้ **parent organization** เดียวกันจาก **AWS Organizations**",
+      "B": "ใช้ **VPC sharing** เพื่อแชร์ **VPC** ให้ **AWS account** อื่นที่อยู่ภายใต้ **parent organization** เดียวกันจาก **AWS Organizations**",
+      "C": "ใช้ **VPC peering** เพื่อแชร์ **VPC** ให้ **AWS account** อื่นที่อยู่ภายใต้ **parent organization** เดียวกันจาก **AWS Organizations**",
+      "D": "ใช้ **VPC peering** เพื่อแชร์ **subnet** หนึ่งหรือหลาย **subnet** ให้ **AWS account** อื่นที่อยู่ภายใต้ **parent organization** เดียวกันจาก **AWS Organizations**"
+    },
+    "answerTh": "คำตอบ **A** — **VPC sharing** ให้ **account** เจ้าของแชร์ **subnet** ให้ **account** อื่นใน **organization** เดียวกันเปิด **resource** ใน **subnet** กลางได้ และการจัดการเครือข่ายยังรวมศูนย์ จึงตรงกับ **shared VPC** ที่โจทย์ต้องการ",
+    "distractorsTh": {
+      "B": "**VPC sharing** แชร์ระดับ **subnet** ไม่ใช่ทั้ง **VPC** ตามที่ระบุ",
+      "C": "**VPC peering** เป็นการเชื่อม **VPC** สองตัวด้วยการ **connection** ไม่ได้แชร์ **VPC** หรือ **subnet**",
+      "D": "**VPC peering** ไม่ได้แชร์ **subnet** ระหว่าง **account** แต่เชื่อม **network** ของ **VPC** แยกกัน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC sharing** → แชร์ **subnet** ให้ **account** ใน **organization**\n• **AWS Organizations** → กลุ่ม **account** ที่จัดการร่วมกัน\n• **VPC peering** → เชื่อม **VPC** สองตัว ไม่ได้แชร์ **subnet**\n• ตัวหลอก: แชร์ทั้ง **VPC**, **peering**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มและจัดการหลาย AWS account"
+      },
+      {
+        "term": "Parent organization",
+        "meaning": "องค์กรแม่ที่รวม account ย่อย"
+      },
+      {
+        "term": "VPC sharing",
+        "meaning": "การแชร์ subnet ของ VPC ให้ account อื่นใน organization"
+      },
+      {
+        "term": "Subnet",
+        "meaning": "ช่วงย่อยของ VPC ใน AZ"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อมต่อ network ระหว่าง VPC สองตัว"
+      },
+      {
+        "term": "Shared services VPC",
+        "meaning": "VPC กลางที่ให้บริการร่วม"
+      },
+      {
+        "term": "Interconnectivity",
+        "meaning": "การเชื่อมโยงระหว่างแอปที่ต้องสื่อสารกันสูง"
+      },
+      {
+        "term": "Microservices",
+        "meaning": "แอปแยกเป็นบริการย่อย"
+      },
+      {
+        "term": "Core banking",
+        "meaning": "ระบบหลักของธนาคาร"
+      }
+    ],
+    "overviewTh": "การแชร์ VPC จากศูนย์กลาง:\n1) account เจ้าของ VPC แชร์ subnet ผ่าน VPC sharing\n2) account อื่นใน organization เปิด resource ใน subnet ที่แชร์\n3) การจัดการเครือข่ายยังอยู่ที่ศูนย์กลาง",
+    "overviewFlow": [
+      "account เจ้าของ VPC",
+      "แชร์ subnet ผ่าน VPC sharing",
+      "account อื่นเปิด resource",
+      "จัดการเครือข่ายรวมศูนย์"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Organization",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Organizations",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Parent organization",
+                  "detail": "จัดกลุ่ม account"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Shared VPC",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Account เจ้าของ VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VPC และ subnet",
+                  "detail": "แชร์ subnet",
+                  "via": "subnet ที่แชร์"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · หน่วยธุรกิจ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Account อื่น",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Resource ใน subnet ที่แชร์",
+                  "detail": "เชื่อมต่อกันได้"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "account เจ้าของแชร์ subnet",
+        "account อื่นเปิด resource ใน subnet นั้น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "VPC กลางที่แชร์ให้หลาย account ใน organization → VPC sharing (แชร์ subnet) ไม่ใช่ peering",
+    "references": [
+      {
+        "label": "Share your VPC with other accounts",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html"
+      },
+      {
+        "label": "What is AWS Organizations?",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
+      },
+      {
+        "label": "VPC peering",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "core-banking microservices",
+      "AWS Organizations",
+      "shared and centrally-managed VPCs",
+      "VPC sharing",
+      "subnets",
+      "VPC peering"
+    ],
+    "format": 2
+  },
+  "598": {
+    "stemTh": "บริษัท retail มี EC2 instance ใน Auto Scaling group (ASG) ที่กระจายบน Availability Zone สองแห่งใน eu-west-1 คำขอทั้งหมดผ่าน Application Load Balancer สัปดาห์ที่แล้วการย้ายระบบที่วางแผนไว้เกิดปัญหา มี instance สองตัวใน AZ1 ถูกลบด้วยมือและ desired capacity ลดลง ทำให้ AZ ไม่สมดุล ต่อมาวันเดียวกัน ALB health check พบว่า instance หนึ่งตัวใน AZ2 ไม่ปกติ\nตัวเลือกใดถูกต้องสำหรับเหตุการณ์เหล่านี้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "เมื่อ **AZ** ไม่สมดุล **EC2 Auto Scaling** จะปรับสมดุล **AZ** โดยเปิด **instance** ใหม่ก่อนแล้วจึงยกเลิก **instance** เก่า จึงไม่กระทบประสิทธิภาพหรือความพร้อมใช้งาน",
+      "B": "**EC2 Auto Scaling** สร้าง **scaling activity** เพื่อยกเลิก **instance** ที่ไม่ปกติและยกเลิกมัน จากนั้น **scaling activity** อีกรายการจะเปิด **instance** ใหม่แทน",
+      "C": "**EC2 Auto Scaling** สร้าง **scaling activity** เดียวเพื่อยกเลิก **instance** ที่ไม่ปกติและเปิด **instance** ใหม่พร้อมกัน",
+      "D": "เมื่อ **AZ** ไม่สมดุล **EC2 Auto Scaling** จะยกเลิก **instance** เก่าก่อนแล้วจึงเปิด **instance** ใหม่ เพื่อไม่ให้มี **instance** เพิ่มขึ้น",
+      "E": "**EC2 Auto Scaling** สร้าง **scaling activity** เพื่อเปิด **instance** ใหม่แทน **instance** ที่ไม่ปกติ และสร้าง **scaling activity** อีกรายการเพื่อยกเลิก **instance** ที่ไม่ปกติและยกเลิกมัน"
+    },
+    "answerTh": "คำตอบ **A** และ **B** — การ **rebalance** เปิด **instance** ใหม่ก่อนยกเลิกเก่า (**A**) ส่วน **instance** ที่ไม่ปกติถูกยกเลิกใน **scaling activity** หนึ่ง แล้ว **activity** อื่นเปิด **instance** ทดแทนเพื่อรักษา **desired capacity** (**B**)",
+    "distractorsTh": {
+      "C": "**EC2 Auto Scaling** แยกการยกเลิกและการเปิดเป็น **scaling activity** คนละรายการ ไม่รวมเป็นรายการเดียว",
+      "D": "การ **rebalance** ใช้วิธีเปิดก่อนแล้วยกเลิกเก่า เพื่อไม่ให้ความจุลดลง ไม่ใช่ยกเลิกก่อน",
+      "E": "ลำดับการยกเลิกและการเปิดทดแทนถูกสลับ โดย **ASG** ยกเลิก **instance** ที่ไม่ปกติก่อนแล้วจึงเปิดทดแทน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Rebalancing** → เปิดก่อนแล้วยกเลิกเก่า\n• **Unhealthy instance** → ถูกยกเลิกและทดแทน\n• **Scaling activity** → แต่ละขั้นตอนของ **ASG**\n• **Desired capacity** → จำนวนที่ **ASG** รักษาไว้\n• ตัวหลอก: ลำดับ **activity** ที่สลับกัน",
+    "sourceGlossaryTh": [
+      {
+        "term": "Auto Scaling group (ASG)",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนอัตโนมัติ"
+      },
+      {
+        "term": "Availability Zone rebalancing",
+        "meaning": "การปรับจำนวน instance ให้สมดุลระหว่าง AZ"
+      },
+      {
+        "term": "Scaling activity",
+        "meaning": "เหตุการณ์หนึ่งของ ASG เช่น เปิดหรือยกเลิก instance"
+      },
+      {
+        "term": "Desired capacity",
+        "meaning": "จำนวน instance ที่ ASG ต้องรักษาไว้"
+      },
+      {
+        "term": "Application Load Balancer health check",
+        "meaning": "การตรวจว่า instance พร้อมรับคำขอหรือไม่"
+      },
+      {
+        "term": "Unhealthy instance replacement",
+        "meaning": "การแทนที่ instance ที่ไม่ปกติ"
+      },
+      {
+        "term": "Availability",
+        "meaning": "ความพร้อมให้บริการ"
+      },
+      {
+        "term": "Termination",
+        "meaning": "การยกเลิกการทำงานของ instance"
+      }
+    ],
+    "overviewTh": "ปฏิกิริยาของ ASG ต่อเหตุการณ์:\n1) AZ ไม่สมดุลจากการลบด้วยมือ → rebalance เปิดก่อนยกเลิกเก่า\n2) ALB พบ instance ไม่ปกติ → ยกเลิกใน activity หนึ่ง แล้วเปิดทดแทนใน activity อื่น",
+    "overviewFlow": [
+      "AZ ไม่สมดุล → rebalance",
+      "เปิด instance ใหม่ก่อน",
+      "instance ไม่ปกติ → ยกเลิก",
+      "เปิดทดแทนใน activity แยก"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · เหตุการณ์",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "การกระทำ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ลบ instance ใน AZ1 ด้วยมือ",
+                  "detail": "AZ ไม่สมดุล"
+                },
+                {
+                  "title": "ALB พบ instance ใน AZ2 ไม่ปกติ",
+                  "detail": "ต้องเปลี่ยน",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Auto Scaling",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "EC2 Auto Scaling",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Rebalance",
+                  "detail": "เปิดใหม่ก่อนยกเลิกเก่า",
+                  "via": "scaling activity"
+                },
+                {
+                  "title": "Replace unhealthy",
+                  "detail": "ยกเลิกแล้วเปิดทดแทนแยก",
+                  "via": "scaling activity"
+                }
+              ],
+              "tag": "ตามคำตอบ A, B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ASG",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ความจุครบ AZ สมดุล",
+                  "detail": "ความพร้อมใช้งานคงอยู่"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "เหตุการณ์กระตุ้น ASG",
+        "ASG ทำ activity ตามลำดับ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ASG rebalance: เปิดก่อนยกเลิกเก่า · instance ไม่ปกติ: ยกเลิกใน activity หนึ่ง แล้วเปิดทดแทนใน activity แยก",
+    "references": [
+      {
+        "label": "Amazon EC2 Auto Scaling AZ rebalancing",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html#AutoScalingBehavior.InstanceUsage"
+      },
+      {
+        "label": "Health checks for Auto Scaling instances",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html"
+      },
+      {
+        "label": "Scaling activities for Auto Scaling groups",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/scaling_activities.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Availability Zones",
+      "eu-west-1",
+      "Application Load Balancer",
+      "desired capacity",
+      "unhealthy"
+    ],
+    "format": 2
+  },
+  "599": {
+    "stemTh": "ธนาคารข้ามชาติย้ายไป AWS Cloud เพื่อใช้ dedicated instance ที่แยกทางกายภาพระดับ host จาก instance ของ account อื่น แอปหลักอยู่บนกลุ่ม EC2 instance ใน Auto Scaling group (ASG) ที่ใช้ Launch Configuration LC-A โดยตั้ง placement tenancy เป็น dedicated แต่ VPC ที่ LC-A ใช้ (VPC-A) ตั้ง instance tenancy เป็น default ต่อมาทีมสร้าง LC-B โดยตั้ง placement tenancy เป็น default แต่ VPC ที่ LC-B ใช้ (VPC-B) ตั้ง instance tenancy เป็น dedicated\nเกี่ยวกับ instance ที่เปิดจาก LC-A และ LC-B ตัวเลือกใดถูกต้อง?",
+    "optionsTh": {
+      "A": "**instance** ที่เปิดจากทั้ง **LC-A** และ **LC-B** จะมี **dedicated instance tenancy**",
+      "B": "**instance** ที่เปิดจากทั้ง **LC-A** และ **LC-B** จะมี **default instance tenancy**",
+      "C": "**instance** ที่เปิดจาก **LC-A** จะมี **default tenancy** ส่วน **instance** ที่เปิดจาก **LC-B** จะมี **dedicated tenancy**",
+      "D": "**instance** ที่เปิดจาก **LC-A** จะมี **dedicated tenancy** ส่วน **instance** ที่เปิดจาก **LC-B** จะมี **default tenancy**"
+    },
+    "answerTh": "คำตอบ **A** — **VPC** ที่ตั้ง **tenancy** เป็น **dedicated** บังคับให้ **instance** ทุกตัวใน **VPC** นั้นเป็น **dedicated** โดยไม่สนใจ **LC** ดังนั้น **LC-B** เป็น **dedicated** และ **LC-A** ที่ระบุ **dedicated** ใน **VPC** ที่เป็น **default** ก็ได้ **dedicated** เช่นกัน จึงเป็น **dedicated** ทั้งคู่",
+    "distractorsTh": {
+      "B": "**LC-A** ระบุ **dedicated** ไว้ชัด จึงไม่ได้เป็น **default** และ **VPC-B** บังคับให้เป็น **dedicated**",
+      "C": "**LC-A** ที่ระบุ **dedicated** ใน **VPC** แบบ **default** ยังได้ **dedicated** และ **LC-B** ถูกบังคับด้วย **VPC dedicated** ทั้งสองจึงไม่แยกกันตามข้อนี้",
+      "D": "**LC-B** อยู่ใน **VPC** ที่เป็น **dedicated** จึงไม่ได้เป็น **default** และ **LC-A** ก็ได้ **dedicated** เช่นกัน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Dedicated instance** → แยกระดับ **host**\n• **VPC instance tenancy** → **VPC** แบบ **dedicated** บังคับทุก **instance**\n• **Launch Configuration tenancy** → ใช้เมื่อ **VPC** เป็น **default**\n• ผลลัพธ์ → **dedicated** ทั้งสอง\n• ตัวหลอก: แยกตาม **LC** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "Dedicated instance",
+        "meaning": "EC2 instance ที่ทำงานบนฮาร์ดแวร์ที่ไม่ใช้ร่วมกับ account อื่น"
+      },
+      {
+        "term": "Tenancy",
+        "meaning": "การกำหนดประเภทการใช้ฮาร์ดแวร์ของ instance"
+      },
+      {
+        "term": "Default tenancy",
+        "meaning": "การใช้ฮาร์ดแวร์ร่วมกันตามค่าเริ่มต้น"
+      },
+      {
+        "term": "VPC instance tenancy",
+        "meaning": "ค่าที่ VPC กำหนดให้ instance ทั้งหมดในนั้น"
+      },
+      {
+        "term": "Launch Configuration (LC)",
+        "meaning": "แม่แบบการเปิด instance ของ ASG"
+      },
+      {
+        "term": "Auto Scaling group (ASG)",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนอัตโนมัติ"
+      },
+      {
+        "term": "Physical isolation",
+        "meaning": "การแยกฮาร์ดแวร์ทางกายภาพ"
+      },
+      {
+        "term": "Placement tenancy",
+        "meaning": "การตั้งค่า tenancy ตอนเปิด instance"
+      }
+    ],
+    "overviewTh": "การตัดสิน tenancy:\n1) VPC ตั้งเป็น dedicated → ทุก instance ใน VPC เป็น dedicated\n2) VPC ตั้งเป็น default → LC กำหนดได้ว่า dedicated หรือ default\n3) ทั้ง LC-A และ LC-B จึงได้ dedicated",
+    "overviewFlow": [
+      "VPC-B dedicated บังคับ LC-B",
+      "VPC-A default ให้ LC-A ระบุ dedicated",
+      "ทั้งสอง instance เป็น dedicated"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Launch Configuration",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "LC-A และ LC-B",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "LC-A: dedicated",
+                  "detail": "ระบุใน LC"
+                },
+                {
+                  "title": "LC-B: default",
+                  "detail": "ระบุใน LC",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · VPC",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC-A (default)",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "LC-A ได้ dedicated",
+                  "detail": "LC กำหนดได้"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "VPC-B (dedicated)",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "LC-B ถูกบังคับ dedicated",
+                  "detail": "VPC กำหนด"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Instance",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทั้งหมด dedicated",
+                  "detail": "แยกระดับ host"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "LC ส่งค่าไปยัง VPC",
+        "VPC ตัดสิน tenancy ของ instance"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "VPC ที่ตั้งเป็น dedicated บังคับทุก instance เป็น dedicated · VPC default ให้ LC ตัดสิน",
+    "references": [
+      {
+        "label": "Dedicated Instances (Amazon EC2)",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html"
+      },
+      {
+        "label": "Configuring dedicated tenancy for instances",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html#dedicated-instance-tenancy"
+      },
+      {
+        "label": "Launch configurations for Auto Scaling",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/launch-configurations.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "dedicated instances",
+      "Auto Scaling group",
+      "Launch Configuration",
+      "placement tenancy",
+      "instance tenancy",
+      "default",
+      "dedicated VPC"
+    ],
+    "format": 2
+  }
+}

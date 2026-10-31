@@ -1,0 +1,1551 @@
+{
+  "640": {
+    "stemTh": "บริษัท e-commerce เคยรัน API บน EC2 และกำลังย้ายไปยังสถาปัตยกรรม serverless ที่ประกอบด้วย API Gateway, Lambda function และ DynamoDB Lambda function ถูกตั้งใน private VPC และทำหน้าที่ดึงข้อมูลจากผู้ให้บริการภายนอก หลังย้ายบางส่วน ผู้ใช้เริ่มบ่นเรื่อง API Gateway 5XX error ผู้ให้บริการภายนอกไม่เห็น request ใดจาก serverless เลย แต่ทีมพัฒนาเห็นว่า Lambda สร้าง entry ใน log\nคุณจะแนะนำโซลูชันใดในการแก้ปัญหา?",
+    "optionsTh": {
+      "A": "**API Gateway** ไม่มีสิทธิ์ที่จำเป็นในการเรียก **Lambda**",
+      "B": "ต้องตั้ง **NAT gateway** เพื่อให้ **Lambda function** ที่เชื่อมกับ **Amazon VPC** เข้าถึงอินเทอร์เน็ตได้",
+      "C": "สร้างคำขอเพิ่ม **request limit** ให้ **API Gateway**",
+      "D": "เพิ่ม **concurrency limit** ของ **Lambda function** เพื่อรองรับทราฟฟิกผู้ใช้สูง"
+    },
+    "answerTh": "คำตอบ **B** — **Lambda** ที่อยู่ใน **private VPC** ไม่มีเส้นทางออกอินเทอร์เน็ตตามค่าเริ่มต้น จึงเรียกผู้ให้บริการภายนอกไม่ได้ ทำให้ผู้ให้บริการไม่เห็น **request** ส่วน **log** ของ **Lambda** แสดงว่า **function** ทำงาน แต่ค้างหรือ **error** ตอนเรียกออกไป",
+    "distractorsTh": {
+      "A": "หากสิทธิ์ผิด **Lambda** จะไม่ถูกเรียกเลย และจะไม่มี **log entry** ของการทำงานในฟังก์ชัน",
+      "C": "การเพิ่ม **request limit** ไม่แก้ปัญหาการไม่มีเส้นทางออกอินเทอร์เน็ต",
+      "D": "**concurrency** ไม่ใช่สาเหตุ เพราะ **Lambda** ถูกเรียกและสร้าง **log** แล้ว ปัญหาคือการเข้าถึงเครือข่าย"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Lambda** ใน **private VPC** → ไม่มีอินเทอร์เน็ตโดยตรง\n• **NAT gateway** ใน **public subnet** → ทางออกอินเทอร์เน็ต\n• **API Gateway** 5**XX** → ฟังก์ชันหลังบ้านล้มเหลว\n• ตัวหลอก: สิทธิ์ **invoke**, **request limit**, **concurrency**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการ API ที่เรียก Lambda"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless"
+      },
+      {
+        "term": "Private VPC",
+        "meaning": "VPC ที่ไม่มีเส้นทางตรงออกอินเทอร์เน็ต"
+      },
+      {
+        "term": "NAT gateway",
+        "meaning": "ทางออกอินเทอร์เน็ตจาก private subnet"
+      },
+      {
+        "term": "Public subnet",
+        "meaning": "subnet ที่มีเส้นทางไป internet gateway"
+      },
+      {
+        "term": "Third-party service provider",
+        "meaning": "ผู้ให้บริการภายนอกที่ Lambda เรียก"
+      },
+      {
+        "term": "5XX error",
+        "meaning": "error ฝั่งเซิร์ฟเวอร์ที่ API ตอบกลับ"
+      },
+      {
+        "term": "Concurrency limit",
+        "meaning": "จำนวน Lambda ที่รันพร้อมกันได้"
+      },
+      {
+        "term": "Internet gateway",
+        "meaning": "ประตูเชื่อม VPC กับอินเทอร์เน็ต"
+      }
+    ],
+    "overviewTh": "การแก้ปัญหาการเข้าถึงภายนอก:\n1) Lambda ใน private VPC ต้องออกอินเทอร์เน็ต\n2) สร้าง NAT gateway ใน public subnet\n3) เพิ่ม route ไป internet gateway",
+    "overviewFlow": [
+      "Lambda เรียก third-party",
+      "ไม่มีเส้นทางออกอินเทอร์เน็ต",
+      "NAT gateway ใน public subnet",
+      "ผู้ให้บริการเห็น request"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · API",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "API Gateway",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอผู้ใช้",
+                  "detail": "เกิด 5XX"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Lambda ใน VPC",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Private VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda function",
+                  "detail": "เรียก third-party ไม่ได้",
+                  "via": "การเรียกออก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "NAT ทางออก",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "NAT gateway",
+                  "detail": "ทางออกอินเทอร์เน็ต",
+                  "via": "traffic ออก"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ให้บริการ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Third-party",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ให้บริการภายนอก",
+                  "detail": "รับ request หลังแก้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Lambda ส่ง request ออกผ่าน NAT",
+        "ผู้ให้บริการเห็น request หลังมีเส้นทางออก"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Lambda ใน private VPC เรียกบริการภายนอกไม่ได้ → NAT gateway ใน public subnet (ไม่ใช่สิทธิ์ invoke หรือ limit)",
+    "references": [
+      {
+        "label": "Configuring a Lambda function to access resources in a VPC",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+      },
+      {
+        "label": "NAT gateways",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+      },
+      {
+        "label": "Troubleshooting API Gateway 5XX errors",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-troubleshooting.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon API Gateway",
+      "AWS Lambda functions",
+      "private Virtual Private Cloud (VPC)",
+      "third-party service provider",
+      "5XX errors",
+      "NAT Gateway"
+    ],
+    "format": 2
+  },
+  "641": {
+    "stemTh": "architect ได้ตั้ง Amazon RDS DB instance เป็นส่วนหนึ่งของ AWS Elastic Beanstalk environment เพื่อแก้ปัญหา Beanstalk environment ต้องถูกอัปเกรดจาก environment A ไป environment B เป็นเวลาหนึ่งสัปดาห์ ดังนั้นต้องยกเลิกความสัมพันธ์ระหว่าง DB instance กับ Beanstalk environment\nจะทำอย่างไรโดยไม่ให้เกิด downtime และข้อมูลสูญหาย?",
+    "optionsTh": {
+      "A": "ใช้ **AWS CodeDeploy** จัดการการ **deploy blue** (**environment A**) / **green** (**environment B**) เพื่อแยก **RDS DB instance** ออกจาก **Beanstalk environment** (**environment A**)",
+      "B": "ใช้ **Elastic Beanstalk rolling deployment policy** เพื่อแยก **RDS DB instance** ออกจาก **Beanstalk environment** (**environment A**)",
+      "C": "แยก **RDS DB instance** ออกจาก **Beanstalk environment** (**environment A**) และใช้ **Elastic Beanstalk blue** (**environment A**) / **green** (**environment B**) **deployment** เพื่อเชื่อมต่อกับฐานข้อมูลที่แยกแล้วหลังการอัปเกรด",
+      "D": "ใช้ **AWS CloudFormation** ตั้ง **blue** (**environment A**) / **green** (**environment B**) **deployment** เพื่อแยก **RDS DB instance** ออกจาก **Beanstalk environment** (**environment A**)"
+    },
+    "answerTh": "คำตอบ **C** — แยก **RDS DB instance** ออกจาก **environment A** โดยเก็บข้อมูลไว้ แล้วใช้ **blue/green** ของ **Elastic Beanstalk** เพื่อให้ **environment B** เชื่อมกับฐานข้อมูลเดิมหลังอัปเกรด จึงไม่มี **downtime** และข้อมูลไม่หาย",
+    "distractorsTh": {
+      "A": "**CodeDeploy** ไม่ได้ออกแบบมาให้แยก **RDS** ออกจาก **Beanstalk environment**",
+      "B": "**rolling deployment** อัปเดต **instance** ทีละชุดในที่เดิม ไม่ได้แยกฐานข้อมูลออก",
+      "D": "**CloudFormation blue/green** ไม่ได้จัดการการแยกฐานข้อมูลจาก **Beanstalk environment** โดยตรง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• แยก **RDS** ออกจาก **EB** → เก็บข้อมูลไว้\n• **EB blue/green** → สลับ **environment**\n• **Rolling deployment** → อัปเดตในที่เดิม\n• ตัวหลอก: **CodeDeploy**, **rolling**, **CloudFormation**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Elastic Beanstalk",
+        "meaning": "บริการ PaaS สำหรับ deploy แอป"
+      },
+      {
+        "term": "Elastic Beanstalk environment",
+        "meaning": "สภาพแวดล้อมรันแอปของ Beanstalk"
+      },
+      {
+        "term": "Amazon RDS DB instance",
+        "meaning": "ฐานข้อมูลแบบ managed"
+      },
+      {
+        "term": "Blue/green deployment",
+        "meaning": "การมีสอง environment และสลับไปใหม่"
+      },
+      {
+        "term": "Decoupling database",
+        "meaning": "การแยกฐานข้อมูลออกจาก environment"
+      },
+      {
+        "term": "Rolling deployment",
+        "meaning": "การอัปเดต instance ทีละชุดในที่เดิม"
+      },
+      {
+        "term": "Downtime",
+        "meaning": "เวลาที่ระบบไม่พร้อมให้บริการ"
+      },
+      {
+        "term": "Data retention",
+        "meaning": "การเก็บข้อมูลไว้ไม่สูญหาย"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy แอป"
+      }
+    ],
+    "overviewTh": "อัปเกรดโดยไม่สูญข้อมูล:\n1) แยก RDS ออกจาก environment A และเก็บข้อมูล\n2) สร้าง environment B\n3) สลับ blue/green แล้วเชื่อมกับฐานข้อมูลเดิม",
+    "overviewFlow": [
+      "แยก RDS ออกจาก EB",
+      "ข้อมูลยังอยู่",
+      "สร้าง environment B",
+      "สลับและเชื่อมฐานข้อมูลเดิม"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Environment A",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Beanstalk A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปเดิม",
+                  "detail": "รับทราฟฟิกอยู่"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การแยกและสลับ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS ที่แยกแล้ว",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "RDS DB instance",
+                  "detail": "เก็บข้อมูลไว้",
+                  "via": "การเชื่อมต่อ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "Beanstalk B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Environment B",
+                  "detail": "อัปเกรดแล้ว",
+                  "via": "การสลับ blue/green"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ฐานข้อมูล",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลเดิม",
+                  "detail": "ไม่สูญหาย"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แยก RDS และเก็บข้อมูลไว้",
+        "environment B เชื่อมกับ RDS เดิมหลังสลับ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "แยก RDS ออกจาก EB environment โดยไม่สูญข้อมูล → แยกฐานข้อมูล แล้วใช้ EB blue/green เชื่อม environment ใหม่กับฐานข้อมูลเดิม",
+    "references": [
+      {
+        "label": "Blue/green deployments with Elastic Beanstalk",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html"
+      },
+      {
+        "label": "Decoupling an RDS instance from Elastic Beanstalk",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.managing.db.html"
+      },
+      {
+        "label": "Elastic Beanstalk rolling deployments",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon RDS DB instance",
+      "AWS Elastic Beanstalk environment",
+      "upgraded",
+      "decouple",
+      "blue/green deployment",
+      "downtime",
+      "data loss"
+    ],
+    "format": 2
+  },
+  "642": {
+    "stemTh": "บริษัท Example Corp ให้บริการติดตามบัญชี AWS และช่วยลดต้นทุน เพื่อติดตามค่าใช้จ่ายรายวัน Example Corp ต้องเข้าถึง resource ของคุณ จึงอนุญาตให้ Example Corp assume IAM role ในบัญชีของคุณ แต่ Example Corp ยังติดตามค่าใช้จ่ายของลูกค้ารายอื่น และอาจมีการตั้งค่าผิดที่ทำให้ลูกค้ารายอื่นบังคับให้ Example Corp พยายามทำ action ในบัญชีของคุณได้ ทั้งที่ลูกค้ารายนั้นควรทำได้เฉพาะในบัญชีของตนเอง\nจะลดความเสี่ยงของ cross-account access นี้อย่างไร?",
+    "optionsTh": {
+      "A": "สร้าง **IAM role** ในบัญชีของคุณที่มี **trust policy** ที่ไว้วางใจ **Partner** (**Example Corp**) ใช้ **AWS account ID** ของ **Example Corp** เป็น **principal** ใน **trust policy**",
+      "B": "สร้าง **IAM role** ในบัญชีของคุณที่มี **trust policy** ที่ไว้วางใจ **Partner** (**Example Corp**) รับ **external ID** ที่ไม่ซ้ำจาก **Example Corp** และใส่เงื่อนไข **external ID** ใน **trust policy** ของ **role**",
+      "C": "สร้าง **IAM role** ในบัญชีของคุณที่มี **trust policy** ที่ไว้วางใจ **Partner** (**Example Corp**) สร้าง **external ID** ที่ไม่ซ้ำให้ **Example Corp** และใส่เงื่อนไข **external ID** ใน **trust policy** ของ **role** แล้วแบ่งปัน **ID** นี้ให้ **Example Corp**",
+      "D": "ตั้ง **workforce authentication** ด้วย **SAML** 2.0 **federation** พนักงานของ **Example Corp** จะเข้าถึง **resource** ที่ต้องการผ่านการเชื่อมต่อนี้"
+    },
+    "answerTh": "คำตอบ **B** — **trust policy** ของ **role** ใช้เงื่อนไข **external ID** ที่ไม่ซ้ำซึ่งได้จาก **Example Corp** ทำให้การ **assume role** ต้องมีค่านี้เสมอ ลูกค้ารายอื่นที่ทำให้ **Example Corp** ทำงานผิดก็ไม่มีค่าที่ถูกต้องจึงไม่สามารถ **assume role** ของคุณได้",
+    "distractorsTh": {
+      "A": "**trust** บน **account ID** ของ **Partner** อย่างเดียวไม่ป้องกัน **confused deputy** เพราะ **Example Corp** ยังใช้ **role** นี้สำหรับลูกค้ารายอื่นได้",
+      "C": "แนวคิดใกล้เคียง **B** มาก แต่เฉลยที่ข้อสอบกำหนดคือการรับค่า **external ID** จาก **Example Corp** ตามตัวเลือก **B** จึงควรยึด **B** และตรวจกับ **PDF** ต้นฉบับหากต้องการยืนยันรายละเอียด",
+      "D": "**SAML federation** ใช้กับพนักงานขององค์กร ไม่ใช่การให้บริษัทภายนอกติดตามค่าใช้จ่ายผ่าน **cross-account role**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Confused deputy** → บุคคลที่สามถูกหลอกใช้สิทธิ์\n• **External ID** → ค่าที่ต้องส่งทุกครั้งที่ **assume role**\n• **Cross-account IAM role** → **role** ที่บัญชีอื่น **assume**\n• **Trust policy** → กำหนดว่าใคร **assume** ได้\n• ตัวหลอก: **trust** อย่างเดียว, **SAML federation**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Cross-account access",
+        "meaning": "การเข้าถึงทรัพยากรข้ามบัญชี AWS"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่บัญชีอื่นหรือบริการ assume ได้"
+      },
+      {
+        "term": "AssumeRole",
+        "meaning": "การรับสิทธิ์ชั่วคราวจาก role"
+      },
+      {
+        "term": "Trust policy",
+        "meaning": "นโยบายที่กำหนดว่าใคร assume role ได้"
+      },
+      {
+        "term": "External ID",
+        "meaning": "ค่าที่ใช้ยืนยันการ assume role ข้ามบัญชี"
+      },
+      {
+        "term": "Confused deputy problem",
+        "meaning": "ปัญหาที่บุคคลที่สามถูกหลอกใช้สิทธิ์ของผู้อื่น"
+      },
+      {
+        "term": "Third-party partner",
+        "meaning": "ผู้ให้บริการภายนอกที่เข้าถึงบัญชี"
+      },
+      {
+        "term": "SAML 2.0 federation",
+        "meaning": "การยืนยันตัวตนพนักงานผ่านผู้ให้บริการระบุตัวตน"
+      },
+      {
+        "term": "Cost monitoring",
+        "meaning": "การติดตามค่าใช้จ่ายของบัญชี"
+      }
+    ],
+    "overviewTh": "ป้องกัน confused deputy:\n1) สร้าง cross-account role ที่ trust Example Corp\n2) ใช้ external ID ที่ไม่ซ้ำจาก Example Corp\n3) trust policy บังคับเงื่อนไข external ID ตอน assume",
+    "overviewFlow": [
+      "สร้าง cross-account role",
+      "รับ external ID จาก Example Corp",
+      "trust policy บังคับ external ID",
+      "assume ได้เฉพาะเมื่อมีค่าถูกต้อง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Partner",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Example Corp",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ระบบติดตามค่าใช้จ่าย",
+                  "detail": "ลูกค้าหลายราย"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การ assume",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Trust และ external ID",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "External ID",
+                  "detail": "ค่าที่ต้องใช้",
+                  "via": "ค่า external ID"
+                },
+                {
+                  "title": "Trust policy",
+                  "detail": "บังคับ external ID",
+                  "via": "คำขอ assume"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บัญชีของคุณ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Cross-account role",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Role ที่ assume ได้",
+                  "detail": "ติดตามค่าใช้จ่าย"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Example Corp ส่งคำขอ assume พร้อม external ID",
+        "role ตรวจ trust policy และ external ID ก่อนให้สิทธิ์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Partner assume role ข้ามบัญชี → trust policy + external ID (กัน confused deputy)",
+    "references": [
+      {
+        "label": "How to use an external ID when granting access to your AWS resources to a third party",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html"
+      },
+      {
+        "label": "The confused deputy problem",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html"
+      },
+      {
+        "label": "Creating a role for a third party",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "cross-account IAM role",
+      "AssumeRole",
+      "trust policy",
+      "external ID",
+      "cross-account access scenario",
+      "Example Corp"
+    ],
+    "format": 2
+  },
+  "643": {
+    "stemTh": "บริษัท e-commerce มีแอปเว็บสามชั้นที่แยก subnet สำหรับ Web, Application และ Database CTO ต้องการติดตามกิจกรรมที่เป็นอันตรายต่อเว็บแอปบน EC2 instance และคุณได้รับมอบหมายให้พัฒนาโซลูชันที่แจ้งทีม security เมื่อการเปิดเผยเครือข่ายของ EC2 instance บนพอร์ตเฉพาะละเมิดนโยบาย\nบริการ AWS ใดที่ใช้สร้างระบบแจ้งเตือนอัตโนมัติด้วยความพยายามพัฒนาน้อยที่สุด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "**Amazon Inspector**",
+      "B": "**AWS Shield**",
+      "C": "**Amazon SNS**",
+      "D": "**Amazon CloudWatch**",
+      "E": "**VPC Flow Logs**"
+    },
+    "answerTh": "คำตอบ **A** และ **C** — **Amazon Inspector** ประเมินการเปิดเผยเครือข่ายและช่องโหว่ของ **EC2 instance** และส่งผลไปยัง **SNS** ที่แจ้งทีม **security** ได้ทันที เป็นวิธีที่ใช้พัฒนาน้อยที่สุด",
+    "distractorsTh": {
+      "B": "**AWS Shield** ป้องกัน **DDoS** ไม่ได้ตรวจการเปิดเผยพอร์ตตามนโยบาย",
+      "D": "**CloudWatch** เก็บ **metric** และ **log** แต่การประเมินนโยบายการเปิดเผยพอร์ตต้องสร้างเอง",
+      "E": "**VPC Flow Logs** บันทึก **traffic** แต่ต้องวิเคราะห์เพิ่มเพื่อตรวจการละเมิดนโยบาย"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon Inspector** → ประเมินการเปิดเผยเครือข่ายและช่องโหว่\n• **Amazon SNS** → ส่งการแจ้งเตือน\n• **AWS Shield** → **DDoS**\n• **VPC Flow Logs** / **CloudWatch** → ต้องวิเคราะห์เพิ่ม\n• ตัวหลอก: **Shield**, **VPC Flow Logs**, **CloudWatch**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Three-tier web application",
+        "meaning": "แอปแยกเป็นชั้นเว็บ แอป และฐานข้อมูล"
+      },
+      {
+        "term": "Network exposure",
+        "meaning": "การเปิดพอร์ตหรือเส้นทางให้เข้าถึงได้จากภายนอก"
+      },
+      {
+        "term": "Amazon Inspector",
+        "meaning": "บริการประเมินช่องโหว่และการเปิดเผยเครือข่ายของ EC2"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการแจ้งเตือนแบบ pub/sub"
+      },
+      {
+        "term": "AWS Shield",
+        "meaning": "บริการป้องกัน DDoS"
+      },
+      {
+        "term": "Amazon CloudWatch",
+        "meaning": "บริการ metric และ log"
+      },
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "บันทึก metadata ของ traffic ใน VPC"
+      },
+      {
+        "term": "Security policy violation",
+        "meaning": "การละเมิดนโยบายความปลอดภัย"
+      },
+      {
+        "term": "Automated notification",
+        "meaning": "การแจ้งเตือนอัตโนมัติ"
+      }
+    ],
+    "overviewTh": "ระบบแจ้งเตือนการเปิดพอร์ต:\n1) Inspector ประเมินการเปิดเผยเครือข่ายของ EC2\n2) พบการละเมิดนโยบายแล้วส่ง event\n3) SNS แจ้งทีม security",
+    "overviewFlow": [
+      "Inspector ประเมิน EC2",
+      "พบการเปิดพอร์ตผิดนโยบาย",
+      "SNS ส่งการแจ้งเตือน",
+      "ทีม security ตอบสนอง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · EC2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ชั้น Web/App/DB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instance",
+                  "detail": "เปิดพอร์ต"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การประเมิน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon Inspector",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ประเมินการเปิดเผย",
+                  "detail": "ตรวจพอร์ต",
+                  "via": "ผลการประเมิน"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · แจ้งเตือน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon SNS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SNS topic",
+                  "detail": "แจ้งทีม security",
+                  "via": "การแจ้งเตือน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Inspector ส่งผลการประเมิน",
+        "SNS ส่งการแจ้งเตือนถึงทีม security"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ตรวจการเปิดเผยพอร์ตของ EC2 และแจ้งอัตโนมัติ → Amazon Inspector + Amazon SNS",
+    "references": [
+      {
+        "label": "What is Amazon Inspector?",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
+      },
+      {
+        "label": "What is Amazon SNS?",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/welcome.html"
+      },
+      {
+        "label": "Amazon Inspector network reachability",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/network-reachability.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "three-tier web application",
+      "EC2 instances",
+      "network exposure",
+      "specific ports",
+      "security policies",
+      "automated notification system",
+      "Amazon Inspector",
+      "Amazon SNS"
+    ],
+    "format": 2
+  },
+  "644": {
+    "stemTh": "บริษัทแห่งหนึ่งสร้าง VPC แยกสำหรับแต่ละโปรเจกต์ของลูกค้า สำหรับการทำงานระหว่างโปรเจกต์ บริษัทต้องเชื่อมต่อ load balancer ใน VPC V1 จาก EC2 instance ใน VPC V2\nจะตั้งค่าการเข้าถึง internal load balancer ในกรณีนี้อย่างไรให้คุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "สร้างการเชื่อมต่อระหว่าง **VPC V1** และ **VPC V2** ด้วย **VPC peering** เปิด **DNS resolution** จาก **VPC** ต้นทางสำหรับ **VPC peering** และตั้ง **route**, **security group rule** และ **network ACL rule** ที่จำเป็นเพื่ออนุญาต **traffic** ระหว่าง **VPC**",
+      "B": "สร้างการเชื่อมต่อระหว่าง **VPC V1** และ **VPC V2** ด้วย **VPC gateway endpoint** เปิด **DNS resolution** จาก **VPC** ต้นทางสำหรับ **VPC peering** และตั้ง **route**, **security group rule** และ **network ACL rule** ที่จำเป็น",
+      "C": "สร้างการเชื่อมต่อระหว่าง **VPC V1** และ **VPC V2** ด้วย **VPC interface endpoint** เปิด **DNS delegation** จาก **VPC** ต้นทางสำหรับ **VPC peering** และตั้ง **route**, **security group rule** และ **network ACL rule** ที่จำเป็น",
+      "D": "สร้างการเชื่อมต่อระหว่าง **VPC V1** และ **VPC V2** ด้วย **Transit Gateway** อัปเดต **route table** ใน **transit gateway** และเปลี่ยน **VPC association** กับ **route table** เหล่านี้ และตั้ง **security group rule** กับ **network ACL rule** ที่จำเป็น"
+    },
+    "answerTh": "คำตอบ **A** — **VPC peering** เชื่อมสอง **VPC** ด้วย **private IP** ได้ในต้นทุนต่ำที่สุด เมื่อเปิด **DNS resolution** ข้าม **peering** และตั้ง **route**, **security group** และ **network ACL** แล้ว **EC2** ใน **V2** จะเข้าถึง **internal load balancer** ใน **V1** ได้",
+    "distractorsTh": {
+      "B": "**gateway endpoint** ใช้ได้กับ **S3** และ **DynamoDB** เท่านั้น ไม่ได้เชื่อม **VPC** สองตัวเข้าหากัน",
+      "C": "**interface endpoint** เข้าถึงบริการ **AWS** หรือ **endpoint service** ไม่ใช่การเชื่อม **VPC** แบบ **peering** และ **DNS delegation** ไม่ใช่วิธีที่ถูกต้องที่นี่",
+      "D": "**Transit Gateway** ใช้ได้แต่มีค่าใช้จ่ายมากกว่า **VPC peering** สำหรับการเชื่อม **VPC** สองตัว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC peering** → เชื่อม **VPC** สองตัวด้วย **private IP** ต้นทุนต่ำ\n• **DNS resolution** ข้าม **peering** → **resolve** ชื่อ **internal LB**\n• **Route** / **SG** / **NACL** → ต้องตั้งให้ครบ\n• **Gateway endpoint** → เฉพาะ **S3/DynamoDB**\n• ตัวหลอก: **gateway endpoint**, **interface endpoint**, **Transit Gateway**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon VPC",
+        "meaning": "เครือข่ายเสมือนส่วนตัวของ AWS"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัวด้วย private IP"
+      },
+      {
+        "term": "Internal load balancer",
+        "meaning": "load balancer ที่เข้าถึงได้เฉพาะภายใน VPC และ peering"
+      },
+      {
+        "term": "DNS resolution (VPC peering)",
+        "meaning": "การ resolve ชื่อ DNS ข้าม VPC ที่ peering"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ตารางเส้นทาง"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ระดับ instance"
+      },
+      {
+        "term": "Network ACL",
+        "meaning": "ไฟร์วอลล์ระดับ subnet"
+      },
+      {
+        "term": "Gateway endpoint",
+        "meaning": "endpoint ที่ใช้ได้กับ S3 และ DynamoDB"
+      },
+      {
+        "term": "Transit Gateway",
+        "meaning": "hub เชื่อมหลาย VPC มีค่าใช้จ่ายเพิ่ม"
+      }
+    ],
+    "overviewTh": "เชื่อม VPC ที่คุ้มค่า:\n1) สร้าง VPC peering ระหว่าง V1 และ V2\n2) เปิด DNS resolution ข้าม peering\n3) ตั้ง route, security group และ NACL ให้อนุญาต traffic",
+    "overviewFlow": [
+      "สร้าง VPC peering",
+      "เปิด DNS resolution",
+      "ตั้ง route ทั้งสองฝั่ง",
+      "SG และ NACL อนุญาต"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · VPC V2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC V2",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instance",
+                  "detail": "เรียก internal LB"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Peering",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC peering",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Peering connection",
+                  "detail": "เชื่อม V1 และ V2",
+                  "via": "traffic ส่วนตัว"
+                },
+                {
+                  "title": "Route และ DNS",
+                  "detail": "ตั้งทั้งสองฝั่ง",
+                  "via": "route"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · VPC V1",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC V1",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Internal load balancer",
+                  "detail": "รับคำขอจาก V2"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "EC2 ใน V2 ส่งคำขอผ่าน peering",
+        "internal LB ใน V1 ตอบกลับผ่าน route เดียวกัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เชื่อม VPC สองตัวต้นทุนต่ำ → VPC peering + เปิด DNS resolution + route/SG/NACL (ไม่ใช่ gateway endpoint หรือ Transit Gateway)",
+    "references": [
+      {
+        "label": "VPC peering basics",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+      },
+      {
+        "label": "Enable DNS resolution for a VPC peering connection",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/modify-peering-connections.html"
+      },
+      {
+        "label": "Internal load balancers",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-internal.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Virtual Private Cloud (VPC)",
+      "load balancer",
+      "Amazon EC2 instance",
+      "inter-project functionality",
+      "internal load balancer",
+      "VPC peering",
+      "DNS resolution",
+      "network access control list (ACL)"
+    ],
+    "format": 2
+  },
+  "645": {
+    "stemTh": "บริษัทยาใช้ AWS Cloud รัน workload หลายตัว โดยแต่ละ workload ดูแลโดยทีมพัฒนา บริษัทใช้ AWS Organizations และ SAML-based federation ให้ทีมพัฒนาเข้าถึง และมี shared production account เพียงบัญชีเดียวที่ทุกทีมใช้ deploy workload production เมื่อเร็วๆ นี้ ทีมหนึ่งปิด EC2 instance production ที่ทีมอื่นใช้โดยไม่ตั้งใจ\nคุณจะออกแบบโซลูชันใดเพื่อป้องกันไม่ให้เกิดเหตุการณ์นี้ซ้ำ และยังให้ทุกทีมมีสิทธิ์ที่จำเป็นกับ resource ของตนใน shared account?",
+    "optionsTh": {
+      "A": "ตั้ง **OU** แยกสำหรับแต่ละแผนกพัฒนาใน **AWS Organizations** กำหนด **OU** ให้บัญชี **AWS** ของบริษัท ตั้ง **SCP** แยกที่มี **deny action** และ **StringNotEquals condition** สำหรับ **resource tag DevelopmentDept** ที่ตรงกับชื่อแผนก และแนบ **SCP** กับ **OU** ที่เกี่ยวข้อง",
+      "B": "ตั้ง **IAM policy** แยกสำหรับแต่ละแผนก เพิ่ม **allow action** และ **StringEquals condition** ของ **resource tag DevelopmentDept** และชื่อแผนกในแต่ละ **policy** ระหว่าง **SAML federation** ใช้ **AWS STS** กำหนด **IAM policy** และจับคู่ชื่อแผนกกับ **IAM role** ที่ **developer assume**",
+      "C": "ระหว่าง **SAML federation** ส่ง **attribute DevelopmentDept** เป็น **AWS STS session tag** ตั้ง **SCP** ที่มี **allow action** และ **StringEquals condition** สำหรับ **resource tag DevelopmentDept** และ **aws:PrincipalTag/DevelopmentDept** แนบ **SCP** กับ **root OU**",
+      "D": "ระหว่าง **SAML federation** ส่ง **attribute DevelopmentDept** เป็น **AWS STS session tag** อัปเดต **policy** ของ **IAM role** ที่ **developer assume** ด้วย **deny action** และ **StringNotEquals condition** สำหรับ **resource tag DevelopmentDept** และ **aws:PrincipalTag/DevelopmentDept**"
+    },
+    "answerTh": "คำตอบ **D** — **session tag DevelopmentDept** จาก **SAML** บอกทีมของแต่ละ **session** และ **policy** แบบ **deny** ที่ใช้ **StringNotEquals** ระหว่าง **resource tag** กับ **aws:PrincipalTag/DevelopmentDept** ทำให้ทีมหนึ่งแก้ **resource** ของอีกทีมไม่ได้ ส่วนทีมตนเองยังทำงานได้ตามปกติ",
+    "distractorsTh": {
+      "A": "**OU** แยกไม่ได้แยกคนที่ใช้ **account** เดียวกัน และ **SCP** ที่แนบ **OU** ไม่ตรงกับโครงสร้างของ **shared account**",
+      "B": "**IAM policy** แยกต่อแผนกไม่ได้บังคับขอบเขตข้ามทีมให้ครอบคลุม และการจับคู่ชื่อแผนกไม่ป้องกันการทำ **action** ในแผนกอื่น",
+      "C": "**SCP** ที่ **allow** อย่างเดียวไม่ปฏิเสธการกระทำข้ามทีม และการแนบที่ **root OU** จะกระทบทุก **account** โดยไม่แยกทีม"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SAML session tag** → ระบุทีมของ **session**\n• **aws:PrincipalTag** → **tag** ของ **principal**\n• **Deny** + **StringNotEquals** → ปิดการทำงานข้ามทีม\n• **Shared production account** → ความเสี่ยงหลัก\n• ตัวหลอก: **OU** แยก, **allow-only SCP**, **IAM policy** แยกต่อแผนก",
+    "sourceGlossaryTh": [
+      {
+        "term": "SAML-based federation",
+        "meaning": "การยืนยันตัวตนพนักงานผ่านผู้ให้บริการระบุตัวตน"
+      },
+      {
+        "term": "AWS STS session tag",
+        "meaning": "tag ที่ส่งมากับ session ระหว่างการ assume role"
+      },
+      {
+        "term": "aws:PrincipalTag",
+        "meaning": "condition key ที่อ้าง tag ของ principal"
+      },
+      {
+        "term": "Resource tag",
+        "meaning": "tag ที่ติดบน resource"
+      },
+      {
+        "term": "Service Control Policy (SCP)",
+        "meaning": "เพดานสิทธิ์ของ account ใน organization"
+      },
+      {
+        "term": "Explicit deny",
+        "meaning": "การปฏิเสธที่ชัดเจนที่มีผลเหนือการอนุญาต"
+      },
+      {
+        "term": "Shared account",
+        "meaning": "บัญชีเดียวที่หลายทีมใช้ร่วมกัน"
+      },
+      {
+        "term": "StringNotEquals",
+        "meaning": "condition operator ที่ตรวจว่าค่าไม่เท่ากัน"
+      },
+      {
+        "term": "Attribute-based access control (ABAC)",
+        "meaning": "การควบคุมสิทธิ์จาก tag ของ principal และ resource"
+      }
+    ],
+    "overviewTh": "แยกสิทธิ์ทีมในบัญชีเดียว:\n1) SAML ส่ง DevelopmentDept เป็น session tag\n2) policy deny เมื่อ resource tag ไม่ตรงกับ tag ของ principal\n3) ทีมทำได้เฉพาะ resource ของตน",
+    "overviewFlow": [
+      "SAML ส่ง DevelopmentDept",
+      "session มี principal tag",
+      "deny เมื่อ tag ไม่ตรง",
+      "ทีมทำงานได้เฉพาะของตน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ตัวตน",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "SAML IdP",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ทีมพัฒนา",
+                  "detail": "ส่ง DevelopmentDept"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · สิทธิ์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "STS และ IAM role",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Session tag",
+                  "detail": "DevelopmentDept",
+                  "via": "principal tag"
+                },
+                {
+                  "title": "Deny policy",
+                  "detail": "StringNotEquals กับ resource tag",
+                  "via": "การเปรียบเทียบ tag"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Shared account",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Production account",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Resource ของแต่ละทีม",
+                  "detail": "แก้ได้เฉพาะทีมตน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "IdP ส่ง attribute ผ่าน SAML เป็น session tag",
+        "policy ตรวจ tag ก่อนอนุญาต action"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "บัญชีเดียวหลายทีม → ส่ง DevelopmentDept เป็น STS session tag แล้ว deny ด้วย StringNotEquals กับ aws:PrincipalTag (ABAC)",
+    "references": [
+      {
+        "label": "Attribute-based access control (ABAC) with AWS",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html"
+      },
+      {
+        "label": "Passing session tags in AWS STS",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_session-tags.html"
+      },
+      {
+        "label": "Configuring SAML 2.0 federation",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "SAML-based federation",
+      "shared production AWS account",
+      "AWS Security Token Service (AWS STS)",
+      "session tag",
+      "DevelopmentDept",
+      "aws:PrincipalTag",
+      "Service Control Policy",
+      "StringNotEquals"
+    ],
+    "format": 2
+  },
+  "646": {
+    "stemTh": "หน่วยงานติดตามสภาพอากาศระดับโลกจัดเก็บและจัดการข้อมูลสภาพอากาศย้อนหลัง 50 ปี ข้อมูลไหลเข้าด้วยอัตรา 1 GB ต่อนาที ต้องการเก็บเฉพาะ attribute ที่เกี่ยวข้องที่สุดเพื่อสร้างโมเดลทำนายรูปแบบสภาพอากาศ\nโซลูชันใดคุ้มค่าที่สุดและมีการดูแล infrastructure น้อยที่สุด?",
+    "optionsTh": {
+      "A": "รับข้อมูลเข้า **Kinesis Data Firehose** และใช้ **Lambda function** ตัวกลางเพื่อกรองและแปลงสตรีมก่อนส่งผลลัพธ์ไป **S3**",
+      "B": "รับข้อมูลเข้า **Kinesis Data Analytics** และใช้ **SQL query** กรองและแปลงข้อมูลก่อนเขียนไป **S3**",
+      "C": "รับข้อมูลเข้า **Kinesis Data Streams** และใช้ **Lambda function** ตัวกลางเพื่อกรองและแปลงสตรีมก่อนส่งผลลัพธ์ไป **S3**",
+      "D": "รับข้อมูลเข้า **Spark Streaming cluster** บน **EMR** และใช้ **Spark Streaming transformations** ก่อนเขียนไป **S3**"
+    },
+    "answerTh": "คำตอบ **A** — **Firehose** เป็น **managed service** ที่ส่งสตรีมไป **S3** ได้โดยตรง และ **Lambda** ตัวกลางกรอง **attribute** ตามที่ต้องการ โดยไม่ต้องดูแล **shard** หรือ **cluster** จึงคุ้มค่าและดูแลน้อยที่สุด",
+    "distractorsTh": {
+      "B": "**Kinesis Data Analytics** มีค่าใช้จ่ายของ **SQL processing** และไม่ได้เป็นตัวส่งข้อมูลไป **S3** โดยตรง",
+      "C": "**Kinesis Data Streams** ต้องจัดการ **shard** และไม่ได้ส่งไป **S3** เอง ต้องมี **consumer** เพิ่ม",
+      "D": "**EMR cluster** ต้องดูแลเครื่องและ **Spark** เอง ไม่ใช่ตัวเลือกที่ดูแลน้อยที่สุด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Firehose** + **Lambda transform** → กรองแล้วส่ง **S3** แบบ **managed**\n• **Attribute filtering** → เก็บเฉพาะที่จำเป็น\n• **Data velocity** 1 **GB/min** → ปริมาณที่ต้องรองรับ\n• ตัวหลอก: **KDS** ต้องดูแล, **Kinesis Analytics**, **EMR cluster**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งสตรีมไปปลายทางแบบ managed"
+      },
+      {
+        "term": "AWS Lambda transform",
+        "meaning": "ฟังก์ชันที่แปลงข้อมูลก่อนส่งไปปลายทาง"
+      },
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "บริการสตรีมที่ต้องจัดการ shard"
+      },
+      {
+        "term": "Amazon Kinesis Data Analytics",
+        "meaning": "บริการประมวลผลสตรีมด้วย SQL"
+      },
+      {
+        "term": "Amazon EMR",
+        "meaning": "บริการ cluster สำหรับ big data"
+      },
+      {
+        "term": "Spark Streaming",
+        "meaning": "เอนจินประมวลผลสตรีมบน Spark"
+      },
+      {
+        "term": "Data velocity",
+        "meaning": "อัตราการไหลของข้อมูล"
+      },
+      {
+        "term": "Attribute filtering",
+        "meaning": "การเก็บเฉพาะ field ที่ต้องการ"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "ที่เก็บข้อมูลปลายทาง"
+      }
+    ],
+    "overviewTh": "ไปป์ไลน์สภาพอากาศที่ดูแลน้อย:\n1) Firehose รับข้อมูลอัตรา 1 GB/นาที\n2) Lambda กรองและเก็บเฉพาะ attribute ที่เกี่ยว\n3) Firehose ส่งผลลัพธ์ลง S3",
+    "overviewFlow": [
+      "ข้อมูลเข้า Firehose",
+      "Lambda กรอง attribute",
+      "Firehose ส่งลง S3",
+      "โมเดลอ่านจาก S3"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "สถานีตรวจอากาศ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูล 1 GB ต่อนาที",
+                  "detail": "ไหลเข้าต่อเนื่อง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · กรองและส่ง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Firehose + Lambda",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "รับและส่งสตรีม",
+                  "via": "สตรีม"
+                },
+                {
+                  "title": "Lambda transform",
+                  "detail": "กรอง attribute",
+                  "via": "ข้อมูลที่กรองแล้ว"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลสภาพอากาศที่กรอง",
+                  "detail": "ใช้สร้างโมเดล"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Firehose ส่งสตรีมไป Lambda",
+        "Lambda ส่งข้อมูลที่กรองแล้วไป S3 ผ่าน Firehose"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "สตรีมจำนวนมากที่กรองก่อนเก็บ และดูแลน้อยที่สุด → Firehose + Lambda transform ไป S3",
+    "references": [
+      {
+        "label": "Data transformation in Amazon Data Firehose",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html"
+      },
+      {
+        "label": "What is Amazon Data Firehose?",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+      },
+      {
+        "label": "Amazon S3 destination for Firehose",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "global weather data",
+      "1 GB per minute",
+      "most relevant attributes",
+      "predictive model",
+      "Kinesis Data Firehose",
+      "Lambda function",
+      "Kinesis Data Streams",
+      "Spark Streaming cluster"
+    ],
+    "format": 2
+  },
+  "647": {
+    "stemTh": "หน่วยงานวิจัยประมวลผลไฟล์ CSV แบบบีบอัด gzip หลายไฟล์ที่มีข้อมูลโรคติดต่อของเดือนที่ผ่านมาจากสถานพยาบาล ไฟล์รวมประมาณ 200 GB และจัดเก็บใน S3 Glacier Flexible Retrieval ตามแนวทางการรายงาน หน่วยงานต้องการ query ข้อมูลบางส่วนเพื่อเตรียมรายงานทุกเดือน\nวิธีใดคุ้มค่าที่สุดในการ query ข้อมูลนี้?",
+    "optionsTh": {
+      "A": "นำข้อมูลจาก **S3 Glacier** เข้า **Amazon S3** และ **query** ข้อมูลที่ต้องการด้วย **Amazon S3 Select**",
+      "B": "ใช้ **Amazon Glacier Select** เพื่อ **query** ข้อมูลจาก **S3 Glacier** โดยตรง",
+      "C": "นำข้อมูลเข้า **Amazon S3** และ **query** ด้วย **Amazon Redshift Spectrum**",
+      "D": "นำข้อมูลจาก **S3 Glacier** เข้า **Amazon S3** และ **query** ข้อมูลที่ต้องการด้วย **Amazon Athena**"
+    },
+    "answerTh": "คำตอบ **A** ตามเฉลยต้นทาง — การนำข้อมูลกลับมาที่ **S3** แล้วใช้ **S3 Select** ดึงเฉพาะส่วนที่ต้องการทำให้จ่ายค่า **scan** เฉพาะที่ใช้ เหมาะกับรายงานรายเดือน ส่วน **Glacier Select** ไม่ใช่บริการที่ใช้ได้ และ **Redshift Spectrum** ต้องมี **cluster**",
+    "distractorsTh": {
+      "B": "**Glacier Select** ไม่ใช่บริการที่ระบุใน **AWS** จึงใช้ไม่ได้ตามตัวเลือก",
+      "C": "**Redshift Spectrum** ต้องมี **Redshift cluster** ที่เสียค่าใช้จ่ายตลอดเวลา ทำให้ไม่คุ้มค่าสำหรับการรายงานเป็นครั้งคราว",
+      "D": "**Athena** ก็ทำได้ แต่เฉลยในต้นทางระบุ **A** ตามที่กำหนด ควรตรวจกับ **PDF** หากต้องการเทียบค่าใช้จ่ายระหว่างสองตัวเลือกนี้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Glacier Flexible Retrieval** → ต้อง **restore** ก่อนอ่าน\n• **S3 Select** → ดึงเฉพาะส่วนของ **object**\n• **Athena** → **query** จาก **S3** ตามที่สแกน\n• **Glacier Select** → ไม่ใช่บริการ\n• ตัวหลอก: **Glacier Select**, **Redshift Spectrum**",
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Glacier Flexible Retrieval",
+        "meaning": "ชั้นเก็บ archive ที่ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "gzip compression",
+        "meaning": "การบีบอัดไฟล์แบบ gzip"
+      },
+      {
+        "term": "Amazon S3 Select",
+        "meaning": "การดึงเฉพาะข้อมูลที่ต้องการจาก object เดียว"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3 ด้วย SQL คิดค่าตามข้อมูลที่สแกน"
+      },
+      {
+        "term": "Amazon Redshift Spectrum",
+        "meaning": "ฟีเจอร์ query ข้อมูลใน S3 จาก Redshift"
+      },
+      {
+        "term": "Data restore",
+        "meaning": "การนำข้อมูลจาก archive กลับมาพร้อมอ่าน"
+      },
+      {
+        "term": "Contagious disease data",
+        "meaning": "ข้อมูลโรคติดต่อจากสถานพยาบาล"
+      },
+      {
+        "term": "Monthly reporting",
+        "meaning": "รายงานประจำเดือน"
+      },
+      {
+        "term": "Cost-effective query",
+        "meaning": "การ query ที่คุ้มค่าที่สุด"
+      }
+    ],
+    "overviewTh": "ทำรายงานรายเดือนจาก archive:\n1) restore ข้อมูลจาก Glacier เข้า S3\n2) query เฉพาะส่วนที่ต้องการด้วย S3 Select\n3) จ่ายเฉพาะข้อมูลที่ดึง",
+    "overviewFlow": [
+      "restore จาก Glacier",
+      "เก็บใน S3",
+      "S3 Select ดึงส่วนที่ต้องการ",
+      "ทำรายงาน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Archive",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3 Glacier",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ gzip CSV 200 GB",
+                  "detail": "จัดเก็บไว้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Restore และ query",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ข้อมูลที่ restore แล้ว",
+                  "detail": "พร้อมอ่าน",
+                  "via": "ข้อมูลที่นำกลับมา"
+                },
+                {
+                  "title": "S3 Select",
+                  "detail": "ดึงเฉพาะส่วน",
+                  "via": "คำขอ query"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · รายงาน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "รายงานรายเดือน",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ผลลัพธ์ที่ใช้",
+                  "detail": "ทำรายงาน"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "restore ข้อมูลจาก Glacier เข้า S3",
+        "S3 Select ส่งเฉพาะข้อมูลที่ต้องการ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Query ข้อมูล archive เป็นครั้งคราว → restore เข้า S3 แล้วใช้ S3 Select ดึงเฉพาะที่ต้องการ (ไม่มี Glacier Select)",
+    "sourceCaveatTh": "หมายเหตุ: เฉลยต้นทางระบุ A ตามที่ให้ไว้ Athena (ตัวเลือก D) ก็เป็นตัวเลือกที่ใช้ได้เช่นกัน ควรตรวจกับ PDF ต้นฉบับเพื่อยืนยันจุดที่ต่างกัน",
+    "references": [
+      {
+        "label": "Filtering and retrieving data using Amazon S3 Select",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/selecting-content-from-objects.html"
+      },
+      {
+        "label": "Restoring an archived object from S3 Glacier",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects.html"
+      },
+      {
+        "label": "Amazon Athena user guide",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "gzip",
+      "CSV",
+      "S3 Glacier Flexible Storage Class",
+      "Amazon S3 Select",
+      "Amazon Athena",
+      "Amazon Redshift Spectrum",
+      "Glacier Select"
+    ],
+    "format": 2
+  },
+  "648": {
+    "stemTh": "บริษัทบริการทางการเงินพัฒนาแอปที่สอดคล้องกับ PCI-DSS แบบ hybrid ซึ่งรันใน us-east-1 และบน on-premises แอปส่ง access log จากทุกที่ไปยัง S3 bucket เดียวใน us-east-1 เพื่อปกป้องข้อมูล bucket policy ปฏิเสธการเข้าถึงจาก public IP address\nในฐานะ AWS Certified Solutions Architect Professional คุณจะตั้งค่าเครือข่ายอย่างไรเพื่อตอบข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "ตั้ง **VPN** ไปยัง **VPC** ของบริษัทใน **us-east-1** สร้าง **NAT gateway** และตั้งให้ระบบ **on-premises** ใช้ **HTTPS proxy** ใน **VPC** เพื่อเข้าถึง **Amazon S3**",
+      "B": "สร้าง **public virtual interface** บน **Direct Connect** ใน **us-east-1** และให้ระบบ **on-premises** ใช้ **HTTPS proxy** ส่ง **traffic** ไป **S3** ผ่าน **Direct Connect**",
+      "C": "ตั้ง **AWS Site-to-Site VPN** ไปยัง **VPC** ของบริษัทใน **us-east-1** และใช้ **BGP** โฆษณา **route** สำหรับ **S3**",
+      "D": "สร้าง **private virtual interface** บน **Direct Connect** ใน **us-east-1** ตั้ง **interface VPC endpoint** สำหรับ **S3** และตั้งระบบ **on-premises** ให้เข้าถึง **S3** ผ่าน **endpoint** นี้"
+    },
+    "answerTh": "คำตอบ **D** — **private VIF** บน **Direct Connect** ให้ **on-premises** เข้าถึง **VPC** แบบส่วนตัว และ **interface VPC endpoint** ของ **S3** ให้ที่อยู่ส่วนตัวใน **VPC** จึงไม่ผ่าน **public IP** ทำให้เป็นไปตาม **bucket policy**",
+    "distractorsTh": {
+      "A": "**NAT gateway** ออกอินเทอร์เน็ต และ **traffic** ที่ออกจาก **NAT** ใช้ **public IP** ซึ่งถูก **bucket policy** ปฏิเสธ",
+      "B": "**public VIF** เข้าถึง **S3** ผ่าน **public endpoint** ใช้ **public IP** และขัดกับข้อกำหนด",
+      "C": "**BGP** โฆษณา **route** ไม่ได้ทำให้เข้าถึง **S3** แบบส่วนตัว และ **VPN** เป็นอินเทอร์เน็ต"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Private VIF** → เข้าถึง **VPC** ด้วย **private IP**\n• **Interface VPC endpoint** (**S3**) → ที่อยู่ส่วนตัวสำหรับ **S3**\n• **Bucket policy** ปฏิเสธ **public IP** → ต้องใช้เส้นทางส่วนตัว\n• ตัวหลอก: **public VIF**, **NAT gateway**, **VPN** + **BGP**",
+    "sourceGlossaryTh": [
+      {
+        "term": "PCI-DSS",
+        "meaning": "มาตรฐานความปลอดภัยข้อมูลบัตรชำระเงิน"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก on-premises ไป AWS"
+      },
+      {
+        "term": "Private virtual interface",
+        "meaning": "VIF ที่เข้าถึง VPC ด้วย private IP"
+      },
+      {
+        "term": "Public virtual interface",
+        "meaning": "VIF ที่เข้าถึงบริการสาธารณะ"
+      },
+      {
+        "term": "Interface VPC endpoint",
+        "meaning": "endpoint แบบ PrivateLink ที่มี private IP ใน VPC"
+      },
+      {
+        "term": "Amazon S3 bucket policy",
+        "meaning": "นโยบายควบคุมการเข้าถึง bucket"
+      },
+      {
+        "term": "NAT gateway",
+        "meaning": "ทางออกอินเทอร์เน็ตจาก private subnet"
+      },
+      {
+        "term": "BGP",
+        "meaning": "โปรโตคอล routing ที่โฆษณาเส้นทาง"
+      },
+      {
+        "term": "Access log",
+        "meaning": "บันทึกการเข้าถึงที่ส่งไป S3"
+      }
+    ],
+    "overviewTh": "เส้นทางส่วนตัวไป S3:\n1) on-premises เชื่อม VPC ด้วย private VIF ของ Direct Connect\n2) interface VPC endpoint ให้ private IP สำหรับ S3\n3) bucket policy ปฏิเสธ public IP จึงรับเฉพาะทางนี้",
+    "overviewFlow": [
+      "on-premises ผ่าน private VIF",
+      "เข้า VPC",
+      "interface endpoint สำหรับ S3",
+      "ส่ง log ไป S3 แบบส่วนตัว"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ระบบ on-premises",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปส่ง access log",
+                  "detail": "ต้นทางของ log"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เส้นทางส่วนตัว",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Private VIF",
+                  "detail": "เข้าถึง VPC",
+                  "via": "traffic ส่วนตัว"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            },
+            {
+              "label": "VPC",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Interface VPC endpoint S3",
+                  "detail": "private IP สำหรับ S3",
+                  "via": "คำขอ S3"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 (us-east-1)",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bucket log",
+                  "detail": "รับเฉพาะเส้นทางส่วนตัว"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "on-premises ส่งผ่าน private VIF เข้า VPC",
+        "endpoint ส่งคำขอไป S3 โดยไม่ผ่าน public IP"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Hybrid เข้า S3 โดยไม่ใช้ public IP → private VIF + interface VPC endpoint ของ S3 (ไม่ใช่ public VIF หรือ NAT)",
+    "references": [
+      {
+        "label": "Interface VPC endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html"
+      },
+      {
+        "label": "Working with AWS Direct Connect virtual interfaces",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+      },
+      {
+        "label": "AWS PrivateLink for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-s3.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "PCI-DSS",
+      "us-east-1",
+      "on-premises",
+      "S3 bucket",
+      "bucket policy",
+      "public IP addresses",
+      "Direct Connect",
+      "interface VPC endpoint"
+    ],
+    "format": 2
+  },
+  "649": {
+    "stemTh": "บริษัทมีแอปติดตามสุขภาพบนมือถือ แอปส่งข้อมูล 2 KB ทุก 2 นาทีไปยัง backend ข้อมูลผู้ใช้เก็บใน DynamoDB table ทีมพัฒนารัน procedure ทุกคืนเพื่อ scan ตารางเพื่อดึงและรวมข้อมูลของวันก่อน ผลลัพธ์เก็บเป็น JSON file ต่อผู้ใช้บน S3 (ขนาดเฉลี่ยประมาณ 1 MB ต่อผู้ใช้ต่อวัน) ผู้ใช้ประมาณ 50,000 คนในสหรัฐฯ จะได้รับ push notification ผ่าน SNS ตอนเช้าเมื่อ insight พร้อมให้แสดงผลในแอป\nในฐานะ AWS Certified Solutions Architect Professional คุณจะแนะนำการออกแบบ backend ที่คุ้มค่าอย่างไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ลบ **item** ทั้งหมดของวันก่อนหลังจากเขียนข้อมูลที่เกี่ยวข้องลง **S3** แล้ว",
+      "B": "ตั้ง **Amazon SQS queue** เพื่อพักการเขียนไปยัง **DynamoDB table** และลด **provisioned write throughput**",
+      "C": "ตั้งให้ **backend** เสิร์ฟ **insight** จาก **Amazon DynamoDB Accelerator** (**DAX**) ซึ่งแคช **read** จากตาราง **DynamoDB** และลด **provisioned read throughput**",
+      "D": "ตั้งตาราง **DynamoDB** ใหม่ทุกวัน และลบตารางของวันก่อนหลังจากเขียนข้อมูลลง **S3** แล้ว",
+      "E": "ตั้งให้ **backend** เสิร์ฟ **insight** จาก **DynamoDB** โดยตรงแทน **JSON file** ที่เก็บบน **S3**"
+    },
+    "answerTh": "คำตอบ **B** และ **D** — **SQS** ทำให้การเขียนราบขึ้นจึงลด **write capacity** ที่ต้องจอง (**B**) และการสร้างตารางใหม่รายวันแล้ว **drop** ตารางเก่าเป็นวิธีลบข้อมูลเก่าที่ถูกกว่าการลบทีละ **item** (**D**)",
+    "distractorsTh": {
+      "A": "การลบ **item** ทีละรายการเสียค่า **write capacity** มาก และช้ากว่าการ **drop** ตาราง",
+      "C": "**DAX** แคช **read** ของ **DynamoDB** ไม่ได้เสิร์ฟ **insight** ที่อยู่ใน **S3** และโจทย์ไม่ได้ต้องการลด **read** ของ **insight**",
+      "E": "การเสิร์ฟ **insight** จาก **DynamoDB** โดยตรงมีต้นทุน **read** สูงกว่าการใช้ไฟล์ที่สร้างไว้แล้วบน **S3**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SQS buffer** → ทำให้การเขียนราบ ลด **provisioned write**\n• **Table** ต่อวัน + **drop** → ลบข้อมูลเก่าถูกที่สุด\n• **DAX** → แคช **read** ของ **DynamoDB**\n• **Nightly scan** → ต้นทุนการอ่านสูง\n• ตัวหลอก: ลบทีละ **item**, **DAX**, เสิร์ฟจาก **DynamoDB**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ managed"
+      },
+      {
+        "term": "Provisioned write throughput",
+        "meaning": "จำนวน write capacity ที่จองไว้"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวข้อความที่พักการเขียน"
+      },
+      {
+        "term": "DynamoDB Accelerator (DAX)",
+        "meaning": "cache in-memory สำหรับการอ่าน DynamoDB"
+      },
+      {
+        "term": "Nightly batch aggregation",
+        "meaning": "การรวมข้อมูลรายคืน"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ push notification"
+      },
+      {
+        "term": "Amazon S3 JSON file",
+        "meaning": "ไฟล์ผลลัพธ์รายผู้ใช้"
+      },
+      {
+        "term": "Item deletion cost",
+        "meaning": "ค่าใช้จ่ายจากการลบ item ทีละรายการ"
+      },
+      {
+        "term": "Table drop",
+        "meaning": "การลบทั้งตารางซึ่งเร็วและถูกกว่า"
+      }
+    ],
+    "overviewTh": "การออกแบบ backend ที่คุ้มค่า:\n1) SQS พักการเขียนให้ราบ ลด provisioned write\n2) สร้างตารางต่อวัน และ drop ตารางเก่าหลังเขียนลง S3\n3) ผลลัพธ์รวมอยู่บน S3 ตามเดิม",
+    "overviewFlow": [
+      "แอปส่งข้อมูลเข้า SQS",
+      "เขียนลง DynamoDB ตามรอบ",
+      "รวมข้อมูลรายคืนลง S3",
+      "drop ตารางเก่า"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปมือถือ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูล 2 KB ทุก 2 นาที",
+                  "detail": "ส่งต่อเนื่อง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเขียนและรวม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SQS และ DynamoDB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQS queue",
+                  "detail": "พักการเขียน",
+                  "via": "ข้อความที่พัก"
+                },
+                {
+                  "title": "DynamoDB ต่อวัน",
+                  "detail": "ตารางใหม่รายวัน",
+                  "via": "ข้อมูลรายวัน"
+                }
+              ],
+              "tag": "ตามคำตอบ B, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 และ SNS",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "JSON insight ต่อผู้ใช้",
+                  "detail": "ไฟล์รวม"
+                },
+                {
+                  "title": "SNS push",
+                  "detail": "แจ้งผู้ใช้",
+                  "via": "การแจ้งเตือน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปส่งข้อมูลเข้า SQS",
+        "งานรายคืนรวมข้อมูลลง S3 และ SNS แจ้งผู้ใช้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ลดต้นทุน DynamoDB ของข้อมูลรายวัน → SQS ทำให้เขียนราบ + ตารางต่อวันแล้ว drop (ไม่ลบทีละ item)",
+    "references": [
+      {
+        "label": "Amazon DynamoDB pricing and capacity modes",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+      },
+      {
+        "label": "DynamoDB Accelerator (DAX) developer guide",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+      },
+      {
+        "label": "Amazon SQS developer guide",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "mobile app",
+      "DynamoDB table",
+      "nightly procedure",
+      "JSON files",
+      "Amazon S3",
+      "SNS push notifications",
+      "DynamoDB Accelerator (DAX)",
+      "Amazon SQS queue"
+    ],
+    "format": 2
+  }
+}

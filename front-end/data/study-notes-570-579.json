@@ -1,0 +1,1553 @@
+{
+  "570": {
+    "stemTh": "บริษัทสร้างระบบจัดการเอกสารแบบ serverless ให้ผู้ใช้อัปโหลดเอกสาร มีเว็บแอปที่เชื่อมกับ Amazon API Gateway แบบ Regional endpoint ซึ่งเรียก Lambda function Lambda เขียน metadata ลงฐานข้อมูล Aurora Serverless ก่อนอัปโหลดเอกสารจริงไปยัง S3 bucket สถาปัตยกรรมนี้ทดสอบที่ US East (N. Virginia) และต้องขยายไป Region อื่นได้\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดควรแนะนำเพื่อให้สถาปัตยกรรมขยายได้และให้ latency ต่ำแก่ลูกค้าทุก Region? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ตั้ง **CloudFront** ให้ใช้ **signed URL** เพื่อให้ลูกค้าทุก **Region** เข้าถึงด้วย **latency** ต่ำ",
+      "B": "เปิด **S3 Transfer Acceleration** บน **S3 bucket** และให้เว็บแอปใช้ **Transfer Acceleration endpoint**",
+      "C": "ตั้ง **AWS Global Accelerator** ไว้หน้า **CloudFront distribution** เพื่อให้ลูกค้าทุก **Region** เข้าถึงด้วย **latency** ต่ำ",
+      "D": "เปลี่ยน **API Gateway Regional endpoint** เป็น **private API endpoint**",
+      "E": "เปลี่ยน **API Gateway Regional endpoint** เป็น **edge-optimized endpoint**"
+    },
+    "answerTh": "คำตอบ **B** และ **E** — **edge-optimized endpoint** ส่งคำขอ **API** ผ่าน **CloudFront edge** ที่ใกล้ผู้ใช้ที่สุด (**E**) และ **S3 Transfer Acceleration** ส่งการอัปโหลดผ่าน **edge location** เข้าสู่เครือข่าย **AWS** ทำให้อัปโหลดจาก **Region** ไกลๆ เร็วขึ้น (**B**)",
+    "distractorsTh": {
+      "A": "**signed URL** ควบคุมสิทธิ์การเข้าถึง **object** แต่ไม่ได้ลด **latency** ของ **API** หรือการอัปโหลดจาก **Region** ที่อยู่ไกล",
+      "C": "**Global Accelerator** เพิ่มเส้นทางผ่าน **edge** ของ **AWS** แต่โจทย์ไม่ได้ต้องการชั้นนี้เพิ่มเมื่อ **edge-optimized** และ **Transfer Acceleration** ตอบแล้ว",
+      "D": "**private API endpoint** จำกัดการเข้าถึงเฉพาะ **VPC** ซึ่งตรงข้ามกับเป้าหมาย **latency** ต่ำสำหรับลูกค้าทั่วโลก"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Edge-optimized API** → ส่งคำขอผ่าน **CloudFront edge**\n• **S3 Transfer Acceleration** → อัปโหลดผ่าน **edge** ของ **AWS**\n• **Regional endpoint** → เข้าถึงจาก **Region** เดียว\n• **Signed URL** → ควบคุมสิทธิ์ ไม่ใช่ **latency**\n• ตัวหลอก: **signed URL**, **Global Accelerator**, **private API**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้างและจัดการ API"
+      },
+      {
+        "term": "Edge-optimized endpoint",
+        "meaning": "API endpoint ที่ส่งผ่าน CloudFront edge location"
+      },
+      {
+        "term": "Regional endpoint",
+        "meaning": "API endpoint ที่อยู่ใน Region เดียว"
+      },
+      {
+        "term": "Private API endpoint",
+        "meaning": "API ที่เข้าถึงได้เฉพาะจาก VPC"
+      },
+      {
+        "term": "Amazon S3 Transfer Acceleration",
+        "meaning": "การอัปโหลดผ่าน edge location ของ AWS"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่มี edge location ทั่วโลก"
+      },
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการเร่งทราฟฟิกผ่านเครือข่าย AWS"
+      },
+      {
+        "term": "Signed URL",
+        "meaning": "URL ที่มีสิทธิ์จำกัดเวลาเข้าถึง object"
+      },
+      {
+        "term": "Aurora Serverless",
+        "meaning": "ฐานข้อมูล Aurora ที่ scale อัตโนมัติ"
+      }
+    ],
+    "overviewTh": "การปรับสถาปัตยกรรม:\n1) API Gateway เป็น edge-optimized ให้คำขอเข้าที่ edge ใกล้ผู้ใช้\n2) การอัปโหลดไป S3 ใช้ Transfer Acceleration endpoint ผ่าน edge\n3) Lambda และ Aurora Serverless ทำงานต่อใน Region ที่ออกแบบไว้",
+    "overviewFlow": [
+      "ผู้ใช้เรียก API ที่ edge",
+      "API ส่งต่อไป Lambda",
+      "อัปโหลดไฟล์ผ่าน Transfer Acceleration",
+      "เก็บใน S3"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้ทั่วโลก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เว็บแอป",
+                  "detail": "เรียก API และอัปโหลด"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge และ API",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Edge",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Edge-optimized API",
+                  "detail": "เข้าที่ edge ใกล้ผู้ใช้",
+                  "via": "คำขอ API"
+                },
+                {
+                  "title": "S3 Transfer Acceleration",
+                  "detail": "อัปโหลดผ่าน edge",
+                  "via": "ไฟล์เอกสาร"
+                }
+              ],
+              "tag": "ตามคำตอบ B, E"
+            },
+            {
+              "label": "Lambda และ Aurora",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda + Aurora Serverless",
+                  "detail": "เขียน metadata"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บเอกสาร"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอ API ผ่าน edge ไป Lambda",
+        "ไฟล์อัปโหลดผ่าน edge ไป S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Latency ต่ำทั่วโลกสำหรับ API → edge-optimized endpoint · อัปโหลดไฟล์ไกลๆ → S3 Transfer Acceleration",
+    "references": [
+      {
+        "label": "API Gateway endpoint types",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
+      },
+      {
+        "label": "Amazon S3 Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+      },
+      {
+        "label": "Amazon CloudFront overview",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "serverless electronic document management system",
+      "Amazon API Gateway",
+      "Regional endpoints",
+      "Amazon Aurora Serverless",
+      "Amazon S3 bucket",
+      "CloudFront",
+      "signed URLs",
+      "AWS Global Accelerator",
+      "S3 Transfer Acceleration",
+      "edge-optimized endpoints",
+      "private API endpoints"
+    ],
+    "format": 2
+  },
+  "571": {
+    "stemTh": "ผู้ประกอบการเดี่ยวกำลังพัฒนาสตาร์ทอัพสื่อดิจิทัลใหม่และต้องการเข้าใจราคาเปรียบเทียบของ storage ประเภทต่างๆ บน AWS เขาสร้างไฟล์ทดสอบขนาด 5 GB อัปโหลดลง Amazon S3 Standard สร้าง EBS volume แบบ General Purpose SSD (gp2) ขนาด 50 GB แล้วคัดลอกไฟล์ลงไป และคัดลอกไฟล์ไปยัง EFS Standard ปลายเดือนเขาวิเคราะห์บิลค่าใช้จ่ายของ storage แต่ละประเภท\nลำดับค่าใช้จ่ายที่ถูกต้องของ storage สามประเภทนี้เป็นอย่างไร?",
+    "optionsTh": {
+      "A": "ค่าใช้จ่ายไฟล์ทดสอบบน **S3 Standard** < บน **EBS** < บน **EFS**",
+      "B": "ค่าใช้จ่ายไฟล์ทดสอบบน **S3 Standard** < บน **EFS** < บน **EBS**",
+      "C": "ค่าใช้จ่ายไฟล์ทดสอบบน **EFS** < บน **S3 Standard** < บน **EBS**",
+      "D": "ค่าใช้จ่ายไฟล์ทดสอบบน **EBS** < บน **S3 Standard** < บน **EFS**"
+    },
+    "answerTh": "คำตอบ **B** — **S3 Standard** มีราคาต่อ **GB** ต่ำสุดและคิดตามข้อมูลที่เก็บจริง **EFS Standard** คิดตาม **GB** ที่ใช้และราคาสูงกว่า **S3 EBS gp2** คิดตามขนาดที่ **provision** คือ 50 **GB** แม้ใช้เพียง 5 **GB** จึงแพงที่สุดในสามรายการนี้",
+    "distractorsTh": {
+      "A": "**EBS** คิดค่าเต็มขนาด 50 **GB** ที่ **provision** ไว้ ไม่ใช่ 5 **GB** ที่ใช้จริง จึงแพงกว่า **EFS** ไม่ใช่ถูกกว่า",
+      "C": "**EFS Standard** มีราคาต่อ **GB** สูงกว่า **S3 Standard** จึงไม่ถูกที่สุด",
+      "D": "**EBS** คิดตาม **provisioned capacity** จึงแพงที่สุด ไม่ใช่ถูกที่สุด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Standard** → คิดตามข้อมูลที่เก็บ ถูกที่สุดต่อ **GB**\n• **EFS Standard** → คิดตาม **GB** ที่ใช้ ราคาสูงกว่า **S3**\n• **EBS gp2** → คิดตามขนาดที่ **provision** (50 **GB**)\n• ตัวหลอก: **EBS** ที่ใช้ 5 **GB** แต่คิด 50 **GB**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 Standard",
+        "meaning": "object storage ราคาต่ำและทนทาน"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับ EC2"
+      },
+      {
+        "term": "General Purpose SSD (gp2)",
+        "meaning": "EBS ชนิด SSD ทั่วไป"
+      },
+      {
+        "term": "Provisioned storage",
+        "meaning": "ขนาดที่จองไว้ซึ่งถูกคิดเงิน"
+      },
+      {
+        "term": "Amazon EFS Standard",
+        "meaning": "file system NFS ที่คิดตาม GB ที่ใช้"
+      },
+      {
+        "term": "Storage pricing",
+        "meaning": "ราคาเก็บข้อมูลตามประเภท storage"
+      },
+      {
+        "term": "GB-month",
+        "meaning": "หน่วยคิดเงินเก็บข้อมูลต่อเดือน"
+      },
+      {
+        "term": "Object storage vs file vs block",
+        "meaning": "ประเภท storage สามรูปแบบ"
+      }
+    ],
+    "overviewTh": "การคำนวณค่าใช้จ่ายเปรียบเทียบ:\n1) S3 Standard คิดตาม 5 GB ที่เก็บ ราคาต่อ GB ต่ำสุด\n2) EFS Standard คิดตาม 5 GB ที่ใช้ ราคาต่อ GB สูงกว่า S3\n3) EBS gp2 คิดตาม 50 GB ที่ provision แพงที่สุด",
+    "overviewFlow": [
+      "S3 คิด 5 GB ราคาต่ำ",
+      "EFS คิด 5 GB ราคากลาง",
+      "EBS คิด 50 GB ราคาสูงสุด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ไฟล์ทดสอบ",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ไฟล์ 5 GB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "test file",
+                  "detail": "คัดลอกไปสามที่"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Storage สามชนิด",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 Standard",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คิด 5 GB",
+                  "detail": "ถูกที่สุด"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            },
+            {
+              "label": "EFS Standard",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คิด 5 GB",
+                  "detail": "ราคากลาง"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            },
+            {
+              "label": "EBS gp2",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คิด 50 GB",
+                  "detail": "แพงที่สุด"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บิล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ค่าใช้จ่าย",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ลำดับ S3 < EFS < EBS",
+                  "detail": "ตามเฉลย"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ไฟล์ถูกเก็บในบริการทั้งสาม",
+        "บิลแสดงค่าใช้จ่ายตามลำดับ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "EBS คิดตามขนาดที่ provision · EFS คิดตาม GB ที่ใช้และแพงกว่า S3 · S3 Standard ถูกที่สุดต่อ GB",
+    "references": [
+      {
+        "label": "Amazon S3 pricing",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "label": "Amazon EBS volume types",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      },
+      {
+        "label": "Amazon EFS storage classes",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/storage-classes.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3 Standard",
+      "EBS volume",
+      "General Purpose SSD (gp2)",
+      "50 GB",
+      "EFS Standard",
+      "5 GB"
+    ],
+    "format": 2
+  },
+  "572": {
+    "stemTh": "บริษัทสร้างโซลูชัน serverless ด้วย Amazon API Gateway REST API และ AWS Lambda ข้ามหลาย AWS Region ในบัญชี AWS เดียว ช่วง peak ลูกค้าเริ่มได้รับ error 429 Too Many Requests จากหลาย API method ระหว่างตรวจสอบพบว่า Lambda function ไม่ได้ถูกเรียกเลยสำหรับ method เหล่านี้ นอกจากนี้บริษัทต้องการ quota แยกให้ลูกค้าพรีเมียมเข้าถึง API\nโซลูชันใดตอบข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "**error** เกิดจากการชนขีดจำกัด **per-method** ของ **API Gateway** สำหรับการเรียกต่อวินาที ให้ใช้ **API key** เป็น **client identifier** ด้วย **usage plan** เพื่อกำหนด **throttling** ต่อ **client** สำหรับลูกค้าพรีเมียม",
+      "B": "**error** เกิดจากการชนขีดจำกัด **steady-state RPS** รวมของทุก **API** ในบัญชีต่อ **Region** และแก้ได้ด้วยการตั้งค่า **throttling** ของ **Region** ให้สูงขึ้น โดยขึ้นกับประเภทบัญชี",
+      "C": "**error** เกิดจากการชนขีดจำกัดระดับบัญชีของ **API Gateway** สำหรับการเรียกต่อวินาที ให้ใช้ **API key** เป็น **client identifier** ด้วย **usage plan** เพื่อกำหนด **throttling** ต่อ **client** สำหรับลูกค้าพรีเมียม",
+      "D": "**error** เกิดจากการชนขีดจำกัดระดับบัญชีของ **API Gateway** สำหรับการเรียกต่อวินาที ให้ตั้ง **Lambda-level throttling target** ใน **usage plan** และให้ลูกค้าใช้ **API method** เฉพาะเมื่อ **client identifier** ถูกตั้งค่า"
+    },
+    "answerTh": "คำตอบ **C** — 429 ที่เกิดขึ้นโดย **Lambda** ไม่ถูกเรียกหมายความว่าคำขอถูกปฏิเสธที่ **API Gateway** ระดับบัญชีเนื่องจาก **calls per second** เกินขีดจำกัด วิธีแก้คือใช้ **API key** และ **usage plan** ซึ่งกำหนดเพดานต่อ **client** จึงให้ลูกค้าพรีเมียมมี **quota** แยกได้",
+    "distractorsTh": {
+      "A": "ขีดจำกัดที่ชนคือระดับบัญชี ไม่ใช่ **per-method** และการตั้ง **quota** ต่อ **method** ไม่ใช่วิธีให้ลูกค้าพรีเมียม **quota** แยก",
+      "B": "การเพิ่ม **throttling** ของ **Region** ไม่ได้ให้ **quota** แยกต่อลูกค้า และโจทย์ไม่ได้ถามเรื่องการขอเพิ่ม **limit** ของบัญชี",
+      "D": "**usage plan** ตั้ง **throttling** ที่ **API stage** และ **method** ไม่ได้กำหนดเป้าระดับ **Lambda** และการบังคับให้ใช้ **method** เฉพาะไม่แก้ปัญหา"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• 429 **Too Many Requests** → เกินเพดาน **throttling**\n• **Account-level throttling** → เพดาน **calls per second** ของบัญชี\n• **API key** + **usage plan** → กำหนด **quota** ต่อ **client**\n• **Lambda** ไม่ถูกเรียก → คำขอถูกปฏิเสธก่อนถึง **Lambda**\n• ตัวหลอก: **per-method**, **Region override**, **Lambda throttling target**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon API Gateway REST API",
+        "meaning": "บริการ API แบบ REST ที่มี throttling"
+      },
+      {
+        "term": "429 Too Many Requests",
+        "meaning": "รหัส error เมื่อเกินเพดานการเรียก"
+      },
+      {
+        "term": "Account-level throttling",
+        "meaning": "เพดานการเรียกต่อวินาทีทั้งบัญชีต่อ Region"
+      },
+      {
+        "term": "Throttling (API Gateway)",
+        "meaning": "การจำกัดอัตราการเรียก API"
+      },
+      {
+        "term": "API key",
+        "meaning": "ตัวระบุ client ที่ใช้กับ usage plan"
+      },
+      {
+        "term": "Usage plan",
+        "meaning": "แผนกำหนด quota และ throttling ต่อ client"
+      },
+      {
+        "term": "Quota",
+        "meaning": "จำนวนการเรียกสูงสุดในช่วงเวลาหนึ่ง"
+      },
+      {
+        "term": "Premium customer tier",
+        "meaning": "กลุ่มลูกค้าที่ได้ quota สูงกว่า"
+      }
+    ],
+    "overviewTh": "การแก้ปัญหาและแยก quota:\n1) คำขอถูก 429 ที่ API Gateway เพราะชนเพดานบัญชี\n2) สร้าง API key ให้แต่ละ client\n3) กำหนด usage plan แยกสำหรับลูกค้าพรีเมียมให้เพดานสูงกว่า",
+    "overviewFlow": [
+      "ชนเพดานบัญชีที่ API Gateway",
+      "สร้าง API key ต่อ client",
+      "usage plan กำหนด quota",
+      "ลูกค้าพรีเมียมได้ quota สูงกว่า"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ลูกค้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้าทั่วไปและพรีเมียม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API key ต่อ client",
+                  "detail": "ระบุตัวตน client"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · API Gateway",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Usage plan",
+                  "detail": "กำหนด quota ต่อ client",
+                  "via": "คำขอที่ผ่านการตรวจ"
+                },
+                {
+                  "title": "Throttling ระดับบัญชี",
+                  "detail": "ปฏิเสธเมื่อเกินเพดาน",
+                  "via": "429"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Backend",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Lambda",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Lambda function",
+                  "detail": "ถูกเรียกเมื่อผ่าน quota"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "client ส่งคำขอพร้อม API key",
+        "คำขอที่ผ่าน usage plan ถึง Lambda"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "429 ที่ API Gateway โดย Lambda ไม่ถูกเรียก → เพดานบัญชี → API key + usage plan ต่อ client เพื่อ quota แยกลูกค้าพรีเมียม",
+    "references": [
+      {
+        "label": "Throttle API requests for better throughput",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+      },
+      {
+        "label": "Creating a usage plan with REST APIs",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-create-usage-plan.html"
+      },
+      {
+        "label": "Quotas for configuring and running an API in API Gateway",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon API Gateway REST API",
+      "AWS Lambda",
+      "429 Too Many Requests",
+      "account per-method limit",
+      "API keys",
+      "usage plans",
+      "premium customers"
+    ],
+    "format": 2
+  },
+  "573": {
+    "stemTh": "บริษัทโทรคมนาคมชั้นนำพัฒนาโซลูชันจัดเก็บข้อมูลบน Amazon RDS for MySQL แต่พบปัญหาด้านประสิทธิภาพแม้ใช้ Read Replica แล้ว ในฐานะ AWS Certified Solutions Architect Professional คุณต้องแก้ปัญหานี้อย่างเร่งด่วนโดยไม่เปลี่ยนจาก relational database schema บริษัทมีสาขาทั่วโลกและโซลูชันต้องทำงานในระดับโลก\nตัวเลือกใดคุ้มค่าที่สุดและมีประสิทธิภาพสูงสุด?",
+    "optionsTh": {
+      "A": "สร้าง **Redshift cluster** ในแต่ละ **AWS Region** และย้ายข้อมูลเดิมไปยัง **Redshift cluster**",
+      "B": "ใช้ **Amazon Aurora Global Database** เพื่อให้การอ่านในแต่ละ **Region** เร็วและมี **latency** ต่ำ",
+      "C": "ใช้ **Amazon DynamoDB Global Tables** เพื่อให้การอ่านและเขียนเร็วในแต่ละ **Region**",
+      "D": "สร้าง **EC2 instance** ในแต่ละ **AWS Region** ติดตั้ง **MySQL database** และย้ายข้อมูลเดิมไปยังฐานข้อมูลใหม่เหล่านั้น"
+    },
+    "answerTh": "คำตอบ **B** — **Aurora Global Database** ใช้ **MySQL-compatible engine** ซึ่งคงโครงสร้าง **relational** เดิม มี **secondary cluster** ที่อ่านได้ในแต่ละ **Region** ทำให้อ่านเร็วและ **latency** ต่ำ โดยมี **replication lag** ระดับวินาทีและไม่ต้องดูแล **infrastructure** เอง",
+    "distractorsTh": {
+      "A": "**Redshift** เป็น **data warehouse** สำหรับวิเคราะห์ ไม่ใช่ฐานข้อมูลธุรกรรมที่ใช้ได้กับ **schema** เดิมและ **latency** ต่ำ",
+      "C": "**DynamoDB** เปลี่ยน **data model** จาก **relational** เป็น **key-value** จึงไม่ตรงกับข้อกำหนดที่ต้องคง **schema**",
+      "D": "การดูแล **MySQL** บน **EC2** เองเพิ่มภาระและค่าใช้จ่ายและไม่ได้ให้ **replication** ข้าม **Region** แบบจัดการให้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Aurora Global Database** → **replicate** ข้าม **Region** สำหรับ **read local**\n• **Read replica** (**RDS**) → ไม่พอสำหรับ **global latency**\n• **DynamoDB Global Tables** → เปลี่ยน **data model**\n• **Redshift** → **data warehouse** ไม่ใช่ **OLTP**\n• ตัวหลอก: **Redshift**, **DynamoDB**, **MySQL** บน **EC2**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon RDS for MySQL",
+        "meaning": "ฐานข้อมูล MySQL แบบ managed"
+      },
+      {
+        "term": "Read replica",
+        "meaning": "สำเนาอ่านอย่างเดียวใน Region เดียว"
+      },
+      {
+        "term": "Amazon Aurora Global Database",
+        "meaning": "ฐานข้อมูลที่ replicate ข้าม Region ด้วย lag ต่ำ"
+      },
+      {
+        "term": "Secondary Region cluster",
+        "meaning": "cluster อ่านอย่างเดียวใน Region รอง"
+      },
+      {
+        "term": "Relational schema",
+        "meaning": "โครงสร้างตารางและความสัมพันธ์ของ SQL"
+      },
+      {
+        "term": "DynamoDB Global Tables",
+        "meaning": "ตารางที่ replicate ข้าม Region แบบ NoSQL"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse สำหรับการวิเคราะห์"
+      },
+      {
+        "term": "Replication lag",
+        "meaning": "ความล่าช้าของการ replicate ข้อมูล"
+      },
+      {
+        "term": "Local read latency",
+        "meaning": "ความหน่วงของการอ่านข้อมูลใกล้ผู้ใช้"
+      }
+    ],
+    "overviewTh": "การแก้ปัญหาด้านประสิทธิภาพระดับโลก:\n1) เปลี่ยนเป็น Aurora MySQL-compatible Global Database คงโครงสร้าง relational\n2) สร้าง secondary cluster ในแต่ละ Region สำหรับการอ่านในพื้นที่\n3) ผู้ใช้ในแต่ละสาขาอ่านจาก Region ใกล้ที่สุดด้วย latency ต่ำ",
+    "overviewFlow": [
+      "เปลี่ยนเป็น Aurora Global Database",
+      "primary ใน Region หลัก",
+      "replicate ไป secondary cluster",
+      "อ่านในพื้นที่ได้เร็ว"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region หลัก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Primary Region",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Aurora primary cluster",
+                  "detail": "รับการเขียน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Replication",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Global replication",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Aurora Global Database",
+                  "detail": "replicate ข้าม Region",
+                  "via": "การเปลี่ยนแปลงข้อมูล"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region รอง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Secondary Regions",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Read-only cluster",
+                  "detail": "อ่านในพื้นที่ latency ต่ำ"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "primary ส่งการเปลี่ยนแปลงไป secondary",
+        "secondary ให้บริการการอ่านในพื้นที่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ต้องคง relational schema + อ่านเร็วทั่วโลก → Aurora Global Database (ไม่ใช่ DynamoDB, Redshift หรือ MySQL บน EC2)",
+    "references": [
+      {
+        "label": "Using Amazon Aurora Global Database",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+      },
+      {
+        "label": "Aurora Global Database overview",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-overview.html"
+      },
+      {
+        "label": "Read replicas for Amazon RDS for MySQL",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon RDS for MySQL",
+      "Read Replicas",
+      "relational database schema",
+      "branch offices",
+      "global scale",
+      "Amazon Aurora Global Database",
+      "DynamoDB Global Tables",
+      "Redshift",
+      "EC2 instances"
+    ],
+    "format": 2
+  },
+  "574": {
+    "stemTh": "บริษัท e-commerce กำลังเปิดตัวและทดสอบ blue-green deployment สำหรับแอประดับโลกภายในไม่กี่วันข้างหน้า ลูกค้าส่วนใหญ่ใช้โทรศัพท์มือถือซึ่งมักแคช DNS ไว้ และเหลือเวลาเพียงสองวันก่อนการขายใหญ่\nในฐานะ Solutions Architect Professional ตัวเลือกใดควรแนะนำเพื่อทดสอบ deployment กับผู้ใช้ให้ได้มากที่สุดในเวลาที่มี?",
+    "optionsTh": {
+      "A": "ใช้ **Elastic Load Balancer** กระจายทราฟฟิกไปยังแต่ละ **deployment**",
+      "B": "ใช้ **AWS Global Accelerator** กระจายทราฟฟิกบางส่วนไปยัง **deployment** ที่กำหนด",
+      "C": "ใช้ **Route** 53 **weighted routing** กระจายทราฟฟิกไปยัง **deployment** ต่างๆ",
+      "D": "ใช้ตัวเลือก **deployment** ของ **AWS CodeDeploy** เพื่อเลือก **deployment** ที่เหมาะสม"
+    },
+    "answerTh": "คำตอบ **B** — **Global Accelerator** ให้ **static anycast IP** ที่ไม่ขึ้นกับ **DNS cache** ของมือถือ จึงแบ่งเปอร์เซ็นต์ทราฟฟิกไป **deployment** ใหม่ได้ทันทีและวัดผลกับผู้ใช้จำนวนมาก ไม่ต้องรอ **TTL** ของ **DNS**",
+    "distractorsTh": {
+      "A": "**ELB** กระจายทราฟฟิกภายใน **target group** ของ **Region** เดียว ไม่ได้แบ่งเปอร์เซ็นต์ระหว่างสอง **deployment** แบบ **blue-green** ทั่วโลก",
+      "C": "**weighted routing** ทำงานผ่าน **DNS** ซึ่งมือถือแคชไว้นาน ทำให้การเปลี่ยนน้ำหนักไม่ทันทีและกระจายไม่แม่นตามเป้า",
+      "D": "**CodeDeploy** จัดการการ **deploy** บน **instance** แต่ไม่ได้แบ่งทราฟฟิกของผู้ใช้จริงระหว่างสอง **deployment** ระดับโลก"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Blue-green deployment** → สองสภาพแวดล้อม สลับทราฟฟิก\n• **Global Accelerator** → **static IP** และแบ่งทราฟฟิกโดยไม่พึ่ง **DNS**\n• **DNS caching** → ทำให้การสลับผ่าน **DNS** ช้า\n• **Weighted routing** → แบ่งทราฟฟิกผ่าน **DNS**\n• ตัวหลอก: **Route** 53 **weighted**, **ELB**, **CodeDeploy**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Blue-green deployment",
+        "meaning": "การมีสอง environment และสลับทราฟฟิกไปยังใหม่"
+      },
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการที่ให้ static anycast IP และเส้นทางผ่านเครือข่าย AWS"
+      },
+      {
+        "term": "Static anycast IP",
+        "meaning": "IP คงที่ที่ส่งไป edge ที่ใกล้ที่สุด"
+      },
+      {
+        "term": "DNS caching",
+        "meaning": "การเก็บผลการ resolve DNS ไว้ในอุปกรณ์"
+      },
+      {
+        "term": "Route 53 weighted routing",
+        "meaning": "นโยบาย DNS ที่แบ่งทราฟฟิกตามน้ำหนัก"
+      },
+      {
+        "term": "DNS TTL",
+        "meaning": "เวลาที่ผลลัพธ์ DNS ถูกเก็บไว้"
+      },
+      {
+        "term": "Elastic Load Balancing",
+        "meaning": "บริการกระจายทราฟฟิกภายใน Region"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy แอปบนเครื่อง"
+      },
+      {
+        "term": "Traffic splitting",
+        "meaning": "การแบ่งสัดส่วนทราฟฟิกไปยังหลาย endpoint"
+      }
+    ],
+    "overviewTh": "แนวทางที่ทดสอบได้เร็ว:\n1) วาง Global Accelerator หน้าสอง deployment\n2) กำหนดสัดส่วนทราฟฟิกไป deployment ใหม่\n3) ปรับสัดส่วนได้ทันทีโดยไม่รอ DNS cache",
+    "overviewFlow": [
+      "ผู้ใช้เชื่อม static IP",
+      "Global Accelerator แบ่งทราฟฟิก",
+      "deployment ใหม่ได้สัดส่วนที่กำหนด",
+      "ปรับสัดส่วนได้ทันที"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้มือถือทั่วโลก",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอป",
+                  "detail": "เชื่อม static IP"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การกระจาย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Global Accelerator",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Static anycast IP",
+                  "detail": "แบ่งทราฟฟิกตามเปอร์เซ็นต์",
+                  "via": "ทราฟฟิกที่แบ่ง"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Deployment",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Blue และ Green",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Deployment เดิม",
+                  "detail": "ได้ทราฟฟิกส่วนใหญ่"
+                },
+                {
+                  "title": "Deployment ใหม่",
+                  "detail": "ได้ทราฟฟิกบางส่วนเพื่อทดสอบ",
+                  "via": "ทราฟฟิกทดสอบ"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เชื่อมต่อผ่าน static IP",
+        "accelerator ส่งทราฟฟิกไปตามสัดส่วน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ทดสอบ blue-green กับผู้ใช้มือถือจำนวนมากภายในวันเดียว → Global Accelerator (static IP ไม่พึ่ง DNS cache)",
+    "references": [
+      {
+        "label": "What is AWS Global Accelerator?",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      },
+      {
+        "label": "Routing policies in Route 53",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      },
+      {
+        "label": "Blue/green deployments with AWS",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/bluegreen-deployments.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "blue-green deployment",
+      "global application",
+      "mobile phones",
+      "DNS caching",
+      "Elastic Load Balancer",
+      "AWS Global Accelerator",
+      "Route 53 weighted routing",
+      "AWS CodeDeploy"
+    ],
+    "format": 2
+  },
+  "575": {
+    "stemTh": "ทีมวิศวกรของบริษัท healthcare กำลังวางแผน disaster recovery สำหรับ Redshift cluster ที่ deploy ใน Region eu-west-1 cluster ถูกเข้ารหัสด้วย AWS KMS และทีมต้องการคัดลอก Redshift snapshot ไปยัง Region อื่นเพื่อตอบข้อกำหนด DR\nในฐานะ Solutions Architect Professional ตัวเลือกใดเหมาะกับกรณีนี้?",
+    "optionsTh": {
+      "A": "สร้าง **snapshot copy grant** ใน **Region** ปลายทางสำหรับ **KMS key** ใน **Region** ปลายทาง และตั้ง **Redshift cross-Region replication** ใน **Region** ต้นทาง",
+      "B": "สร้าง **snapshot copy grant** ใน **Region** ต้นทางสำหรับ **KMS key** ใน **Region** ต้นทาง และตั้ง **Redshift cross-Region snapshots** ใน **Region** ปลายทาง",
+      "C": "สร้าง **snapshot copy grant** ใน **Region** ปลายทางสำหรับ **KMS key** ใน **Region** ปลายทาง และตั้ง **Redshift cross-Region snapshots** ใน **Region** ต้นทาง",
+      "D": "สร้าง **IAM role** ใน **Region** ปลายทางที่เข้าถึง **KMS key** ใน **Region** ต้นทาง สร้าง **snapshot copy grant** ใน **Region** ปลายทางสำหรับ **KMS key** ใน **Region** ต้นทาง และตั้ง **Redshift cross-Region snapshots** ใน **Region** ต้นทาง"
+    },
+    "answerTh": "คำตอบ **C** — **snapshot** ที่เข้ารหัสด้วย **KMS** ต้องใช้ **snapshot copy grant** ที่อนุญาต **Redshift** ใช้ **KMS key** ใน **Region** ปลายทาง จึงสร้าง **grant** และ **key** ที่ปลายทาง จากนั้นตั้ง **cross-Region snapshot copy** ที่ **Region** ต้นทางให้ชี้ไปยัง **grant** นั้น",
+    "distractorsTh": {
+      "A": "**Redshift** ไม่มี **cross-Region replication** ของ **cluster** ในความหมายนี้ และ **grant** ต้องอยู่ที่ **Region** ปลายทางแต่ **key** ที่ใช้เข้ารหัสต้องถูกต้อง",
+      "B": "**grant** และ **key** ในต้นทางไม่ถูกต้องสำหรับ **Region** ปลายทาง และการตั้งค่าต้องอยู่ที่ต้นทาง ไม่ใช่ปลายทาง",
+      "D": "ไม่จำเป็นต้องสร้าง **IAM role** แยกและ **grant** ต้องอ้างอิง **KMS key** ในปลายทาง ไม่ใช่ **key** ต้นทาง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Snapshot copy grant** → อนุญาต **Redshift** ใช้ **KMS key** ใน **Region** ปลายทาง\n• **Cross-Region snapshot copy** → ตั้งค่าที่ **Region** ต้นทาง\n• **KMS key** → ต้องอยู่ใน **Region** ปลายทาง\n• ตัวหลอก: **grant** ผิด **Region**, **cross-Region replication**, **IAM role**\n",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Redshift cluster",
+        "meaning": "data warehouse แบบ managed"
+      },
+      {
+        "term": "Redshift snapshot",
+        "meaning": "สำเนาสถานะ cluster ที่ใช้ backup และ restore"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "Snapshot copy grant",
+        "meaning": "สิทธิ์ที่อนุญาตให้ Redshift ใช้ KMS key ใน Region หนึ่งสำหรับ snapshot"
+      },
+      {
+        "term": "Cross-Region snapshot copy",
+        "meaning": "การคัดลอก snapshot ไป Region อื่นอัตโนมัติ"
+      },
+      {
+        "term": "Disaster recovery (DR)",
+        "meaning": "การเตรียมกู้ระบบเมื่อเกิดภัย"
+      },
+      {
+        "term": "Source Region / destination Region",
+        "meaning": "Region ที่ cluster อยู่ และ Region ที่ snapshot ถูกคัดลอกไป"
+      },
+      {
+        "term": "Encryption at rest",
+        "meaning": "การเข้ารหัสข้อมูลที่เก็บไว้"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่สวมเพื่อเข้าถึงทรัพยากรตามสิทธิ์"
+      }
+    ],
+    "overviewTh": "ขั้นตอนตั้งค่า DR:\n1) สร้าง KMS key ใน Region ปลายทาง\n2) สร้าง snapshot copy grant ที่ปลายทางสำหรับ key นั้น\n3) ตั้ง cross-Region snapshot copy ที่ Region ต้นทางให้ใช้ grant\n4) snapshot ที่เข้ารหัสจะถูกคัดลอกไปยังปลายทาง",
+    "overviewFlow": [
+      "KMS key ใน Region ปลายทาง",
+      "snapshot copy grant ที่ปลายทาง",
+      "ตั้ง cross-Region snapshot ที่ต้นทาง",
+      "snapshot คัดลอกไปปลายทาง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "eu-west-1",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Redshift cluster ที่เข้ารหัส",
+                  "detail": "สร้าง snapshot"
+                },
+                {
+                  "title": "Cross-Region snapshot copy",
+                  "detail": "ตั้งค่าที่นี่",
+                  "via": "snapshot ที่คัดลอก"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Region ปลายทาง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Region ปลายทาง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Snapshot copy grant",
+                  "detail": "อนุญาตใช้ KMS key"
+                },
+                {
+                  "title": "KMS key ปลายทาง",
+                  "detail": "เข้ารหัส snapshot",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Snapshot ปลายทาง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Snapshot ที่เข้ารหัส",
+                  "detail": "พร้อมใช้ restore"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "snapshot ส่งจาก cluster ไปที่ปลายทาง",
+        "snapshot ปลายทางใช้ KMS key และ grant ที่ตั้งไว้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Snapshot ที่เข้ารหัสข้ามปลายทาง → snapshot copy grant + KMS key อยู่ที่ปลายทาง แต่ตั้ง cross-Region snapshot ที่ต้นทาง",
+    "references": [
+      {
+        "label": "Amazon Redshift snapshot copy grant",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/create-snapshot-copy-grant.html"
+      },
+      {
+        "label": "Copying Amazon Redshift snapshots across AWS Regions",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/managing-snapshots-console.html"
+      },
+      {
+        "label": "AWS KMS encryption and Redshift",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/security-server-side-encryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Redshift cluster",
+      "eu-west-1",
+      "AWS KMS",
+      "snapshots",
+      "snapshot copy grant",
+      "KMS key",
+      "cross-Region snapshots"
+    ],
+    "format": 2
+  },
+  "576": {
+    "stemTh": "บริษัท healthcare ย้ายบางส่วนของ IT ไปยัง AWS Cloud และต้องการโซลูชันถ่ายโอนข้อมูลแบบ real-time ระหว่าง AWS กับ data center เพื่อลดเวลาในการสร้างรายงานผลตรวจผู้ป่วย บริษัทต้องการระบบ archive ผลผู้ป่วยที่เก็บเฉพาะผลที่ถูกเข้าถึงบ่อยไว้ใน cache ท้องถิ่น และสำรองผลทั้งหมดไว้ที่ Amazon S3\nในฐานะ Solutions Architect Professional ตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ใช้ **AWS Volume Gateway** แบบ **Stored Volume** เพื่อเก็บผลที่ถูกเข้าถึงบ่อยไว้ในเครื่องให้เข้าถึงได้เร็ว และเก็บ **volume** ทั้งหมดไว้ใน **S3 bucket** ของบริการ",
+      "B": "ใช้ **AWS Volume Gateway** แบบ **Cached Volume** เพื่อเก็บผลที่ถูกเข้าถึงบ่อยไว้ในเครื่องให้เข้าถึงได้เร็ว และเก็บ **volume** ทั้งหมดไว้ใน **S3 bucket** ของบริการ",
+      "C": "ใช้ **AWS Direct Connect** เพื่อเก็บผลที่ถูกเข้าถึงบ่อยไว้ในเครื่อง และสำรองผลทั้งหมดไว้ใน **S3 bucket**",
+      "D": "ใช้ **AWS Snowball Edge Storage Optimized** เพื่อเก็บผลที่ถูกเข้าถึงบ่อยไว้ในเครื่อง และสำรองผลทั้งหมดไว้ใน **S3 bucket**"
+    },
+    "answerTh": "คำตอบ **B** — **Cached Volume** ของ **Volume Gateway** เก็บข้อมูลทั้งหมดใน **S3** และ **cache** เฉพาะข้อมูลที่ถูกเข้าถึงบ่อยไว้ในเครื่อง จึงได้ **latency** ต่ำสำหรับผลที่ใช้บ่อยและเก็บ **archive** ครบใน **S3** ตามที่โจทย์ต้องการ",
+    "distractorsTh": {
+      "A": "**Stored Volume** เก็บข้อมูลทั้งหมดในเครื่องและสำรองไป **S3** ไม่ได้ **cache** เฉพาะผลที่ใช้บ่อยไว้ในเครื่อง",
+      "C": "**Direct Connect** เป็นลิงก์เครือข่ายไม่ใช่ **storage cache** และไม่มีการเก็บผลไว้ในเครื่องตามที่ต้องการ",
+      "D": "**Snowball Edge** เป็นอุปกรณ์ขนย้ายข้อมูลแบบครั้งเดียว ไม่ได้ให้ **cache** แบบเรียลไทม์สำหรับการเข้าถึงประจำวัน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Cached Volume** → **S3** เป็นที่เก็บหลัก **cache** ข้อมูลที่ใช้บ่อยในเครื่อง\n• **Stored Volume** → เก็บทั้งหมดในเครื่อง สำรองไป **S3**\n• **Direct Connect** → ลิงก์เครือข่าย ไม่ใช่ **cache**\n• **Snowball Edge** → ขนย้ายแบบทางกายภาพ\n• ตัวหลอก: **Stored Volume**, **Direct Connect**, **Snowball**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Storage Gateway",
+        "meaning": "บริการ hybrid storage เชื่อม on-premises กับ AWS"
+      },
+      {
+        "term": "Volume Gateway",
+        "meaning": "โหมด Storage Gateway ที่ให้ block volume"
+      },
+      {
+        "term": "Cached Volume",
+        "meaning": "volume ที่เก็บข้อมูลหลักใน S3 และ cache ข้อมูลที่ใช้บ่อยในเครื่อง"
+      },
+      {
+        "term": "Stored Volume",
+        "meaning": "volume ที่เก็บข้อมูลทั้งหมดในเครื่องและสำรองไป S3"
+      },
+      {
+        "term": "Local cache",
+        "meaning": "พื้นที่เก็บข้อมูลในเครื่องเพื่อ latency ต่ำ"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เครือข่ายเฉพาะไป AWS"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "อุปกรณ์ขนย้ายข้อมูลทางกายภาพ"
+      },
+      {
+        "term": "Hybrid cloud",
+        "meaning": "สถาปัตยกรรมที่ผสมระหว่าง on-premises และ cloud"
+      },
+      {
+        "term": "Amazon S3 backup",
+        "meaning": "การเก็บข้อมูลสำรองใน S3"
+      }
+    ],
+    "overviewTh": "การออกแบบที่ตอบโจทย์:\n1) Volume Gateway แบบ Cached Volume ใน data center\n2) ข้อมูลหลักทั้งหมดอยู่ใน S3\n3) ผลที่เข้าถึงบ่อยถูก cache ไว้ในเครื่องให้ latency ต่ำ",
+    "overviewFlow": [
+      "ผลทั้งหมดอยู่ใน S3",
+      "Cached Volume ใน data center",
+      "ผลที่ใช้บ่อยอยู่ในเครื่อง",
+      "อ่านเร็วและ archive ครบ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Data center",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปการแพทย์",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผลตรวจผู้ป่วย",
+                  "detail": "เข้าถึงผลที่ใช้บ่อย"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Gateway",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Volume Gateway (Cached)",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Local cache",
+                  "detail": "ผลที่ใช้บ่อย",
+                  "via": "ข้อมูลที่ cache"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Archive",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บผลทั้งหมด"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปอ่านผลจาก cache ในเครื่อง",
+        "gateway ซิงก์ข้อมูลทั้งหมดไป S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เก็บทั้งหมดใน S3 + cache ผลที่ใช้บ่อยในเครื่อง → Storage Gateway Cached Volume (ไม่ใช่ Stored Volume)",
+    "references": [
+      {
+        "label": "Cached volume architecture (Storage Gateway)",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/vgw/StorageGatewayConcepts.html"
+      },
+      {
+        "label": "Volume gateway types",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/vgw/StorageGatewayConcepts.html"
+      },
+      {
+        "label": "What is AWS Storage Gateway?",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/userguide/WhatIsStorageGateway.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "real-time data transfer",
+      "data centers",
+      "AWS Direct Connect",
+      "Amazon S3",
+      "AWS Volume Gateway",
+      "Stored Volume",
+      "Cached Volume",
+      "AWS Snowball Edge Storage Optimized"
+    ],
+    "format": 2
+  },
+  "577": {
+    "stemTh": "บริษัท web hosting startup ดูแลเว็บแอปสาธารณะมากกว่า 500 ตัวบน AWS Cloud ที่ deploy ใน Region เดียว FQDN ทั้งหมดใช้ HTTPS และให้บริการผ่าน Application Load Balancer ที่ใช้ public SSL/TLS certificate บริษัทจ้างคุณซึ่งเป็น AWS Certified Solutions Architect Professional ให้ย้ายเว็บแอปไปยังสถาปัตยกรรม multi-Region โดย HTTPS ต้องทำงานต่อไปโดยไม่สะดุด\nตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "สร้าง **certificate** แยกสำหรับแต่ละ **FQDN** ในแต่ละ **AWS Region** ด้วย **AWS Certificate Manager** และเชื่อมกับ **ALB** ที่เกี่ยวข้องใน **Region** นั้น",
+      "B": "สร้าง **key pair** และสร้าง **certificate** ของแต่ละ **FQDN** ผ่าน **AWS KMS** แล้วเชื่อม **certificate** ของ **FQDN** เดียวกันกับ **ALB** ใน **Region** ที่เกี่ยวข้อง",
+      "C": "สร้าง **certificate** ของแต่ละ **FQDN** ผ่าน **AWS Certificate Manager** แล้วเชื่อม **certificate** ของ **FQDN** เดียวกันกับ **ALB** ใน **Region** ที่เกี่ยวข้อง",
+      "D": "สร้าง **certificate** แยกสำหรับแต่ละ **FQDN** ในแต่ละ **AWS Region** ด้วย **AWS KMS** และเชื่อมกับ **ALB** ที่เกี่ยวข้องใน **Region** นั้น"
+    },
+    "answerTh": "คำตอบ **A** — **ACM** ออก **public certificate** และ **certificate** ของ **ACM** ที่ออกในแต่ละ **Region** ต้องสร้างแยกต่อ **Region** เพราะ **ALB** ใช้ **certificate** จาก **Region** เดียวกันเท่านั้น การสร้างต่อ **FQDN** ต่อ **Region** ทำให้ **HTTPS** ทำงานต่อเนื่องในทุก **Region**",
+    "distractorsTh": {
+      "B": "**AWS KMS** ไม่ได้ออก **TLS certificate** สาธารณะ ใช้เข้ารหัสข้อมูลและ **key** เท่านั้น",
+      "C": "**certificate** ของ **ACM** ผูกกับ **Region** ที่สร้าง จึงใช้ **certificate** เดียวกันข้าม **Region** กับ **ALB** ไม่ได้",
+      "D": "**KMS** ไม่ได้ออก **certificate** และไม่สามารถนำไปเชื่อมกับ **ALB** ได้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **ACM public certificate** → ออกได้ต่อ **Region**\n• **ALB** + **certificate** → ต้องอยู่ **Region** เดียวกัน\n• **FQDN** → ชื่อโดเมนเต็ม\n• **KMS** → ไม่ใช่บริการออก **certificate**\n• ตัวหลอก: **KMS**, **certificate** ข้าม **Region**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Fully qualified domain name (FQDN)",
+        "meaning": "ชื่อโดเมนที่ระบุเต็ม เช่น app.example.com"
+      },
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7 สำหรับ HTTP/HTTPS"
+      },
+      {
+        "term": "SSL/TLS certificate",
+        "meaning": "certificate ที่ใช้เปิด HTTPS"
+      },
+      {
+        "term": "AWS Certificate Manager (ACM)",
+        "meaning": "บริการออกและจัดการ certificate"
+      },
+      {
+        "term": "Public certificate",
+        "meaning": "certificate ที่เชื่อถือจากอินเทอร์เน็ต"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "Multi-Region architecture",
+        "meaning": "สถาปัตยกรรมที่ทำงานหลาย Region"
+      },
+      {
+        "term": "Key pair",
+        "meaning": "คู่ key สาธารณะกับส่วนตัว"
+      },
+      {
+        "term": "Regional resource",
+        "meaning": "resource ที่ผูกกับ Region เดียว"
+      }
+    ],
+    "overviewTh": "การเตรียม certificate:\n1) ขอ public certificate ใน ACM สำหรับแต่ละ FQDN ในแต่ละ Region\n2) เชื่อม certificate กับ ALB ใน Region นั้น\n3) HTTPS ทำงานต่อโดยไม่ต้องเปลี่ยน FQDN",
+    "overviewFlow": [
+      "ขอ certificate ใน ACM ต่อ Region",
+      "เชื่อมกับ ALB ใน Region นั้น",
+      "HTTPS ทำงานต่อ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Certificate",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ACM",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Certificate ต่อ FQDN",
+                  "detail": "ออกต่อ Region"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ALB",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Region A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB + certificate",
+                  "detail": "เปิด HTTPS"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "Region B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ALB + certificate",
+                  "detail": "เปิด HTTPS"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "เว็บแอป",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "FQDN เดิม",
+                  "detail": "HTTPS ต่อเนื่อง"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ACM ออก certificate ไปแต่ละ ALB",
+        "ผู้ใช้เข้าถึงผ่าน FQDN เดิม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "HTTPS ข้าม Region → ACM ออก certificate ต่อ FQDN ต่อ Region และเชื่อมกับ ALB ใน Region นั้น (KMS ไม่ออก certificate)",
+    "references": [
+      {
+        "label": "AWS Certificate Manager user guide",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html"
+      },
+      {
+        "label": "Associate an ACM certificate with a load balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html"
+      },
+      {
+        "label": "Request a public certificate in ACM",
+        "url": "https://docs.aws.amazon.com/acm/latest/userguide/gs-acm-request-public.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "500 public web applications",
+      "FQDNs",
+      "HTTPS",
+      "Application Load Balancers",
+      "public SSL/TLS certificates",
+      "multi-Region architecture",
+      "AWS Certificate Manager",
+      "AWS KMS"
+    ],
+    "format": 2
+  },
+  "578": {
+    "stemTh": "บริษัทเทรดหุ้นใช้ AWS Cloud สำหรับโครงสร้างพื้นฐาน IT รันแอปจำลองความเสี่ยงการเทรดที่ซับซ้อน และเก็บบันทึกทางการเงินของลูกค้าไว้ใน Amazon S3 ทีมวิศวกรรมต้องการ archival solution บน Amazon S3 Glacier ที่บังคับใช้การควบคุมทางกฎระเบียบและการปฏิบัติตามกฎ\nในฐานะ Solutions Architect Professional ตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ใช้ **S3 Glacier vault** เก็บข้อมูล **archive** ที่ละเอียดอ่อน แล้วใช้ **S3 Access Control List** เพื่อบังคับการควบคุมการปฏิบัติตาม",
+      "B": "ใช้ **S3 Glacier** เก็บข้อมูล **archive** ที่ละเอียดอ่อน แล้วใช้ **S3 Access Control List** เพื่อบังคับการควบคุมการปฏิบัติตาม",
+      "C": "ใช้ **S3 Glacier** เก็บข้อมูล **archive** ที่ละเอียดอ่อน แล้วใช้ **S3 lifecycle policy** เพื่อบังคับการควบคุมการปฏิบัติตาม",
+      "D": "ใช้ **S3 Glacier vault** เก็บข้อมูล **archive** ที่ละเอียดอ่อน แล้วใช้ **vault lock policy** เพื่อบังคับการควบคุมการปฏิบัติตาม"
+    },
+    "answerTh": "คำตอบ **D** — **Glacier Vault Lock** ใช้ **vault lock policy** ที่เมื่อล็อกแล้วเปลี่ยนแปลงไม่ได้ จึงบังคับ **retention** และการควบคุมตาม **regulatory** ได้แม้ผู้ดูแลก็แก้ไขไม่ได้ **ACL** และ **lifecycle policy** ไม่มีการล็อกแบบนี้",
+    "distractorsTh": {
+      "A": "**ACL** อนุญาตหรือปฏิเสธการเข้าถึงได้แต่ผู้ดูแลที่มีสิทธิ์ยังเปลี่ยนแปลงได้ จึงไม่บังคับ **compliance** แบบไม่เปลี่ยนแปลง",
+      "B": "**ACL** ไม่ใช่กลไกล็อกข้อมูล **archive** และไม่ได้ใช้ **vault**",
+      "C": "**lifecycle policy** ย้าย **object** ระหว่างชั้นเก็บตามเวลา แต่ไม่ได้ป้องกันการลบหรือแก้ไขตาม **compliance**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Glacier vault** → คอนเทนเนอร์ **archive**\n• **Vault lock policy** → กฎที่ล็อกถาวรเมื่อยืนยัน\n• **Compliance controls** → การบังคับ **retention** ตามกฎ\n• **ACL** / **lifecycle** → ไม่ใช่การล็อกข้อมูล\n• ตัวหลอก: **ACL**, **lifecycle policy**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 Glacier",
+        "meaning": "ชั้นเก็บ archive ระยะยาวราคาต่ำ"
+      },
+      {
+        "term": "Glacier vault",
+        "meaning": "คอนเทนเนอร์สำหรับเก็บ archive"
+      },
+      {
+        "term": "Vault Lock",
+        "meaning": "ฟีเจอร์ที่บังคับนโยบายแบบล็อกถาวร"
+      },
+      {
+        "term": "Vault lock policy",
+        "meaning": "นโยบายที่ล็อกเมื่อยืนยัน เปลี่ยนแปลงไม่ได้"
+      },
+      {
+        "term": "Regulatory compliance",
+        "meaning": "การปฏิบัติตามกฎที่เกี่ยวข้อง"
+      },
+      {
+        "term": "WORM (write once read many)",
+        "meaning": "รูปแบบข้อมูลที่เขียนครั้งเดียวและอ่านได้หลายครั้ง"
+      },
+      {
+        "term": "S3 Access Control List (ACL)",
+        "meaning": "สิทธิ์ระดับ object ที่ผู้ดูแลแก้ได้"
+      },
+      {
+        "term": "S3 lifecycle policy",
+        "meaning": "กฎย้ายชั้นเก็บตามเวลา"
+      },
+      {
+        "term": "Retention",
+        "meaning": "ระยะเวลาที่ต้องเก็บข้อมูลไว้"
+      }
+    ],
+    "overviewTh": "การบังคับ compliance:\n1) เก็บ archive ที่ละเอียดอ่อนใน Glacier vault\n2) สร้าง vault lock policy ที่กำหนด retention และการควบคุม\n3) ล็อก policy จึงแก้ไขไม่ได้ ผู้ดูแลก็ทำไม่ได้",
+    "overviewFlow": [
+      "เก็บ archive ใน Glacier vault",
+      "สร้าง vault lock policy",
+      "ล็อก policy",
+      "บังคับ compliance"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ข้อมูลลูกค้า",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บันทึกการเงินลูกค้า",
+                  "detail": "ต้องเก็บตามกฎ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Vault",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Glacier vault",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Archive",
+                  "detail": "เก็บข้อมูลที่ละเอียดอ่อน"
+                },
+                {
+                  "title": "Vault lock policy",
+                  "detail": "บังคับ compliance",
+                  "via": "นโยบายที่ล็อก"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Compliance",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ข้อมูลเปลี่ยนแปลงไม่ได้",
+                  "detail": "ตาม retention"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ข้อมูลถูก archive ไป vault",
+        "vault lock บังคับนโยบายที่ล็อกไว้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Archive ที่ต้องบังคับ compliance ไม่ให้แก้ไขได้ → Glacier Vault Lock (vault lock policy) ไม่ใช่ ACL หรือ lifecycle",
+    "references": [
+      {
+        "label": "Amazon S3 Glacier vault lock",
+        "url": "https://docs.aws.amazon.com/amazonglacier/latest/dev/vault-lock.html"
+      },
+      {
+        "label": "Amazon S3 Glacier introduction",
+        "url": "https://docs.aws.amazon.com/amazonglacier/latest/dev/introduction.html"
+      },
+      {
+        "label": "S3 Object Lock for compliance",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3 Glacier",
+      "archival solution",
+      "regulatory and compliance controls",
+      "Glacier vault",
+      "S3 Access Control List",
+      "S3 lifecycle policy",
+      "vault lock policy"
+    ],
+    "format": 2
+  },
+  "579": {
+    "stemTh": "บริษัท medical technology แห่งหนึ่งตั้ง hybrid cloud ระหว่าง data center on-premises กับ AWS Cloud ทีมวิศวกรพัฒนาแอป Media Archiving and Communication System ที่ทำงานบน AWS เพื่อรองรับการทำงานร่วมกันแบบเรียลไทม์ของรังสีแพทย์ บริษัทใช้ Amazon S3 รวบรวมภาพทางการแพทย์และวิดีโอจากทีมวิจัยทั่วโลก ทีมที่ศูนย์วิจัยต่างประเทศรายงานว่าการอัปโหลดไฟล์วิดีโอขนาดใหญ่ไปยัง S3 bucket ปลายทางล่าช้ามาก\nในฐานะ Solutions Architect Professional ตัวเลือกใดเป็นวิธีที่คุ้มค่าที่สุดในการเพิ่มความเร็วการอัปโหลดไปยัง S3? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **site-to-site VPN** หลายเส้นระหว่าง **AWS Cloud** กับศูนย์วิจัยใน **data center on-premises** และใช้ **VPN** เหล่านี้อัปโหลดไฟล์เร็วขึ้น",
+      "B": "ใช้ **AWS Global Accelerator** เพื่ออัปโหลดไฟล์เข้า **S3 bucket** ปลายทางให้เร็วขึ้น",
+      "C": "ใช้ **Amazon S3 Transfer Acceleration** เพื่ออัปโหลดไฟล์เข้า **S3 bucket** ปลายทางให้เร็วขึ้น",
+      "D": "ใช้ **multipart upload** เพื่ออัปโหลดไฟล์เข้า **S3 bucket** ปลายทางให้เร็วขึ้น",
+      "E": "สร้าง **AWS Direct Connect** หลายเส้นระหว่าง **AWS Cloud** กับศูนย์วิจัยใน **data center on-premises** และใช้ **Direct Connect** เหล่านี้อัปโหลดไฟล์เร็วขึ้น"
+    },
+    "answerTh": "คำตอบ **C** และ **D** — **S3 Transfer Acceleration** ส่งการอัปโหลดผ่าน **edge location** ของ **CloudFront** เข้าสู่ **backbone** ของ **AWS** ทำให้เร็วขึ้นจากระยะไกลโดยเปิดใช้ง่ายและคุ้มค่า (**C**) และ **multipart upload** แบ่งไฟล์วิดีโอขนาดใหญ่เป็นชิ้นที่อัปโหลดพร้อมกันได้ เพิ่ม **throughput** (**D**)",
+    "distractorsTh": {
+      "A": "**VPN** หลายเส้นยังวิ่งผ่านอินเทอร์เน็ตและมี **bandwidth** จำกัด ไม่ได้เร่งเส้นทางจากระยะไกลอย่างคุ้มค่า",
+      "B": "**Global Accelerator** ใช้เร่งการเข้าถึง **endpoint** ของแอปและมีค่าใช้จ่ายเพิ่มเมื่อเทียบกับ **Transfer Acceleration** สำหรับ **S3**",
+      "E": "**Direct Connect** หลายเส้นมีค่าใช้จ่ายสูงและต้องใช้เวลาตั้งค่า ไม่ใช่วิธีที่คุ้มค่าที่สุดสำหรับการเพิ่มความเร็วอัปโหลดจากศูนย์วิจัยทั่วโลก"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Transfer Acceleration** → อัปโหลดผ่าน **edge** เข้า **backbone** ของ **AWS**\n• **Multipart upload** → แบ่งไฟล์เป็นชิ้นอัปโหลดขนาน\n• **Global Accelerator** → เร่งทราฟฟิกของแอปไม่ใช่ **S3** โดยตรง\n• **VPN** / **Direct Connect** หลายเส้น → มีค่าใช้จ่ายสูง\n• ตัวหลอก: **VPN** หลายเส้น, **Global Accelerator**, **Direct Connect** หลายเส้น",
+    "sourceGlossaryTh": [
+      {
+        "term": "Hybrid cloud",
+        "meaning": "สถาปัตยกรรมผสม on-premises และ cloud"
+      },
+      {
+        "term": "Media Archiving and Communication System (MACS)",
+        "meaning": "ระบบจัดเก็บและสื่อสารภาพทางการแพทย์"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage สำหรับภาพและวิดีโอ"
+      },
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "การอัปโหลดผ่าน edge location ของ AWS"
+      },
+      {
+        "term": "Multipart upload",
+        "meaning": "การอัปโหลด object ใหญ่เป็นชิ้นขนาน"
+      },
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการเร่งทราฟฟิกผ่านเครือข่าย AWS"
+      },
+      {
+        "term": "Site-to-site VPN",
+        "meaning": "อุโมงค์ IPsec ผ่านอินเทอร์เน็ต"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เครือข่ายเฉพาะไป AWS"
+      },
+      {
+        "term": "Throughput",
+        "meaning": "ปริมาณข้อมูลที่ส่งต่อหน่วยเวลา"
+      }
+    ],
+    "overviewTh": "การเพิ่มความเร็วอัปโหลดอย่างคุ้มค่า:\n1) เปิด S3 Transfer Acceleration บน bucket ปลายทาง เพื่อให้อัปโหลดผ่าน edge\n2) ใช้ multipart upload กับไฟล์วิดีโอขนาดใหญ่เพื่ออัปโหลดขนาน\n3) ไม่ต้องเพิ่มการเชื่อมต่อเครือข่ายที่แพง",
+    "overviewFlow": [
+      "เปิด Transfer Acceleration",
+      "ใช้ multipart upload",
+      "อัปโหลดผ่าน edge แบบขนาน",
+      "ได้ throughput สูงขึ้น"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ศูนย์วิจัย",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ศูนย์วิจัยต่างประเทศ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์วิดีโอขนาดใหญ่",
+                  "detail": "อัปโหลดช้า"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การอัปโหลด",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 Transfer Acceleration",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Edge location",
+                  "detail": "เข้าสู่ backbone ของ AWS",
+                  "via": "อัปโหลดผ่าน edge"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "Multipart upload",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ชิ้นไฟล์ขนาน",
+                  "detail": "แบ่งไฟล์อัปโหลดพร้อมกัน",
+                  "via": "ชิ้นข้อมูล"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ภาพและวิดีโอ",
+                  "detail": "รวบรวมจากทั่วโลก"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ไฟล์วิ่งผ่าน edge เข้า backbone",
+        "ชิ้นไฟล์ขนานถูกรวมที่ S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "อัปโหลดไฟล์ใหญ่จากไกลให้เร็วและคุ้มค่า → S3 Transfer Acceleration + multipart upload (ไม่ใช่ VPN หรือ Direct Connect หลายเส้น)",
+    "references": [
+      {
+        "label": "Amazon S3 Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+      },
+      {
+        "label": "Uploading an object using multipart upload",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+      },
+      {
+        "label": "AWS Global Accelerator",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "hybrid cloud",
+      "Media Archiving and Communication System",
+      "Amazon S3",
+      "research facilities",
+      "large video files",
+      "AWS Global Accelerator",
+      "site-to-site VPN",
+      "multipart uploads",
+      "Amazon S3 Transfer Acceleration",
+      "AWS direct connect"
+    ],
+    "format": 2
+  }
+}

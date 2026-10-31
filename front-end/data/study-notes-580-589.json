@@ -1,0 +1,1543 @@
+{
+  "580": {
+    "stemTh": "บริษัทสื่อดิจิทัลจ้างคุณให้ปรับสถาปัตยกรรม backup สำหรับแอปบน AWS Cloud แอปทั้งหมดใช้อย่างน้อยสอง Availability Zone นโยบาย backup ใหม่กำหนดให้ backup รายคืนถูกเก็บอย่างทนทานในอย่างน้อยสอง Region ที่ห่างกันทางภูมิศาสตร์ สำหรับ Production และ Disaster Recovery (DR) และกระบวนการ backup ทั้งสอง Region ต้องทำงานอัตโนมัติเต็มรูปแบบ backup ต้องกู้คืนได้ทันทีสำหรับ Production และกู้คืนภายใน 24 ชั่วโมงใน DR Region\nตัวเลือกใดคุ้มค่าที่สุดสำหรับกรณีนี้?",
+    "optionsTh": {
+      "A": "สร้างกระบวนการ **backup** เก็บข้อมูลทั้งหมดใน **Amazon Glacier Deep Archive** ใน **Production Region** แล้วตั้ง **cross-Region replication** ไปยัง **GDA** ใน **DR Region** เพื่อให้ค่าใช้จ่ายต่ำสุดทั้งสอง **Region**",
+      "B": "สร้างกระบวนการ **backup** เก็บข้อมูลทั้งหมดใน **S3 bucket A** ที่ใช้ **S3 Standard** ใน **Production Region** ตั้ง **cross-Region replication** ไป **S3 bucket B** ที่ใช้ **S3 Standard** ใน **DR Region** และตั้ง **lifecycle policy** ใน **DR Region** ให้ย้ายข้อมูลไป **Amazon Glacier** ทันที",
+      "C": "สร้างกระบวนการ **backup** เก็บข้อมูลทั้งหมดใน **EBS volume** ขนาดใหญ่ที่ต่อกับ **backup server** ใน **Production Region** รัน **cron job** รายคืนเพื่อ **snapshot** และคัดลอก **snapshot** ไป **DR Region**",
+      "D": "สร้างกระบวนการ **backup** เก็บข้อมูลทั้งหมดใน **S3 bucket A** ที่ใช้ **S3 Standard** ใน **Production Region** ตั้ง **cross-Region replication** ไป **S3 bucket B** ที่ใช้ **S3 Standard-IA** ใน **DR Region** และตั้ง **lifecycle policy** ใน **DR Region** ให้ย้ายข้อมูลไป **Amazon Glacier** ทันที"
+    },
+    "answerTh": "คำตอบ **B** — **S3 Standard** ใน **Production Region** ให้กู้คืนได้ทันที และ **cross-Region replication** สร้างสำเนาที่สองใน **DR Region** อัตโนมัติ การ **lifecycle** ไป **Glacier** ใน **DR** ลดค่าเก็บ และการกู้คืนจาก **Glacier** ทำได้ภายใน 24 ชั่วโมงตาม **DR window**",
+    "distractorsTh": {
+      "A": "**Glacier Deep Archive** ใช้เวลากู้คืนนานกว่า 12 ชั่วโมงและไม่สามารถกู้คืนทันทีสำหรับ **Production** ตามข้อกำหนด",
+      "C": "**EBS volume** ต้องดูแลเอง และ **cron snapshot** กับการคัดลอกข้าม **Region** ไม่ได้เป็น **backup** ที่อัตโนมัติและคุ้มค่าเท่า **S3 replication**",
+      "D": "**S3 Standard-IA** ใน **DR** มีค่าดึงข้อมูลและขั้นต่ำการเก็บ ซึ่งไม่คุ้มค่าเท่าการย้ายไป **Glacier** ทันทีในกรณีนี้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Production Region** → กู้คืนทันที (**S3 Standard**)\n• **DR Region** → กู้คืนภายใน 24 ชั่วโมง (**Glacier**)\n• **Cross-Region replication** → สำเนาอัตโนมัติข้าม **Region**\n• **Lifecycle policy** → ย้ายชั้นเก็บเพื่อประหยัด\n• ตัวหลอก: **Glacier Deep Archive**, **EBS snapshot**, **S3 Standard-IA**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Availability Zone (AZ)",
+        "meaning": "data center แยกในหนึ่ง Region"
+      },
+      {
+        "term": "Disaster Recovery (DR)",
+        "meaning": "การเตรียมกู้ระบบเมื่อเกิดภัยระดับ Region"
+      },
+      {
+        "term": "Amazon S3 Standard",
+        "meaning": "ชั้นเก็บ object ที่กู้คืนได้ทันที"
+      },
+      {
+        "term": "Cross-Region replication (CRR)",
+        "meaning": "การคัดลอก object ไป bucket ใน Region อื่นอัตโนมัติ"
+      },
+      {
+        "term": "S3 lifecycle policy",
+        "meaning": "กฎย้าย object ไปชั้นเก็บที่ถูกกว่า"
+      },
+      {
+        "term": "Amazon S3 Glacier",
+        "meaning": "ชั้นเก็บ archive ราคาต่ำ กู้คืนใช้เวลา"
+      },
+      {
+        "term": "Glacier Deep Archive",
+        "meaning": "ชั้น archive ที่ถูกที่สุด กู้คืนนานที่สุด"
+      },
+      {
+        "term": "S3 Standard-IA",
+        "meaning": "ชั้นเข้าถึงไม่บ่อย มีค่าขั้นต่ำและค่าดึงข้อมูล"
+      },
+      {
+        "term": "EBS snapshot",
+        "meaning": "สำเนา volume ที่ต้องดูแล backup เอง"
+      }
+    ],
+    "overviewTh": "สถาปัตยกรรม backup สองภูมิภาค:\n1) backup รายคืนเขียนลง S3 Standard ใน Production Region สำหรับกู้คืนทันที\n2) cross-Region replication คัดลอกไป bucket ใน DR Region อัตโนมัติ\n3) lifecycle ใน DR ย้ายไป Glacier เพื่อลดค่าใช้จ่าย และกู้คืนภายใน 24 ชั่วโมง",
+    "overviewFlow": [
+      "backup รายคืนเข้า S3 Standard (Production)",
+      "CRR คัดลอกไป DR",
+      "lifecycle ย้ายไป Glacier ใน DR",
+      "กู้คืนภายใน 24 ชม."
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Production",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Production Region",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปหลาย AZ",
+                  "detail": "backup รายคืน"
+                },
+                {
+                  "title": "S3 bucket A",
+                  "detail": "S3 Standard กู้คืนทันที",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การคัดลอก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Cross-Region replication",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CRR อัตโนมัติ",
+                  "detail": "คัดลอกข้อมูล backup",
+                  "via": "สำเนา backup"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · DR",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DR Region",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket B",
+                  "detail": "ย้ายไป Glacier ด้วย lifecycle",
+                  "via": "lifecycle transition"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "backup ถูกคัดลอกข้าม Region อัตโนมัติ",
+        "lifecycle ย้ายข้อมูล DR ไป Glacier"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Backup สองภูมิภาค อัตโนมัติ กู้คืน Production ทันที, DR ภายใน 24 ชม. → S3 Standard + CRR + lifecycle ไป Glacier ใน DR",
+    "references": [
+      {
+        "label": "Replicating objects within and across Regions",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+      },
+      {
+        "label": "Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "label": "Restoring archived objects from S3 Glacier",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "nightly backups",
+      "two geographically distinct Regions",
+      "Glacier Deep Archive",
+      "cross-Region replication",
+      "S3 Standard",
+      "S3 Standard-IA",
+      "lifecycle policy",
+      "EBS volume",
+      "snapshots"
+    ],
+    "format": 2
+  },
+  "581": {
+    "stemTh": "บริษัทโซเชียลมีเดียบนมือถือใช้ Amazon CloudFront ส่งเนื้อหาสื่อที่มีรูปภาพและวิดีโอจำนวนมากไปยังผู้ใช้ทั่วโลก CDN มี multi-tier cache โดยค่าเริ่มต้นพร้อม regional edge cache ที่ช่วยลด latency และลดภาระ origin แต่มีเนื้อหาบางประเภทที่ข้าม regional edge cache และไปยัง origin โดยตรง\nเนื้อหาประเภทใดข้าม regional edge cache? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "เนื้อหาคงที่ เช่น **style sheet** และไฟล์ **JavaScript**",
+      "B": "สินทรัพย์อีคอมเมิร์ซ เช่น รูปสินค้า",
+      "C": "เนื้อหาแบบ **dynamic** ที่ถูกกำหนดตอนรับ **request** (**cache behavior** ที่ **forward header** ทั้งหมด)",
+      "D": "เมธอด **proxy** อย่าง **PUT**, **POST**, **PATCH**, **OPTIONS** และ **DELETE** ถูกส่งไปยัง **origin** โดยตรง",
+      "E": "วิดีโอที่ผู้ใช้สร้างขึ้น"
+    },
+    "answerTh": "คำตอบ **C** และ **D** — เนื้อหา **dynamic** ที่ผลลัพธ์ขึ้นกับ **request** ตอนนั้นไม่ถูก **cache** ที่ **regional edge** (**C**) และเมธอด **proxy** ที่เปลี่ยนแปลงข้อมูลอย่าง **PUT/POST/PATCH/OPTIONS/DELETE** ถูกส่งไป **origin** เสมอ (**D**)",
+    "distractorsTh": {
+      "A": "ไฟล์คงที่เป็นเนื้อหาที่ **cache** ได้จึงผ่าน **regional edge cache** ปกติ",
+      "B": "รูปสินค้าเป็นเนื้อหาคงที่ที่ **cache** ได้ และผ่าน **regional edge cache**",
+      "E": "วิดีโอที่ผู้ใช้สร้างขึ้นเป็นไฟล์ที่ **cache** ได้และผ่าน **regional edge cache** เช่นเดียวกับวิดีโออื่น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Regional edge cache** → ชั้น **cache** กลางระหว่าง **edge** กับ **origin**\n• **Dynamic content** → ผลลัพธ์ขึ้นกับ **request**\n• **Proxy methods** → **PUT**, **POST**, **PATCH**, **OPTIONS**, **DELETE** ไป **origin** เสมอ\n• **Static content** → **cache** ได้\n• ตัวหลอก: รูปสินค้า, วิดีโอผู้ใช้, ไฟล์คงที่",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ cache เนื้อหาที่ edge location"
+      },
+      {
+        "term": "Regional edge cache",
+        "meaning": "cache ระดับกลางที่รวม edge หลายแห่งก่อนถึง origin"
+      },
+      {
+        "term": "Origin",
+        "meaning": "ต้นทางของเนื้อหาที่ CloudFront ดึงมา"
+      },
+      {
+        "term": "Dynamic content",
+        "meaning": "เนื้อหาที่สร้างใหม่ตาม request"
+      },
+      {
+        "term": "Static content",
+        "meaning": "เนื้อหาที่ไม่เปลี่ยนตาม request เช่น CSS/JS"
+      },
+      {
+        "term": "Proxy methods",
+        "meaning": "HTTP method ที่เปลี่ยนแปลงข้อมูล เช่น PUT/POST"
+      },
+      {
+        "term": "Cache behavior",
+        "meaning": "กฎ CloudFront ที่กำหนดการ cache ตาม path"
+      },
+      {
+        "term": "Multi-tier cache",
+        "meaning": "การ cache หลายชั้นระหว่าง edge กับ origin"
+      },
+      {
+        "term": "Origin load",
+        "meaning": "ภาระที่ origin รับ"
+      }
+    ],
+    "overviewTh": "เส้นทางของ request ใน CloudFront:\n1) request เข้า edge location\n2) เนื้อหา cache ได้จะถูกตอบจาก cache ที่ edge หรือ regional edge\n3) dynamic content และ proxy methods ถูกส่งไป origin โดยตรง",
+    "overviewFlow": [
+      "request เข้า edge",
+      "เนื้อหาคงที่ผ่าน regional cache",
+      "dynamic/proxy ไป origin ตรง",
+      "origin ตอบ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้มือถือ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "request",
+                  "detail": "เนื้อหาหลายประเภท"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · CloudFront",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Edge และ regional cache",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Regional edge cache",
+                  "detail": "เนื้อหา cache ได้"
+                },
+                {
+                  "title": "Bypass",
+                  "detail": "dynamic และ proxy ข้าม cache",
+                  "via": "request ที่ข้าม"
+                }
+              ],
+              "tag": "ตามคำตอบ C, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Origin",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เซิร์ฟเวอร์ origin",
+                  "detail": "รับ request ที่ข้าม cache"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "request ที่ cache ได้ตอบจาก edge",
+        "request dynamic/proxy ส่งไป origin"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ข้าม regional edge cache → dynamic content (ขึ้นกับ request) + proxy methods (PUT/POST/PATCH/OPTIONS/DELETE)",
+    "references": [
+      {
+        "label": "Amazon CloudFront caching behavior",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html"
+      },
+      {
+        "label": "How CloudFront caches content",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      },
+      {
+        "label": "Regional edge caches",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon CloudFront",
+      "regional edge caches",
+      "origin",
+      "dynamic content",
+      "proxy methods",
+      "PUT/POST/PATCH/OPTIONS/DELETE",
+      "static content",
+      "user-generated videos"
+    ],
+    "format": 2
+  },
+  "582": {
+    "stemTh": "บริษัทข้ามชาติใช้ Amazon S3 เป็น data lake เก็บข้อมูลที่ไหลเข้ามาในธุรกิจ ข้อมูลทั้งที่เป็น structured และ semi-structured จัดเก็บในหลาย bucket ใน AWS account เดียวกันและ Region เดียวกัน แอปหลายร้อยตัวใช้ข้อมูลเพื่อการวิเคราะห์ การแจ้งเตือน การรายงาน และงานอื่นๆ ข้อมูล semi-structured ผ่านการแปลงหลายขั้นตอน ทีม security ต้องการกฎการเข้าถึงที่เข้มงวดขึ้นสำหรับแอปที่ใช้ S3 data lake\nชุดขั้นตอนใดที่มีประสิทธิภาพที่สุด? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "จากแต่ละ **application VPC** สร้าง **gateway endpoint** สำหรับ **Amazon S3** ตั้ง **endpoint policy** ให้อนุญาต **S3 access point** และระบุ **route table** ที่ใช้เข้าถึง **access point**",
+      "B": "สร้าง **gateway endpoint** สำหรับ **Amazon S3** ใน **data lake VPC** แนบ **endpoint policy** ให้เข้าถึง **S3 bucket** ได้เฉพาะผ่าน **access point** และระบุ **route table** ที่ใช้เข้าถึง **bucket**",
+      "C": "สร้าง **S3 access point** สำหรับแต่ละแอปจากแต่ละ **AWS account** แนบ **access point** เข้ากับ **S3 bucket** ตั้งให้แต่ละ **access point** เข้าถึงได้จาก **VPC** ของแอปเท่านั้น และอัปเดต **bucket policy** ให้ต้องเข้าถึงผ่าน **access point**",
+      "D": "ใน **AWS account** ที่เป็นเจ้าของ **S3 bucket** สร้าง **S3 access point** สำหรับแต่ละ **bucket** ที่แอปต้องใช้ และตั้งให้แอปทั้งหมดอยู่ใน **data lake VPC** เดียว",
+      "E": "เพิ่ม **bucket policy** บน **bucket** เพื่อปฏิเสธการเข้าถึงจากแอปที่อยู่นอก **data lake VPC**",
+      "F": "จากแต่ละ **application VPC** สร้าง **interface endpoint** สำหรับ **Amazon S3** ตั้ง **endpoint policy** ให้อนุญาต **S3 access point** และสร้าง **VPC gateway attachment** สำหรับ **S3 endpoint**"
+    },
+    "answerTh": "คำตอบ **B**, **D** และ **E** — **access point** ที่สร้างในบัญชีเจ้าของ **bucket** (**D**) จำกัดการเข้าถึงผ่าน **data lake VPC** ด้วย **gateway endpoint** ที่ **endpoint policy** อนุญาต **access point** (**B**) และ **bucket policy** ปฏิเสธการเข้าถึงจากนอก **VPC** (**E**) ทำให้ควบคุมการเข้าถึงได้เข้มงวดและจัดการจากที่เดียว",
+    "distractorsTh": {
+      "A": "**gateway endpoint** ถูกสร้างใน **application VPC** แต่ทำให้ **traffic** ไม่ผ่าน **data lake VPC** และแอปนอก **VPC** จะเข้าถึงได้เพราะ **bucket** ไม่ได้ถูกจำกัด",
+      "C": "สร้าง **access point** กระจายหลายบัญชีทำให้จัดการยากและไม่มีจุดควบคุมกลาง และไม่เป็นวิธีที่มีประสิทธิภาพที่สุด",
+      "F": "**interface endpoint** มีค่าใช้จ่ายและไม่จำเป็นสำหรับ **S3** ที่รองรับ **gateway endpoint** และ **gateway attachment** ไม่ใช่ขั้นตอนที่ถูกต้อง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 access point** → จุดเข้าถึงที่ควบคุมสิทธิ์แยกได้\n• **Gateway endpoint** → เส้นทางส่วนตัวไป **S3** ใน **VPC**\n• **Endpoint policy** → กำหนดว่าใช้ **endpoint** เข้าถึงอะไรได้\n• **Bucket policy** → ปฏิเสธการเข้าถึงนอก **VPC**\n• ตัวหลอก: **interface endpoint**, **access point** กระจายบัญชี",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 data lake",
+        "meaning": "แหล่งเก็บข้อมูลดิบและประมวลผลใน S3"
+      },
+      {
+        "term": "Structured / semi-structured data",
+        "meaning": "ข้อมูลที่มีและไม่มีโครงสร้าง schema ชัดเจน"
+      },
+      {
+        "term": "S3 access point",
+        "meaning": "endpoint เฉพาะที่มีนโยบายสิทธิ์ของตนเอง"
+      },
+      {
+        "term": "Gateway endpoint for S3",
+        "meaning": "endpoint ผ่าน route table ที่เข้าถึง S3 ส่วนตัว"
+      },
+      {
+        "term": "Endpoint policy",
+        "meaning": "นโยบายของ VPC endpoint ที่จำกัดการใช้งาน"
+      },
+      {
+        "term": "Interface endpoint",
+        "meaning": "endpoint แบบ PrivateLink ที่มี ENI และค่าใช้จ่าย"
+      },
+      {
+        "term": "Bucket policy",
+        "meaning": "นโยบาย resource-based ของ bucket"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ตารางเส้นทางที่กำหนดทิศทาง traffic ใน VPC"
+      },
+      {
+        "term": "Data lake VPC",
+        "meaning": "VPC ที่รวมแอปที่เข้าถึง data lake"
+      }
+    ],
+    "overviewTh": "การควบคุมการเข้าถึง data lake:\n1) สร้าง access point ในบัญชีเจ้าของ bucket\n2) สร้าง gateway endpoint ใน data lake VPC และ endpoint policy ให้ใช้ access point\n3) bucket policy ปฏิเสธการเข้าถึงที่ไม่ผ่าน access point หรือ VPC ที่กำหนด",
+    "overviewFlow": [
+      "สร้าง access point",
+      "gateway endpoint ใน data lake VPC",
+      "endpoint policy อนุญาต access point",
+      "bucket policy ปฏิเสธนอก VPC"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Application VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปหลายร้อยตัว",
+                  "detail": "ขอข้อมูลจาก data lake"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Data lake VPC",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Data lake VPC",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Gateway endpoint S3",
+                  "detail": "endpoint policy อนุญาต access point",
+                  "via": "traffic ไป S3"
+                },
+                {
+                  "title": "S3 access point",
+                  "detail": "จุดเข้าถึงที่ควบคุม",
+                  "via": "คำขอผ่าน access point"
+                }
+              ],
+              "tag": "ตามคำตอบ B, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 data lake",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "bucket policy ปฏิเสธนอก VPC",
+                  "via": "ข้อมูล"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปส่งคำขอผ่าน gateway endpoint",
+        "access point ส่งต่อไป bucket ตามนโยบาย"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "จำกัด S3 data lake ไม่ให้เข้าผ่านอินเทอร์เน็ต → access point ในบัญชี bucket + gateway endpoint ใน data lake VPC + bucket policy ปฏิเสธนอก VPC",
+    "references": [
+      {
+        "label": "Using Amazon S3 access points",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html"
+      },
+      {
+        "label": "Gateway VPC endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "Endpoint policies for S3 gateway endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html#vpc-endpoints-policies-s3"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3 as its data lake",
+      "structured and semi-structured data",
+      "S3 access point",
+      "gateway endpoint",
+      "endpoint policy",
+      "bucket policy",
+      "data lake VPC",
+      "interface endpoint"
+    ],
+    "format": 2
+  },
+  "583": {
+    "stemTh": "ทีม DevOps ของบริษัท social media ใช้ Chef อัตโนมัติการตั้งค่าเซิร์ฟเวอร์ใน data center on-premises CTO ต้องการย้าย IT infrastructure ไป AWS Cloud โดยเปลี่ยน workflow การตั้งค่าเซิร์ฟเวอร์ให้น้อยที่สุดและลดภาระการดูแลหลังย้าย บริษัทจ้างคุณซึ่งเป็น AWS Certified Solutions Architect Professional ให้แนะนำโซลูชันการย้าย\nตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "**Replatform IT infrastructure** ไป **AWS Cloud** โดยใช้ **AWS OpsWorks** เป็นบริการจัดการ **configuration** เพื่ออัตโนมัติการตั้งค่าเซิร์ฟเวอร์บน **AWS**",
+      "B": "**Rehost IT infrastructure** ไป **AWS Cloud** โดยใช้ **AWS Elastic Beanstalk** เป็นบริการจัดการ **configuration** เพื่ออัตโนมัติการตั้งค่าเซิร์ฟเวอร์บน **AWS**",
+      "C": "**Replatform IT infrastructure** ไป **AWS Cloud** โดยใช้ **AWS Config** เป็นบริการจัดการ **configuration** เพื่ออัตโนมัติการตั้งค่าเซิร์ฟเวอร์บน **AWS**",
+      "D": "**Rehost IT infrastructure** ไป **AWS Cloud** โดยใช้ **AWS OpsWorks** เป็นบริการจัดการ **configuration** เพื่ออัตโนมัติการตั้งค่าเซิร์ฟเวอร์บน **AWS**"
+    },
+    "answerTh": "คำตอบ **A** — **AWS OpsWorks** รัน **Chef** แบบ **managed** จึงคง **recipe** และ **workflow** เดิมได้โดยแทบไม่ต้องเปลี่ยน และลดภาระการดูแล **Chef server** เอง การเปลี่ยนไป **Replatform** ด้วย **OpsWorks** ตรงกับโจทย์ที่ต้องการลด **operational overhead**",
+    "distractorsTh": {
+      "B": "**Elastic Beanstalk** เป็น **PaaS** สำหรับ **deploy** แอป ไม่ใช่เครื่องมือ **configuration** ที่รัน **Chef recipe** เดิม และการ **rehost** ไม่ได้ลดภาระ",
+      "C": "**AWS Config** ประเมินการตั้งค่า **resource** เพื่อ **compliance** ไม่ได้ทำหน้าที่ **automate** การตั้งค่าเซิร์ฟเวอร์ตาม **Chef**",
+      "D": "**Rehost** ย้ายเซิร์ฟเวอร์โดยไม่เปลี่ยนแปลง แต่ตัวเลือกนี้ระบุ **replatform** ในข้อ **A** ที่ตรงกับเป้าหมายการลดภาระมากกว่า"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Chef** → เครื่องมือ **configuration management**\n• **AWS OpsWorks** → รัน **Chef** แบบ **managed**\n• **Replatform** → ย้ายพร้อมปรับแพลตฟอร์มเล็กน้อย\n• **Rehost** → ย้ายเซิร์ฟเวอร์โดยไม่เปลี่ยนมาก\n• ตัวหลอก: **Elastic Beanstalk**, **AWS Config**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Chef",
+        "meaning": "เครื่องมือ configuration management ที่ใช้ recipe"
+      },
+      {
+        "term": "AWS OpsWorks",
+        "meaning": "บริการ managed ที่รัน Chef และ Puppet"
+      },
+      {
+        "term": "Configuration management",
+        "meaning": "การจัดการการตั้งค่าของเซิร์ฟเวอร์แบบอัตโนมัติ"
+      },
+      {
+        "term": "Replatform",
+        "meaning": "การย้ายพร้อมปรับแพลตฟอร์มบางส่วนเพื่อประโยชน์"
+      },
+      {
+        "term": "Rehost (lift and shift)",
+        "meaning": "การย้ายเซิร์ฟเวอร์ไป cloud โดยเปลี่ยนน้อยที่สุด"
+      },
+      {
+        "term": "AWS Elastic Beanstalk",
+        "meaning": "บริการ PaaS สำหรับ deploy แอป"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการประเมินการตั้งค่า resource"
+      },
+      {
+        "term": "Operational overhead",
+        "meaning": "ภาระการดูแลและปฏิบัติการ"
+      },
+      {
+        "term": "Chef recipe",
+        "meaning": "ไฟล์กำหนดการตั้งค่าของเซิร์ฟเวอร์"
+      }
+    ],
+    "overviewTh": "แนวทางย้ายที่ตอบโจทย์:\n1) นำ Chef recipe เดิมมารันผ่าน AWS OpsWorks\n2) เซิร์ฟเวอร์ถูกตั้งค่าด้วย workflow เดิม\n3) ลดภาระดูแล Chef server เอง",
+    "overviewFlow": [
+      "recipe Chef เดิม",
+      "OpsWorks รัน Chef แบบ managed",
+      "เซิร์ฟเวอร์ถูกตั้งค่าเหมือนเดิม",
+      "ลดภาระการดูแล"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Chef recipe เดิม",
+                  "detail": "ตั้งค่าเซิร์ฟเวอร์"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · AWS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS OpsWorks",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Managed Chef",
+                  "detail": "รัน recipe เดิม",
+                  "via": "recipe ที่ใช้"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เซิร์ฟเวอร์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 instances",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เซิร์ฟเวอร์บน AWS",
+                  "detail": "ตั้งค่าอัตโนมัติ"
+                }
+              ],
+              "tag": "ผลลัพธ์"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "recipe ถูกส่งให้ OpsWorks",
+        "OpsWorks ตั้งค่าเซิร์ฟเวอร์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ใช้ Chef เดิมและลดภาระการดูแล → OpsWorks (Replatform) ไม่ใช่ Elastic Beanstalk หรือ AWS Config",
+    "references": [
+      {
+        "label": "AWS Systems Manager (configuration management)",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html"
+      },
+      {
+        "label": "AWS Systems Manager (configuration management)",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html"
+      },
+      {
+        "label": "What is AWS Elastic Beanstalk?",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Chef",
+      "on-premises data center",
+      "AWS OpsWorks",
+      "AWS Elastic Beanstalk",
+      "AWS Config",
+      "replatform",
+      "rehost",
+      "operational overhead"
+    ],
+    "format": 2
+  },
+  "584": {
+    "stemTh": "บริษัทต้องการใช้ SharePoint สำหรับแพลตฟอร์ม content และ collaboration พร้อมฟังก์ชัน document และ records management บริษัทต้องการ AWS Direct Connect เชื่อม AWS Cloud กับเครือข่ายองค์กรภายใน โดยใช้ AWS Storage Gateway เพื่อให้ตอบ performance benchmark เช่น response ภายใน 3 วินาทีสำหรับการส่งเอกสารขนาดเล็ก บริษัทต้องการให้ DNS query สำหรับทรัพยากรใน on-premises resolve จาก AWS VPC ได้ และ DNS query สำหรับทรัพยากรใน AWS VPC resolve จาก on-premises ได้เช่นกัน\nในฐานะ Solutions Architect Professional ตัวเลือกใดควรแนะนำ? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **universal endpoint** บน **Route** 53 **Resolver** แล้ว **Route** 53 **Resolver** รับและส่งต่อ **query** ไปยัง **resolver** ใน **on-premises** ผ่าน **endpoint** นี้",
+      "B": "สร้าง **outbound endpoint** บน **Route** 53 **Resolver** แล้ว **Route** 53 **Resolver** ส่งต่อ **query** แบบมีเงื่อนไขไปยัง **resolver** ใน **on-premises** ผ่าน **endpoint** นี้",
+      "C": "สร้าง **inbound endpoint** บน **Route** 53 **Resolver** แล้ว **Route** 53 **Resolver** ส่งต่อ **query** แบบมีเงื่อนไขไปยัง **resolver** ใน **on-premises** ผ่าน **endpoint** นี้",
+      "D": "สร้าง **inbound endpoint** บน **Route** 53 **Resolver** แล้ว **DNS resolver** ใน **on-premises** ส่งต่อ **DNS query** มายัง **Route** 53 **Resolver** ผ่าน **endpoint** นี้",
+      "E": "สร้าง **outbound endpoint** บน **Route** 53 **Resolver** แล้ว **DNS resolver** ใน **on-premises** ส่งต่อ **DNS query** มายัง **Route** 53 **Resolver** ผ่าน **endpoint** นี้"
+    },
+    "answerTh": "คำตอบ **B** และ **D** — **outbound endpoint** พร้อม **forwarding rule** ทำให้ **Route** 53 **Resolver** ส่ง **query** ของโดเมน **on-premises** ไปยัง **resolver** ของ **on-premises** (**B**) และ **inbound endpoint** ทำให้ **resolver** ใน **on-premises** ส่ง **query** ของ **AWS** มายัง **Route** 53 **Resolver** ได้ (**D**) รวมกันจึงให้ **resolve** สองทาง",
+    "distractorsTh": {
+      "A": "**Route** 53 **Resolver** ไม่มี **universal endpoint** ที่ทำหน้าที่สองทิศทางในตัวเดียว",
+      "C": "**inbound endpoint** รับ **query** จากเครือข่ายภายนอกเข้ามา แต่ไม่ได้ส่งต่อ **query** ออกไปยัง **on-premises** ซึ่งเป็นหน้าที่ของ **outbound**",
+      "E": "**outbound endpoint** ส่ง **query** ออกจาก **AWS** ไม่ได้รับ **query** จาก **on-premises** ซึ่งเป็นหน้าที่ของ **inbound**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Route** 53 **Resolver inbound endpoint** → **on-premises** ส่ง **query** เข้า **AWS**\n• **Route** 53 **Resolver outbound endpoint** → **AWS** ส่ง **query** ออกไป **on-premises**\n• **Forwarding rule** → กำหนดโดเมนที่ส่งต่อ\n• **SharePoint** + **Storage Gateway** → บริบทของโจทย์\n• ตัวหลอก: **universal endpoint**, **inbound/outbound** สลับหน้าที่",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53 Resolver",
+        "meaning": "DNS resolver ที่รองรับการ resolve ระหว่าง VPC กับ on-premises"
+      },
+      {
+        "term": "Inbound endpoint",
+        "meaning": "endpoint ที่รับ DNS query จากภายนอกเข้ามาใน VPC"
+      },
+      {
+        "term": "Outbound endpoint",
+        "meaning": "endpoint ที่ส่ง DNS query ออกจาก VPC ไปยังเครือข่ายภายนอก"
+      },
+      {
+        "term": "Conditional forwarding",
+        "meaning": "การส่งต่อ query ตามโดเมนที่กำหนด"
+      },
+      {
+        "term": "Forwarding rule",
+        "meaning": "กฎกำหนดโดเมนและปลายทางที่ส่งต่อ"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก on-premises ไป AWS"
+      },
+      {
+        "term": "AWS Storage Gateway",
+        "meaning": "gateway ที่เชื่อม on-premises กับ storage ของ AWS"
+      },
+      {
+        "term": "SharePoint",
+        "meaning": "แพลตฟอร์ม content และ collaboration"
+      },
+      {
+        "term": "DNS resolver (on-premises)",
+        "meaning": "resolver ของ DNS ภายในองค์กร"
+      }
+    ],
+    "overviewTh": "การ resolve DNS สองทาง:\n1) inbound endpoint ให้ on-premises resolve ชื่อใน VPC\n2) outbound endpoint พร้อม forwarding rule ให้ VPC resolve ชื่อใน on-premises\n3) ทั้งสองทิศทางทำงานผ่าน Direct Connect",
+    "overviewFlow": [
+      "on-premises ส่ง query เข้า inbound endpoint",
+      "outbound ส่ง query ของ on-premises ออก",
+      "resolve ทั้งสองทิศทาง",
+      "ผ่าน Direct Connect"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เครือข่ายองค์กร",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DNS resolver ภายใน",
+                  "detail": "resolve ชื่อ on-premises"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Route 53 Resolver",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Route 53 Resolver",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Inbound endpoint",
+                  "detail": "รับ query จาก on-premises",
+                  "via": "query เข้า"
+                },
+                {
+                  "title": "Outbound endpoint",
+                  "detail": "ส่ง query ไป on-premises ตาม forwarding rule",
+                  "via": "query ออก"
+                }
+              ],
+              "tag": "ตามคำตอบ B, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ชื่อใน VPC",
+                  "detail": "resolve จาก on-premises"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "on-premises ส่ง query เข้า inbound endpoint",
+        "outbound endpoint ส่ง query ไป resolver ของ on-premises"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "DNS สองทางระหว่าง VPC กับ on-premises → inbound endpoint (on-prem → AWS) + outbound endpoint พร้อม forwarding rule (AWS → on-prem)",
+    "references": [
+      {
+        "label": "Resolving DNS queries between VPCs and your network",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-overview-DSN-queries-to-vpc.html"
+      },
+      {
+        "label": "Forwarding outbound DNS queries to your network",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html"
+      },
+      {
+        "label": "Route 53 Resolver endpoints",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "SharePoint",
+      "AWS Direct Connect",
+      "AWS Storage Gateway",
+      "Route 53 Resolver",
+      "inbound endpoint",
+      "outbound endpoint",
+      "universal endpoint",
+      "conditionally forward"
+    ],
+    "format": 2
+  },
+  "585": {
+    "stemTh": "บริษัท internet television network ใช้ AWS สำหรับ analytics, recommendation engine และ video transcoding เพื่อ monitor และ optimize เครือข่าย วิศวกรพัฒนาโซลูชันรับ เสริม และวิเคราะห์ VPC flow logs ซึ่งมีหลาย TB ต่อวัน VPC flow logs ถูกส่งเข้า Kinesis Data Streams ซึ่งเป็น source ของ Firehose delivery stream วิศวกรตั้ง Kinesis Agent ให้ส่ง VPC flow logs จากอุปกรณ์เครือข่ายอีกชุดไปยัง Firehose delivery stream เดียวกัน แต่พบว่าข้อมูลไม่ถึง Firehose ตามที่คาด\nในฐานะ Solutions Architect Professional ตัวเลือกใดเป็นสาเหตุที่น่าจะเป็นไปได้มากที่สุด?",
+    "optionsTh": {
+      "A": "**Kinesis Agent** ไม่สามารถเขียนเข้า **Kinesis Firehose** ที่ **delivery stream** มี **source** ตั้งเป็น **Kinesis Data Streams** อยู่แล้ว",
+      "B": "ข้อมูลที่ **Kinesis Agent** ส่งหายเพราะข้อผิดพลาดของการตั้งค่า",
+      "C": "**Kinesis Firehose delivery stream** ถึงขีดจำกัดและต้องขยายด้วยมือ",
+      "D": "**Kinesis Agent** เขียนได้เฉพาะ **Kinesis Data Streams** ไม่สามารถเขียนไป **Kinesis Firehose** ได้"
+    },
+    "answerTh": "คำตอบ **A** — เมื่อ **delivery stream** ใช้ **Kinesis Data Streams** เป็น **source** การเขียนโดยตรงจาก **Kinesis Agent** ไม่รองรับ จึงไม่มีข้อมูลเข้า **Firehose** เป็นสาเหตุที่น่าจะเป็นไปได้มากที่สุดตามเฉลย ควรใช้ **delivery stream** แบบ **Direct PUT** สำหรับ **agent**",
+    "distractorsTh": {
+      "B": "ไม่มีหลักฐานว่าเป็นข้อผิดพลาดของการตั้งค่า และสาเหตุหลักคือ **source** ของ **delivery stream** ที่ไม่รองรับ",
+      "C": "**delivery stream** ยังไม่ถึงขีดจำกัด และปัญหาเกิดจากการตั้งค่า **source** ไม่ใช่โควตา",
+      "D": "**Kinesis Agent** เขียนไป **Firehose** ได้โดยตรงในสถานการณ์ที่ **delivery stream** เป็น **Direct PUT**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Kinesis Agent** → เครื่องมือส่ง **log** ไปยัง **Kinesis**\n• **Firehose delivery stream** → ส่งข้อมูลไปปลายทาง\n• **Kinesis Data Streams source** → ทำให้ **Agent** เขียนตรงไม่ได้\n• **Direct PUT** → **source** ที่ **Agent** ใช้ได้\n• ตัวหลอก: **Agent** เขียนได้เฉพาะ **KDS**, โควตา, ข้อผิดพลาดการตั้งค่า",
+    "sourceGlossaryTh": [
+      {
+        "term": "VPC flow logs",
+        "meaning": "บันทึกทราฟฟิก IP ของ VPC"
+      },
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "บริการสตรีมข้อมูล real-time"
+      },
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งสตรีมไปปลายทาง"
+      },
+      {
+        "term": "Kinesis Agent",
+        "meaning": "เครื่องมือส่ง log จากเครื่องไปยัง Kinesis"
+      },
+      {
+        "term": "Delivery stream source",
+        "meaning": "แหล่งข้อมูลของ Firehose เช่น KDS หรือ Direct PUT"
+      },
+      {
+        "term": "Direct PUT",
+        "meaning": "การเขียนข้อมูลตรงเข้า Firehose"
+      },
+      {
+        "term": "Data ingestion",
+        "meaning": "การนำข้อมูลเข้าสู่ระบบ"
+      },
+      {
+        "term": "Network devices",
+        "meaning": "อุปกรณ์เครือข่ายที่สร้าง log"
+      },
+      {
+        "term": "Throughput quota",
+        "meaning": "โควตาปริมาณข้อมูลที่ระบบรับได้"
+      }
+    ],
+    "overviewTh": "สาเหตุที่น่าจะเป็น:\n1) delivery stream รับ source จาก Kinesis Data Streams\n2) Kinesis Agent ไม่สามารถเขียนตรงเข้า delivery stream แบบนี้\n3) ข้อมูลจาก agent จึงไม่ถึง Firehose\n4) แก้โดยใช้ delivery stream แบบ Direct PUT สำหรับ agent",
+    "overviewFlow": [
+      "KDS เป็น source ของ Firehose",
+      "Kinesis Agent เขียนตรงไม่ได้",
+      "ข้อมูลไม่ถึง Firehose",
+      "ใช้ Direct PUT แก้"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อุปกรณ์เครือข่าย",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VPC flow logs",
+                  "detail": "หลาย TB ต่อวัน"
+                },
+                {
+                  "title": "Kinesis Agent",
+                  "detail": "ส่งข้อมูลชุดที่สอง",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Kinesis",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Kinesis Data Streams",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "KDS",
+                  "detail": "เป็น source ของ Firehose",
+                  "via": "ข้อมูลจาก KDS"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "Firehose delivery stream",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Delivery stream",
+                  "detail": "รับจาก KDS ไม่รับจาก Agent",
+                  "via": "ข้อมูลที่ไม่ถึง"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ปลายทาง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ปลายทางของ Firehose",
+                  "detail": "รับข้อมูลที่ผ่าน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "KDS ส่งข้อมูลเข้า Firehose",
+        "Kinesis Agent ส่งไม่ถึง Firehose"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Kinesis Agent เขียนเข้า Firehose ไม่ได้เมื่อ source เป็น Kinesis Data Streams → ใช้ delivery stream แบบ Direct PUT สำหรับ agent",
+    "references": [
+      {
+        "label": "Writing to Amazon Data Firehose using Kinesis Agent",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-agents.html"
+      },
+      {
+        "label": "Sending data to a Firehose delivery stream using Kinesis Data Streams",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html"
+      },
+      {
+        "label": "What is Amazon Data Firehose?",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "VPC flow logs",
+      "Kinesis Data Streams",
+      "Kinesis Firehose",
+      "Kinesis Agent",
+      "delivery stream"
+    ],
+    "format": 2
+  },
+  "586": {
+    "stemTh": "บริษัท digital media ต้องการใช้ AWS CloudFront จัดการเนื้อหา อันดับแรก ให้เฉพาะผู้ใช้ใหม่ที่จ่ายค่าสมาชิกรายปีเท่านั้นดาวน์โหลดไฟล์ติดตั้งแอป อันดับที่สอง ให้เฉพาะสมาชิกดูไฟล์ใน members' area\nในฐานะ Solutions Architect Professional ตัวเลือกใดควรแนะนำเพื่อส่งเนื้อหาจำกัดให้ผู้ใช้จริง? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **CloudFront signed URL** เพื่อจำกัดการเข้าถึงไฟล์ติดตั้งแอป",
+      "B": "บังคับให้ใช้ **HTTPS** ระหว่าง **CloudFront** กับ **S3 origin**",
+      "C": "ใช้ **CloudFront signed cookies** เพื่อจำกัดการเข้าถึงไฟล์ทั้งหมดใน **members' area**",
+      "D": "ใช้ **CloudFront signed cookies** เพื่อจำกัดการเข้าถึงไฟล์ติดตั้งแอป",
+      "E": "ใช้ **CloudFront signed URL** เพื่อจำกัดการเข้าถึงไฟล์ทั้งหมดใน **members' area**"
+    },
+    "answerTh": "คำตอบ **A** และ **C** — **signed URL** เหมาะกับไฟล์เดี่ยวอย่างไฟล์ติดตั้งที่ต้องควบคุมการดาวน์โหลดรายไฟล์ (**A**) และ **signed cookies** เหมาะกับหลายไฟล์ที่อยู่ใต้ **path** เดียวกันอย่าง **members' area** ที่ให้เฉพาะสมาชิกเข้าถึง (**C**)",
+    "distractorsTh": {
+      "B": "**HTTPS** ระหว่าง **CloudFront** กับ **origin** เป็นการเข้ารหัสการเชื่อมต่อ แต่ไม่ได้จำกัดว่าใครเข้าถึงไฟล์ได้",
+      "D": "**signed cookies** ใช้กับหลายไฟล์ได้ดีกว่าไฟล์เดี่ยว และคำตอบ **A** ที่ใช้ **signed URL** สำหรับไฟล์เดี่ยวเหมาะกว่า",
+      "E": "**signed URL** เหมาะกับไฟล์แต่ละไฟล์ การจำกัดทั้ง **members' area** ด้วย **URL** ทีละไฟล์ทำได้ยากกว่า **cookies**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Signed URL** → สิทธิ์เข้าถึงไฟล์เดี่ยวหรือไม่กี่ไฟล์\n• **Signed cookie** → สิทธิ์เข้าถึงหลายไฟล์พร้อมกัน\n• **Members' area** → เนื้อหาหลายไฟล์ใต้ **path** เดียว\n• **HTTPS origin** → ไม่ใช่การควบคุมสิทธิ์\n• ตัวหลอก: **cookie** กับไฟล์เดี่ยว, **URL** กับ **members' area**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ส่งเนื้อหาจาก edge location"
+      },
+      {
+        "term": "Signed URL",
+        "meaning": "URL ที่มีสิทธิ์และวันหมดอายุในตัว"
+      },
+      {
+        "term": "Signed cookie",
+        "meaning": "cookie ที่ให้สิทธิ์เข้าถึงหลายไฟล์"
+      },
+      {
+        "term": "Restricted content",
+        "meaning": "เนื้อหาที่เข้าถึงได้เฉพาะผู้มีสิทธิ์"
+      },
+      {
+        "term": "Members' area",
+        "meaning": "ส่วนของเว็บสำหรับสมาชิกที่จ่ายค่าสมาชิก"
+      },
+      {
+        "term": "Installation file",
+        "meaning": "ไฟล์ติดตั้งแอปที่ผู้ใช้ดาวน์โหลด"
+      },
+      {
+        "term": "HTTPS origin connection",
+        "meaning": "การเข้ารหัสระหว่าง CloudFront กับ origin"
+      },
+      {
+        "term": "Amazon S3 origin",
+        "meaning": "bucket ที่เป็นต้นทางของเนื้อหา"
+      },
+      {
+        "term": "Bona fide users",
+        "meaning": "ผู้ใช้ที่ได้รับอนุญาตจริง"
+      }
+    ],
+    "overviewTh": "การควบคุมการเข้าถึงสองส่วน:\n1) ไฟล์ติดตั้งเดี่ยว ใช้ signed URL ให้เฉพาะผู้ซื้อดาวน์โหลด\n2) members' area หลายไฟล์ ใช้ signed cookie ให้เฉพาะสมาชิกเข้าถึง",
+    "overviewFlow": [
+      "ตรวจสิทธิ์ผู้ใช้",
+      "ออก signed URL สำหรับไฟล์เดี่ยว",
+      "ออก signed cookie สำหรับ members' area",
+      "CloudFront ตรวจสิทธิ์ก่อนส่งไฟล์"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ซื้อและสมาชิก",
+                  "detail": "ขอเนื้อหา"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · CloudFront",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "การควบคุมสิทธิ์",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Signed URL",
+                  "detail": "ไฟล์ติดตั้งเดี่ยว",
+                  "via": "URL ที่ลงนาม"
+                },
+                {
+                  "title": "Signed cookie",
+                  "detail": "members' area หลายไฟล์",
+                  "via": "cookie ที่ลงนาม"
+                }
+              ],
+              "tag": "ตามคำตอบ A, C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 origin",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์เนื้อหา",
+                  "detail": "ส่งเมื่อสิทธิ์ผ่าน"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้เข้าถึงด้วย URL หรือ cookie ที่ลงนาม",
+        "CloudFront ดึงไฟล์จาก origin เมื่อผ่านสิทธิ์"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ไฟล์เดี่ยว → signed URL · หลายไฟล์ใต้ path (members' area) → signed cookies",
+    "references": [
+      {
+        "label": "Serving private content with signed URLs and signed cookies",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PrivateContent.html"
+      },
+      {
+        "label": "Choosing between signed URLs and signed cookies",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html"
+      },
+      {
+        "label": "Requiring HTTPS for communication between CloudFront and your origin",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-origin.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Cloudfront",
+      "annual subscription fee",
+      "application installation file",
+      "members' area",
+      "CloudFront signed URLs",
+      "CloudFront signed cookies",
+      "HTTPS",
+      "S3 origin"
+    ],
+    "format": 2
+  },
+  "587": {
+    "stemTh": "บริษัท analytics ต้องการใช้ ElastiCache for Redis แบบ cluster mode เพื่อเพิ่มประสิทธิภาพและ scalability ให้สถาปัตยกรรม two-tier ที่มีอยู่ ElastiCache listen ที่พอร์ต 6379 บริษัทจ้างคุณซึ่งเป็น AWS Certified Solutions Architect Professional เพื่อสร้างโซลูชันที่ปลอดภัยให้ข้อมูลใน cache ได้รับการป้องกันจากการเข้าถึงที่ไม่ได้รับอนุญาต\nขั้นตอนใดตอบข้อกำหนดนี้? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "ตั้ง **security group** ของ **ElastiCache** ให้มีกฎที่อนุญาต **inbound traffic** จาก **cluster** เองและจาก **client** ของ **cluster** บนพอร์ต 6379",
+      "B": "เปิด **CloudTrail** เพื่อ **monitor API call** ของ **ElastiCache cluster**",
+      "C": "ตั้ง **ElastiCache cluster** ให้มีการเข้ารหัสทั้ง **in-transit** และ **at-rest**",
+      "D": "ตั้ง **security group** ของ **ElastiCache** ให้มีกฎที่อนุญาต **outbound traffic** ไปยัง **client** ของ **cluster** บนพอร์ต 6379",
+      "E": "สร้าง **cluster** พร้อม **parameter auth-token** และให้แน่ใจว่า **parameter** นี้ถูกใส่ในทุกคำสั่งที่ส่งไป **cluster** หลังจากนั้น",
+      "F": "เปิด **CloudWatch Logs** เพื่อ **monitor credential** ด้านความปลอดภัยของ **ElastiCache cluster**"
+    },
+    "answerTh": "คำตอบ **A**, **C** และ **E** — **security group** ที่อนุญาต **inbound** บนพอร์ต 6379 จาก **client** และ **cluster** เองจำกัดการเข้าถึงเครือข่าย (**A**), การเข้ารหัส **in-transit** และ **at-rest** ป้องกันข้อมูลทั้งระหว่างทางและบนดิสก์ (**C**), และ **auth token** บังคับให้ **client** ยืนยันตัวตนก่อนใช้ **cluster** (**E**)",
+    "distractorsTh": {
+      "B": "**CloudTrail** บันทึก **API call** ซึ่งช่วย **audit** แต่ไม่ได้ป้องกันการเข้าถึงข้อมูลใน **cache**",
+      "D": "**outbound rule** ไม่ได้ควบคุมว่าใครเข้า **cluster** ได้ การจำกัดคือ **inbound rule**",
+      "F": "**CloudWatch Logs** ช่วย **monitor** แต่ไม่ได้ป้องกันข้อมูลหรือ **credential** โดยตรง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Security group inbound** → จำกัดการเข้าถึงพอร์ต 6379\n• **Encryption in-transit** / **at-rest** → ป้องกันข้อมูล\n• **Auth token** (**Redis AUTH**) → ยืนยันตัวตนก่อนใช้ **cluster**\n• **CloudTrail** / **CloudWatch Logs** → **audit** และ **monitor**\n• ตัวหลอก: **outbound rule**, การ **monitor** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon ElastiCache for Redis",
+        "meaning": "บริการ in-memory cache แบบ managed"
+      },
+      {
+        "term": "Cluster mode",
+        "meaning": "การกระจายข้อมูลข้าม shard ของ Redis"
+      },
+      {
+        "term": "Port 6379",
+        "meaning": "พอร์ตมาตรฐานของ Redis"
+      },
+      {
+        "term": "Security group inbound rule",
+        "meaning": "กฎควบคุมทราฟฟิกที่เข้า resource"
+      },
+      {
+        "term": "Encryption in transit",
+        "meaning": "การเข้ารหัสข้อมูลระหว่างการส่ง"
+      },
+      {
+        "term": "Encryption at rest",
+        "meaning": "การเข้ารหัสข้อมูลที่เก็บไว้"
+      },
+      {
+        "term": "Auth token",
+        "meaning": "รหัสยืนยันตัวตนสำหรับ Redis"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการบันทึก API call เพื่อ audit"
+      },
+      {
+        "term": "Amazon CloudWatch Logs",
+        "meaning": "ที่เก็บและค้น log"
+      }
+    ],
+    "overviewTh": "ความปลอดภัยสามชั้น:\n1) security group อนุญาตเฉพาะ inbound พอร์ต 6379 จากผู้ที่ต้องการ\n2) เข้ารหัสข้อมูลทั้ง in-transit และ at-rest\n3) auth token บังคับยืนยันตัวตนทุกคำสั่ง",
+    "overviewFlow": [
+      "security group จำกัดเครือข่าย",
+      "เข้ารหัสข้อมูล",
+      "auth token ยืนยันตัวตน",
+      "cluster ได้รับการป้องกัน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Client",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปชั้นสอง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Client",
+                  "detail": "เชื่อมต่อพอร์ต 6379"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ควบคุม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Security group",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Inbound 6379",
+                  "detail": "อนุญาตจาก client",
+                  "via": "การเชื่อมต่อที่อนุญาต"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "ElastiCache cluster",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Encryption + auth token",
+                  "detail": "ป้องกันข้อมูลและสิทธิ์",
+                  "via": "ข้อมูลที่เข้ารหัส"
+                }
+              ],
+              "tag": "ตามคำตอบ C, E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Monitoring",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudTrail / CloudWatch",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บันทึก API และ log",
+                  "detail": "ช่วย audit"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "client เชื่อมผ่าน security group",
+        "cluster ตรวจสิทธิ์และเข้ารหัสข้อมูล"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ป้องกัน ElastiCache Redis → inbound SG พอร์ต 6379 + เข้ารหัส in-transit/at-rest + auth token (CloudTrail/Logs ไม่ได้ป้องกันข้อมูล)",
+    "references": [
+      {
+        "label": "Security in ElastiCache for Redis",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/security.html"
+      },
+      {
+        "label": "Authenticating users with Redis AUTH",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/auth.html"
+      },
+      {
+        "label": "Encryption in transit for ElastiCache for Redis",
+        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/in-transit-encryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "ElastiCache for Redis",
+      "cluster mode",
+      "port 6379",
+      "two-tier application architecture",
+      "in-transit",
+      "at-rest encryption",
+      "auth-token",
+      "security group",
+      "CloudTrail",
+      "CloudWatch Logs"
+    ],
+    "format": 2
+  },
+  "588": {
+    "stemTh": "บริษัท digital marketing ใช้ S3 เก็บ artifact ที่ควรเข้าถึงได้เฉพาะ EC2 instance ใน private VPC ทีม security กังวลว่าสมาชิกทีมที่เข้าถึง instance นี้อาจสร้าง EC2 instance ใน VPC อื่นเพื่อเข้าถึง artifact เหล่านี้\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดควรแนะนำเพื่อป้องกันการเข้าถึงที่ไม่ได้รับอนุญาต?",
+    "optionsTh": {
+      "A": "ตั้ง **S3 VPC endpoint** และสร้าง **S3 bucket policy** ให้อนุญาตการเข้าถึงเฉพาะจาก **VPC endpoint** นี้",
+      "B": "ตั้ง **security group** ที่จำกัดสูงให้ **EC2 instance** และสร้าง **S3 bucket policy** ให้อนุญาตการเข้าถึงเฉพาะจาก **security group** นี้",
+      "C": "แนบ **Elastic IP** ให้ **EC2 instance** และสร้าง **S3 bucket policy** ให้อนุญาตการเข้าถึงเฉพาะจาก **Elastic IP** นี้",
+      "D": "ตั้ง **IAM role** ที่อนุญาตเข้าถึง **artifact** ใน **S3** และสร้าง **S3 bucket policy** ให้อนุญาตการเข้าถึงเฉพาะจาก **role** นี้ที่แนบกับ **instance profile**"
+    },
+    "answerTh": "คำตอบ **A** — **VPC endpoint** ของ **S3** ทำให้คำขอจาก **private VPC** ผ่าน **endpoint** ที่มีตัวระบุ และ **bucket policy** ที่อนุญาตเฉพาะจาก **endpoint** นี้ (**aws:SourceVpce**) ปฏิเสธคำขอจาก **VPC** อื่นแม้มี **credential** ที่ถูกต้อง จึงปิดช่องทางที่ผู้ดูแลจะสร้าง **instance** ใน **VPC** อื่น",
+    "distractorsTh": {
+      "B": "**security group** ทำงานกับ **traffic** ของ **instance** ใน **VPC** และ **bucket policy** ไม่สามารถอ้างอิง **security group** ได้ จึงไม่ให้การควบคุมตามที่ต้องการ",
+      "C": "**Elastic IP** เป็นที่อยู่ที่เปลี่ยนได้และ **bucket policy** ไม่ได้ใช้ **IP** ของ **instance** เป็นเงื่อนไขที่ปลอดภัยสำหรับการจำกัด **VPC**",
+      "D": "**IAM role** ที่อนุญาตอาจถูกใช้จาก **VPC** อื่นด้วย **credential** เดียวกัน **bucket policy** ที่อ้าง **role** จึงไม่จำกัดตาม **network path**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 VPC endpoint** → เส้นทางส่วนตัวจาก **VPC** ไป **S3**\n• **aws:SourceVpce** → เงื่อนไข **bucket policy** ที่จำกัดตาม **endpoint**\n• **Bucket policy** → ควบคุมการเข้าถึงที่ **bucket**\n• **Security group** / **Elastic IP** / **IAM role** → ไม่ใช่การจำกัด **network path** ที่เชื่อถือได้\n• ตัวหลอก: **security group**, **Elastic IP**, **IAM role** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage สำหรับเก็บ artifact"
+      },
+      {
+        "term": "Private VPC",
+        "meaning": "VPC ที่ไม่มีเส้นทางตรงออกอินเทอร์เน็ต"
+      },
+      {
+        "term": "S3 VPC endpoint (gateway)",
+        "meaning": "endpoint ที่ให้ VPC เข้าถึง S3 ผ่าน route table"
+      },
+      {
+        "term": "S3 bucket policy",
+        "meaning": "นโยบาย resource-based ที่กำหนดสิทธิ์ของ bucket"
+      },
+      {
+        "term": "aws:SourceVpce",
+        "meaning": "condition key ที่ระบุ VPC endpoint ต้นทาง"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ระดับ instance"
+      },
+      {
+        "term": "Elastic IP",
+        "meaning": "IP สาธารณะคงที่ของ AWS"
+      },
+      {
+        "term": "IAM role / instance profile",
+        "meaning": "ตัวตนที่ EC2 ใช้เพื่อเรียก API"
+      },
+      {
+        "term": "Unauthorized access",
+        "meaning": "การเข้าถึงที่ไม่ได้รับอนุญาต"
+      }
+    ],
+    "overviewTh": "การจำกัดการเข้าถึง artifact:\n1) สร้าง S3 VPC endpoint ใน private VPC\n2) ตั้ง bucket policy ให้อนุญาตเฉพาะเมื่อ aws:SourceVpce ตรงกับ endpoint นี้\n3) คำขอจาก VPC อื่นถูกปฏิเสธแม้มี credential",
+    "overviewFlow": [
+      "EC2 ใน private VPC",
+      "ผ่าน S3 VPC endpoint",
+      "bucket policy ตรวจ aws:SourceVpce",
+      "VPC อื่นถูกปฏิเสธ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · VPC ที่อนุญาต",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Private VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 instance",
+                  "detail": "ต้องเข้าถึง artifact"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Endpoint",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 VPC endpoint",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Gateway endpoint",
+                  "detail": "เส้นทางส่วนตัวไป S3",
+                  "via": "คำขอจาก VPC"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bucket policy",
+                  "detail": "อนุญาตเฉพาะจาก endpoint",
+                  "via": "ตรวจ aws:SourceVpce"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอจาก EC2 ผ่าน endpoint",
+        "bucket policy อนุญาตเฉพาะ endpoint นี้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "จำกัด S3 ให้เข้าได้เฉพาะจาก VPC เดียว → S3 VPC endpoint + bucket policy (aws:SourceVpce) ไม่ใช่ SG, Elastic IP หรือ IAM role อย่างเดียว",
+    "references": [
+      {
+        "label": "Restrict access to a VPC endpoint with a bucket policy",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policy-vpce.html"
+      },
+      {
+        "label": "Gateway VPC endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "Using VPC endpoint policies with S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "S3",
+      "private VPC",
+      "EC2 instances",
+      "another VPC",
+      "security group",
+      "Elastic IP",
+      "VPC endpoint",
+      "IAM role",
+      "instance profile"
+    ],
+    "format": 2
+  },
+  "589": {
+    "stemTh": "บริษัท social media กำลังสร้าง index ด้วย ElasticSearch สำหรับไฟล์ทั้งหมดใน S3 เพื่อสร้าง index ต้องอ่านเพียง 250 byte แรกของแต่ละ object ซึ่งมีข้อมูล metadata ของเนื้อหาไฟล์ มีไฟล์มากกว่า 100,000 ไฟล์ รวมประมาณ 50 TB\nในฐานะ Solutions Architect Professional โซลูชันใดสร้าง index นี้ได้อย่างมีประสิทธิภาพที่สุด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ฟีเจอร์ **Import** ของ **ElasticSearch** โหลดข้อมูลทั้งหมดจาก **S3** เข้า **ElasticSearch** แล้ว **ElasticSearch** จะสร้าง **index** เอง",
+      "B": "สร้างแอปพลิเคชันที่ใช้พารามิเตอร์ **S3 Select ScanRange** เพื่อดึง 250 **byte** แรก แล้วเก็บข้อมูลนั้นใน **ElasticSearch**",
+      "C": "สร้างแอปพลิเคชันที่ไล่ดู **S3 bucket** ส่ง **Byte Range Fetch** เพื่อดึง 250 **byte** แรกของแต่ละไฟล์ แล้วเก็บข้อมูลนั้นใน **ElasticSearch**",
+      "D": "สร้างแอปพลิเคชันที่ไล่ดู **S3 bucket** อ่านทั้งไฟล์ทีละไฟล์ ดึง 250 **byte** แรก แล้วเก็บข้อมูลนั้นใน **ElasticSearch**",
+      "E": "ใช้ **Database Migration Service** โหลดข้อมูลทั้งหมดจาก **S3** เข้า **ElasticSearch** แล้ว **ElasticSearch** จะสร้าง **index** เอง"
+    },
+    "answerTh": "คำตอบ **B** และ **C** ตามเฉลยต้นทาง — **Byte Range Fetch** (**C**) ดึงเฉพาะช่วง **byte** ที่ต้องการโดยไม่โหลดทั้งไฟล์ ซึ่งประหยัดมาก ส่วน **B** ระบุ **S3 Select ScanRange** ซึ่งเอกสารกำหนดให้ใช้กับไฟล์ **CSV**, **JSON** หรือ **Parquet** จึงควรตรวจสอบก่อนใช้จริง ตัวเลือก **A** และ **E** โหลดข้อมูลทั้งหมด และ **D** อ่านทั้งไฟล์",
+    "distractorsTh": {
+      "A": "การ **import** ทั้งหมดทำให้ต้องส่งข้อมูล 50 **TB** และ **ElasticSearch** ไม่ได้สร้าง **index** จากไฟล์ **S3** เอง",
+      "D": "การอ่านทั้งไฟล์ทีละไฟล์ทำให้ดาวน์โหลดข้อมูลเกินความจำเป็นอย่างมาก",
+      "E": "**DMS** ไม่ได้ออกแบบมาสร้าง **index** ของไฟล์ใน **S3** และโหลดข้อมูลทั้งหมดซึ่งไม่มีประสิทธิภาพ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Byte Range Fetch** → ดึงเฉพาะช่วง **byte** ด้วย **header Range**\n• **S3 Select ScanRange** → เลือกช่วงข้อมูลในไฟล์ **CSV/JSON/Parquet**\n• **ElasticSearch index** → ค้นหา **metadata**\n• 50 **TB** → ขนาดข้อมูลที่หลีกเลี่ยงการโหลดทั้งหมด\n• ตัวหลอก: **import** ทั้งหมด, **DMS**, อ่านทั้งไฟล์",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage ที่เก็บไฟล์ทั้งหมด"
+      },
+      {
+        "term": "Byte Range Fetch",
+        "meaning": "การดึงช่วง byte ของ object ด้วย HTTP Range header"
+      },
+      {
+        "term": "HTTP Range header",
+        "meaning": "header ที่ระบุช่วง byte ที่ต้องการ"
+      },
+      {
+        "term": "S3 Select",
+        "meaning": "การ query ข้อมูลภายใน object บางชนิด"
+      },
+      {
+        "term": "ScanRange",
+        "meaning": "พารามิเตอร์ของ S3 Select ที่กำหนดช่วงที่สแกน"
+      },
+      {
+        "term": "ElasticSearch",
+        "meaning": "เอนจินค้นหาและทำ index ข้อความ"
+      },
+      {
+        "term": "Metadata",
+        "meaning": "ข้อมูลอธิบายไฟล์ เช่น header ของเนื้อหา"
+      },
+      {
+        "term": "Database Migration Service",
+        "meaning": "บริการย้ายข้อมูลระหว่างฐานข้อมูล"
+      },
+      {
+        "term": "Index",
+        "meaning": "โครงสร้างที่ช่วยค้นหาข้อมูลได้เร็ว"
+      }
+    ],
+    "overviewTh": "การสร้าง index อย่างประหยัด:\n1) ไล่ดูรายการ object ใน S3\n2) ส่ง Byte Range Fetch ดึงเฉพาะ 250 byte แรกของแต่ละไฟล์\n3) เก็บ metadata ที่ได้ใน ElasticSearch\n4) หลีกเลี่ยงการโหลด 50 TB ทั้งหมด",
+    "overviewFlow": [
+      "ไล่ดู object ใน S3",
+      "Byte Range Fetch 0-249",
+      "เก็บ metadata ใน ElasticSearch",
+      "สร้าง index"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ที่มาของข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ 100,000+ ไฟล์",
+                  "detail": "รวม 50 TB"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การดึง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "แอปดึง metadata",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Byte Range Fetch",
+                  "detail": "ดึง 250 byte แรก",
+                  "via": "ช่วง byte ที่ต้องการ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Index",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ElasticSearch",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Index ของ metadata",
+                  "detail": "ค้นหาได้เร็ว"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปขอช่วง byte จาก S3",
+        "metadata ถูกเก็บเป็น index ใน ElasticSearch"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ต้องอ่านแค่หัวไฟล์ของข้อมูลจำนวนมาก → Byte Range Fetch (ไม่โหลดทั้งหมด)",
+    "sourceCaveatTh": "หมายเหตุ: เฉลยต้นทางระบุ B ด้วย แต่เอกสาร S3 Select ระบุว่า ScanRange ใช้กับ object ประเภท CSV, JSON และ Parquet ซึ่งไม่ครอบคลุมไฟล์ทั่วไป จึงควรตรวจกับ PDF ต้นฉบับและ REVIEW_QUEUE ก่อนยืนยัน",
+    "references": [
+      {
+        "label": "Downloading an object with a byte range (Amazon S3)",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance-guidelines.html"
+      },
+      {
+        "label": "Filtering and retrieving data using S3 Select",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/selecting-content-from-objects.html"
+      },
+      {
+        "label": "Amazon S3 byte-range fetches",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "ElasticSearch",
+      "S3",
+      "first 250 bytes",
+      "100,000 files",
+      "50 TB",
+      "Database Migration Service",
+      "S3 Select ScanRange",
+      "Byte Range Fetch"
+    ],
+    "format": 2
+  }
+}

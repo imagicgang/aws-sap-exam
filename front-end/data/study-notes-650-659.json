@@ -1,0 +1,1550 @@
+{
+  "650": {
+    "stemTh": "ทีมพัฒนาของบริษัทเกมมิ่งต้องลด latency และ jitter ในเกม ทีมต้องการให้ traffic จากผู้เล่นไปยัง AWS Region ที่ใกล้ที่สุดทางภูมิศาสตร์ เมื่อมี maintenance ใน Region ต้องส่ง traffic ไปยัง Region ที่ใกล้รองลงมาโดยไม่เปลี่ยน IP address ที่ผู้เล่นใช้เชื่อมต่อ\nในฐานะ AWS Certified Solutions Architect Professional คุณจะแนะนำโซลูชันใด?",
+    "optionsTh": {
+      "A": "ตั้ง **Route** 53 **geoproximity routing policy** เพื่อนำ **traffic** ไป **AWS Region** ที่ใกล้ที่สุด",
+      "B": "ตั้ง **AWS Global Accelerator** ไว้หน้าทุก **AWS Region**",
+      "C": "ตั้ง **CloudFront distribution** ไว้หน้าทุก **AWS Region**",
+      "D": "ตั้ง **Route** 53 **latency routing policy** เพื่อนำ **traffic** ไป **AWS Region** ที่ใกล้ที่สุด"
+    },
+    "answerTh": "คำตอบ **B** — **Global Accelerator** ให้ **static anycast IP** สองตัวที่ไม่เปลี่ยนแม้ **Region** มี **maintenance** และส่ง **traffic** ไป **Region** ที่ใกล้ที่สุดที่ยังทำงานได้ผ่าน **backbone** ของ **AWS** จึงลด **latency** และไม่ต้องเปลี่ยน **IP** ของผู้เล่น",
+    "distractorsTh": {
+      "A": "**geoproximity policy** ใช้ **DNS** ทำให้ **IP** ที่คืนค่าเปลี่ยนตาม **Region** และไม่ได้คงที่เมื่อ **failover**",
+      "C": "**CloudFront** เน้นการส่งเนื้อหา **HTTP** และไม่เหมาะกับการเชื่อมต่อเกมแบบเรียลไทม์ที่ต้องคง **IP**",
+      "D": "**latency policy** ก็อาศัย **DNS** จึงเปลี่ยน **IP** และไม่คงที่ตามข้อกำหนด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Global Accelerator** → **static IP** สองตัว ย้าย **Region** โดยไม่เปลี่ยน **IP**\n• **Route** 53 **policy** → อาศัย **DNS** และ **IP** เปลี่ยน\n• **Latency vs geoproximity** → เลือก **Region** จาก **DNS**\n• ตัวหลอก: **Route** 53 (**geo/latency**), **CloudFront**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการให้ static anycast IP และส่ง traffic ผ่าน backbone ของ AWS"
+      },
+      {
+        "term": "Static anycast IP",
+        "meaning": "IP คงที่ที่ประกาศจาก edge หลายแห่ง"
+      },
+      {
+        "term": "Route 53 geoproximity routing",
+        "meaning": "นโยบาย DNS ที่เลือก Region ตามตำแหน่ง"
+      },
+      {
+        "term": "Route 53 latency routing",
+        "meaning": "นโยบาย DNS ที่เลือก Region ตาม latency"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN สำหรับ HTTP เป็นหลัก"
+      },
+      {
+        "term": "Jitter",
+        "meaning": "ความแปรปรวนของ latency"
+      },
+      {
+        "term": "In-game latency",
+        "meaning": "ความหน่วงระหว่างผู้เล่นกับเซิร์ฟเวอร์เกม"
+      },
+      {
+        "term": "Maintenance failover",
+        "meaning": "การย้าย traffic ไป Region อื่นเมื่อมี maintenance"
+      },
+      {
+        "term": "Connection IP address",
+        "meaning": "IP ที่ผู้เล่นใช้ต่อกับบริการ"
+      }
+    ],
+    "overviewTh": "เกมที่คง IP และลด latency:\n1) Global Accelerator ให้ static IP สองตัว\n2) ส่งผู้เล่นไป Region ที่ใกล้และยังทำงานได้\n3) เมื่อ maintenance ย้ายไป Region ถัดไปโดยไม่เปลี่ยน IP",
+    "overviewFlow": [
+      "ผู้เล่นเชื่อม static IP",
+      "Global Accelerator เลือก Region",
+      "ส่งผ่าน backbone",
+      "failover เมื่อ maintenance"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้เล่น",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้เล่นทั่วโลก",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เชื่อมต่อ IP คงที่",
+                  "detail": "ลด latency"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Global Accelerator",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Global Accelerator",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Static anycast IP",
+                  "detail": "คงที่",
+                  "via": "การเชื่อมต่อ"
+                },
+                {
+                  "title": "Routing ผ่าน backbone",
+                  "detail": "เลือก Region ใกล้",
+                  "via": "traffic ที่ส่ง"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Region",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS Regions",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Region หลักและสำรอง",
+                  "detail": "failover เมื่อ maintenance"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้เล่นเชื่อมต่อกับ IP คงที่",
+        "accelerator ส่งต่อไป Region ที่ดีที่สุด"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เกมต้องคง IP และ failover ข้าม Region → Global Accelerator (static IP) ไม่ใช่ Route 53 หรือ CloudFront",
+    "references": [
+      {
+        "label": "What is AWS Global Accelerator?",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      },
+      {
+        "label": "Routing policies in Route 53",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      },
+      {
+        "label": "Getting started with AWS Global Accelerator",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/getting-started.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "in-game latency",
+      "jitters",
+      "closest AWS Region",
+      "maintenance",
+      "IP addresses",
+      "end users"
+    ],
+    "format": 2
+  },
+  "651": {
+    "stemTh": "แอปพลิเคชัน legacy ทำงาน 24/7 และปัจจุบันโฮสต์บนเซิร์ฟเวอร์ on-premises ที่ใช้ OS รุ่นเก่า การรองรับ OS จะสิ้นสุดเร็วๆ นี้ ทีมต้องการย้ายไป EC2 instance ที่ใช้ OS รุ่นใหม่ แอปยังอ้างอิงข้อมูลภาพ static 90 TB ที่ต้องย้ายไป AWS\nจะดำเนินการอย่างไรให้คุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "**Replatform** เซิร์ฟเวอร์ไป **Amazon EC2** โดยเลือก **AMI** ที่ตรงกับความต้องการ **OS** และใช้ **AWS Snowball** ย้ายข้อมูลภาพไป **Amazon S3**",
+      "B": "ตั้งแอปบน **AWS Fargate** เป็นโซลูชัน **serverless** และใช้ **AWS Snowball** ย้ายข้อมูลภาพไป **Amazon S3**",
+      "C": "ใช้ **AWS Direct Connect** สร้างการเชื่อมต่อเฉพาะระหว่างระบบ **on-premises** กับ **AWS** ถ่ายโอนข้อมูลไป **Amazon S3** ผ่านลิงก์นี้ และย้ายแอปไป **Amazon EC2 instance**",
+      "D": "ใช้ **AWS Application Migration Service** ย้ายแอปและข้อมูลทั้งหมดไป **Amazon EC2 instance**"
+    },
+    "answerTh": "คำตอบ **A** — การ **replatform** ไป **EC2** ที่ใช้ **AMI** รุ่น **OS** ที่รองรับแก้ปัญหาการหมดอายุของ **OS** และการใช้ **Snowball** ย้ายข้อมูล 90 **TB** ประหยัดกว่าการส่งผ่านเครือข่ายที่ใช้เวลานาน",
+    "distractorsTh": {
+      "B": "**Fargate** ต้องปรับแอปให้เป็น **container** และการย้ายข้อมูลยังใช้ **Snowball** ตามเดิม จึงไม่ได้เร่งหรือประหยัดกว่า",
+      "C": "**Direct Connect** ย้าย 90 **TB** ได้ช้ากว่า **Snowball** มากและต้องการลิงก์ที่มีอยู่หรือค่าใช้จ่ายเพิ่ม",
+      "D": "**Application Migration Service** ใช้ได้ แต่โจทย์เน้นความคุ้มค่าและทางเลือก **Snowball** สำหรับข้อมูลภาพก้อนใหญ่ตามเฉลย"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Replatform** → ย้ายไปแพลตฟอร์มใหม่ที่ **OS** รองรับ\n• **AMI** ใหม่ → **OS** ที่ยังได้รับการดูแล\n• **Snowball Edge** → ย้ายข้อมูลก้อนใหญ่\n• 90 **TB images** → ข้อมูลที่ต้องย้ายทางกายภาพ\n• ตัวหลอก: **Fargate rewrite**, **Direct Connect** สำหรับ 90 **TB**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Replatform",
+        "meaning": "การย้ายไปแพลตฟอร์มใหม่โดยปรับบางส่วน"
+      },
+      {
+        "term": "Amazon Machine Image (AMI)",
+        "meaning": "image ที่ใช้เปิด EC2 instance"
+      },
+      {
+        "term": "Operating system end of support",
+        "meaning": "การสิ้นสุดการรองรับจากผู้ผลิต OS"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "อุปกรณ์ย้ายข้อมูลก้อนใหญ่ทางกายภาพ"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "ที่เก็บข้อมูลภาพ static"
+      },
+      {
+        "term": "AWS Fargate",
+        "meaning": "บริการรัน container แบบ serverless"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เครือข่ายเฉพาะจาก on-premises"
+      },
+      {
+        "term": "AWS Application Migration Service",
+        "meaning": "บริการย้ายเซิร์ฟเวอร์ไปยัง AWS"
+      },
+      {
+        "term": "Static data",
+        "meaning": "ข้อมูลที่ไม่เปลี่ยนแปลงบ่อย"
+      }
+    ],
+    "overviewTh": "การย้ายแอปและข้อมูล 90 TB:\n1) replatform แอปไป EC2 ที่ OS รองรับ\n2) ย้ายภาพ 90 TB ด้วย Snowball Edge เข้า S3\n3) แอปชี้ไปที่ S3 สำหรับข้อมูลภาพ",
+    "overviewFlow": [
+      "เลือก AMI ที่ OS รองรับ",
+      "ย้ายแอปไป EC2",
+      "Snowball ย้ายภาพไป S3",
+      "แอปอ้างอิง S3"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เซิร์ฟเวอร์ legacy",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "OS เก่า",
+                  "detail": "หมดอายุการรองรับ"
+                },
+                {
+                  "title": "ภาพ 90 TB",
+                  "detail": "ต้องย้าย",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Replatform และ Snowball",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EC2 พร้อม AMI ใหม่",
+                  "detail": "OS ที่รองรับ",
+                  "via": "แอปที่ย้าย"
+                },
+                {
+                  "title": "Snowball Edge",
+                  "detail": "ย้ายภาพ 90 TB",
+                  "via": "ข้อมูลภาพ"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Amazon S3",
+                  "detail": "เก็บภาพ"
+                },
+                {
+                  "title": "EC2 แอป",
+                  "detail": "ทำงาน 24/7",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ภาพถูกส่งทางกายภาพด้วย Snowball เข้า S3",
+        "แอปบน EC2 อ้างอิงภาพใน S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "OS หมดอายุ + ข้อมูลก้อนใหญ่ → replatform ไป EC2 ด้วย AMI ใหม่ และ Snowball สำหรับภาพ 90 TB",
+    "references": [
+      {
+        "label": "AWS Snowball Edge (overview)",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+      },
+      {
+        "label": "Launch an EC2 instance from an AMI",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/launching-instance.html"
+      },
+      {
+        "label": "AWS Application Migration Service",
+        "url": "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "legacy web application",
+      "outdated version of the Operating System",
+      "Amazon EC2 instance",
+      "90 TB",
+      "static data",
+      "images",
+      "AWS Snowball"
+    ],
+    "format": 2
+  },
+  "652": {
+    "stemTh": "บริษัทวิเคราะห์ข้อมูลตั้ง hybrid environment ระหว่าง data center on-premises กับ AWS Cloud บริษัทต้องการใช้ Elastic File System (EFS) เก็บและแชร์ข้อมูลระหว่างแอป on-premises ที่ต้อง resolve DNS query ผ่าน DNS server ของ on-premises บริษัทต้องการใช้ custom domain name เชื่อมต่อ EFS และหลีกเลี่ยงการใช้ IP address ของ EFS target\nตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ตั้ง **Route** 53 **Resolver inbound endpoint** และกำหนดให้ใช้ **VPC** ของ **EFS** สร้าง **Route** 53 **private hosted zone** และเพิ่ม **CNAME record** ที่มีค่าเป็น **DNS name** ของ **EFS** และตั้ง **forwarding rule** บน **DNS server** ของ **on-premises** เพื่อส่ง **query** ของ **custom host** ไป **private hosted zone**",
+      "B": "ตั้ง **Route** 53 **Resolver inbound endpoint** และกำหนดให้ใช้ **VPC** ของ **EFS** สร้าง **Route** 53 **public hosted zone** และเพิ่ม **PTR record** ที่มีค่าเป็น **DNS name** ของ **EFS** และตั้ง **forwarding rule** บน **DNS server** ของ **on-premises** ไปยัง **public hosted zone**",
+      "C": "ตั้ง **Route** 53 **Resolver outbound endpoint** และกำหนดให้ใช้ **VPC** ของ **EFS** สร้าง **Route** 53 **public hosted zone** และเพิ่ม **CNAME record** ที่มีค่าเป็น **DNS name** ของ **EFS** และตั้ง **forwarding rule** บน **DNS server** ของ **on-premises** ไปยัง **public hosted zone**",
+      "D": "ตั้ง **Route** 53 **Resolver inbound endpoint** และกำหนดให้ใช้ **VPC** ของ **EFS** สร้าง **Route** 53 **public hosted zone** และเพิ่ม **CNAME record** ที่มีค่าเป็น **DNS name** ของ **EFS** และตั้ง **forwarding rule** บน **DNS server** ของ **on-premises** ไปยัง **public hosted zone**"
+    },
+    "answerTh": "คำตอบ **A** — **inbound endpoint** ให้ **DNS server** ของ **on-premises** ส่ง **query** เข้ามาใน **VPC** ได้ **private hosted zone** ที่มี **CNAME** ชี้ไปยัง **DNS name** ของ **EFS** ตอบ **query** ภายในเครือข่าย และแอปใช้ **custom name** โดยไม่ต้องรู้ **IP** ของ **EFS target**",
+    "distractorsTh": {
+      "B": "**PTR record** ใช้สำหรับ **reverse lookup** ไม่ใช่การตั้งชื่อ **alias** ไปยัง **EFS** และ **public zone** เปิดชื่อภายในสู่สาธารณะ",
+      "C": "**outbound endpoint** ส่ง **query** จาก **AWS** ออกไป **on-premises** ไม่ใช่ทิศทางที่ **on-premises** ต้องการ และ **public zone** ไม่เหมาะกับชื่อภายใน",
+      "D": "**public hosted zone** เปิดชื่อภายในสู่อินเทอร์เน็ต และไม่ใช่วิธีที่ปลอดภัยสำหรับการ **resolve** เฉพาะเครือข่ายภายใน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Inbound endpoint** → **on-premises** ส่ง **query** เข้า **AWS**\n• **Private hosted zone** + **CNAME** → ชื่อ **custom** ที่ **resolve** ภายใน\n• **Outbound endpoint** → ทิศทางตรงข้าม\n• **EFS DNS name** → เป้าหมายของ **CNAME**\n• ตัวหลอก: **outbound**, **PTR**, **public zone**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system NFS แบบ managed"
+      },
+      {
+        "term": "Amazon Route 53 Resolver inbound endpoint",
+        "meaning": "endpoint ที่รับ DNS query จากเครือข่ายภายนอกเข้า VPC"
+      },
+      {
+        "term": "Route 53 private hosted zone",
+        "meaning": "โซน DNS ที่ใช้ภายใน VPC"
+      },
+      {
+        "term": "CNAME record",
+        "meaning": "ระเบียนที่ชี้ชื่อหนึ่งไปยังอีกชื่อหนึ่ง"
+      },
+      {
+        "term": "Forwarding rule",
+        "meaning": "กฎที่ส่ง DNS query ไปยังปลายทางที่กำหนด"
+      },
+      {
+        "term": "Custom domain name",
+        "meaning": "ชื่อโดเมนที่องค์กรตั้งเอง"
+      },
+      {
+        "term": "EFS mount target IP",
+        "meaning": "IP ของจุด mount EFS ใน subnet"
+      },
+      {
+        "term": "PTR record",
+        "meaning": "ระเบียน reverse DNS"
+      },
+      {
+        "term": "Hybrid DNS",
+        "meaning": "การ resolve DNS ข้าม on-premises และ AWS"
+      }
+    ],
+    "overviewTh": "เข้า EFS ด้วยชื่อโดเมน custom:\n1) inbound endpoint ใน VPC ของ EFS\n2) private hosted zone มี CNAME ไป DNS name ของ EFS\n3) forwarding rule จาก on-premises ไป inbound endpoint",
+    "overviewFlow": [
+      "on-premises ส่ง query ผ่าน forwarding rule",
+      "inbound endpoint รับ query",
+      "private zone ตอบ CNAME",
+      "แอปใช้ชื่อ custom"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอป on-premises",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DNS server ภายใน",
+                  "detail": "forward custom host"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Route 53 Resolver",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC ของ EFS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Inbound endpoint",
+                  "detail": "รับ query จาก on-premises",
+                  "via": "DNS query"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · DNS และ EFS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Private hosted zone",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CNAME ไป EFS DNS name",
+                  "detail": "ตอบ query ภายใน"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "EFS",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EFS file system",
+                  "detail": "เข้าถึงด้วยชื่อ custom"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DNS server ส่ง query เข้า inbound endpoint",
+        "private zone ตอบ CNAME ไป EFS"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "On-premises resolve ชื่อ custom ของ EFS → inbound endpoint + private hosted zone CNAME (ไม่ใช่ outbound หรือ public zone)",
+    "references": [
+      {
+        "label": "Resolving DNS queries between VPCs and your network",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-overview-DSN-queries-to-vpc.html"
+      },
+      {
+        "label": "Mounting EFS file systems with custom DNS names",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/mounting-fs-mount-helper.html"
+      },
+      {
+        "label": "Working with private hosted zones",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic File System (EFS)",
+      "on-premises",
+      "DNS queries",
+      "DNS servers",
+      "custom domain name",
+      "EFS target IP address",
+      "Route 53 Resolver",
+      "private hosted zone",
+      "CNAME"
+    ],
+    "format": 2
+  },
+  "653": {
+    "stemTh": "บริษัทมีแอป log data analyzer ที่ตรวจข้อมูล log ตามช่วงวันที่ แอปสร้างข้อมูลประมาณ 15 GB ต่อวัน และคาดว่าจะเพิ่มขึ้น คุณต้องเก็บข้อมูลใน Amazon S3 และวิเคราะห์ด้วย Amazon Athena\nชุดขั้นตอนใดที่จะแนะนำเพื่อให้โซลูชันมีประสิทธิภาพสูงสุด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "เก็บข้อมูลใน **Amazon S3** ในรูปแบบคอลัมน์ เช่น **Apache Parquet**",
+      "B": "เก็บข้อมูลใน **Amazon S3** ในรูปแบบที่ไม่บีบอัด",
+      "C": "เก็บข้อมูลใน **Amazon S3** เป็น **object** ที่มีขนาดเล็กกว่า 10 **MB**",
+      "D": "ใช้ **bucketed table** ใน **Athena** โดยใช้รูปแบบ **bucketing** ของ **Apache Spark**",
+      "E": "**partition** ข้อมูลใน **Amazon S3** ด้วย **Apache Hive partitioning** โดยใช้คอลัมน์วันที่เป็น **partition key**"
+    },
+    "answerTh": "คำตอบ **A** และ **E** — **Parquet** ช่วยให้ **Athena** อ่านเฉพาะคอลัมน์ที่ต้องใช้และบีบอัดได้ดี (**A**) และการ **partition** ด้วยวันที่ตาม **Hive** ทำให้ **query** ที่กรองตามวันที่สแกนเฉพาะ **partition** ที่เกี่ยวข้อง (**E**)",
+    "distractorsTh": {
+      "B": "ข้อมูลที่ไม่บีบอัดทำให้ **Athena** สแกนมากขึ้นและเสียค่าใช้จ่ายมากกว่า",
+      "C": "**object** ขนาดเล็กจำนวนมากทำให้เกิด **request** มากและช้าลง ควรรวมไฟล์ให้ใหญ่ขึ้น",
+      "D": "**bucketing** ของ **Spark** ไม่ใช่รูปแบบที่แนะนำสำหรับรูปแบบ **query** ตามวันที่นี้ และไม่ได้เป็นตัวเลือกหลักของ **Athena**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Parquet** (**columnar**) → สแกนเฉพาะคอลัมน์ที่ใช้\n• **Hive partition** ตามวันที่ → ข้ามข้อมูลที่ไม่เกี่ยว\n• **Object** เล็กจำนวนมาก → ช้า\n• ไม่บีบอัด → สแกนมาก\n• ตัวหลอก: **uncompressed**, **small objects**, **Spark bucketing**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3 ด้วย SQL"
+      },
+      {
+        "term": "Apache Parquet",
+        "meaning": "รูปแบบไฟล์คอลัมน์ที่บีบอัดได้ดี"
+      },
+      {
+        "term": "Columnar format",
+        "meaning": "การเก็บข้อมูลแยกตามคอลัมน์"
+      },
+      {
+        "term": "Partitioning",
+        "meaning": "การแบ่งข้อมูลตามคีย์ใน path"
+      },
+      {
+        "term": "Hive-style partitioning",
+        "meaning": "การตั้งชื่อ path แบบ key=value เช่น date=2024-01-01"
+      },
+      {
+        "term": "Partition pruning",
+        "meaning": "การข้าม partition ที่ไม่เกี่ยวกับ query"
+      },
+      {
+        "term": "Compression",
+        "meaning": "การลดขนาดข้อมูล"
+      },
+      {
+        "term": "Bucketing",
+        "meaning": "การจัดกลุ่มข้อมูลตาม hash ของคีย์"
+      },
+      {
+        "term": "Log data analytics",
+        "meaning": "การวิเคราะห์ข้อมูล log"
+      }
+    ],
+    "overviewTh": "ทำให้ Athena เร็วและถูก:\n1) เก็บข้อมูลเป็น Parquet\n2) partition ตามวันที่แบบ Hive\n3) query กรองวันที่จึงสแกนน้อย",
+    "overviewFlow": [
+      "เก็บเป็น Parquet",
+      "partition ตามวันที่",
+      "Athena กรอง partition",
+      "สแกนเฉพาะที่จำเป็น"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอป log analyzer",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "log 15 GB ต่อวัน",
+                  "detail": "เพิ่มขึ้นเรื่อยๆ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเก็บ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Parquet แบบคอลัมน์",
+                  "detail": "บีบอัด",
+                  "via": "ไฟล์ Parquet"
+                },
+                {
+                  "title": "Partition ตามวันที่",
+                  "detail": "date=YYYY-MM-DD",
+                  "via": "partition"
+                }
+              ],
+              "tag": "ตามคำตอบ A, E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การ query",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Athena",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Query กรองวันที่",
+                  "detail": "สแกนเฉพาะ partition",
+                  "via": "SQL query"
+                }
+              ],
+              "tag": "ตามคำตอบ A, E"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเขียน Parquet ลงใน partition ตามวันที่",
+        "Athena สแกนเฉพาะ partition และคอลัมน์ที่ต้องใช้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Athena ประสิทธิภาพสูง → Parquet (คอลัมน์) + partition ตามวันที่แบบ Hive (ไม่ใช่ไม่บีบอัดหรือ object เล็กจำนวนมาก)",
+    "references": [
+      {
+        "label": "Columnar storage formats (Athena)",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html"
+      },
+      {
+        "label": "Partitioning data in Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/partitions.html"
+      },
+      {
+        "label": "Performance tuning in Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "custom made log data analyzer application",
+      "date ranges",
+      "15 GB",
+      "Amazon S3",
+      "Amazon Athena",
+      "Apache Parquet",
+      "Apache Hive partitioning",
+      "date column",
+      "partition key"
+    ],
+    "format": 2
+  },
+  "654": {
+    "stemTh": "บริษัท e-commerce สร้าง data warehouse ด้วย Redshift ที่ใช้วิเคราะห์ข้อมูลจาก Amazon S3 จากรูปแบบการใช้งาน ทีม analytics พบว่าหลัง 30 วัน ข้อมูลแทบไม่ถูก query ใน Redshift และไม่ใช่ hot data แล้ว ทีมต้องการคง SQL query ได้และเริ่ม query ได้ทันที และต้องการรูปแบบราคาที่ประหยัดค่าใช้จ่าย Redshift มากที่สุด\nตัวเลือกใดควรแนะนำ? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **Redshift cluster** ที่เล็กกว่าเพื่อเก็บข้อมูลที่เย็นแล้ว",
+      "B": "ย้ายข้อมูลไป **S3 Glacier Deep Archive** หลังจาก 30 วัน",
+      "C": "ย้ายข้อมูลไป **S3 Standard-IA** หลังจาก 30 วัน",
+      "D": "วิเคราะห์ข้อมูลที่เย็นแล้วด้วย **Athena**",
+      "E": "ย้าย **storage** พื้นฐานของ **Redshift** ไป **S3 IA**"
+    },
+    "answerTh": "คำตอบ **C** และ **D** — ข้อมูลเย็นย้ายไป **S3 Standard-IA** ซึ่งถูกกว่า และ **Athena query** ข้อมูลใน **S3** ได้ทันทีด้วย **SQL** โดยไม่ต้องคง **cluster** ไว้ ทำให้ประหยัดค่า **Redshift** มากที่สุด",
+    "distractorsTh": {
+      "A": "**cluster** ที่เล็กลงยังคิดค่าใช้จ่ายต่อเนื่อง และยังเก็บข้อมูลเย็นที่ไม่จำเป็นอยู่",
+      "B": "**Glacier Deep Archive** ต้องใช้เวลา **restore** ก่อน **query** ได้ จึงไม่ตรงกับความต้องการเริ่ม **query** ทันที",
+      "E": "**Redshift storage** ไม่สามารถย้ายไป **S3 IA** ได้โดยตรงแบบนี้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Standard-IA** → ชั้นเข้าถึงไม่บ่อย ถูกกว่า\n• **Athena** บน **S3** → **query SQL** ทันที\n• **Glacier Deep Archive** → **restore** ก่อน\n• **Cold data** → ข้อมูลที่ไม่ถูกเข้าถึงบ่อย\n• ตัวหลอก: **cluster** เล็กลง, **Deep Archive**, ย้าย **storage Redshift**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ managed"
+      },
+      {
+        "term": "Cold data",
+        "meaning": "ข้อมูลที่ไม่ถูกเข้าถึงบ่อยแล้ว"
+      },
+      {
+        "term": "Amazon S3 Standard-IA",
+        "meaning": "ชั้นเก็บสำหรับข้อมูลที่เข้าถึงไม่บ่อยแต่ต้องพร้อมใช้"
+      },
+      {
+        "term": "S3 Glacier Deep Archive",
+        "meaning": "ชั้น archive ที่ต้อง restore ก่อนอ่าน"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3 ด้วย SQL"
+      },
+      {
+        "term": "Redshift Spectrum",
+        "meaning": "ฟีเจอร์ query ข้อมูล S3 จาก Redshift"
+      },
+      {
+        "term": "Hot data",
+        "meaning": "ข้อมูลที่ถูกเข้าถึงบ่อย"
+      },
+      {
+        "term": "Storage class transition",
+        "meaning": "การย้ายข้อมูลไปชั้นเก็บที่ถูกกว่า"
+      },
+      {
+        "term": "SQL querying",
+        "meaning": "การ query ด้วยภาษา SQL"
+      }
+    ],
+    "overviewTh": "ลดต้นทุนข้อมูลเย็นและคง SQL:\n1) ย้ายข้อมูลเย็นไป S3 Standard-IA หลัง 30 วัน\n2) ใช้ Athena query ข้อมูลใน S3 ด้วย SQL\n3) ลดค่า cluster Redshift",
+    "overviewFlow": [
+      "ข้อมูลเย็นหลัง 30 วัน",
+      "ย้ายไป S3 Standard-IA",
+      "Athena query ด้วย SQL",
+      "ลดค่า Redshift"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Redshift",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Redshift cluster",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลเก่าหลัง 30 วัน",
+                  "detail": "แทบไม่ถูก query"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 Standard-IA",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ข้อมูลเย็นใน S3",
+                  "detail": "ราคาถูกกว่า",
+                  "via": "ข้อมูลที่ย้าย"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · การ query",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Athena",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQL query",
+                  "detail": "ทันทีโดยไม่ต้อง restore",
+                  "via": "คำขอ query"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ข้อมูลเย็นถูกย้ายจาก Redshift ไป S3",
+        "Athena query ข้อมูลใน S3 ด้วย SQL"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ข้อมูลเย็นใน Redshift → S3 Standard-IA + Athena query ด้วย SQL (ไม่ใช่ Deep Archive ที่ต้อง restore)",
+    "references": [
+      {
+        "label": "Storage classes for Amazon S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "label": "What is Amazon Athena?",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+      },
+      {
+        "label": "Querying external data using Amazon Redshift Spectrum",
+        "url": "https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Redshift",
+      "Amazon S3",
+      "rarely queried",
+      "hot data",
+      "SQL querying capability",
+      "pricing model",
+      "Athena"
+    ],
+    "format": 2
+  },
+  "655": {
+    "stemTh": "บริษัทต้องการย้าย data warehouse เดิมไปยัง Amazon Redshift แต่กังวลเรื่องการย้ายข้อมูลสำคัญโดยตรง บริษัทจึงทดสอบย้ายบางส่วนของ data warehouse ด้วย DMS task\nในฐานะ solutions architect ข้อใดเป็นประเด็นสำคัญที่ควรพิจารณาเมื่อรัน DMS task? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "**AWS DMS** สร้าง **IAM role** และ **policy** ที่จำเป็นให้โดยอัตโนมัติ",
+      "B": "**Redshift cluster** ต้องอยู่ใน **AWS account** และ **AWS Region** เดียวกับ **replication instance**",
+      "C": "**DMS** รองรับ **custom DNS name** ควบคู่กับ **DNS name** ที่ **Amazon** ให้",
+      "D": "หากต้องการ **S3 versioning** ให้เปิด **versioning** ของ **S3 bucket** ที่ใช้เป็น **intermediate storage** ก่อน **DMS task** เริ่ม",
+      "E": "เพิ่ม **subnet CIDR range** หรือ **IP address** ของ **replication instance** ใน **inbound rule** ของ **security group** ของ **Redshift cluster**"
+    },
+    "answerTh": "คำตอบ **B** และ **E** — **DMS** กับ **Redshift** ต้องอยู่ใน **account** และ **Region** เดียวกัน (**B**) และ **security group** ของ **Redshift** ต้องอนุญาต **inbound** จาก **replication instance** (**E**) เพื่อให้ **DMS** เชื่อมต่อได้",
+    "distractorsTh": {
+      "A": "**DMS** ไม่ได้สร้าง **IAM role** ให้อัตโนมัติทั้งหมดในทุกกรณี ผู้ใช้ต้องตรวจสิทธิ์เอง",
+      "C": "ประเด็น **custom DNS name** ไม่ใช่ข้อพิจารณาหลักของการรัน **DMS task** ในกรณีนี้",
+      "D": "**S3 versioning** ไม่ใช่ข้อกำหนดของ **DMS task** ระหว่างใช้ **intermediate storage**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **DMS replication instance** → ตัวดำเนินการย้าย\n• **Redshift target** → ต้องอยู่ **account/Region** เดียวกัน\n• **Security group inbound** → ให้ **DMS** เชื่อมต่อ\n• **Intermediate storage** (**S3**) → พื้นที่พักข้อมูล\n• ตัวหลอก: **IAM** อัตโนมัติ, **custom DNS**, **S3 versioning**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Database Migration Service (DMS)",
+        "meaning": "บริการย้ายและ replicate ฐานข้อมูล"
+      },
+      {
+        "term": "Replication instance",
+        "meaning": "EC2 ที่ DMS ใช้รัน task"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ managed"
+      },
+      {
+        "term": "Intermediate storage",
+        "meaning": "พื้นที่พักข้อมูลระหว่างการย้าย เช่น S3"
+      },
+      {
+        "term": "Security group inbound rule",
+        "meaning": "กฎอนุญาต traffic ขาเข้า"
+      },
+      {
+        "term": "Subnet CIDR range",
+        "meaning": "ช่วง IP ของ subnet"
+      },
+      {
+        "term": "IAM role",
+        "meaning": "ตัวตนที่บริการใช้เรียก API"
+      },
+      {
+        "term": "Custom DNS name",
+        "meaning": "ชื่อโดเมนที่ตั้งเอง"
+      },
+      {
+        "term": "S3 versioning",
+        "meaning": "การเก็บหลายเวอร์ชันของ object"
+      }
+    ],
+    "overviewTh": "ตั้ง DMS ไป Redshift:\n1) วาง replication instance ใน account และ Region เดียวกับ Redshift\n2) เปิด inbound ของ security group ของ Redshift ให้ replication instance\n3) ตั้ง intermediate S3 ตามที่ต้องการ",
+    "overviewFlow": [
+      "วาง replication instance",
+      "เปิด inbound ของ Redshift",
+      "DMS ย้ายผ่าน S3",
+      "Redshift รับข้อมูล"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data warehouse เดิม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ตารางบางส่วน",
+                  "detail": "ทดสอบย้าย"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · DMS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "DMS task",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Replication instance",
+                  "detail": "อยู่ account/Region เดียวกับ Redshift",
+                  "via": "ข้อมูลที่ย้าย"
+                },
+                {
+                  "title": "Security group inbound",
+                  "detail": "อนุญาต replication instance",
+                  "via": "การเชื่อมต่อ"
+                }
+              ],
+              "tag": "ตามคำตอบ B, E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon Redshift",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Cluster ปลายทาง",
+                  "detail": "รับข้อมูลที่ย้าย"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DMS อ่านจากต้นทางและส่งไป Redshift",
+        "security group อนุญาต replication instance"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "DMS ไป Redshift → วาง replication instance ใน account/Region เดียวกัน และเปิด inbound ของ Redshift ให้ replication instance",
+    "references": [
+      {
+        "label": "Using an Amazon Redshift database as a target for AWS DMS",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.Redshift.html"
+      },
+      {
+        "label": "Network configuration for replication instances",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_ReplicationInstance.VPC.html"
+      },
+      {
+        "label": "Creating a replication instance",
+        "url": "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_ReplicationInstance.Creating.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon Redshift",
+      "AWS Database Migration Service",
+      "DMS task",
+      "data warehouse",
+      "replication instance",
+      "security group"
+    ],
+    "format": 2
+  },
+  "656": {
+    "stemTh": "บริษัท e-commerce มีแอปหลักที่รันบน EC2 instance ใน Auto Scaling group อยู่หลัง Application Load Balancer สาธารณะ แอปต้องให้เข้าถึงได้เฉพาะผู้ใช้จากประเทศที่กำหนด และบริษัทต้องการเก็บ request ที่ถูกปฏิเสธไว้ให้ทีม security วิเคราะห์\nตัวเลือกใดเหมาะที่สุดและดูแลน้อยที่สุด?",
+    "optionsTh": {
+      "A": "ตั้ง **AWS WAF web ACL** สร้างกฎที่ปฏิเสธทุก **request** ที่ไม่ได้มาจากประเทศที่กำหนด แนบกฎกับ **web ACL** และแนบ **web ACL** กับ **ALB**",
+      "B": "ตั้ง **AWS WAF web ACL** สร้างกฎที่บล็อก **request** ที่ไม่ได้มาจาก **IP range** ใน **IP set** ที่มีรายการ **IP range** ของประเทศนั้น แนบกฎกับ **web ACL** และแนบ **web ACL** กับ **ALB**",
+      "C": "สร้าง **Global Accelerator** และแนบ **WAF** เข้ากับมัน สร้างกฎบล็อก **request** ที่ไม่ได้มาจากประเทศนั้น และตั้ง **Global Accelerator** ไว้หน้า **ALB** เดิม",
+      "D": "ตั้ง **AWS Shield** เพื่อบล็อก **request** ที่ไม่ได้มาจากประเทศที่กำหนด และแนบ **AWS Shield** กับ **ALB**"
+    },
+    "answerTh": "คำตอบ **A** — **WAF geo match rule** ในเว็บ **ACL** ที่แนบกับ **ALB** บล็อกคำขอนอกประเทศที่กำหนดได้โดยตรง และ **WAF logging** บันทึก **request** ที่ถูกปฏิเสธให้ทีม **security** วิเคราะห์ได้ ดูแลน้อยที่สุด",
+    "distractorsTh": {
+      "B": "**IP set** ต้องดูแลรายการ **IP range** ของประเทศนั้นตลอดเวลาและขยายยาก เป็นทางเลือกที่ดูแลมากกว่าการใช้ **geo match**",
+      "C": "**Global Accelerator** ไม่ใช่จุดแนบ **WAF** สำหรับกรณีนี้ และการเพิ่มชั้นนี้ไม่จำเป็น",
+      "D": "**Shield** ป้องกัน **DDoS** ไม่ได้กรองตามประเทศ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **WAF web ACL** + **geo match** → บล็อกตามประเทศ\n• **WAF logging** → บันทึก **request** ที่ถูกปฏิเสธ\n• **ALB** → จุดแนบ **web ACL**\n• **Shield** → **DDoS** ไม่ใช่การกรองประเทศ\n• ตัวหลอก: **IP set**, **Global Accelerator**, **Shield**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุดกฎที่แนบกับ resource เพื่อกรอง request"
+      },
+      {
+        "term": "Geo match rule",
+        "meaning": "กฎ WAF ที่ตรวจประเทศต้นทางของ request"
+      },
+      {
+        "term": "IP set",
+        "meaning": "รายการ IP ที่ใช้ในกฎ WAF"
+      },
+      {
+        "term": "WAF logging",
+        "meaning": "การบันทึก request ที่ WAF ประมวลผล"
+      },
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7"
+      },
+      {
+        "term": "AWS Shield",
+        "meaning": "บริการป้องกัน DDoS"
+      },
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการ static IP และ routing"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Prohibited request",
+        "meaning": "request ที่ต้องถูกปฏิเสธตามนโยบาย"
+      }
+    ],
+    "overviewTh": "จำกัดตามประเทศพร้อมบันทึก:\n1) สร้าง WAF web ACL พร้อม geo match\n2) บล็อกประเทศที่ไม่อนุญาต\n3) เปิด logging เก็บ request ที่ถูกบล็อก",
+    "overviewFlow": [
+      "WAF web ACL ตรวจประเทศ",
+      "บล็อก request นอกประเทศ",
+      "logging บันทึก",
+      "ทีม security วิเคราะห์"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ทั่วโลก",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอ HTTP",
+                  "detail": "จากหลายประเทศ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · WAF และ ALB",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "WAF web ACL",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Geo match rule",
+                  "detail": "บล็อกนอกประเทศ",
+                  "via": "คำขอที่บล็อก"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "ALB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB สาธารณะ",
+                  "detail": "รับคำขอที่ผ่าน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · แอปและ log",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 และ log",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปใน ASG",
+                  "detail": "รับคำขอจากประเทศที่อนุญาต"
+                },
+                {
+                  "title": "WAF logging",
+                  "detail": "เก็บ request ที่ถูกปฏิเสธ",
+                  "via": "log"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอผ่าน WAF ก่อนถึง ALB",
+        "WAF บันทึกคำขอที่ถูกบล็อก"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "จำกัดแอปตามประเทศและเก็บ log → WAF web ACL geo match + logging บน ALB (ไม่ใช่ IP set หรือ Shield)",
+    "references": [
+      {
+        "label": "AWS WAF geo match rule statement",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-geo-match.html"
+      },
+      {
+        "label": "Logging web ACL traffic",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging.html"
+      },
+      {
+        "label": "Using AWS WAF with Application Load Balancers",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-application-load-balancer.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Application Load Balancer",
+      "specific country",
+      "prohibited requests",
+      "security team"
+    ],
+    "format": 2
+  },
+  "657": {
+    "stemTh": "บริษัทด้านสุขภาพต้องเก็บ log ของธุรกรรมทั้งหมดเพื่อ audit และการปฏิบัติตาม และวางแผนมาตรการความปลอดภัยที่เข้มงวดสำหรับ CloudTrail log file ทั้งหมด\nตัวเลือกใดที่ต้องการความพยายามน้อยที่สุดสำหรับการรักษาความปลอดภัยของ CloudTrail log? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "เพื่อป้องกันการละเมิดสิทธิ์ ให้ใช้ **AWS root user account** จัดการ **CloudTrail log**",
+      "B": "เปิดการเข้ารหัส **S3** ด้วย **AWS KMS key** บน **S3 bucket** ที่เก็บ **CloudTrail log** เพื่อป้องกันการแก้ไข **log file** โดยไม่ได้รับอนุญาต",
+      "C": "ใช้ **Amazon S3 MFA Delete** บน **S3 bucket** ที่เก็บ **CloudTrail log** และ **digest file**",
+      "D": "เชื่อมกับ **Amazon CloudWatch alarm** เพื่อสร้าง **alarm** เมื่อมีการเปลี่ยนแปลง **CloudTrail log file**",
+      "E": "เปิด **CloudTrail log file integrity validation**"
+    },
+    "answerTh": "คำตอบ **C** และ **E** — **log file integrity validation** สร้าง **digest file** ที่ตรวจการแก้ไขได้ (**E**) และ **MFA Delete** ป้องกันการลบเวอร์ชันของ **log** และ **digest** ใน **S3** โดยไม่มี **MFA** (**C**) ซึ่งต้องการความพยายามน้อยที่สุด",
+    "distractorsTh": {
+      "A": "การใช้ **root user** เป็นแนวปฏิบัติที่ไม่ดี และไม่ได้เพิ่มความปลอดภัยของ **log**",
+      "B": "การเข้ารหัส **KMS** ป้องกันการอ่านโดยไม่ได้รับอนุญาต แต่ผู้ที่มีสิทธิ์ยังแก้ไขได้ จึงไม่ป้องกันการแก้ไข **log** โดยตรง",
+      "D": "**CloudWatch alarm** แจ้งการเปลี่ยนแปลงแต่ไม่ได้ป้องกันการเปลี่ยนแปลงนั้น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Log file integrity validation** → ตรวจการแก้ไข **log** ด้วย **digest**\n• **MFA Delete** → ต้อง **MFA** ก่อนลบเวอร์ชัน\n• **KMS encryption** → ป้องกันการอ่าน\n• **CloudWatch alarm** → แจ้งเตือนเท่านั้น\n• ตัวหลอก: **root user**, **KMS**, **alarm**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บันทึก API call และ management activity"
+      },
+      {
+        "term": "Log file integrity validation",
+        "meaning": "ฟีเจอร์สร้าง digest file เพื่อตรวจการแก้ไข log"
+      },
+      {
+        "term": "Digest file",
+        "meaning": "ไฟล์สรุปค่า hash ของ log เพื่อตรวจความสมบูรณ์"
+      },
+      {
+        "term": "S3 MFA Delete",
+        "meaning": "การต้อง MFA ก่อนลบเวอร์ชันหรือเปลี่ยนสถานะการเก็บ"
+      },
+      {
+        "term": "AWS root user",
+        "meaning": "ผู้ใช้สูงสุดของ account"
+      },
+      {
+        "term": "AWS KMS encryption",
+        "meaning": "การเข้ารหัสด้วย key ที่จัดการโดย KMS"
+      },
+      {
+        "term": "Audit and compliance",
+        "meaning": "การตรวจสอบและการปฏิบัติตามกฎ"
+      },
+      {
+        "term": "CloudWatch alarm",
+        "meaning": "การแจ้งเตือนเมื่อ metric ผ่านเกณฑ์"
+      },
+      {
+        "term": "Tamper detection",
+        "meaning": "การตรวจการถูกแก้ไขข้อมูล"
+      }
+    ],
+    "overviewTh": "ปกป้อง CloudTrail log:\n1) เปิด log file integrity validation เพื่อตรวจการแก้ไข\n2) เปิด MFA Delete บน S3 bucket ของ log และ digest",
+    "overviewFlow": [
+      "เปิด integrity validation",
+      "digest ตรวจการแก้ไข",
+      "MFA Delete บน S3",
+      "การลบต้อง MFA"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · CloudTrail",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudTrail",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Log การทำธุรกรรม",
+                  "detail": "บันทึกทุก API"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ความสมบูรณ์",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Integrity และ digest",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Log file integrity validation",
+                  "detail": "สร้าง digest",
+                  "via": "digest file"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ของ log",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "MFA Delete",
+                  "detail": "ต้อง MFA ก่อนลบ",
+                  "via": "คำขอลบ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudTrail ส่ง log และ digest ไป S3",
+        "MFA Delete ป้องกันการลบโดยไม่มี MFA"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ป้องกันการแก้/ลบ CloudTrail log → log file integrity validation + S3 MFA Delete (ไม่ใช่ root user หรือ alarm อย่างเดียว)",
+    "references": [
+      {
+        "label": "Validating CloudTrail log file integrity",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+      },
+      {
+        "label": "Enabling MFA Delete on an S3 bucket",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html"
+      },
+      {
+        "label": "Security best practices in AWS CloudTrail",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudTrail log files",
+      "audit and compliance",
+      "AWS KMS keys",
+      "MFA Delete",
+      "digest files",
+      "log file integrity validation",
+      "CloudWatch alarms"
+    ],
+    "format": 2
+  },
+  "658": {
+    "stemTh": "เว็บแอปรันบนกลุ่ม EC2 instance อยู่หลัง Application Load Balancer (ALB) ฟังก์ชันการทำงานแบบกำหนดเองต้องการ static IP address สำหรับ ALB\nในฐานะ solutions architect คุณจะดำเนินการอย่างไรโดยคงค่าใช้จ่ายให้น้อยที่สุด?",
+    "optionsTh": {
+      "A": "ตั้ง **Global Accelerator** ไว้หน้า **Application Load Balancer** เพื่อให้ **ALB** มี **static IP address**",
+      "B": "ตั้ง **Gateway Load Balancer** ไว้หน้า **Application Load Balancer** เพื่อให้ **ALB** มี **static IP address**",
+      "C": "**Elastic IP** ลงทะเบียนกับ **Application Load Balancer** ได้เฉพาะตอนสร้าง ให้สร้าง **ALB** ใหม่พร้อม **Elastic IP** และย้าย **workload** ไป **ALB** ใหม่",
+      "D": "ลงทะเบียน **Application Load Balancer** ไว้หลัง **Network Load Balancer** ที่จะให้ **static IP address** แก่ **ALB**"
+    },
+    "answerTh": "คำตอบ **D** ตามเฉลยต้นทาง — ต้นทางระบุว่า **ALB** ลงทะเบียนหลัง **Network Load Balancer** ที่ให้ **static IP** ซึ่งเป็นเหตุผลที่ตอบตามเฉลยนี้ อย่างไรก็ตาม **Global Accelerator** (**A**) เป็นทางเลือกที่นิยมในการให้ **static IP** หน้า **ALB** จึงควรตรวจกับ **PDF** ต้นฉบับ",
+    "distractorsTh": {
+      "A": "**Global Accelerator** ให้ **static IP** ได้ แต่ข้อสอบต้นทางถือว่า **D** เป็นเฉลย จึงควรตรวจกับ **PDF** ก่อนยืนยันการเลือก",
+      "B": "**Gateway Load Balancer** ออกแบบสำหรับการส่ง **traffic** ไปยังอุปกรณ์ความปลอดภัย ไม่ได้ให้ **static IP** ของ **ALB**",
+      "C": "**Elastic IP** ไม่สามารถลงทะเบียนกับ **ALB** ได้ จึงการสร้าง **ALB** ใหม่ไม่ได้แก้ปัญหา"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **ALB** ไม่มี **static IP** → ต้องใช้ตัวช่วย\n• **NLB** หน้า **ALB** → ตามเฉลยต้นทาง\n• **Global Accelerator** → **static anycast IP** ทางเลือก\n• **Elastic IP** กับ **ALB** → ไม่รองรับ\n• ตัวหลอก: **Gateway Load Balancer**, **Elastic IP** กับ **ALB**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7"
+      },
+      {
+        "term": "Network Load Balancer (NLB)",
+        "meaning": "load balancer ระดับ L4 ที่มี static IP ต่อ AZ"
+      },
+      {
+        "term": "Static IP address",
+        "meaning": "IP ที่ไม่เปลี่ยนแปลง"
+      },
+      {
+        "term": "Elastic IP",
+        "meaning": "IP สาธารณะคงที่ที่ผูกกับ resource บางชนิด"
+      },
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการให้ static anycast IP และ routing"
+      },
+      {
+        "term": "Gateway Load Balancer",
+        "meaning": "load balancer สำหรับอุปกรณ์ความปลอดภัย"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Cost minimization",
+        "meaning": "การลดค่าใช้จ่าย"
+      },
+      {
+        "term": "Custom functionality",
+        "meaning": "ฟังก์ชันเฉพาะที่ต้องการ IP คงที่"
+      }
+    ],
+    "overviewTh": "ได้ static IP ให้ ALB:\n1) ตามเฉลยต้นทาง ใช้ NLB หน้า ALB เพื่อให้ IP คงที่\n2) ทางเลือก Global Accelerator ให้ static anycast IP",
+    "overviewFlow": [
+      "ต้องการ static IP",
+      "NLB หน้า ALB (ตามเฉลย)",
+      "ALB รับ traffic ต่อ",
+      "ค่าใช้จ่ายรวมต่ำ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอ",
+                  "detail": "ต้องการ IP คงที่"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Load balancers",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "NLB หน้า ALB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "NLB",
+                  "detail": "static IP",
+                  "via": "traffic ที่ส่งต่อ"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            },
+            {
+              "label": "ALB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ALB",
+                  "detail": "กระจาย HTTP"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · EC2",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 ใน ASG",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เว็บแอป",
+                  "detail": "รับคำขอ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "NLB รับ traffic ด้วย static IP และส่งต่อให้ ALB",
+        "ALB กระจายคำขอไป EC2"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ALB ต้องการ static IP → ตามเฉลย ลงทะเบียน ALB หลัง NLB ที่ให้ IP คงที่ (Elastic IP ใช้กับ ALB ไม่ได้)",
+    "sourceCaveatTh": "หมายเหตุ: เฉลยต้นทางระบุ D ตามที่ให้ไว้ ขณะที่ Global Accelerator (A) เป็นทางเลือกที่ AWS แนะนำกันทั่วไปในการให้ static IP หน้า ALB ควรตรวจกับ PDF ต้นฉบับก่อนยืนยันคำตอบ",
+    "references": [
+      {
+        "label": "What is AWS Global Accelerator?",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      },
+      {
+        "label": "Network Load Balancers and static IP addresses",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html"
+      },
+      {
+        "label": "Application Load Balancer overview",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer (ALB)",
+      "static IP address",
+      "Global Accelerator",
+      "Network Load Balancer",
+      "Elastic IP"
+    ],
+    "format": 2
+  },
+  "659": {
+    "stemTh": "ทีม development ของบริษัทพบปัญหา Quality of Service (QoS) ของ traffic ไปยัง EC2 instance ที่รันโปรแกรม VoIP ทีมต้องตรวจ network packet เพื่อดูว่าเป็นความผิดพลาดของโปรแกรมหรือของเครือข่าย\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ใช้ **VPC Flow Logs** ตรวจ **network packet**",
+      "B": "ตั้ง **traffic mirroring** บน **EC2 instance** ต้นทางที่รันโปรแกรม **VoIP** ตั้งโปรแกรมตรวจเครือข่ายบน **EC2 instance** ปลายทาง และส่ง **log** ไป **S3 bucket** เพื่อวิเคราะห์ต่อ",
+      "C": "จัดหา **EC2 instance** อีกตัวที่เพิ่ม **ENI** เพื่อเป็น **monitoring interface** ตั้ง **port** เป็น **promiscuous mode** และดักจับ **traffic** เพื่อวิเคราะห์ **packet** และส่งผลไป **S3 bucket**",
+      "D": "ใช้ **CloudWatch** ตรวจ **network packet**"
+    },
+    "answerTh": "คำตอบ **B** — **VPC Traffic Mirroring** คัดลอก **packet** จากอินเทอร์เฟซของ **instance** ต้นทางไปยัง **target** ที่มีโปรแกรมตรวจสอบ ทำให้วิเคราะห์ **packet** ได้โดยไม่แก้โปรแกรม **VoIP**",
+    "distractorsTh": {
+      "A": "**VPC Flow Logs** บันทึก **metadata** ของการเชื่อมต่อ ไม่ได้ให้ **packet** ระดับลึกเพื่อดู **QoS**",
+      "C": "**EC2** ไม่รองรับการดักจับ **traffic** ของ **instance** อื่นด้วย **promiscuous mode** แบบ **on-premises**",
+      "D": "**CloudWatch** เก็บ **metric** และ **log** แต่ไม่ได้ตรวจ **network packet**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC Traffic Mirroring** → คัดลอก **packet** ไปตรวจ\n• **QoS** → คุณภาพการส่งข้อมูลเสียง\n• **VPC Flow Logs** → **metadata** ไม่ใช่ **packet**\n• **Promiscuous mode** → ไม่รองรับบน **EC2**\n• ตัวหลอก: **Flow Logs**, **CloudWatch**, **promiscuous**",
+    "sourceGlossaryTh": [
+      {
+        "term": "VPC Traffic Mirroring",
+        "meaning": "ฟีเจอร์คัดลอก packet จาก network interface ไปยัง target"
+      },
+      {
+        "term": "Mirror source / target",
+        "meaning": "ต้นทางและปลายทางของการคัดลอก packet"
+      },
+      {
+        "term": "Quality of Service (QoS)",
+        "meaning": "คุณภาพการส่งข้อมูล เช่น latency และ jitter"
+      },
+      {
+        "term": "VoIP",
+        "meaning": "การโทรผ่าน IP"
+      },
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "บันทึก metadata ของ traffic"
+      },
+      {
+        "term": "Packet inspection",
+        "meaning": "การตรวจสอบ packet ระดับลึก"
+      },
+      {
+        "term": "Elastic network interface (ENI)",
+        "meaning": "network interface เสมือนของ EC2"
+      },
+      {
+        "term": "Promiscuous mode",
+        "meaning": "โหมดรับทุก packet บนเครือข่าย ไม่รองรับบน EC2"
+      },
+      {
+        "term": "Network monitoring program",
+        "meaning": "โปรแกรมวิเคราะห์ packet"
+      }
+    ],
+    "overviewTh": "ตรวจ packet ของ VoIP:\n1) mirror traffic จาก instance VoIP\n2) ส่งไป target ที่รันโปรแกรมตรวจ\n3) เก็บผลใน S3 เพื่อวิเคราะห์",
+    "overviewFlow": [
+      "instance VoIP",
+      "mirror packet",
+      "target วิเคราะห์",
+      "ผลใน S3"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 VoIP",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "โปรแกรม VoIP",
+                  "detail": "traffic เสียง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Mirror",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC Traffic Mirroring",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Mirror session",
+                  "detail": "คัดลอก packet",
+                  "via": "packet ที่คัดลอก"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · วิเคราะห์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Target และ S3",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EC2 target",
+                  "detail": "รันโปรแกรมตรวจ"
+                },
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บผลวิเคราะห์",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "traffic ถูกคัดลอกจาก VoIP ไป target",
+        "target ส่งผลการวิเคราะห์ไป S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ตรวจ packet ระดับลึกโดยไม่แก้แอป → VPC Traffic Mirroring ไป target (Flow Logs เป็น metadata)",
+    "references": [
+      {
+        "label": "VPC Traffic Mirroring",
+        "url": "https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html"
+      },
+      {
+        "label": "Traffic mirror targets",
+        "url": "https://docs.aws.amazon.com/vpc/latest/mirroring/traffic-mirroring-targets.html"
+      },
+      {
+        "label": "VPC Flow Logs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Quality of Service (QoS)",
+      "EC2 instances",
+      "VOIP program",
+      "network packets",
+      "programming error",
+      "networking error"
+    ],
+    "format": 2
+  }
+}

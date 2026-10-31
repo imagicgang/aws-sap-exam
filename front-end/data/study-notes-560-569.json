@@ -1,0 +1,1531 @@
+{
+  "560": {
+    "stemTh": "วิศวกรของบริษัทกำลังประเมินความสามารถ Multi-AZ และ Read Replica ของ RDS MySQL เทียบกับ Aurora MySQL ก่อนนำไปใช้ใน production บริษัทจ้างคุณซึ่งเป็น AWS Certified Solutions Architect Professional ให้จัดทำรายงานทางเทคนิค\nข้อใดถูกต้องเกี่ยวกับกรณีการใช้งานนี้? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "**Read Replica** ของ **Aurora MySQL promote** เป็น **standalone database** ได้ด้วยมือ ส่วน **Read Replica** ของ **RDS MySQL promote** เป็น **primary instance** ได้",
+      "B": "การอัปเกรดเวอร์ชัน **engine** ของ **Aurora MySQL** ทำที่ **primary** ก่อน ส่วน **RDS MySQL** อัปเดตทุก **instance** พร้อมกัน",
+      "C": "**Multi-AZ** ของ **Aurora MySQL** ใช้ **synchronous replication** ส่วน **Multi-AZ** ของ **RDS MySQL** ใช้ **asynchronous replication**",
+      "D": "**primary** และ **standby** ของ **RDS MySQL Multi-AZ** ถูกอัปเกรดพร้อมกัน ส่วน **Aurora MySQL** อัปเกรดทุก **instance** พร้อมกัน",
+      "E": "**Read Replica** ของ **RDS MySQL promote** เป็น **standalone database** ได้ด้วยมือ ส่วน **Read Replica** ของ **Aurora MySQL promote** เป็น **primary instance** ได้",
+      "F": "**Multi-AZ** ทั้ง **RDS MySQL** และ **Aurora MySQL** ใช้ **synchronous replication**"
+    },
+    "answerTh": "คำตอบ **D**, **E** และ **F** — **RDS MySQL Multi-AZ** อัปเกรด **primary** และ **standby** พร้อมกัน ส่วน **Aurora** อัปเกรดทั้ง **cluster** (**E**) **Read replica** ของ **RDS promote** เป็น **standalone** ได้ ขณะที่ **Aurora replica promote** เป็น **primary** ได้ (**E**) และทั้งสองบริการใช้ **synchronous replication** สำหรับ **Multi-AZ** (**F**)",
+    "distractorsTh": {
+      "A": "สลับบทบาท: **Aurora replica** ต่างหากที่ **promote** เป็น **primary** ได้ ส่วน **RDS read replica promote** เป็น **standalone DB**",
+      "B": "**Aurora** อัปเกรดทั้ง **cluster** พร้อมกัน ไม่ได้ทำที่ **primary** ก่อน และ **RDS Multi-AZ** ไม่ได้อัปเดต **instance** ทั้งหมดพร้อมกันตามที่ระบุ",
+      "C": "**Multi-AZ** ของ **RDS MySQL** ใช้ **synchronous replication** เช่นกัน จึงไม่ใช่ข้อแตกต่างที่ถูกต้อง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Multi-AZ** → สำเนาสำหรับ **high availability** ข้าม **AZ**\n• **Read Replica** → สำเนาอ่านอย่างเดียว **promote** ได้\n• **Synchronous replication** → เขียนยืนยันหลังสำเนาแล้ว\n• **Aurora cluster** → **storage** แชร์ข้าม **instance**\n• ตัวหลอก: สลับบทบาท **promote**, อัปเกรดคนละลำดับ",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon RDS MySQL",
+        "meaning": "ฐานข้อมูล MySQL แบบ managed"
+      },
+      {
+        "term": "Amazon Aurora MySQL",
+        "meaning": "ฐานข้อมูลเข้ากันได้กับ MySQL ที่ storage แยกและแชร์ข้าม instance"
+      },
+      {
+        "term": "Multi-AZ deployment",
+        "meaning": "การมีสำเนาใน AZ อื่นเพื่อ high availability"
+      },
+      {
+        "term": "Read Replica",
+        "meaning": "สำเนาอ่านอย่างเดียวที่ใช้กระจาย read หรือ promote เมื่อจำเป็น"
+      },
+      {
+        "term": "Promote",
+        "meaning": "เปลี่ยน read replica ให้เป็น DB instance อิสระหรือ primary"
+      },
+      {
+        "term": "Synchronous replication",
+        "meaning": "การเขียนข้อมูลจะยืนยันหลังถูกบันทึกทั้ง primary และ standby"
+      },
+      {
+        "term": "Asynchronous replication",
+        "meaning": "การส่งการเปลี่ยนแปลงไปสำเนาแบบไม่รอ ทำให้อาจมี lag"
+      },
+      {
+        "term": "Engine version upgrade",
+        "meaning": "การอัปเกรดเวอร์ชันของ database engine"
+      },
+      {
+        "term": "Availability Zone (AZ)",
+        "meaning": "data center แยกกันภายใน Region เดียวกัน"
+      }
+    ],
+    "overviewTh": "การเปรียบเทียบ:\n1) RDS MySQL Multi-AZ มี standby ที่ซิงก์แบบ synchronous และ failover ไป standby\n2) Aurora เก็บข้อมูลใน storage แชร์ 6 สำเนาข้าม 3 AZ และมี Aurora Replica ที่ promote เป็น primary ได้\n3) เลือกวิธีตามการอัปเกรดและการ failover ที่ต้องการ",
+    "overviewFlow": [
+      "เปรียบเทียบ Multi-AZ",
+      "เปรียบเทียบ read replica",
+      "เปรียบเทียบการอัปเกรด",
+      "เลือกตามข้อกำหนด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · RDS MySQL",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "RDS MySQL Multi-AZ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Primary + standby",
+                  "detail": "synchronous replication"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Aurora MySQL",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Aurora cluster",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Writer + Aurora Replica",
+                  "detail": "promote เป็น primary ได้",
+                  "via": "replication"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "การตัดสินใจ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เลือกบริการตามข้อกำหนด",
+                  "detail": "failover, read และการอัปเกรด"
+                }
+              ],
+              "tag": "ตามเฉลย"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ทั้งสองบริการ replicate เพื่อ availability",
+        "ผลเปรียบเทียบนำไปสู่การเลือกบริการ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Aurora: replica promote เป็น primary ได้ และอัปเกรดทั้ง cluster · RDS: replica promote เป็น standalone · Multi-AZ ทั้งคู่ synchronous",
+    "references": [
+      {
+        "label": "Amazon Aurora DB cluster overview",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.html"
+      },
+      {
+        "label": "Multi-AZ DB instance deployments",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+      },
+      {
+        "label": "Working with read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Multi-AZ",
+      "Read Replicas",
+      "RDS MySQL",
+      "Aurora MySQL",
+      "synchronous replication",
+      "asynchronous replication",
+      "promoted",
+      "engine version upgrades"
+    ],
+    "format": 2
+  },
+  "561": {
+    "stemTh": "CTO ของบริษัทค้าปลีกข้ามชาติกำลังดำเนินการปรับปรุงระบบ IT เพื่อสร้างสถาปัตยกรรมเครือข่าย hybrid สำหรับการย้าย data center หลายแห่งไปยัง AWS Cloud data center ปัจจุบันอยู่คนละที่และเชื่อมกันด้วย private fiber เนื่องจากข้อจำกัดของแอปเดิม ใช้ NAT ไม่ได้ ระหว่างการย้ายแอปสำคัญหลายตัวต้องเข้าถึงแอปอื่นทั้งใน data center และ AWS Cloud\nในฐานะ Solutions Architect Professional ตัวเลือกใดให้เครือข่าย hybrid ที่มี high availability และ bandwidth สูงสำหรับการใช้งาน multi-Region หลังการย้าย?",
+    "optionsTh": {
+      "A": "ตั้งหลาย **software VPN** ระหว่าง **AWS** และ **data center** แต่ละ **subnet** ใช้ **VPN** คนละเส้นเพื่อ **redundancy** และไม่ให้ **VPC CIDR** ซ้อนกันหรือซ้อนกับเครือข่าย **on-premises**",
+      "B": "ตั้งหลาย **hardware VPN** ระหว่าง **AWS** และ **data center** แต่ละ **subnet** ใช้ **VPN** คนละเส้นเพื่อ **redundancy** และไม่ให้ **VPC CIDR** ซ้อนกัน",
+      "C": "ตั้ง **Direct Connect** ไปยังแต่ละ **data center** จาก **service provider** ที่ต่างกัน และตั้ง **routing** ให้ **failover** ไปยัง **Direct Connect** ของ **data center** อื่นเมื่อการเชื่อมต่อหนึ่งล้มเหลว และไม่ให้ **CIDR** ซ้อนกัน",
+      "D": "ตั้ง **Direct Connect** เป็นการเชื่อมต่อหลักของทุก **data center** โดยมี **VPN** เป็น **backup** ใช้ **virtual private gateway** และ **BGP** ตัวเดียวกันทั้งสองการเชื่อมต่อ"
+    },
+    "answerTh": "คำตอบ **C** — **Direct Connect** แยกต่อ **data center** และจาก **provider** คนละราย ให้ **bandwidth** สูงและเส้นทางที่เป็นอิสระต่อกัน เมื่อเส้นหนึ่งล้มก็ **failover** ไปเส้นอื่นผ่าน **routing** จึงตอบ **high availability** และ **high bandwidth** ทั้งยังไม่ต้องใช้ **NAT** และไม่มี **CIDR** ซ้อนกัน",
+    "distractorsTh": {
+      "A": "**software VPN** วิ่งผ่านอินเทอร์เน็ตและมี **bandwidth** จำกัด ไม่ตอบข้อกำหนด **high bandwidth** และการผูก **subnet** กับ **VPN** เส้นหนึ่งๆ ไม่ใช่ **failover** ที่ดี",
+      "B": "**hardware VPN** ก็วิ่งผ่านอินเทอร์เน็ตและ **bandwidth** ต่อ **tunnel** จำกัด จึงไม่ตอบ **high bandwidth** สำหรับ **multi-Region**",
+      "D": "ใช้ **virtual private gateway** และ **BGP** ตัวเดียวกันทั้งสองเส้นทำให้ไม่มี **redundancy** แยกต่อ **data center** และ **VPN** เป็นเพียง **backup** ที่ **bandwidth** ต่ำ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Direct Connect** → ลิงก์เฉพาะ **bandwidth** สูงและ **latency** คงที่\n• **VPN** → อุโมงค์เข้ารหัสผ่านอินเทอร์เน็ต\n• **BGP** → โปรโตคอล **routing** ที่ใช้ **failover**\n• **NAT** → ถูกห้ามใช้ในโจทย์\n• ตัวหลอก: **VPN** หลายเส้น, ใช้ **VGW** ตัวเดียวกันเป็น **backup**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Hybrid network architecture",
+        "meaning": "สถาปัตยกรรมเครือข่ายที่เชื่อม on-premises กับ AWS"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะไป AWS จากศูนย์ข้อมูล"
+      },
+      {
+        "term": "Service provider (Direct Connect)",
+        "meaning": "ผู้ให้บริการเชื่อมต่อที่นำลิงก์ไปยัง Direct Connect location"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "อุโมงค์ IPsec ผ่านอินเทอร์เน็ตเชื่อมเครือข่ายกับ VPC"
+      },
+      {
+        "term": "BGP (Border Gateway Protocol)",
+        "meaning": "โปรโตคอล routing ที่ใช้เลือกเส้นทางและ failover"
+      },
+      {
+        "term": "Virtual private gateway",
+        "meaning": "จุดเชื่อม VPC กับการเชื่อมต่อจาก on-premises"
+      },
+      {
+        "term": "NAT",
+        "meaning": "การแปลง IP ที่โจทย์ห้ามใช้เพราะแอปเดิม"
+      },
+      {
+        "term": "CIDR block overlap",
+        "meaning": "การซ้อนของช่วง IP ทำให้ routing ขัดแย้ง"
+      },
+      {
+        "term": "Multi-Region",
+        "meaning": "การทำงานข้ามหลาย AWS Region"
+      },
+      {
+        "term": "High bandwidth",
+        "meaning": "ความจุการส่งข้อมูลสูงและคงที่"
+      }
+    ],
+    "overviewTh": "สถาปัตยกรรมที่ชนะ:\n1) แต่ละ data center มี Direct Connect ของตนเองจาก provider คนละราย\n2) BGP routing ให้ traffic ใช้เส้นหลัก และ failover ไปเส้นอื่นเมื่อเส้นหนึ่งล้ม\n3) VPC CIDR ไม่ซ้อนกันเพื่อให้ routing ถูกต้องทั้งหมด",
+    "overviewFlow": [
+      "data center แต่ละแห่งมี Direct Connect",
+      "BGP เลือกเส้นทาง",
+      "failover เมื่อเส้นล้ม",
+      "CIDR ไม่ซ้อนกัน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center หลายแห่ง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ศูนย์ข้อมูล A และ B",
+                  "detail": "เชื่อมด้วย private fiber"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Direct Connect",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect ต่อ data center",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "DX จาก provider A",
+                  "detail": "bandwidth สูง"
+                },
+                {
+                  "title": "DX จาก provider B",
+                  "detail": "สำรองให้กัน",
+                  "via": "BGP failover"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC หลาย Region",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VPC ที่ CIDR ไม่ซ้อนกัน",
+                  "detail": "รับ traffic"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DX ส่ง traffic จาก data center ไป AWS",
+        "BGP สลับเส้นทางเมื่อเส้นหนึ่งล้ม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Hybrid HA + bandwidth สูง ไม่ใช้ NAT → Direct Connect แยกต่อ data center (คนละ provider) + BGP failover",
+    "references": [
+      {
+        "label": "AWS Direct Connect resiliency recommendations",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resilience-toolkit.html"
+      },
+      {
+        "label": "What is AWS Direct Connect?",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+      },
+      {
+        "label": "Site-to-Site VPN user guide",
+        "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "hybrid network architecture",
+      "Direct Connect",
+      "private fiber",
+      "NAT",
+      "VPN connections",
+      "virtual private gateway",
+      "BGP",
+      "VPC CIDR blocks",
+      "multi-Region deployment"
+    ],
+    "format": 2
+  },
+  "562": {
+    "stemTh": "บริษัท e-commerce รันงาน archive ข้อมูลทุกเดือนจาก data center on-premises ที่เชื่อมกับ AWS ด้วย Direct Connect 10 Gbps ที่ใช้น้อย ผ่าน private virtual interface ไปยัง VPC อินเทอร์เน็ตของบริษัทมี 200 Mbps ขนาด archive ปกติประมาณ 140 TB สร้างในวันศุกร์แรกของเดือน และต้องถ่ายโอนและพร้อมใช้งานใน Amazon S3 ภายในเช้าวันจันทร์\nในฐานะ Solutions Architect Professional ตัวเลือกใดเป็นวิธีที่ถูกที่สุดสำหรับกรณีนี้?",
+    "optionsTh": {
+      "A": "ตั้ง **private virtual interface** บน **Direct Connect** 10 **Gbps** แล้วคัดลอกข้อมูลไป **S3** อย่างปลอดภัยผ่านการเชื่อมต่อนั้น",
+      "B": "ตั้ง **public virtual interface** บน **Direct Connect** 10 **Gbps** แล้วคัดลอกข้อมูลไป **S3** ผ่านการเชื่อมต่อนั้น",
+      "C": "สั่ง **AWS Snowball Edge** หลายเครื่อง ถ่ายโอนข้อมูลพร้อมกันไปยังอุปกรณ์แล้วส่งให้ **AWS** คัดลอกเข้า **S3**",
+      "D": "ตั้ง **VPC endpoint** สำหรับ **S3** แล้วใช้ **Direct Connect** โดยให้ **VPC endpoint** เป็นปลายทาง"
+    },
+    "answerTh": "คำตอบ **B** — ใช้ **public virtual interface** ของ **Direct Connect** ที่มีอยู่เข้าถึง **endpoint** สาธารณะของ **S3** โดยตรงผ่าน 10 **Gbps** ซึ่งมี **bandwidth** มากพอให้เสร็จทันเวลาและไม่มีค่าใช้จ่ายเพิ่มจากการเช่าอุปกรณ์หรือขนส่ง ขณะที่อินเทอร์เน็ต 200 **Mbps** ช้าเกินไป",
+    "distractorsTh": {
+      "A": "**private VIF** ไปยัง **VPC** ไม่ได้เข้าถึง **endpoint** สาธารณะของ **S3** โดยตรง จึงต้องใช้ **S3 VPC endpoint** หรือ **public VIF**",
+      "C": "**Snowball** แพงกว่าเพราะมีค่าเช่าอุปกรณ์และค่าขนส่ง ทั้งที่ **Direct Connect** ที่มีอยู่แล้วทำงานได้",
+      "D": "**S3 VPC endpoint** ไม่เพิ่ม **bandwidth** และ **gateway endpoint** ใช้ผ่านเส้นทางภายใน **VPC** ไม่ใช่เส้นทาง **Direct Connect** ไปยัง **endpoint** ที่ต้องการ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Public virtual interface** → เข้าถึงบริการสาธารณะ เช่น **S3** ผ่าน **Direct Connect**\n• **Private virtual interface** → เข้าถึง **VPC** ด้วย **private IP**\n• **Snowball Edge** → อุปกรณ์ขนย้ายข้อมูลแบบส่งทางกายภาพ มีค่าใช้จ่าย\n• **S3 VPC endpoint** → เส้นทางส่วนตัวใน **VPC** ไม่เพิ่ม **bandwidth**\n• ตัวหลอก: **private VIF** ไป **S3**, **Snowball**, **VPC endpoint**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก on-premises ไป AWS"
+      },
+      {
+        "term": "Private virtual interface",
+        "meaning": "VIF ที่เข้าถึง resource ใน VPC ด้วย private IP"
+      },
+      {
+        "term": "Public virtual interface",
+        "meaning": "VIF ที่เข้าถึง endpoint สาธารณะของ AWS เช่น S3"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "บริการ object storage ที่เก็บ archive"
+      },
+      {
+        "term": "AWS Snowball Edge",
+        "meaning": "อุปกรณ์ขนย้ายข้อมูลขนาดใหญ่แบบทางกายภาพ"
+      },
+      {
+        "term": "VPC endpoint (gateway)",
+        "meaning": "endpoint สำหรับ S3 และ DynamoDB ภายใน VPC"
+      },
+      {
+        "term": "Bandwidth",
+        "meaning": "ปริมาณข้อมูลที่ส่งต่อหน่วยเวลา"
+      },
+      {
+        "term": "Archive transfer window",
+        "meaning": "ช่วงเวลาที่ต้องถ่ายโอนให้เสร็จ"
+      },
+      {
+        "term": "Public endpoint",
+        "meaning": "endpoint ที่เข้าถึงได้จากอินเทอร์เน็ตสาธารณะ"
+      }
+    ],
+    "overviewTh": "แนวทางที่ประหยัดที่สุด:\n1) เปิด public VIF บน Direct Connect ที่มีอยู่\n2) คัดลอกไฟล์ archive ขนาด 140 TB ไปยัง S3 endpoint ผ่าน 10 Gbps\n3) เสร็จทันก่อนเช้าวันจันทร์โดยไม่มีค่าอุปกรณ์หรือขนส่ง",
+    "overviewFlow": [
+      "Direct Connect มีอยู่แล้ว",
+      "เปิด public VIF",
+      "คัดลอก 140 TB ไป S3",
+      "เสร็จก่อนเช้าวันจันทร์"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ archive 140 TB",
+                  "detail": "สร้างทุกวันศุกร์แรก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Direct Connect",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect 10 Gbps",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Public VIF",
+                  "detail": "เส้นทางไปบริการสาธารณะ",
+                  "via": "ข้อมูล archive"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bucket archive",
+                  "detail": "พร้อมภายในเช้าวันจันทร์"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ข้อมูลวิ่งผ่าน Direct Connect ไปยัง S3",
+        "S3 รับข้อมูลที่ถ่ายโอนเสร็จ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ข้อมูลก้อนใหญ่ + Direct Connect มีอยู่แล้ว → ใช้ public VIF คัดลอกเข้า S3 ถูกกว่าการเช่า Snowball",
+    "references": [
+      {
+        "label": "Public virtual interfaces in AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+      },
+      {
+        "label": "AWS Snowball Edge (overview)",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+      },
+      {
+        "label": "Gateway VPC endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "10-Gbps Direct Connect",
+      "private virtual interface",
+      "200 Mbps",
+      "140 TB",
+      "AWS Snowball Edge",
+      "public virtual interface",
+      "VPC endpoint for S3"
+    ],
+    "format": 2
+  },
+  "563": {
+    "stemTh": "สโมสร Major League Baseball แห่งหนึ่งดูแลเว็บแพลตฟอร์มที่มีกว่า 50,000 หน้าและภาพถ่ายดิจิทัลกว่า 100 ล้านภาพ รองรับ 6 ภาษาและอัปเดตข้อมูลฤดูกาล ทีมวิศวกรสร้างระบบแจ้งเตือนด้วย SNS notification ซึ่ง Lambda function ส่งถึงผู้ใช้ ช่วง off-season ระบบรองรับประมาณ 100 request ต่อวินาที ช่วง peak ของฤดูกาลพุ่งถึง 5,000 request ต่อวินาที และพบว่าการแจ้งเตือนจำนวนมากไม่ถูกส่งถึงผู้ใช้\nในฐานะ Solutions Architect Professional ตัวเลือกใดเหมาะที่สุดในการแก้ปัญหานี้?",
+    "optionsTh": {
+      "A": "ทีมต้อง **provision** เซิร์ฟเวอร์เพิ่มสำหรับรัน **Lambda service**",
+      "B": "การส่งข้อความจาก **Amazon SNS** ไปยัง **AWS Lambda** เกิน **concurrency quota** ของ **Lambda** ในบัญชี ทีมต้องติดต่อ **AWS support** เพื่อเพิ่ม **limit** ของบัญชี",
+      "C": "ทีมต้อง **provision** เซิร์ฟเวอร์เพิ่มสำหรับรัน **SNS service**",
+      "D": "**Amazon SNS** ชนเพดาน **concurrency** ทีมต้องติดต่อ **AWS support** เพื่อเพิ่ม **limit** ของบัญชี"
+    },
+    "answerTh": "คำตอบ **B** — เมื่อ **SNS** เรียก **Lambda** เกินโควตา **concurrency** ของบัญชี **Lambda** จะ **throttle** การเรียกที่เกิน และ **SNS** จะลองส่งซ้ำตามนโยบายจนถึงจำกัด ทำให้บางข้อความหายไป การขอ **quota** เพิ่มผ่าน **AWS support** คือวิธีแก้ที่ตรง ไม่ต้องจัดการเซิร์ฟเวอร์เอง",
+    "distractorsTh": {
+      "A": "**Lambda** เป็น **serverless** ไม่มีเซิร์ฟเวอร์ให้ **provision** และปัญหาคือ **quota** ไม่ใช่จำนวนเครื่อง",
+      "C": "**SNS** เป็น **managed service** ที่ไม่มีเซิร์ฟเวอร์ให้ **provision** ปัญหาไม่ได้อยู่ที่ **SNS**",
+      "D": "เพดาน **concurrency** ที่ชนคือของ **Lambda** ไม่ใช่ของ **SNS** ดังนั้นการขอเพิ่ม **limit** ต้องเป็นของ **Lambda**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SNS** → **Lambda** → **fan-out** แบบ **asynchronous**\n• **Concurrency quota** → จำนวนการเรียก **Lambda** พร้อมกันสูงสุดในบัญชี\n• **Throttling** → การปฏิเสธ **invocation** ที่เกิน **quota**\n• **Peak traffic** → โหลดช่วงสูงสุดของฤดูกาล\n• ตัวหลอก: **provision servers** สำหรับ **Lambda/SNS**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการ pub/sub ส่งข้อความไปยังผู้ติดตาม เช่น Lambda"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless รันโค้ดตาม event"
+      },
+      {
+        "term": "Concurrency (Lambda)",
+        "meaning": "จำนวน invocation ที่รันพร้อมกัน"
+      },
+      {
+        "term": "Account concurrency quota",
+        "meaning": "เพดาน concurrency ของ Lambda ในหนึ่งบัญชีที่เพิ่มได้ผ่าน support"
+      },
+      {
+        "term": "Throttling",
+        "meaning": "การปฏิเสธ request เมื่อเกินเพดาน"
+      },
+      {
+        "term": "Asynchronous invocation",
+        "meaning": "การเรียก Lambda โดยไม่รอผลลัพธ์"
+      },
+      {
+        "term": "Retry policy",
+        "meaning": "นโยบายการลองส่งซ้ำเมื่อส่งไม่สำเร็จ"
+      },
+      {
+        "term": "Peak season",
+        "meaning": "ช่วงที่ traffic สูงสุดของฤดูกาล"
+      },
+      {
+        "term": "AWS Support",
+        "meaning": "ทีมที่ช่วยเพิ่ม quota ของบัญชี"
+      }
+    ],
+    "overviewTh": "การแก้ปัญหา:\n1) SNS ส่ง notification เป็น event ไปยัง Lambda\n2) ที่ peak จำนวน invocation เกิน concurrency quota ของบัญชี Lambda\n3) Lambda throttle การเรียกที่เกิน ทำให้บางข้อความไม่ถูกส่ง\n4) ขอเพิ่ม quota ผ่าน AWS support ให้รองรับ peak",
+    "overviewFlow": [
+      "SNS ส่ง notification",
+      "Lambda รับ invocation",
+      "เกิน concurrency quota",
+      "ขอเพิ่ม quota ผ่าน support"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่ง event",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "เว็บแพลตฟอร์ม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Notification event",
+                  "detail": "ช่วง peak 5,000 req/s"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การส่ง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SNS และ Lambda",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SNS topic",
+                  "detail": "ส่งต่อ event",
+                  "via": "event notification"
+                },
+                {
+                  "title": "Lambda function",
+                  "detail": "ถูก throttle เกิน quota",
+                  "via": "invocation"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ผู้ใช้เว็บ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "การแจ้งเตือนถึงผู้ใช้",
+                  "detail": "ต้องไม่หาย"
+                }
+              ],
+              "tag": "ตามเฉลย"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SNS ส่ง event ไปยัง Lambda แบบ async",
+        "Lambda ส่งผลถึงผู้ใช้ เมื่อไม่เกิน quota"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Notification หายตอน peak ที่ใช้ SNS → Lambda → ดู concurrency quota ของ Lambda แล้วขอเพิ่มผ่าน AWS support (ไม่ต้อง provision server)",
+    "references": [
+      {
+        "label": "AWS Lambda quotas (concurrency)",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+      },
+      {
+        "label": "Amazon SNS message delivery retries",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-delivery-retries.html"
+      },
+      {
+        "label": "Lambda throttling",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-scaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "SNS notifications",
+      "Lambda function",
+      "100 requests per second",
+      "5000 requests per second",
+      "concurrency quota",
+      "contact AWS support"
+    ],
+    "format": 2
+  },
+  "564": {
+    "stemTh": "บริษัทค้าปลีกข้ามชาติสร้างเครือข่ายแบบ hub-and-spoke ด้วย AWS Transit Gateway โดย VPC กระจายอยู่หลาย AWS account เพื่อแยกเครือข่ายและมอบหมายการดูแลเครือข่าย องค์กรต้องการวิธีที่คุ้มค่า รวดเร็ว และปลอดภัยในการรักษาสถาปัตยกรรมแบบกระจายนี้ให้ workload ในแต่ละ VPC เข้าถึงบริการที่ต้องใช้ได้\nในฐานะ Solutions Architect Professional ตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ใช้ **VPC** ที่เชื่อมด้วย **AWS Direct Connect**",
+      "B": "ใช้ **Centralized VPC Endpoints** ที่เชื่อมต่อกับหลาย **VPC** เรียกว่า **shared services VPC**",
+      "C": "ใช้ **VPC peering** แบบ **fully meshed**",
+      "D": "ใช้ **Transit VPC** เพื่อลดค่าใช้จ่ายและแชร์ทรัพยากรข้าม **VPC**"
+    },
+    "answerTh": "คำตอบ **B** — **shared services VPC** ที่มี **interface endpoint** เพียงชุดเดียวให้ **VPC** อื่นผ่าน **Transit Gateway** เข้าถึงได้ ลดจำนวน **endpoint** ที่ต้องดูแลและค่าใช้จ่าย ทั้งยังควบคุมจุดเข้าถึงบริการได้จากที่เดียว",
+    "distractorsTh": {
+      "A": "**Direct Connect** เป็นการเชื่อมต่อกับ **on-premises** ไม่ใช่วิธีเชื่อม **VPC** ระหว่างกัน และไม่ช่วยให้เข้าถึงบริการ **AWS** จาก **VPC**",
+      "C": "**full mesh peering** ต้องสร้าง **peering** หลายคู่ ดูแลยาก ไม่ปรับขนาดตามจำนวน **VPC** และไม่ใช่วิธีที่เร็วหรือคุ้มค่าตามโจทย์",
+      "D": "**Transit VPC** เป็นรูปแบบเก่าที่ใช้ **EC2 router** เอง ดูแลยากและมีค่าใช้จ่ายสูงกว่า **Transit Gateway**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Transit Gateway** → **hub** กลางเชื่อม **VPC**\n• **Centralized VPC endpoints** → **endpoint** ชุดเดียวใน **shared services VPC**\n• **Shared services VPC** → **VPC** กลางให้บริการร่วม\n• **Full mesh peering** → เชื่อมทุกคู่ ดูแลยาก\n• ตัวหลอก: **Direct Connect**, **Transit VPC**, **full mesh**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Hub-and-spoke network",
+        "meaning": "รูปแบบเครือข่ายที่ทุก VPC เชื่อมผ่าน hub กลาง"
+      },
+      {
+        "term": "AWS Transit Gateway",
+        "meaning": "hub routing ที่เชื่อม VPC และเครือข่ายเข้าด้วยกัน"
+      },
+      {
+        "term": "Interface VPC endpoint",
+        "meaning": "endpoint แบบ PrivateLink เข้าถึงบริการ AWS ด้วย private IP"
+      },
+      {
+        "term": "Shared services VPC",
+        "meaning": "VPC กลางที่ให้บริการร่วมแก่ VPC อื่น"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัวโดยตรง"
+      },
+      {
+        "term": "Full mesh",
+        "meaning": "การเชื่อมทุกคู่ของ VPC ซึ่งดูแลยากเมื่อมากขึ้น"
+      },
+      {
+        "term": "Transit VPC",
+        "meaning": "รูปแบบ routing ระหว่าง VPC ด้วย EC2 เอง"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะไป on-premises"
+      },
+      {
+        "term": "Delegated network administration",
+        "meaning": "การมอบหมายการดูแลเครือข่ายให้แต่ละทีม"
+      }
+    ],
+    "overviewTh": "การออกแบบที่ชนะ:\n1) สร้าง shared services VPC ที่มี interface endpoint ของบริการที่ต้องใช้\n2) เชื่อม VPC ทุกตัวเข้ากับ Transit Gateway\n3) workload ใน VPC อื่นเรียกบริการผ่าน endpoint กลาง ไม่ต้องมีชุดของตนเอง",
+    "overviewFlow": [
+      "สร้าง shared services VPC",
+      "วาง interface endpoint ไว้ที่นั่น",
+      "เชื่อม VPC เข้า Transit Gateway",
+      "workload เรียกบริการผ่าน endpoint กลาง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Spoke VPCs",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC ของแต่ละ account",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Workload",
+                  "detail": "ต้องเรียกบริการ AWS"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Hub",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Transit Gateway",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Hub routing",
+                  "detail": "ส่งต่อ traffic",
+                  "via": "traffic ของ spoke"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "Shared services VPC",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Centralized endpoints",
+                  "detail": "เข้าถึงบริการ AWS",
+                  "via": "คำขอบริการ"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · บริการ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS services",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "บริการ AWS",
+                  "detail": "ได้รับคำขอจาก endpoint"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "workload ส่งคำขอผ่าน Transit Gateway ไป shared services VPC",
+        "endpoint กลางส่งคำขอไปยังบริการ AWS"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Hub-and-spoke + ต้องเข้าถึงบริการจากหลาย VPC แบบประหยัด → Centralized VPC endpoints ใน shared services VPC",
+    "references": [
+      {
+        "label": "Centralized access to VPC private endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html"
+      },
+      {
+        "label": "AWS Transit Gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+      },
+      {
+        "label": "Interface VPC endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "hub-and-spoke network",
+      "AWS Transit Gateway",
+      "delegated network administration",
+      "Centralized VPC Endpoints",
+      "shared services VPC",
+      "Fully meshed VPC Peers",
+      "Transit VPC"
+    ],
+    "format": 2
+  },
+  "565": {
+    "stemTh": "ทีม DevOps ของบริษัทบริการทางการเงินสร้าง EC2 instance X แบบ GPU optimized โดยเลือก default security group ของ default VPC ทีมสามารถ ping instance X จาก instance อื่นใน VPC ได้ instance อื่นก็ใช้ default security group เช่นกัน วันถัดมาทีมสร้าง instance Y แบบ GPU optimized โดยสร้าง security group ใหม่แล้วแนบให้ instance Y ตัวเลือกอื่นเป็นค่าเริ่มต้นทั้งหมด แต่ไม่สามารถ ping instance Y จาก instance อื่นได้\nตัวเลือกใดคือสาเหตุหลักของปัญหา?",
+    "optionsTh": {
+      "A": "**instance X** อยู่ใน **default security group** ซึ่งกฎเริ่มต้นอนุญาต **inbound** จากทุกแหล่ง ส่วน **instance Y** อยู่ใน **security group** ใหม่ซึ่งกฎเริ่มต้นไม่อนุญาต **inbound** เลย",
+      "B": "**instance X** อยู่ใน **default security group** ซึ่งกฎเริ่มต้นไม่อนุญาต **inbound** จาก **network interface** ที่อยู่ใน **security group** เดียวกัน ส่วน **instance Y** อยู่ใน **security group** ใหม่ที่อนุญาต **inbound** จากทุกแหล่ง",
+      "C": "**instance X** อยู่ใน **default security group** ซึ่งกฎเริ่มต้นอนุญาต **inbound** จาก **network interface** และ **instance** ที่อยู่ใน **security group** เดียวกัน ส่วน **instance Y** อยู่ใน **security group** ใหม่ซึ่งกฎเริ่มต้นไม่อนุญาต **inbound** เลย",
+      "D": "**instance X** อยู่ใน **default security group** ซึ่งกฎเริ่มต้นไม่อนุญาต **inbound** จากทุกแหล่ง ส่วน **instance Y** อยู่ใน **security group** ใหม่ซึ่งอนุญาต **inbound** จากทุกแหล่ง"
+    },
+    "answerTh": "คำตอบ **C** — **default security group** มีกฎ **inbound** ที่อนุญาตจาก **instance** ที่อยู่ใน **security group** เดียวกัน จึง **ping** ระหว่างกันได้ ขณะที่ **security group** ใหม่ที่สร้างเองไม่มี **inbound rule** เริ่มต้น จึงบล็อก **ICMP** ทั้งหมดจนกว่าจะเพิ่ม **rule**",
+    "distractorsTh": {
+      "A": "กฎเริ่มต้นของ **default security group** ไม่ได้อนุญาต **inbound** จากทุกแหล่ง แต่อนุญาตเฉพาะจากสมาชิกใน **security group** เดียวกัน",
+      "B": "กฎเริ่มต้นของ **default security group** อนุญาต **inbound** จากสมาชิกใน **security group** เดียวกัน ไม่ใช่ไม่อนุญาต และ **security group** ใหม่ไม่ได้อนุญาต **inbound** จากทุกแหล่ง",
+      "D": "กลับข้อเท็จจริง: **default group** อนุญาต **inbound** จากสมาชิกภายในกลุ่ม และ **security group** ใหม่ไม่อนุญาต **inbound** เริ่มต้น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Default security group** → อนุญาต **inbound** จากสมาชิกในกลุ่มเดียวกัน\n• **Custom security group** → ไม่มี **inbound** เริ่มต้น\n• **Stateful** → **response** ผ่านได้อัตโนมัติ\n• **ICMP ping** → ต้องมี **inbound rule**\n• ตัวหลอก: กฎเริ่มต้นที่กลับทิศ",
+    "sourceGlossaryTh": [
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ stateful ระดับ instance"
+      },
+      {
+        "term": "Default security group",
+        "meaning": "security group ที่สร้างให้อัตโนมัติพร้อม VPC"
+      },
+      {
+        "term": "Inbound rule",
+        "meaning": "กฎควบคุมทราฟฟิกที่เข้า instance"
+      },
+      {
+        "term": "Outbound rule",
+        "meaning": "กฎควบคุมทราฟฟิกที่ออกจาก instance"
+      },
+      {
+        "term": "ICMP (ping)",
+        "meaning": "โปรโตคอลที่ใช้ ping"
+      },
+      {
+        "term": "GPU optimized instance",
+        "meaning": "EC2 ที่มี GPU สำหรับงานประมวลผลหนัก"
+      },
+      {
+        "term": "Stateful firewall",
+        "meaning": "ไฟร์วอลล์ที่จำ connection และอนุญาต response อัตโนมัติ"
+      },
+      {
+        "term": "Default VPC",
+        "meaning": "VPC ที่สร้างให้อัตโนมัติพร้อม subnet และ default group"
+      },
+      {
+        "term": "Security group membership",
+        "meaning": "การอนุญาต traffic จากสมาชิกของ security group อื่น"
+      }
+    ],
+    "overviewTh": "สาเหตุและการแก้:\n1) default security group อนุญาต inbound จากสมาชิกในกลุ่ม จึง ping ระหว่าง X กับ instance อื่นได้\n2) security group ใหม่ของ Y ไม่มี inbound rule เริ่มต้น จึงบล็อก ICMP\n3) แก้ด้วยการเพิ่ม inbound rule ที่อนุญาต ICMP จาก instance อื่นหรือจาก security group ที่ต้องการ",
+    "overviewFlow": [
+      "X อยู่ใน default group",
+      "default group อนุญาตจากสมาชิก",
+      "Y อยู่ใน group ใหม่ไม่มี inbound",
+      "เพิ่ม inbound rule ให้ Y"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Default VPC",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Default security group",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Instance X",
+                  "detail": "ping ได้จากสมาชิกในกลุ่ม"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Security group ใหม่",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Security group ใหม่",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Instance Y",
+                  "detail": "ไม่มี inbound เริ่มต้น",
+                  "via": "ICMP ถูกบล็อก"
+                }
+              ],
+              "tag": "ตามเฉลย"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "การทดสอบ ping",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ping ไป Y ล้มเหลว",
+                  "detail": "เพิ่ม inbound rule แก้ได้"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "instance อื่นส่ง ICMP ไปยัง X ได้",
+        "instance อื่นส่ง ICMP ไปยัง Y ถูกบล็อก"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Default security group อนุญาต inbound จากสมาชิกในกลุ่มเดียวกัน · security group ที่สร้างเองไม่มี inbound เริ่มต้น → ping ไม่ได้จนกว่าจะเพิ่ม rule",
+    "references": [
+      {
+        "label": "Default security group for your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/default-security-group.html"
+      },
+      {
+        "label": "Security group rules",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+      },
+      {
+        "label": "Control traffic with security groups",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "GPU optimized EC2 instance",
+      "default security group",
+      "default VPC",
+      "security group",
+      "inbound traffic",
+      "ping"
+    ],
+    "format": 2
+  },
+  "566": {
+    "stemTh": "startup ด้าน social network แบบวิดีโอแห่งหนึ่งเปิดตัวบริการแชร์วิดีโอ ผู้ใช้อัปโหลดไฟล์วิดีโอขนาดสูงสุด 1 GB ไปยัง EC2 application server ที่เก็บไฟล์บน shared EFS ชุด EC2 ที่จัดการโดย Auto Scaling group สแกน directory ของ EFS เป็นระยะเพื่อหาไฟล์ใหม่และประมวลผลตามคำสั่งที่อัปโหลดพร้อมไฟล์ หลังประมวลผลไฟล์ดิบจะถูกลบจาก EFS และผลลัพธ์เก็บใน S3 ผู้ใช้ได้รับลิงก์ผ่านการแจ้งเตือนในแอป\nสตาร์ทอัพพบว่าแม้เพิ่ม instance ใน Auto Scaling group ไฟล์จำนวนมากถูกประมวลผลสองครั้ง ความเร็วการประมวลผลจึงไม่ดีขึ้น\nในฐานะ AWS Certified Solutions Architect Professional คุณจะแนะนำอะไรเพื่อเพิ่มความน่าเชื่อถือและกำจัดการประมวลผลซ้ำ?",
+    "optionsTh": {
+      "A": "ปรับแอปให้รันจาก **S3** แทน **EFS** และอัปโหลดวิดีโอเข้า **S3** โดยตรง ตั้ง **EventBridge event** ให้เรียก **Lambda** ที่ใส่ข้อความในคิว **SQS** พร้อมลิงก์และคำสั่ง ให้แอปประมวลผลอ่านจากคิว **SQS** และตั้ง **queue depth metric** ให้ **scale** กลุ่ม **instance** ใช้ **EventBridge** ส่ง **SNS** แจ้งผู้ใช้",
+      "B": "สร้าง **cron job** รายชั่วโมงบน **application server** เพื่อ **sync EFS** กับ **S3** ให้ **Lambda** ทำงานเมื่อมีไฟล์ใหม่ใน **S3** แล้วเก็บผลในอีก **bucket** และใช้ **EventBridge** ส่ง **SNS** แจ้งผู้ใช้",
+      "C": "ปรับแอปให้รันจาก **S3** แทน **EFS** และอัปโหลดวิดีโอเข้า **S3** โดยตรง ตั้ง **S3 trigger** ให้เรียก **Lambda** ที่ใส่ข้อความในคิว **SQS** พร้อมลิงก์และคำสั่ง ให้แอปประมวลผลอ่านจาก **SQS** และ **bucket** ตั้ง **queue depth metric** ให้ **scale** ขนาด **Auto Scaling group** และใช้ **EventBridge** ส่ง **SNS** แจ้งผู้ใช้",
+      "D": "ปรับแอปให้รันจาก **S3** แทน **EFS** อัปโหลดวิดีโอเข้า **S3** ผ่าน **REST API** ของ **API Gateway** ตั้ง **S3 trigger** ให้ **Lambda** ประมวลผลและเก็บในอีก **bucket** และใช้ **EventBridge** ส่ง **SNS** แจ้งผู้ใช้"
+    },
+    "answerTh": "คำตอบ **C** — **S3 trigger** ส่งงานไปยัง **SQS** ผ่าน **Lambda** ทำให้แต่ละไฟล์เป็นข้อความหนึ่งข้อความที่ **worker** รับไปประมวลผลครั้งเดียว และ **scale** กลุ่ม **worker** ตาม **queue depth** จึงเพิ่มเครื่องเมื่อมีงานค้าง ส่วนการสแกน **EFS** หรือ **cron** ทำให้ไฟล์ถูกเห็นและประมวลผลซ้ำได้",
+    "distractorsTh": {
+      "A": "ใกล้เคียงกับ **C** แต่ใช้ **EventBridge** ให้ **Lambda** ใส่ **SQS** และไม่ระบุให้ **worker** อ่าน **S3 bucket** ซึ่งทำให้ **flow** ไม่ชัดตามเฉลย (เฉลยเน้นทั้ง **SQS** และ **S3 trigger**)",
+      "B": "**cron** รายชั่วโมงทำให้ไฟล์ซ้ำและหน่วงเวลา ไม่มีคิวจึงไม่ป้องกันการประมวลผลซ้ำ และยังพึ่ง **application server** เดิม",
+      "D": "**API Gateway** ไม่จำเป็นสำหรับการอัปโหลดไฟล์ขนาดใหญ่ และ **Lambda** ประมวลผลวิดีโอขนาด 1 **GB** โดยตรงไม่เหมาะ ไม่มีคิวเพื่อกระจายงาน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 trigger** → เรียก **Lambda** เมื่อมี **object** ใหม่\n• **SQS queue** → คิวให้ **worker** รับงานทีละข้อความ\n• **Queue depth** → จำนวนงานค้าง ใช้ **scale worker**\n• **EFS scan** → สาเหตุของการประมวลผลซ้ำ\n• ตัวหลอก: **cron sync**, **API Gateway**, **EFS** เป็นแหล่งคิว",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon EFS",
+        "meaning": "ไฟล์ระบบ NFS ที่ใช้ร่วมกันหลาย EC2"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage สำหรับไฟล์วิดีโอ"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "การแจ้ง event เมื่อมี object ถูกสร้าง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless ที่ trigger จาก event"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวข้อความ managed ที่ worker รับงานได้ครั้งเดียว"
+      },
+      {
+        "term": "Queue depth",
+        "meaning": "จำนวนข้อความค้างในคิว ใช้เป็น metric scaling"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนอัตโนมัติ"
+      },
+      {
+        "term": "Duplicate processing",
+        "meaning": "การประมวลผลไฟล์เดิมซ้ำ"
+      },
+      {
+        "term": "Amazon SNS",
+        "meaning": "บริการแจ้งเตือนไปยังผู้ใช้"
+      }
+    ],
+    "overviewTh": "สถาปัตยกรรมที่ถูกต้อง:\n1) ผู้ใช้อัปโหลดวิดีโอเข้า S3 โดยตรง\n2) S3 trigger เรียก Lambda ที่ใส่ข้อความ (ลิงก์และคำสั่ง) ลง SQS\n3) worker ใน Auto Scaling group อ่านจาก SQS ประมวลผลครั้งเดียวต่อข้อความ\n4) queue depth ควบคุมจำนวน worker และผู้ใช้ได้รับลิงก์ผ่านการแจ้งเตือน",
+    "overviewFlow": [
+      "อัปโหลดเข้า S3",
+      "S3 trigger → Lambda → SQS",
+      "worker อ่านจาก SQS",
+      "queue depth scale worker"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การอัปโหลด",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อัปโหลดวิดีโอ",
+                  "detail": "ไฟล์สูงสุด 1 GB"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คิวและ worker",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 + Lambda + SQS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 trigger → Lambda",
+                  "detail": "ใส่ข้อความลงคิว",
+                  "via": "ข้อความงาน"
+                },
+                {
+                  "title": "SQS queue",
+                  "detail": "ให้ worker รับทีละข้อความ",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "Worker group",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Worker ใน Auto Scaling",
+                  "detail": "scale ตาม queue depth",
+                  "via": "งานจากคิว"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ผลลัพธ์",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket ผลลัพธ์",
+                  "detail": "เก็บวิดีโอที่ประมวลผลแล้ว"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "S3 trigger ส่งงานเข้า SQS ผ่าน Lambda",
+        "worker เขียนผลลัพธ์ไป S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ประมวลผลไฟล์ครั้งเดียว + scale ตามงาน → S3 trigger → Lambda → SQS และ worker scale ตาม queue depth (ไม่ใช่สแกน EFS หรือ cron)",
+    "references": [
+      {
+        "label": "Tutorial: Using an Amazon S3 trigger to invoke a Lambda function",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-s3-tutorial.html"
+      },
+      {
+        "label": "Amazon SQS queue depth and Auto Scaling",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html"
+      },
+      {
+        "label": "Using Lambda with Amazon SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "video-sharing social networking service",
+      "EFS file system",
+      "Auto Scaling group",
+      "S3 bucket",
+      "Lambda function",
+      "SQS queue",
+      "queue depth metric",
+      "EventBridge events",
+      "SNS notification"
+    ],
+    "format": 2
+  },
+  "567": {
+    "stemTh": "บริษัท mobility แห่งหนึ่งต้องการใช้ AWS สำหรับแอป cab ที่เชื่อมต่อ เพื่อเก็บข้อมูล sensor จากกองรถไฟฟ้าและให้ข้อมูลแผนที่ที่อัปเดตกับคนขับ บริษัทต้องการสร้าง sensor service ด้วยส่วนประกอบ serverless เต็มรูปแบบที่ AWS provision และจัดการอัตโนมัติ ทีมพัฒนาไม่ต้องการตัวเลือกที่ต้องกำหนด capacity เอง\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดเหมาะที่สุดในการพัฒนาบริการนี้?",
+    "optionsTh": {
+      "A": "รับข้อมูล **sensor** เข้า **Kinesis Data Firehose** ซึ่งเขียนข้อมูลลงตาราง **DynamoDB** ที่ **auto scale** โดยตรง",
+      "B": "รับข้อมูล **sensor** เข้า **SQS standard queue** ซึ่งแอปบน **EC2 instance poll** และเขียนลงตาราง **DynamoDB** ที่ **auto scale**",
+      "C": "รับข้อมูล **sensor** เข้า **SQS standard queue** ซึ่ง **Lambda function poll** เป็นชุด (**batch**) และเขียนลงตาราง **DynamoDB** ที่ **auto scale**",
+      "D": "รับข้อมูล **sensor** เข้า **Kinesis Data Stream** ซึ่งแอปบน **EC2 instance poll** และเขียนลงตาราง **DynamoDB** ที่ **auto scale**"
+    },
+    "answerTh": "คำตอบ **C** — **SQS standard queue** เป็นบริการ **managed** ที่รับข้อมูลได้ไม่จำกัด และ **Lambda poll** เป็น **batch** โดยขยายจำนวน **invocation** อัตโนมัติ จึงไม่ต้องกำหนด **capacity** เอง ส่วน **DynamoDB** ที่ **auto scale** รองรับการเขียนตามปริมาณ",
+    "distractorsTh": {
+      "A": "**Kinesis Data Firehose** ส่งข้อมูลไปปลายทางเช่น **S3**, **Redshift** หรือ **OpenSearch** ไม่เขียนลง **DynamoDB** โดยตรง",
+      "B": "แอปบน **EC2** ต้องจัดการ **capacity** และ **scaling** เอง ไม่ใช่ **serverless** เต็มรูปแบบตามโจทย์",
+      "D": "**Kinesis Data Stream** ต้องกำหนด **shard** เอง และ **EC2 polling** เป็นการจัดการ **capacity** แบบ **manual** จึงไม่ตรงข้อกำหนด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SQS standard queue** → คิว **managed** ไม่จำกัด **throughput**\n• **Lambda event source mapping** → **poll SQS** เป็น **batch** อัตโนมัติ\n• **DynamoDB auto scaling** → ปรับ **capacity** ตามการใช้\n• **Kinesis Data Firehose** → ส่งไปปลายทางที่กำหนดไม่ใช่ **DynamoDB**\n• ตัวหลอก: **EC2 polling**, **Kinesis Data Stream** ที่ต้องกำหนด **shard**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Serverless",
+        "meaning": "รูปแบบที่ AWS จัดการ provisioning และ scaling ให้"
+      },
+      {
+        "term": "Amazon SQS standard queue",
+        "meaning": "คิวแบบ at-least-once ที่รองรับ throughput สูง"
+      },
+      {
+        "term": "AWS Lambda event source mapping",
+        "meaning": "การที่ Lambda poll จาก SQS เป็น batch"
+      },
+      {
+        "term": "Amazon DynamoDB",
+        "meaning": "ฐานข้อมูล NoSQL แบบ serverless"
+      },
+      {
+        "term": "DynamoDB auto scaling",
+        "meaning": "การปรับ capacity ตามการใช้งาน"
+      },
+      {
+        "term": "Kinesis Data Firehose",
+        "meaning": "บริการส่งสตรีมไปปลายทางที่กำหนด"
+      },
+      {
+        "term": "Kinesis Data Streams",
+        "meaning": "บริการสตรีมที่ต้องกำหนด shard"
+      },
+      {
+        "term": "Amazon EC2 polling",
+        "meaning": "แอปที่รันบนเครื่องที่ต้องจัดการเอง"
+      },
+      {
+        "term": "Batch processing",
+        "meaning": "การประมวลผลเป็นชุดข้อความ"
+      }
+    ],
+    "overviewTh": "สถาปัตยกรรมแบบ serverless:\n1) sensor ส่งข้อมูลเข้า SQS standard queue\n2) Lambda poll คิวเป็น batch และประมวลผลตามปริมาณ\n3) Lambda เขียนผลลงตาราง DynamoDB ที่ auto scale\n4) ไม่มี server ให้จัดการ",
+    "overviewFlow": [
+      "sensor → SQS",
+      "Lambda poll เป็น batch",
+      "ประมวลผลและเขียนลง DynamoDB",
+      "auto scale ทั้งหมด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "กองรถ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Sensor",
+                  "detail": "ส่งข้อมูลต่อเนื่อง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การประมวลผล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SQS และ Lambda",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQS standard queue",
+                  "detail": "รับข้อมูล",
+                  "via": "ข้อความ sensor"
+                },
+                {
+                  "title": "Lambda function",
+                  "detail": "poll เป็น batch",
+                  "via": "batch ของข้อความ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตาราง DynamoDB",
+                  "detail": "auto scale ตามการเขียน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "sensor ส่งข้อความเข้า SQS",
+        "Lambda เขียนผลลง DynamoDB"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Serverless เต็มรูปแบบรับข้อมูล sensor → SQS standard + Lambda poll เป็น batch → DynamoDB auto scale (ไม่ใช้ EC2 polling)",
+    "references": [
+      {
+        "label": "Using AWS Lambda with Amazon SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      },
+      {
+        "label": "DynamoDB auto scaling",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/AutoScaling.html"
+      },
+      {
+        "label": "Amazon SQS standard queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "fully serverless components",
+      "sensor data",
+      "SQS standard queue",
+      "Lambda function",
+      "auto-scaled DynamoDB table",
+      "Kinesis Data Firehose",
+      "Kinesis Data Stream",
+      "EC2 instance"
+    ],
+    "format": 2
+  },
+  "568": {
+    "stemTh": "บริษัทสื่อดิจิทัลข้ามชาติต้องการเลิกดูแลโครงสร้างพื้นฐาน IT ของตนเองเพื่อย้ายทรัพยากรไปสู่ AI และนวัตกรรมอื่น บริษัทต้องการ archive ข้อมูลประมาณ 9 PB จาก data center on-premises ไปยังที่เก็บระยะยาวที่ทนทาน\nในฐานะ Solutions Architect Professional คุณแนะนำอะไรเพื่อย้ายและเก็บข้อมูลนี้ให้เร็วและประหยัดที่สุด?",
+    "optionsTh": {
+      "A": "ถ่ายโอนข้อมูลลง **Snowball Edge Storage Optimized** หลายเครื่อง แล้วคัดลอกข้อมูลจาก **Snowball Edge** ไป **AWS Glacier** โดยตรง",
+      "B": "ถ่ายโอนข้อมูลลง **Snowball Edge Storage Optimized** หลายเครื่อง คัดลอกข้อมูลเข้า **Amazon S3** แล้วสร้าง **lifecycle policy** ย้ายข้อมูลไป **AWS Glacier**",
+      "C": "ถ่ายโอนข้อมูลลง **Snowmobile** คัดลอกข้อมูลเข้า **Amazon S3** แล้วสร้าง **lifecycle policy** ย้ายข้อมูลไป **AWS Glacier**",
+      "D": "ถ่ายโอนข้อมูลลง **Snowmobile** แล้วคัดลอกข้อมูลไป **AWS Glacier** โดยตรง"
+    },
+    "answerTh": "คำตอบ **B** — 9 **PB** ใหญ่เกินการส่งผ่านเครือข่าย **Snowball Edge Storage Optimized** หลายเครื่องขนย้ายได้เร็วและคุ้มค่า ข้อมูลเข้า **S3** ก่อนเพื่อให้ **lifecycle policy** จัดการการย้ายไป **Glacier** อย่างทนทานและราคาถูก **Snowmobile** เหมาะกับระดับ **exabyte** มากกว่า",
+    "distractorsTh": {
+      "A": "การคัดลอกจาก **Snowball** เข้า **Glacier** โดยตรงไม่ใช่เส้นทางที่ **Snowball** รองรับ ต้องเข้า **S3** ก่อน",
+      "C": "**Snowmobile** ออกแบบสำหรับข้อมูลระดับ **exabyte** และมีค่าใช้จ่ายสูงสำหรับ 9 **PB** จึงไม่คุ้มค่าเท่า **Snowball** หลายเครื่อง",
+      "D": "**Snowmobile** เหมาะกับปริมาณที่มากกว่ามาก และการคัดลอกเข้า **Glacier** โดยตรงจากอุปกรณ์ไม่ใช่เส้นทางที่รองรับ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Snowball Edge Storage Optimized** → อุปกรณ์ขนย้ายหลาย **PB**\n• **Snowmobile** → คอนเทนเนอร์สำหรับระดับ **exabyte**\n• **S3 lifecycle** → ย้ายชั้นเก็บอัตโนมัติ\n• **Glacier** → ที่เก็บระยะยาวราคาถูก\n• ตัวหลอก: **Snowmobile** สำหรับ 9 **PB**, คัดลอกเข้า **Glacier** โดยตรง",
+    "sourceGlossaryTh": [
+      {
+        "term": "Petabyte (PB)",
+        "meaning": "หน่วยวัดข้อมูลระดับพันล้านล้านไบต์"
+      },
+      {
+        "term": "AWS Snowball Edge Storage Optimized",
+        "meaning": "อุปกรณ์ขนย้ายข้อมูลความจุสูง"
+      },
+      {
+        "term": "AWS Snowmobile",
+        "meaning": "คอนเทนเนอร์ขนาดใหญ่สำหรับข้อมูลระดับ exabyte"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage เป็นจุดรับข้อมูลก่อน archive"
+      },
+      {
+        "term": "S3 lifecycle policy",
+        "meaning": "กฎย้ายข้อมูลไปชั้นเก็บที่ถูกกว่า"
+      },
+      {
+        "term": "Amazon S3 Glacier",
+        "meaning": "ชั้นเก็บ archive ระยะยาวราคาถูก"
+      },
+      {
+        "term": "Data migration",
+        "meaning": "การย้ายข้อมูลจำนวนมากจาก on-premises"
+      },
+      {
+        "term": "Durable storage",
+        "meaning": "ที่เก็บที่ทนทานต่อการสูญหายสูง"
+      },
+      {
+        "term": "Physical transfer",
+        "meaning": "การขนย้ายข้อมูลด้วยอุปกรณ์แทนเครือข่าย"
+      }
+    ],
+    "overviewTh": "แผนการย้ายที่คุ้มค่า:\n1) คัดลอกข้อมูล 9 PB ลง Snowball Edge Storage Optimized หลายเครื่อง\n2) ส่งอุปกรณ์กลับ AWS ซึ่งนำข้อมูลเข้า S3\n3) lifecycle policy ย้าย object ไป Glacier ตามเวลา",
+    "overviewFlow": [
+      "คัดลอกลง Snowball หลายเครื่อง",
+      "ส่งกลับ AWS",
+      "เข้า S3",
+      "lifecycle ย้ายไป Glacier"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูล 9 PB",
+                  "detail": "ต้องย้ายออก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การขนย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Snowball Edge",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Snowball Edge Storage Optimized หลายเครื่อง",
+                  "detail": "ขนย้ายทางกายภาพ",
+                  "via": "ข้อมูลในอุปกรณ์"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS storage",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 → Glacier",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "รับข้อมูลก่อน"
+                },
+                {
+                  "title": "Lifecycle → Glacier",
+                  "detail": "ย้ายชั้นเก็บ",
+                  "via": "transition"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "อุปกรณ์ขนส่งข้อมูลเข้า AWS",
+        "lifecycle ย้ายข้อมูลจาก S3 ไป Glacier"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "9 PB → Snowball Edge หลายเครื่อง → S3 → lifecycle ไป Glacier (Snowmobile สำหรับ exabyte และไม่คัดลอก Snowball เข้า Glacier ตรง)",
+    "references": [
+      {
+        "label": "AWS Snowball Edge Storage Optimized devices",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/device-storage-optimized.html"
+      },
+      {
+        "label": "AWS Snowball Edge (overview)",
+        "url": "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+      },
+      {
+        "label": "Managing your storage lifecycle (Amazon S3)",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "9 PB",
+      "Snowball Edge Storage Optimized",
+      "Snowmobile",
+      "Amazon S3",
+      "lifecycle policy",
+      "AWS Glacier"
+    ],
+    "format": 2
+  },
+  "569": {
+    "stemTh": "ทีมวิศวกรรมของบริษัท data analytics กำลังปรับปรุง production workload ที่ I/O หนัก มีการ read, write และ update บ่อย และถูกจำกัดด้วย IOPS workload ประกอบด้วย single-tier 15 instance แบบ r6g.8xlarge แต่ละตัวมี volume gp2 ขนาด 3 TB จำนวนงานประมวลผลเพิ่มขึ้นทำให้ latency เพิ่มด้วย ทีมสรุปว่าแต่ละ instance ต้องการ IOPS เพิ่ม 3,000\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดจะทำให้ได้ประสิทธิภาพตามเป้าหมายอย่างคุ้มค่าที่สุด?",
+    "optionsTh": {
+      "A": "ปรับขนาด **volume gp2** ของแต่ละ **instance** จาก 3 **TB** เป็น 4 **TB**",
+      "B": "จัดหา **EFS file system** ใหม่ ย้ายข้อมูลทั้งหมด แล้ว **mount file system** นี้บนทั้ง 15 **instance**",
+      "C": "ตั้ง **S3 bucket** ใหม่ ย้ายข้อมูลทั้งหมด และให้แต่ละ **instance** เข้าถึง **bucket** นี้เป็นที่เก็บ",
+      "D": "เปลี่ยนชนิด **EBS volume** ของแต่ละ **instance** จาก **gp2** เป็น **io1** และตั้ง **provisioned IOPS** เป็น 12,000"
+    },
+    "answerTh": "คำตอบ **A** — **gp2** ให้ 3 **IOPS** ต่อ **GiB** ดังนั้น 3 **TB** ได้ 9,000 **IOPS** และ 4 **TB** ได้ 12,000 **IOPS** ซึ่งเพิ่มจากเดิม 3,000 พอดี การขยาย **volume** เป็นวิธีที่ถูกที่สุดเพราะไม่ต้องย้ายข้อมูลหรือเปลี่ยนชนิด **volume**",
+    "distractorsTh": {
+      "B": "**EFS** เป็น **file system** แบบ **NFS** ไม่ใช่ **block storage** ที่ให้ **IOPS** ระดับนี้ และการย้ายข้อมูลทั้งหมดมีค่าใช้จ่ายและความเสี่ยงสูง",
+      "C": "**S3** เป็น **object storage** ที่มี **latency** สูงและไม่รองรับ **read/write/update** ระดับบล็อกแบบ **I/O** หนัก",
+      "D": "**io1** ให้ **IOPS** ได้ตามที่ตั้งแต่ค่าใช้จ่ายสูงกว่ามาก และต้องเปลี่ยนชนิด **volume** ทั้ง 15 ตัว ไม่คุ้มค่าเท่าการขยาย **gp2**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **gp2** → **IOPS** เพิ่มตามขนาด (3 **IOPS/GiB**)\n• **io1** → กำหนด **provisioned IOPS** เอง ราคาสูงกว่า\n• **EFS** / **S3** → ไม่ใช่ **block storage** สำหรับ **I/O** หนัก\n• **IOPS** → จำนวนการอ่าน/เขียนต่อวินาที\n• ตัวหลอก: **io1** ที่แพงกว่า, **EFS**, **S3**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage สำหรับ EC2"
+      },
+      {
+        "term": "gp2 volume",
+        "meaning": "SSD ทั่วไปที่ IOPS เพิ่มตามขนาด (3 IOPS ต่อ GiB)"
+      },
+      {
+        "term": "io1 volume",
+        "meaning": "SSD ที่กำหนด provisioned IOPS เองได้"
+      },
+      {
+        "term": "IOPS",
+        "meaning": "จำนวนการทำงาน I/O ต่อวินาที"
+      },
+      {
+        "term": "r6g.8xlarge",
+        "meaning": "EC2 instance แบบ memory optimized ที่ใช้ Graviton"
+      },
+      {
+        "term": "Provisioned IOPS",
+        "meaning": "IOPS ที่กำหนดและจ่ายตามที่ตั้ง"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system NFS ที่ใช้ร่วมหลายเครื่อง"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage ไม่ใช่ block storage"
+      },
+      {
+        "term": "Single-tier architecture",
+        "meaning": "สถาปัตยกรรมที่ไม่แยกชั้นแอปและ storage"
+      }
+    ],
+    "overviewTh": "การเพิ่ม IOPS อย่างคุ้มค่า:\n1) gp2 ให้ 3 IOPS ต่อ GiB\n2) ขยาย volume จาก 3 TB เป็น 4 TB ได้ 12,000 IOPS (เพิ่ม 3,000)\n3) ไม่ต้องย้ายข้อมูลหรือเปลี่ยนชนิด volume",
+    "overviewFlow": [
+      "gp2 ให้ IOPS ตามขนาด",
+      "ขยายเป็น 4 TB",
+      "ได้ 12,000 IOPS",
+      "ไม่ต้องย้ายข้อมูล"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Compute",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 15 ตัว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "r6g.8xlarge",
+                  "detail": "ถูกจำกัดด้วย IOPS"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Block storage",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "EBS gp2",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "gp2 3 TB",
+                  "detail": "9,000 IOPS"
+                },
+                {
+                  "title": "ขยายเป็น 4 TB",
+                  "detail": "12,000 IOPS",
+                  "via": "ปรับขนาด volume"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Performance",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "latency ลดลง",
+                  "detail": "IOPS เพิ่มตามเป้า"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "instance ใช้ EBS gp2 ที่ขยายขนาด",
+        "IOPS ที่เพิ่มช่วยลด latency"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "gp2 ได้ 3 IOPS ต่อ GiB → เพิ่ม 3,000 IOPS ด้วยการขยาย 3 TB เป็น 4 TB (ไม่ต้องย้ายหรือใช้ io1 ที่แพงกว่า)",
+    "references": [
+      {
+        "label": "Amazon EBS volume types (gp2 IOPS)",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      },
+      {
+        "label": "Modify an Amazon EBS volume",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/requesting-ebs-volume-modifications.html"
+      },
+      {
+        "label": "Amazon EFS performance",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/performance.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "I/O intensive",
+      "IOPS",
+      "single-tier",
+      "r6g.8xlarge",
+      "gp2 volume",
+      "3 TB",
+      "io1",
+      "provisioned IOPS",
+      "EFS file system",
+      "Amazon S3"
+    ],
+    "format": 2
+  }
+}

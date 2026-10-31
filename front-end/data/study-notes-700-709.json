@@ -1,0 +1,1541 @@
+{
+  "700": {
+    "stemTh": "บริษัทเว็บแอปรันบน EC2 instance ใน AWS Region เดียว บริษัทขยายไปยังภูมิภาคใหม่และต้องการให้ลูกค้าเข้าถึงด้วย latency ต่ำ ตามกฎการเงินของแต่ละภูมิภาค แอปต้องทำงานเป็นแยกส่วน (silo) และ instance ใน Region หนึ่งต้องไม่คุยกับ instance ใน Region อื่น\nวิธีที่ดีที่สุดในการอัตโนมัติการ deploy ไปยัง Region ต่างๆ คืออะไร?",
+    "optionsTh": {
+      "A": "สร้าง **CloudFormation template** อธิบายโครงสร้างแอปใน **Resources** ใช้ **CloudFormation change set** จาก **administrator account** เพื่อเปิด **stack instance** ที่ **deploy** แอปไปยัง **Region** อื่น",
+      "B": "สร้าง **shell script** ที่ใช้ **AWS CLI** ดูสถานะปัจจุบันใน **Region** หนึ่งและสร้าง **CloudFormation template** แล้วสร้าง **stack** ด้วย **AWS CLI** โดยระบุ --**region**",
+      "C": "สร้าง **CloudFormation template** อธิบายโครงสร้างแอปใน **Resources** ใช้ **CloudFormation stack set** จาก **administrator account** เพื่อเปิด **stack instance** ที่ **deploy** แอปไปยัง **Region** อื่น",
+      "D": "สร้าง **CloudFormation template** อธิบายโครงสร้างแอปใน **Resources** สร้าง **CloudFormation stack** ด้วย **AWS CLI** และระบุหลาย **Region** ด้วย --**regions** เพื่อ **deploy**"
+    },
+    "answerTh": "คำตอบ **C** — **CloudFormation StackSet** จาก **administrator account** ใช้ **template** เดียวสร้าง **stack instance** ในแต่ละ **Region** และ **account** ได้อัตโนมัติและสม่ำเสมอ เหมาะกับการแยก **silo** ตามภูมิภาค",
+    "distractorsTh": {
+      "A": "**change set** อัปเดต **stack** เดียวและไม่ได้ **deploy** ข้าม **Region** หลายตัวโดยอัตโนมัติ",
+      "B": "**shell script** ที่ใช้ **CLI** เป็นงานทำมือซ้ำๆ เปราะบางและดูแลยาก",
+      "D": "การระบุหลาย **Region** ใน **stack** เดียวไม่ใช่รูปแบบที่ **CloudFormation** ใช้จัดการ **stack** แยกต่อ **Region**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFormation StackSets** → **deploy template** ไปหลาย **Region/account**\n• **Stack instance** → สำเนา **stack** ต่อ **Region/account**\n• **Silo** ระหว่าง **Region** → แยกตามกฎการเงิน\n• ตัวหลอก: **change set**, **shell script**, --**regions**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการสร้าง infrastructure จาก template"
+      },
+      {
+        "term": "CloudFormation StackSets",
+        "meaning": "การ deploy stack ไปหลาย Region และ account"
+      },
+      {
+        "term": "Stack instance",
+        "meaning": "stack ที่ถูกสร้างจาก StackSet ใน Region/account หนึ่ง"
+      },
+      {
+        "term": "Change set",
+        "meaning": "การแสดงตัวอย่างการเปลี่ยนแปลง stack"
+      },
+      {
+        "term": "Administrator account",
+        "meaning": "บัญชีที่จัดการ StackSet"
+      },
+      {
+        "term": "Regional silo",
+        "meaning": "การแยกระบบตามภูมิภาคเพื่อการปฏิบัติตาม"
+      },
+      {
+        "term": "Data residency",
+        "meaning": "ข้อกำหนดที่ข้อมูลต้องอยู่ในภูมิภาคที่กำหนด"
+      },
+      {
+        "term": "Infrastructure as code",
+        "meaning": "การเขียนโครงสร้างพื้นฐานเป็นโค้ด"
+      },
+      {
+        "term": "Low-latency access",
+        "meaning": "การเข้าถึงที่หน่วงต่ำ"
+      }
+    ],
+    "overviewTh": "deploy แบบแยก silo อัตโนมัติ:\n1) เขียน template ของโครงสร้างแอป\n2) ใช้ StackSet จาก administrator account\n3) สร้าง stack instance ในแต่ละ Region",
+    "overviewFlow": [
+      "เขียน template",
+      "สร้าง StackSet",
+      "deploy stack instance ต่อ Region",
+      "แต่ละ Region แยกกัน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Administrator",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Administrator account",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudFormation template",
+                  "detail": "โครงสร้างแอป"
+                },
+                {
+                  "title": "StackSet",
+                  "detail": "กำหนดเป้าหมาย Region",
+                  "via": "คำสั่ง deploy"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Stack instances",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Region A",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stack instance",
+                  "detail": "แยกเป็น silo",
+                  "via": "สำเนาแอป"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "Region B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Stack instance",
+                  "detail": "แยกเป็น silo",
+                  "via": "สำเนาแอป"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "แอปแต่ละ Region",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ไม่คุยข้าม Region",
+                  "detail": "ตามกฎการเงิน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "StackSet ส่ง template ไปแต่ละ Region",
+        "แต่ละ stack instance รันเป็น silo แยกกัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "deploy template เดียวไปหลาย Region เป็น silo แยกอัตโนมัติ → CloudFormation StackSet จาก administrator account",
+    "references": [
+      {
+        "label": "AWS CloudFormation StackSets",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
+      },
+      {
+        "label": "Managing stack instances across Regions and accounts",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-concepts.html"
+      },
+      {
+        "label": "Prerequisites for StackSets",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-prereqs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Region",
+      "EC2 instances",
+      "silos",
+      "financial regulations",
+      "CloudFormation template",
+      "stack set",
+      "administrator account",
+      "stack instances"
+    ],
+    "format": 2
+  },
+  "701": {
+    "stemTh": "เกมหลายผู้เล่นระดับโลกทำงานบนโปรโตคอล UDP ต้องการเพิ่มฟังก์ชันให้จัดผู้เล่นหลายคนเข้า session เดียวบน game server ตามปัจจัย เช่น ตำแหน่งภูมิศาสตร์ ทักษะผู้เล่น และพารามิเตอร์อื่นที่กำหนดได้ ผู้เล่นกระจายอยู่ทั่วโลก\nวิธีที่ดีที่สุดในการตั้งค่าข้อกำหนดนี้คืออะไร?",
+    "optionsTh": {
+      "A": "ใช้ **Application Load Balancer** (**ALB**) พร้อม **sticky sessions** เพื่อเก็บข้อมูล **session** ของผู้เล่น และตั้ง **Global Accelerator** หน้า **ALB** เพื่อความยืดหยุ่นข้าม **region**",
+      "B": "ใช้ **custom routing accelerator** ของ **Global Accelerator** เพื่อส่งผู้ใช้หนึ่งคนหรือมากกว่าไปยัง **instance** ที่กำหนดแบบแน่นอนโดยใช้ **VPC subnet endpoint**",
+      "C": "ใช้ **custom routing accelerator** ของ **Global Accelerator** เพื่อส่งผู้ใช้ไปยัง **instance** ที่กำหนดแบบแน่นอนโดยใช้ **VPC sharing**",
+      "D": "ใช้ **custom routing accelerator** ของ **Global Accelerator** หน้า **Network Load Balancer** (**NLB**) เพื่อส่ง **traffic** ที่รักษาข้อมูล **session** ได้"
+    },
+    "answerTh": "คำตอบ **B** — **custom routing accelerator** กำหนดปลายทางแบบแน่นอนให้ผู้ใช้แต่ละคนไปยัง **instance** และ **port** ที่เลือก จึงเหมาะกับการจัด **session** ของเกม **UDP** โดยใช้ **VPC subnet endpoint**",
+    "distractorsTh": {
+      "A": "**ALB** ไม่รองรับ **UDP** และ **sticky session** ไม่ได้ปักผู้เล่นกับ **game server** ข้าม **region**",
+      "C": "**VPC sharing** ไม่ใช่รูปแบบ **endpoint** ที่กำหนดเส้นทางผู้ใช้ไปยัง **instance** เฉพาะ",
+      "D": "**NLB** รองรับ **UDP** แต่การกำหนดเส้นทางตาม **session** ของผู้เล่นให้ถูกต้องต้องใช้ **custom routing** ที่ระบุ **instance**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Custom routing accelerator** → กำหนดปลายทางแน่นอน\n• **UDP game traffic** → ต้องคงบน **AWS network**\n• **Subnet endpoint** → เลือก **instance** เฉพาะ\n• ตัวหลอก: **ALB** + **sticky**, **VPC sharing**, **NLB** ธรรมดา",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Global Accelerator",
+        "meaning": "บริการเร่ง traffic ผ่าน AWS network"
+      },
+      {
+        "term": "Custom routing accelerator",
+        "meaning": "accelerator ที่กำหนดปลายทางแบบแน่นอนให้ผู้ใช้"
+      },
+      {
+        "term": "UDP protocol",
+        "meaning": "โปรโตคอลไม่เชื่อมต่อที่เกมใช้บ่อย"
+      },
+      {
+        "term": "Game session",
+        "meaning": "ห้องเล่นที่ผู้เล่นหลายคนเข้าร่วม"
+      },
+      {
+        "term": "Deterministic routing",
+        "meaning": "การส่งทราฟฟิกไปปลายทางที่ระบุแน่นอน"
+      },
+      {
+        "term": "VPC subnet endpoint",
+        "meaning": "endpoint ที่อยู่ในซับเน็ตของ VPC"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ระดับ L7 ที่ไม่รองรับ UDP"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ระดับ L4 ที่รองรับ UDP"
+      },
+      {
+        "term": "Sticky sessions",
+        "meaning": "การผูกผู้ใช้กับ instance เดิม"
+      }
+    ],
+    "overviewTh": "ปักผู้เล่นเข้า session บน game server:\n1) custom routing accelerator กำหนดปลายทางแน่นอน\n2) ผู้เล่นถูกส่งไป instance ที่เลือกผ่าน subnet endpoint\n3) traffic UDP คงอยู่บนเครือข่าย AWS",
+    "overviewFlow": [
+      "ผู้เล่นเข้า accelerator",
+      "custom routing เลือก instance",
+      "ส่งผ่าน subnet endpoint",
+      "อยู่ใน session เดียวกัน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้เล่น",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้เล่นทั่วโลก",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ทราฟฟิก UDP",
+                  "detail": "เข้าสู่เกม"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Global Accelerator",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Custom routing accelerator",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "กำหนดปลายทางแน่นอน",
+                  "detail": "ตามกฎ session",
+                  "via": "การกำหนดเส้นทาง"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Game servers",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC subnet endpoints",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Instance ที่เลือก",
+                  "detail": "รับผู้เล่นใน session เดียวกัน"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้เล่นส่ง UDP เข้า accelerator",
+        "accelerator ส่งไป instance ที่กำหนดผ่าน subnet endpoint"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เกม UDP ที่ต้องปักผู้เล่นเข้า session → Global Accelerator custom routing ไป subnet endpoint (ไม่ใช่ ALB หรือ sticky)",
+    "references": [
+      {
+        "label": "Custom routing accelerators in AWS Global Accelerator",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-custom-routing-accelerators.html"
+      },
+      {
+        "label": "Custom routing endpoints and mapping",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-custom-routing-accelerators.html#about-custom-routing-accelerators-endpoint-types"
+      },
+      {
+        "label": "What is AWS Global Accelerator?",
+        "url": "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "UDP protocol",
+      "game server",
+      "geographic location",
+      "player skill",
+      "custom routing accelerator",
+      "VPC subnet endpoints",
+      "VPC sharing",
+      "Network Load Balancer (NLB)"
+    ],
+    "format": 2
+  },
+  "702": {
+    "stemTh": "แอปสามชั้นมาตรฐานรันบน EC2 instance อยู่หลัง Application Load Balancer ทีมดูแลแอปรายงานการโจมตีขนาดเล็กหลายครั้ง solutions architect ต้องการเพิ่มความปลอดภัยของแอป\nข้อใดที่แนะนำเป็นส่วนหนึ่งของแนวปฏิบัติที่ดีในการสแกนและบรรเทาช่องโหว่ที่รู้จัก?",
+    "optionsTh": {
+      "A": "ตั้ง **security group** ของแอปให้เปิดเฉพาะพอร์ตที่จำเป็น และใช้ **Amazon Systems Manager** สแกน **EC2 instance** เป็นระยะเพื่อหาช่องโหว่",
+      "B": "ใช้ **AWS Key Management Service** เข้ารหัส **traffic** ทั้งหมดระหว่างลูกค้าและเซิร์ฟเวอร์แอป และตั้ง **security group** ให้เปิดเฉพาะพอร์ตที่จำเป็น",
+      "C": "ตั้ง **security group** ของแอปให้เปิดเฉพาะพอร์ตที่จำเป็น และใช้ **Amazon Inspector** สแกน **EC2 instance** เป็นระยะเพื่อหาช่องโหว่",
+      "D": "ติดตั้ง **AWS Certificate Manager** (**ACM**) **SSL/TLS certificate** บน **EC2 instance** เพื่อรักษาความปลอดภัย **traffic** ที่ไปและมาจากเซิร์ฟเวอร์แอป"
+    },
+    "answerTh": "คำตอบ **C** — **Amazon Inspector** สแกน **EC2** เพื่อหาช่องโหว่ซอฟต์แวร์และการเปิดเผยเครือข่ายเป็นระยะ และ **security group** ที่เปิดเฉพาะพอร์ตที่จำเป็นลดพื้นที่โจมตี",
+    "distractorsTh": {
+      "A": "**Systems Manager** ไม่ได้เป็นเครื่องมือสแกนช่องโหว่ที่ครอบคลุมเท่า **Inspector** ในกรณีนี้",
+      "B": "**KMS** ไม่ได้เข้ารหัส **traffic** ระหว่างลูกค้ากับเซิร์ฟเวอร์โดยตรง",
+      "D": "**ACM** ไม่ได้ติดตั้งบน **EC2 instance** ในลักษณะนี้ และ **TLS** ที่จุด **ALB** เป็นการเข้ารหัสที่ต่างจากการสแกนช่องโหว่"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Amazon Inspector** → สแกนช่องโหว่ **EC2**\n• **Security group** เปิดเฉพาะที่จำเป็น → ลดพื้นที่โจมตี\n• **Systems Manager** → จัดการเครื่อง ไม่ใช่สแกน **CVE** หลัก\n• ตัวหลอก: **KMS** กับ **traffic**, **ACM** บน **EC2**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Inspector",
+        "meaning": "บริการสแกนช่องโหว่ของ EC2 และ container"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ stateful ระดับ instance"
+      },
+      {
+        "term": "Attack surface",
+        "meaning": "พื้นที่ที่ผู้โจมตีเข้าถึงได้"
+      },
+      {
+        "term": "Known vulnerability (CVE)",
+        "meaning": "ช่องโหว่ที่รู้จักและมีหมายเลขอ้างอิง"
+      },
+      {
+        "term": "AWS Systems Manager",
+        "meaning": "บริการจัดการ instance"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "AWS Certificate Manager (ACM)",
+        "meaning": "บริการออกและจัดการ certificate"
+      },
+      {
+        "term": "Three-tier application",
+        "meaning": "แอปแยกเว็บ แอป และฐานข้อมูล"
+      },
+      {
+        "term": "Malicious attack",
+        "meaning": "การโจมตีที่เป็นอันตราย"
+      }
+    ],
+    "overviewTh": "ลดช่องโหว่และพื้นที่โจมตี:\n1) security group เปิดเฉพาะพอร์ตที่จำเป็น\n2) Inspector สแกน EC2 เป็นระยะหาช่องโหว่",
+    "overviewFlow": [
+      "จำกัด security group",
+      "Inspector สแกน EC2",
+      "แจ้งช่องโหว่",
+      "แก้ไขตามผล"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Traffic",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้โจมตีและผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอ",
+                  "detail": "ถูกกรอง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การป้องกัน",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Security group",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เปิดเฉพาะพอร์ตที่จำเป็น",
+                  "detail": "ลดพื้นที่โจมตี"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "Amazon Inspector",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "สแกนช่องโหว่",
+                  "detail": "เป็นระยะ",
+                  "via": "ผลการสแกน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · แอป",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 แอป",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เซิร์ฟเวอร์แอป",
+                  "detail": "ได้รับการตรวจและจำกัด"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "security group จำกัดพอร์ต",
+        "Inspector สแกนและรายงานช่องโหว่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "สแกนช่องโหว่ EC2 + ลดพื้นที่โจมตี → Amazon Inspector + security group เปิดเฉพาะพอร์ตที่จำเป็น",
+    "references": [
+      {
+        "label": "What is Amazon Inspector?",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
+      },
+      {
+        "label": "Security groups for your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      },
+      {
+        "label": "Scanning EC2 instances with Amazon Inspector",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/scanning-ec2.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "Amazon EC2 instances",
+      "malicious attacks",
+      "security groups",
+      "known vulnerabilities",
+      "Amazon Inspector"
+    ],
+    "format": 2
+  },
+  "703": {
+    "stemTh": "บริษัทกำลังส่ง web content จาก EC2 instance ใน public subnet ที่มี IPv6 address 2022:db8:1:100::1 ผู้ใช้รายงานว่าเข้าถึงเนื้อหาไม่ได้ VPC Flow Logs ของ subnet มี entry ดังนี้ ACCEPT จาก 2022:db8:2:200::2 ไปยัง instance และ REJECT จาก instance ไปยัง 2022:db8:2:200::2\nตัวเลือกใดจะกู้การเข้าถึงเครือข่ายของ EC2 instance ได้?",
+    "optionsTh": {
+      "A": "อัปเดต **security group** ที่ผูกกับ **subnet** ให้อนุญาต **traffic** ขาออก",
+      "B": "อัปเดต **network ACL** ที่ผูกกับ **eni-0596e500987654321** ให้อนุญาต **traffic** ขาออก",
+      "C": "อัปเดต **security group** ที่ผูกกับ **eni-0596e500987654321** ให้อนุญาต **traffic** ขาออก",
+      "D": "อัปเดต **network ACL** ที่ผูกกับ **subnet** ให้อนุญาต **traffic** ขาออก"
+    },
+    "answerTh": "คำตอบ **D** — **flow log** บอกว่า **traffic** ขาเข้าถูกยอมรับแต่ตอบกลับขาออกถูก **REJECT** ซึ่งเป็นนโยบาย **network ACL** ระดับ **subnet** ที่ไม่อนุญาต **outbound** จึงต้องแก้ **NACL** ของ **subnet**",
+    "distractorsTh": {
+      "A": "**security group** ไม่ได้ผูกกับ **subnet** โดยตรง",
+      "B": "**NACL** ผูกกับ **subnet** ไม่ใช่ **ENI**",
+      "C": "**security group** เป็น **stateful** และตอบกลับได้ ปัญหาที่ **REJECT** ขาออกมาจาก **NACL** ระดับ **subnet**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC Flow Logs REJECT** ขาออก → **NACL** ของ **subnet** ไม่อนุญาต\n• **NACL** → **stateless** ระดับ **subnet**\n• **Security group** → **stateful** ระดับ **ENI**\n• ตัวหลอก: **security group** ระดับ **subnet**, **NACL** ระดับ **ENI**",
+    "sourceGlossaryTh": [
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "บันทึก metadata ของ traffic ใน VPC"
+      },
+      {
+        "term": "ACCEPT / REJECT",
+        "meaning": "ผลการตัดสินของ security group หรือ NACL"
+      },
+      {
+        "term": "Network ACL (NACL)",
+        "meaning": "ไฟร์วอลล์ stateless ระดับ subnet"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ stateful ระดับ ENI"
+      },
+      {
+        "term": "Elastic network interface (ENI)",
+        "meaning": "network interface ของ instance"
+      },
+      {
+        "term": "IPv6 address",
+        "meaning": "ที่อยู่ IP รุ่นใหม่ที่ VPC รองรับ"
+      },
+      {
+        "term": "Outbound traffic",
+        "meaning": "traffic ที่ออกจาก instance"
+      },
+      {
+        "term": "Stateless vs stateful",
+        "meaning": "การจำ connection หรือไม่"
+      },
+      {
+        "term": "Public subnet",
+        "meaning": "subnet ที่มีเส้นทางไป internet gateway"
+      }
+    ],
+    "overviewTh": "แก้ REJECT ขาออกของ subnet:\n1) flow log บันทึก ACCEPT ขาเข้าและ REJECT ขาออก\n2) NACL ของ subnet ไม่อนุญาต outbound\n3) อนุญาต outbound ใน NACL ของ subnet",
+    "overviewFlow": [
+      "ดู flow log",
+      "พบ REJECT ขาออก",
+      "NACL ของ subnet ไม่อนุญาต",
+      "อนุญาต outbound ใน NACL"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Client IPv6",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอเข้า",
+                  "detail": "ACCEPT"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Subnet",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Public subnet",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Network ACL ของ subnet",
+                  "detail": "ไม่อนุญาต outbound",
+                  "via": "การ REJECT ขาออก"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Instance",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 instance",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เว็บเซิร์ฟเวอร์",
+                  "detail": "ตอบกลับไม่ได้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอเข้า instance ได้",
+        "การตอบกลับถูก NACL ของ subnet ปฏิเสธ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "flow log REJECT ขาออกจาก subnet → แก้ network ACL ของ subnet ให้อนุญาต outbound (security group เป็น stateful)",
+    "references": [
+      {
+        "label": "Network ACLs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+      },
+      {
+        "label": "Flow log records",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-log-records.html"
+      },
+      {
+        "label": "Security groups for your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon EC2 instance",
+      "public subnet",
+      "IPv6",
+      "VPC Flow Logs",
+      "ACCEPT",
+      "REJECT",
+      "network ACL",
+      "security group",
+      "eni"
+    ],
+    "format": 2
+  },
+  "704": {
+    "stemTh": "บริษัทสื่อมีผู้ใช้เข้าถึงเนื้อหาจากมือถือ แท็บเล็ต และเดสก์ท็อป แต่ละแพลตฟอร์มมีประสบการณ์ผู้ใช้ที่ปรับแต่งต่างกัน ใช้ path-based header เพื่อให้เนื้อหาสำหรับแต่ละแพลตฟอร์ม โฮสต์บน EC2 instance ต่างกัน และตั้ง Auto Scaling group (ASG) เพื่อให้ขยายได้สูง\nบริการคู่ใดช่วยลดต้นทุนและเพิ่มประสิทธิภาพสูงสุด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "**Network Load Balancer**",
+      "B": "**Amazon S3** ที่ตั้งเป็น **static website**",
+      "C": "**Amazon CloudFront** พร้อม **Lambda**@**Edge**",
+      "D": "**Application Load Balancer**",
+      "E": "**Amazon Route** 53 พร้อม **traffic flow policy**"
+    },
+    "answerTh": "คำตอบ **C** และ **D** — **CloudFront** กับ **Lambda**@**Edge** ส่งเนื้อหาและตัดสินใจตามประเภทอุปกรณ์ที่ **edge** (**C**) และ **ALB** กระจายคำขอตาม **path** ไปยัง **target group** ของ **EC2** ใน **ASG** (**D**)",
+    "distractorsTh": {
+      "A": "**NLB** ทำงานระดับ **L4** ไม่เหมาะกับการ **route** ตาม **path** ของ **HTTP**",
+      "B": "**S3 static website** ไม่ได้ทำงานกับ **EC2 target group** ที่ปรับแต่งตามแพลตฟอร์ม",
+      "E": "**Route** 53 **traffic flow** ช่วย **DNS routing** แต่ไม่ได้ทำ **routing** ตาม **path** ของ **HTTP** ภายใน **origin tier**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFront** + **Lambda**@**Edge** → เลือก **origin** ตามอุปกรณ์ที่ **edge**\n• **ALB path-based** → กระจายไป **target group**\n• **ASG** → ขยาย **EC2**\n• ตัวหลอก: **NLB**, **S3 static**, **Route** 53 **traffic flow**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ cache เนื้อหาที่ edge"
+      },
+      {
+        "term": "Lambda@Edge",
+        "meaning": "ฟังก์ชันที่รันที่ edge ของ CloudFront"
+      },
+      {
+        "term": "Path-based routing",
+        "meaning": "การส่งคำขอตาม path ของ URL"
+      },
+      {
+        "term": "Application Load Balancer",
+        "meaning": "load balancer ระดับ L7 สำหรับ HTTP"
+      },
+      {
+        "term": "Network Load Balancer",
+        "meaning": "load balancer ระดับ L4"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Device-specific content",
+        "meaning": "เนื้อหาที่ปรับตามอุปกรณ์"
+      },
+      {
+        "term": "Edge location",
+        "meaning": "จุดกระจาย CloudFront ใกล้ผู้ใช้"
+      },
+      {
+        "term": "Traffic flow policy (Route 53)",
+        "meaning": "นโยบาย DNS routing แบบซับซ้อน"
+      }
+    ],
+    "overviewTh": "ส่งเนื้อหาตามอุปกรณ์ที่ราคาถูกและเร็ว:\n1) CloudFront + Lambda@Edge ตัดสิน origin ตามอุปกรณ์ที่ edge\n2) ALB กระจาย path ไป target group ของ EC2\n3) ASG ขยายตามโหลด",
+    "overviewFlow": [
+      "ผู้ใช้เข้า CloudFront",
+      "Lambda@Edge เลือก origin ตามอุปกรณ์",
+      "ALB ส่งตาม path",
+      "EC2 ใน ASG ตอบ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "มือถือ แท็บเล็ต เดสก์ท็อป",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอตามอุปกรณ์",
+                  "detail": "มี path ต่างกัน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge และ ALB",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront + Lambda@Edge",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตัดสินตามอุปกรณ์",
+                  "detail": "ที่ edge",
+                  "via": "คำขอที่ปรับ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "ALB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Routing ตาม path",
+                  "detail": "ไป target group",
+                  "via": "คำขอที่จัดเส้นทาง"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 ใน ASG",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เนื้อหาแต่ละแพลตฟอร์ม",
+                  "detail": "ขยายตามโหลด"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFront ตัดสินตามอุปกรณ์ที่ edge",
+        "ALB ส่งคำขอไป target group ตาม path"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เนื้อหาตามแพลตฟอร์มที่เร็วและถูก → CloudFront + Lambda@Edge (edge) และ ALB ตาม path ไป EC2 ใน ASG",
+    "references": [
+      {
+        "label": "Lambda@Edge developer guide",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-the-edge.html"
+      },
+      {
+        "label": "Path conditions for ALB listener rules",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html#path-conditions"
+      },
+      {
+        "label": "Amazon CloudFront developer guide",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "mobile",
+      "tablet",
+      "desktop",
+      "path-based",
+      "Amazon EC2 instances",
+      "Auto Scaling group",
+      "minimize the cost",
+      "maximizing the performance"
+    ],
+    "format": 2
+  },
+  "705": {
+    "stemTh": "solutions architect กำลังตั้งค่า DNS failover ใน Route 53 และต้องใช้ routing policy หลายแบบ เช่น latency-based และ weighted เพื่อสร้าง DNS failover ที่ซับซ้อนขึ้น\nข้อใดเป็นประเด็นสำคัญที่ควรพิจารณาเมื่อตั้งค่า failover ใน Route 53? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "เมื่อตอบ **query Route** 53 จะรวมเฉพาะ **primary resource** ที่มีสุขภาพดีใน **Active-active failover configuration**",
+      "B": "หากสร้าง **failover record** ใน **private hosted zone** ต้องกำหนด **public IP address** ให้ **instance** ใน **VPC** เพื่อตรวจสุขภาพ **endpoint** ภายใน **VPC** ด้วย **IP address**",
+      "C": "ต้องมี **record** ที่มี **weight** ไม่เป็นศูนย์มากกว่าครึ่งที่ไม่มีสุขภาพดีก่อน **Route** 53 จึงจะเริ่มตอบ **DNS query** ด้วย **record** ที่มี **weight** เป็นศูนย์",
+      "D": "หากส่ง **traffic** ไป **AWS resource** ที่สร้าง **alias record** ได้ ต้องสร้าง **health check** ให้ **resource** เหล่านั้นด้วย",
+      "E": "**record** ที่ไม่มี **health check** ถือว่ามีสุขภาพดีเสมอ และหากไม่มี **record** ใดมีสุขภาพดี **record** ทั้งหมดจะถือว่ามีสุขภาพดี"
+    },
+    "answerTh": "คำตอบ **B** และ **E** — ข้อ **B** ตรงกับเอกสารที่ระบุว่า **health check** ด้วย **IP** ของ **instance** ใน **private zone** ต้องการ **public IP** (**B**) และข้อ **E** อธิบายพฤติกรรม **fail-open** ที่สำคัญเมื่อไม่มี **health check** หรือไม่มี **record** ที่ **healthy** (**E**)",
+    "distractorsTh": {
+      "A": "**Active-active failover** ไม่ได้ตอบด้วย **healthy resource** เพียงตัวเดียวตามที่ระบุ",
+      "C": "กฎ **weight** ที่ระบุผิดรูปแบบของ **Route** 53 และไม่ได้เป็นเกณฑ์มากกว่าครึ่งตามที่กล่าว",
+      "D": "**alias record** ของ **AWS resource** บางชนิดใช้ **Evaluate Target Health** แทนการสร้าง **health check** แยก"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Private zone** + **IP health check** → ต้อง **public IP** หรือใช้ **CloudWatch alarm**\n• **Record** ไม่มี **health check** → ถือว่า **healthy**\n• ไม่มี **record healthy** → ทุก **record** ถือว่า **healthy**\n• ตัวหลอก: **active-active**, **weight**, **alias** ต้องสร้าง **health check** เสมอ",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53 failover",
+        "meaning": "การสลับ DNS ไป endpoint สำรองเมื่อหลัก ไม่ healthy"
+      },
+      {
+        "term": "Health check",
+        "meaning": "การตรวจสุขภาพ endpoint"
+      },
+      {
+        "term": "Private hosted zone",
+        "meaning": "โซน DNS ที่ใช้ภายใน VPC"
+      },
+      {
+        "term": "Latency-based routing",
+        "meaning": "routing ตาม latency"
+      },
+      {
+        "term": "Weighted routing",
+        "meaning": "routing ตามน้ำหนักที่กำหนด"
+      },
+      {
+        "term": "Alias record",
+        "meaning": "record ที่ชี้ไปยัง AWS resource บางชนิด"
+      },
+      {
+        "term": "Fail-open behavior",
+        "meaning": "พฤติกรรมที่ยอมให้ทุก record ใช้ได้เมื่อไม่มีที่ healthy"
+      },
+      {
+        "term": "Active-active failover",
+        "meaning": "failover ที่ใช้หลาย resource พร้อมกัน"
+      },
+      {
+        "term": "CloudWatch alarm health check",
+        "meaning": "health check ที่อ่านสถานะ alarm"
+      }
+    ],
+    "overviewTh": "ประเด็นสำคัญของ failover:\n1) private zone ตรวจ IP ต้องพิจารณา public IP หรือใช้ alarm\n2) record ที่ไม่มี health check ถือว่า healthy\n3) ไม่มี healthy ทุก record ถือว่า healthy",
+    "overviewFlow": [
+      "เลือก routing policy",
+      "ตั้ง health check",
+      "record ไม่มี check ถือว่า healthy",
+      "ไม่มีที่ healthy → ทั้งหมดใช้ได้"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Routing",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Route 53",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Routing policy",
+                  "detail": "latency และ weighted"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Health",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Health checks",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Health check ของ endpoint",
+                  "detail": "ผลตรวจ",
+                  "via": "สถานะ"
+                },
+                {
+                  "title": "Record ไม่มี check",
+                  "detail": "ถือว่า healthy",
+                  "via": "สถานะเริ่มต้น"
+                }
+              ],
+              "tag": "ตามคำตอบ B, E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DNS response",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตอบด้วย record ที่ healthy",
+                  "detail": "หรือทั้งหมดถ้าไม่มี healthy"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 ตรวจสุขภาพแต่ละ record",
+        "ตอบ DNS ตามสถานะและ fail-open"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "failover ของ Route 53 → IP health check ใน private zone ต้องพิจารณา public IP หรือ alarm · record ไม่มี check ถือว่า healthy · ไม่มี healthy ทุกตัวใช้ได้",
+    "references": [
+      {
+        "label": "Configuring DNS failover",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover.html"
+      },
+      {
+        "label": "Determining the health of endpoints",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html"
+      },
+      {
+        "label": "Route 53 routing policies",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Route 53",
+      "DNS failover",
+      "latency-based",
+      "weighted",
+      "private hosted zone",
+      "public IP address",
+      "health check",
+      "Active-active failover"
+    ],
+    "format": 2
+  },
+  "706": {
+    "stemTh": "บริษัทสตรีมมิงมีเนื้อหาหลายพันล้านชั่วโมงส่งจาก Amazon S3 ไปยังลูกค้าทั่วโลก S3 ยังเป็น data lake ของระบบวิเคราะห์ data lake มี staging zone ที่เก็บผลลัพธ์ query ระหว่างทางไว้เพียง 24 ชั่วโมง และผลลัพธ์ถูกอ้างอิงมากโดยส่วนอื่นของ pipeline\nวิธีใดคุ้มค่าที่สุดในการเก็บข้อมูล query ระหว่างทางนี้?",
+    "optionsTh": {
+      "A": "เก็บผลลัพธ์ **query** ระหว่างทางใน **S3 Standard-Infrequent Access storage class**",
+      "B": "เก็บผลลัพธ์ **query** ระหว่างทางใน **S3 Standard storage class**",
+      "C": "เก็บผลลัพธ์ **query** ระหว่างทางใน **S3 One Zone-Infrequent Access storage class**",
+      "D": "เก็บผลลัพธ์ **query** ระหว่างทางใน **S3 Glacier Instant Retrieval storage class**"
+    },
+    "answerTh": "คำตอบ **B** — ข้อมูลอยู่เพียง 24 ชั่วโมงและถูกอ้างอิงบ่อย **S3 Standard** ไม่มีระยะเวลาเก็บขั้นต่ำและไม่มีค่าดึงข้อมูล จึงคุ้มค่าที่สุดในกรณีนี้",
+    "distractorsTh": {
+      "A": "**Standard-IA** มีค่าขั้นต่ำการเก็บ 30 วันและค่าดึงข้อมูล จึงแพงกว่าสำหรับข้อมูล 24 ชั่วโมง",
+      "C": "**One Zone-IA** ก็มีค่าขั้นต่ำและค่าดึงข้อมูล และเก็บใน **AZ** เดียว",
+      "D": "**Glacier Instant Retrieval** มีระยะเวลาเก็บขั้นต่ำยาวและค่าดึงข้อมูล ไม่เหมาะกับข้อมูลอายุสั้นที่ถูกอ้างอิงบ่อย"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Standard** → ไม่มีขั้นต่ำและไม่มีค่าดึง\n• **Standard-IA** / **One Zone-IA** → ค่าขั้นต่ำและค่าดึง\n• **Glacier Instant Retrieval** → ระยะเก็บขั้นต่ำยาว\n• ตัวหลอก: **IA**, **One Zone-IA**, **Glacier Instant**",
+    "sourceGlossaryTh": [
+      {
+        "term": "S3 Standard",
+        "meaning": "ชั้นเก็บมาตรฐานที่เข้าถึงได้ทันทีโดยไม่มีค่าดึง"
+      },
+      {
+        "term": "S3 Standard-IA",
+        "meaning": "ชั้นเข้าถึงไม่บ่อยที่มีค่าขั้นต่ำและค่าดึง"
+      },
+      {
+        "term": "S3 One Zone-IA",
+        "meaning": "ชั้นเข้าถึงไม่บ่อยที่เก็บใน AZ เดียว"
+      },
+      {
+        "term": "S3 Glacier Instant Retrieval",
+        "meaning": "ชั้น archive ที่ดึงทันทีและมีขั้นต่ำการเก็บ"
+      },
+      {
+        "term": "Minimum storage duration",
+        "meaning": "ระยะเวลาเก็บขั้นต่ำที่ต้องจ่าย"
+      },
+      {
+        "term": "Retrieval fee",
+        "meaning": "ค่าดึงข้อมูลจากชั้นเก็บ"
+      },
+      {
+        "term": "Intermediate query result",
+        "meaning": "ผลลัพธ์ query ระหว่างทางใน pipeline"
+      },
+      {
+        "term": "Data lake staging zone",
+        "meaning": "โซนพักข้อมูลชั่วคราวของ data lake"
+      },
+      {
+        "term": "Cost optimization",
+        "meaning": "การลดค่าใช้จ่ายโดยไม่กระทบประสิทธิภาพ"
+      }
+    ],
+    "overviewTh": "เลือกชั้นสำหรับข้อมูลอายุ 24 ชั่วโมง:\n1) ข้อมูลอยู่สั้นและถูกอ้างอิงบ่อย\n2) S3 Standard ไม่มีขั้นต่ำและไม่มีค่าดึง\n3) ชั้น IA และ Glacier มีค่าใช้จ่ายซ่อนอยู่",
+    "overviewFlow": [
+      "ข้อมูลอยู่ 24 ชม.",
+      "ถูกอ้างอิงบ่อย",
+      "S3 Standard ไม่มีขั้นต่ำ",
+      "คุ้มค่าที่สุด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Pipeline",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Query ระหว่างทาง",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผลลัพธ์อยู่ 24 ชม.",
+                  "detail": "ถูกอ้างอิงบ่อย"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เก็บ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 Standard",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Staging zone",
+                  "detail": "ไม่มีขั้นต่ำ ไม่มีค่าดึง",
+                  "via": "ผลลัพธ์ที่เก็บ"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้ใช้ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ส่วนอื่นของ pipeline",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อ่านผลลัพธ์",
+                  "detail": "เข้าถึงทันที"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผลลัพธ์ถูกเขียนลง S3 Standard",
+        "ส่วนอื่นของ pipeline อ่านได้ทันที"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ข้อมูลอยู่ 24 ชม. และถูกอ้างอิงบ่อย → S3 Standard (ไม่มีขั้นต่ำและค่าดึง ต่างจาก IA และ Glacier)",
+    "references": [
+      {
+        "label": "Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "label": "S3 Standard-IA minimum storage duration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html#sc-howtoset"
+      },
+      {
+        "label": "S3 Glacier Instant Retrieval",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-instant-retrieval.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "data lake",
+      "staging zone",
+      "intermediary query results",
+      "24 hours",
+      "S3 Standard",
+      "S3 Glacier Instant Retrieval"
+    ],
+    "format": 2
+  },
+  "707": {
+    "stemTh": "เว็บแอปของธุรกิจโฮสต์ใน us-east-1 และเพิ่ม us-east-2 แล้ว และตั้ง Route 53 ให้ส่ง traffic ของผู้ใช้ไป AWS Region ที่มี latency ต่ำที่สุด แต่ทีมพัฒนาพบความผิดปกติจากฟังก์ชันที่คาดไว้ และกำลังตรวจว่าเป็นปัญหาการตั้งค่าหรือไม่\nข้อใดเป็นประเด็นสำคัญที่ควรพิจารณาเมื่อตั้งค่า Route 53? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "หากระบุ **endpoint** ด้วยชื่อโดเมน **Route** 53 ใช้ทั้ง **IPv6** และ **IPv4** ในการส่ง **health check** ไปยัง **endpoint**",
+      "B": "หากระบุ **endpoint** ที่ไม่ใช่ของ **AWS** จะมีค่าใช้จ่ายเพิ่ม และ **health check** ที่ถูกปิดไม่คิดค่าใช้จ่าย",
+      "C": "**Route** 53 รวมข้อมูลจาก **health checker** และหากมากกว่า 80% ของ **health checker** รายงานว่า **endpoint** มีสุขภาพดี **Route** 53 จึงถือว่ามีสุขภาพดี",
+      "D": "**HTTPS health check** ไม่ตรวจสอบ **SSL/TLS certificate** จึงไม่ล้มเหลวแม้ **certificate** ไม่ถูกต้องหรือหมดอายุ",
+      "E": "หลังจาก **health checker** ได้รับ **HTTP status code** แล้ว ต้องได้รับ **response body** จาก **endpoint** ภายในเวลาสองวินาทีพร้อม **SearchString** ที่กำหนด",
+      "F": "หากตั้ง **Route** 53 ให้ใช้ **HTTPS** ตรวจสุขภาพ **endpoint** ต้องรองรับ **TLS**"
+    },
+    "answerTh": "คำตอบ **D**, **E** และ **F** — **HTTPS health check** ไม่ตรวจ **certificate** (**D**) การตรวจ **string** ต้องเกิดภายในสองวินาทีหลัง **status code** (**E**) และ **HTTPS health check** ต้องให้ **endpoint** รองรับ **TLS** (**F**)",
+    "distractorsTh": {
+      "A": "รายละเอียดการใช้ **IPv4** และ **IPv6** ไม่ใช่สาเหตุของความผิดปกติในกรณีนี้",
+      "B": "ค่าใช้จ่ายของ **endpoint** นอก **AWS** เป็นเรื่องราคา ไม่ใช่ประเด็นการตั้งค่า **routing**",
+      "C": "เกณฑ์การรวมข้อมูลของ **health checker** ไม่ตรงกับเอกสาร และไม่ใช่สาเหตุหลักในโจทย์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **HTTPS health check** → ไม่ตรวจ **certificate** ต้องรองรับ **TLS**\n• **Search string** ภายใน 2 วินาที → ตรวจ **body**\n• **Latency-based routing** + **health check** → ส่งผู้ใช้ไป **Region** ที่ดีที่สุด\n• ตัวหลอก: **IPv4/IPv6**, ค่าใช้จ่าย, เกณฑ์ 80%",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53 latency-based routing",
+        "meaning": "routing ตาม latency ไป Region ที่เร็วที่สุด"
+      },
+      {
+        "term": "Route 53 health check",
+        "meaning": "การตรวจสุขภาพ endpoint"
+      },
+      {
+        "term": "HTTPS health check",
+        "meaning": "health check ที่ใช้โปรโตคอล HTTPS"
+      },
+      {
+        "term": "SearchString",
+        "meaning": "ข้อความที่ health check ค้นหาใน response body"
+      },
+      {
+        "term": "TLS support",
+        "meaning": "การรองรับ Transport Layer Security"
+      },
+      {
+        "term": "SSL/TLS certificate",
+        "meaning": "certificate ที่ใช้เปิด HTTPS"
+      },
+      {
+        "term": "HTTP status code",
+        "meaning": "รหัสสถานะการตอบกลับของ HTTP"
+      },
+      {
+        "term": "Health checker",
+        "meaning": "ตัวตรวจสุขภาพของ Route 53 หลายแห่ง"
+      },
+      {
+        "term": "Multi-Region deployment",
+        "meaning": "การรันแอปหลาย Region"
+      }
+    ],
+    "overviewTh": "ตรวจค่าที่ทำให้ health check ไม่ตรงคาด:\n1) HTTPS health check ไม่ตรวจ certificate\n2) SearchString ต้องเจอภายในเวลาที่กำหนด\n3) endpoint ต้องรองรับ TLS",
+    "overviewFlow": [
+      "ตั้ง health check แบบ HTTPS",
+      "health checker ขอ endpoint",
+      "ตรวจ status และ SearchString",
+      "ตัดสิน healthy/unhealthy"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Route 53",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Latency-based routing",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เลือก Region",
+                  "detail": "us-east-1 หรือ us-east-2"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Health checks",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Health checkers",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "HTTPS check",
+                  "detail": "ไม่ตรวจ certificate",
+                  "via": "การตรวจ"
+                },
+                {
+                  "title": "SearchString",
+                  "detail": "ภายใน 2 วินาที",
+                  "via": "ผลตรวจ body"
+                }
+              ],
+              "tag": "ตามคำตอบ D, E, F"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Endpoint",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Region us-east-1 และ us-east-2",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Endpoint ที่รองรับ TLS",
+                  "detail": "ตอบ health check"
+                }
+              ],
+              "tag": "ตามคำตอบ F"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 ส่ง health check ไป endpoint",
+        "ผลตรวจกำหนดว่า endpoint ถูกเลือกหรือไม่"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Route 53 health check ผิดปกติ → HTTPS ไม่ตรวจ certificate, SearchString ภายใน 2 วินาที, endpoint ต้องรองรับ TLS",
+    "references": [
+      {
+        "label": "Health checks that monitor an endpoint",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-types.html"
+      },
+      {
+        "label": "How Route 53 determines the health of endpoints",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html"
+      },
+      {
+        "label": "Latency-based routing",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "us-east-1",
+      "us-east-2",
+      "Route53",
+      "least-latency AWS Region",
+      "health checks",
+      "HTTPS",
+      "SearchString",
+      "TLS"
+    ],
+    "format": 2
+  },
+  "708": {
+    "stemTh": "บริษัทค้าปลีกมีสองเว็บแอปและต้องรันในสอง VPC ที่แยกจากกัน บริษัทพิจารณาใช้ Elastic Load Balancing กระจาย request ระหว่างอินสแตนซ์ของแอป ทีม security และ compliance กำหนดข้อจำกัด ดังนี้ 1) คำขอ HTTP ขาเข้าต้องผ่าน VPC ส่วนกลาง 2) VPC ของแอปต้องไม่รับ traffic ขาเข้าอื่นใด 3) VPC ของแอปต้องไม่เริ่มการเชื่อมต่อขาออก 4) ห้ามติด internet gateway กับ VPC ของแอป\nโซลูชันใดที่แนะนำ?",
+    "optionsTh": {
+      "A": "ตั้งแอปไว้หลัง **private Network Load Balancer** (**NLB**) ใน **VPC** แยก ตั้งแต่ละ **NLB** เป็น **AWS PrivateLink endpoint service** พร้อม **VPC endpoint** ใน **VPC** ส่วนกลาง ตั้ง **public Application Load Balancer** (**ALB**) ใน **VPC** ส่วนกลางและชี้ **target group** ไปยัง **private IP** ของแต่ละ **endpoint** และตั้ง **host-based routing** ให้ **ALB** ส่ง **traffic** ไปยัง **target group** ที่ตรง",
+      "B": "ตั้งแอปไว้หลัง **private NLB** ใน **VPC** แยก ตั้ง **VPC peering** ระหว่าง **VPC** แอปและ **VPC** ส่วนกลาง ตั้ง **public ALB** ใน **VPC** ส่วนกลางและชี้ **target group** ไปยัง **private DNS name** ของ **NLB** และตั้ง **host-based routing**",
+      "C": "ตั้งแอปไว้หลัง **private Application Load Balancer** (**ALB**) ใน **VPC** แยก ตั้ง **public NLB** ใน **VPC** ส่วนกลางและชี้ **target group** ไปยัง **private IP** ของ **ALB** และตั้ง **host-based routing** ผ่าน **NLB**",
+      "D": "ตั้งแอปไว้หลัง **private ALB** ใน **VPC** แยก ตั้ง **public NLB** ใน **VPC** ส่วนกลางและชี้ **target group** ไปยัง **ALB** และตั้ง **host-based routing** ผ่าน **NLB**"
+    },
+    "answerTh": "คำตอบ **A** — **PrivateLink** ให้ **VPC** แอปเข้าถึงได้เฉพาะจาก **endpoint** ที่กำหนด ไม่มีเส้นทางขาออกและไม่มี **IGW** ส่วน **public ALB** ในศูนย์กลางทำ **host-based routing** สำหรับ **HTTP** ได้ตามข้อกำหนด",
+    "distractorsTh": {
+      "B": "**VPC peering** เปิดเส้นทางระหว่าง **VPC** และละเมิดข้อจำกัดการแยกและห้ามเชื่อมต่อขาออก",
+      "C": "**NLB** ทำงานระดับ **L4** ไม่ทำ **host-based routing** ของ **HTTP** และไม่ควรชี้ไป **private IP** ของ **ALB** ในลักษณะนี้",
+      "D": "**NLB** ไม่ทำ **host-based routing** และ **target group** ที่ชี้ไป **ALB** ทำให้ชั้น **routing** ผิดรูปแบบ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **PrivateLink endpoint service** → เข้าถึง **VPC** แอปแบบส่วนตัว\n• **Public ALB** + **host routing** (ส่วนกลาง) → รับ **HTTP** และแยกตามโฮสต์\n• ไม่มี **IGW/peering/outbound** → ตามข้อจำกัด\n• ตัวหลอก: **VPC peering**, **ALB** ชั้นแอปแล้ว **NLB** หน้า, **NLB** ทำ **host routing**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS PrivateLink",
+        "meaning": "การเชื่อมบริการแบบส่วนตัวผ่าน VPC endpoint"
+      },
+      {
+        "term": "VPC endpoint service",
+        "meaning": "บริการที่ตั้งให้ VPC อื่นเชื่อมแบบ private"
+      },
+      {
+        "term": "Network Load Balancer (NLB)",
+        "meaning": "load balancer ระดับ L4"
+      },
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7 สำหรับ HTTP"
+      },
+      {
+        "term": "Host-based routing",
+        "meaning": "การส่งคำขอตามชื่อโฮสต์"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัวโดยตรง"
+      },
+      {
+        "term": "Internet gateway",
+        "meaning": "ประตูเชื่อม VPC กับอินเทอร์เน็ต"
+      },
+      {
+        "term": "Centralized VPC",
+        "meaning": "VPC กลางที่รับ traffic ขาเข้า"
+      },
+      {
+        "term": "Target group",
+        "meaning": "กลุ่มเป้าหมายที่ load balancer ส่งคำขอไป"
+      }
+    ],
+    "overviewTh": "เข้าแอปผ่าน VPC กลางโดยไม่มีเส้นทางออก:\n1) แอปอยู่หลัง private NLB เป็น endpoint service\n2) VPC กลางมี public ALB ทำ host routing\n3) target group ชี้ไป endpoint ของแต่ละแอป",
+    "overviewFlow": [
+      "คำขอเข้า public ALB ใน VPC กลาง",
+      "host-based routing",
+      "ส่งผ่าน VPC endpoint (PrivateLink)",
+      "ไป NLB ของแอปใน VPC แยก"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · อินเทอร์เน็ต",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอ HTTP",
+                  "detail": "เข้า VPC กลาง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · VPC กลาง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC ส่วนกลาง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Public ALB",
+                  "detail": "host-based routing",
+                  "via": "คำขอที่จัดเส้นทาง"
+                },
+                {
+                  "title": "VPC endpoints",
+                  "detail": "PrivateLink",
+                  "via": "traffic ส่วนตัว"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · VPC แอป",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC แอป A และ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Private NLB ต่อแอป",
+                  "detail": "endpoint service",
+                  "via": "คำขอส่งถึงแอป"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอ HTTP เข้า public ALB กลาง",
+        "ALB ส่งผ่าน PrivateLink ไป NLB ของแอป"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "แอปแยก VPC ไม่มี IGW ไม่มี peering และไม่มี outbound → PrivateLink endpoint service ของ NLB + public ALB host routing ในศูนย์กลาง",
+    "references": [
+      {
+        "label": "AWS PrivateLink",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html"
+      },
+      {
+        "label": "Host conditions for ALB listener rules",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/rule-condition-types.html#host-conditions"
+      },
+      {
+        "label": "VPC endpoint services (NLB)",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-endpoint-service.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Load Balancing",
+      "isolated VPCs",
+      "centralized VPC",
+      "PrivateLink",
+      "Network Load Balancers",
+      "Application Load Balancer",
+      "host-based routing",
+      "internet gateways"
+    ],
+    "format": 2
+  },
+  "709": {
+    "stemTh": "solutions architect ของบริษัทกำลังจัดการการย้ายโครงสร้างพื้นฐาน IT จาก data center on-premises ไป AWS Cloud และต้องทำ VPC อัตโนมัติเพื่อบังคับใช้มาตรฐานเครือข่ายและความปลอดภัย ซึ่งกำหนดให้แต่ละแอปแยกอยู่ใน VPC ของตนเอง และ CIDR range ที่ใช้ใน VPC แต่ละตัวต้องไม่ซ้ำกัน\nตัวเลือกใดที่แนะนำเพื่อตอบข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "ตั้ง **VPC** ด้วย **AWS OpsWorks** และใช้ **custom resource** เพื่อขอ **CIDR range** ที่ไม่ซ้ำจากบริการ **IP address management** (**IPAM**) ภายนอก",
+      "B": "ตั้ง **VPC** ด้วย **AWS CLI** และใช้ **dry-run flag** เพื่อตรวจว่า **CIDR range** ที่ขอถูกใช้งานอยู่หรือไม่",
+      "C": "ตั้ง **VPC** ด้วย **AWS CloudFormation** และใช้ **custom resource** เพื่อขอ **CIDR range** ที่ไม่ซ้ำจากบริการ **IP address management** (**IPAM**) ภายนอก",
+      "D": "ตั้ง **VPC** ด้วย **AWS CloudFormation** และใช้ **intrinsic function Fn::Cidr** เพื่อขอ **CIDR range** ที่ไม่ซ้ำ"
+    },
+    "answerTh": "คำตอบ **C** — **CloudFormation** ทำให้การสร้าง **VPC** เป็นมาตรฐานอัตโนมัติ และ **custom resource** เรียก **IPAM** เพื่อรับ **CIDR** ที่ไม่ซ้ำ ทำให้มั่นใจว่า **CIDR** ของแต่ละ **VPC** ไม่ชนกัน",
+    "distractorsTh": {
+      "A": "**OpsWorks** ไม่ใช่เครื่องมือ **infrastructure** หลักสำหรับ **VPC** ตามมาตรฐานนี้",
+      "B": "**dry-run** ตรวจสิทธิ์ของคำขอ ไม่ได้ตรวจการชนของ **CIDR** ระหว่าง **VPC**",
+      "D": "**Fn::Cidr** แบ่ง **CIDR block** ที่กำหนดเป็นช่วงย่อย แต่ไม่ได้การันตีความไม่ซ้ำข้ามบัญชีหรือ **VPC**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFormation** + **custom resource** → ทำให้ **VPC** เป็นมาตรฐาน\n• **IPAM** → ออก **CIDR** ที่ไม่ซ้ำ\n• **Fn::Cidr** → แบ่ง **block** ไม่ได้ตรวจความไม่ซ้ำ\n• ตัวหลอก: **OpsWorks**, **dry-run**, **Fn::Cidr** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการสร้าง infrastructure จาก template"
+      },
+      {
+        "term": "CloudFormation custom resource",
+        "meaning": "ทรัพยากรที่ Lambda หรือบริการภายนอกจัดการระหว่างการ deploy"
+      },
+      {
+        "term": "IP address management (IPAM)",
+        "meaning": "บริการจัดการและออก CIDR ที่ไม่ซ้ำ"
+      },
+      {
+        "term": "CIDR range",
+        "meaning": "ช่วง IP ที่กำหนดให้ VPC หรือ subnet"
+      },
+      {
+        "term": "Fn::Cidr",
+        "meaning": "ฟังก์ชัน CloudFormation ที่แบ่ง CIDR block"
+      },
+      {
+        "term": "AWS OpsWorks",
+        "meaning": "บริการ configuration management"
+      },
+      {
+        "term": "Dry-run flag",
+        "meaning": "การตรวจสิทธิ์โดยไม่สร้างทรัพยากรจริง"
+      },
+      {
+        "term": "VPC isolation",
+        "meaning": "การแยกแอปแต่ละตัวใน VPC ของตน"
+      },
+      {
+        "term": "Infrastructure as code",
+        "meaning": "การเขียนโครงสร้างพื้นฐานเป็นโค้ด"
+      }
+    ],
+    "overviewTh": "สร้าง VPC มาตรฐานที่ CIDR ไม่ซ้ำ:\n1) CloudFormation template สร้าง VPC\n2) custom resource ขอ CIDR จาก IPAM\n3) VPC ได้ CIDR ที่ไม่ซ้ำ",
+    "overviewFlow": [
+      "CloudFormation เริ่ม deploy",
+      "custom resource เรียก IPAM",
+      "รับ CIDR ที่ไม่ซ้ำ",
+      "สร้าง VPC ของแอป"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Template",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "CloudFormation",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Template ของ VPC",
+                  "detail": "มาตรฐานแยกแอป",
+                  "via": "template"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ขอ CIDR",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Custom resource",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เรียก IPAM",
+                  "detail": "ขอ CIDR ที่ไม่ซ้ำ",
+                  "via": "คำขอ CIDR"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · VPC",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC ของแต่ละแอป",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "VPC พร้อม CIDR ไม่ซ้ำ",
+                  "detail": "แยกแอป"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFormation ส่ง template และ custom resource ทำงาน",
+        "IPAM ตอบ CIDR ที่ไม่ซ้ำให้ VPC"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "VPC มาตรฐาน CIDR ไม่ซ้ำอัตโนมัติ → CloudFormation + custom resource ขอ CIDR จาก IPAM (Fn::Cidr ไม่ตรวจความไม่ซ้ำ)",
+    "references": [
+      {
+        "label": "AWS CloudFormation custom resources",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-custom-resources.html"
+      },
+      {
+        "label": "Amazon VPC IP Address Manager (IPAM)",
+        "url": "https://docs.aws.amazon.com/vpc/latest/ipam/what-it-is-ipam.html"
+      },
+      {
+        "label": "Fn::Cidr intrinsic function",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/intrinsic-function-reference-cidr.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "VPC",
+      "isolated in its own VPC",
+      "unique",
+      "CIDR range",
+      "AWS CloudFormation",
+      "custom resource",
+      "IP address management (IPAM)",
+      "Fn::Cidr"
+    ],
+    "format": 2
+  }
+}

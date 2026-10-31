@@ -1,0 +1,1569 @@
+{
+  "630": {
+    "stemTh": "บริษัท social media มีสแต็ก serverless ที่ประกอบด้วย CloudFront, API Gateway และ Lambda function ทีมวิศวกรต้องการปรับปรุงกระบวนการ deploy ปัจจุบันที่สร้าง Lambda version ใหม่และรัน AWS CLI script เพื่อ deploy ถ้าเวอร์ชันใหม่ error จะเรียก CLI script อีกตัวเพื่อ deploy เวอร์ชันเดิม บริษัทกำหนดให้ลดเวลา deploy เวอร์ชันใหม่และลดเวลาตรวจจับและ rollback เมื่อพบ error\nตัวเลือกใดควรเสนอ?",
+    "optionsTh": {
+      "A": "ใช้ **Serverless Application Model** (**SAM**) และ **traffic-shifting** ในตัวของ **SAM** เพื่อ **deploy Lambda version** ใหม่ผ่าน **CodeDeploy** ใช้ **pre-traffic** และ **post-traffic test function** ตรวจโค้ด และ **rollback** เมื่อ **CloudWatch alarm** ทำงาน",
+      "B": "ตั้งและ **deploy CloudFormation stack** ที่มี **API Gateway endpoint** ใหม่ชี้ไป **Lambda version** ใหม่ ทดสอบ **CloudFront origin** ที่ชี้ไป **endpoint** ใหม่ และถ้าพบ **error** ให้คืนค่า **CloudFront origin** กลับไปยัง **endpoint** เดิม",
+      "C": "ตั้งและ **deploy nested CloudFormation stack** โดยให้ **CloudFront** และ **API Gateway** อยู่ใน **parent stack** สร้าง **child stack** สำหรับ **Lambda function** ใช้ **change set** และ **pre-traffic/post-traffic test function** ของ **change set** และ **rollback** เมื่อ **CloudWatch alarm** ทำงาน",
+      "D": "ตั้งและ **deploy nested CloudFormation stack** โดยให้ **CloudFront** และ **API Gateway** อยู่ใน **parent stack** สร้าง **child stack** สำหรับ **Lambda function** ใช้ **change set** และ **rollback change set** เป็นเวอร์ชันก่อนหน้าเมื่อ **Lambda error**"
+    },
+    "answerTh": "คำตอบ **A** — **SAM** ใช้ **CodeDeploy traffic shifting** ค่อยๆ ย้ายทราฟฟิกไปเวอร์ชันใหม่ มี **pre-traffic** และ **post-traffic hook** สำหรับตรวจ และ **CloudWatch alarm** ทำ **rollback** อัตโนมัติ จึงลดทั้งเวลา **deploy** และเวลาตรวจจับ/**rollback**",
+    "distractorsTh": {
+      "B": "การสลับ **CloudFront origin** ด้วยมือช้าและเสี่ยงผิดพลาด ไม่มี **traffic shifting** อัตโนมัติ",
+      "C": "**change set** ใช้ผสานการเปลี่ยนแปลงของ **stack** แต่ไม่มี **traffic shifting** และ **pre/post-traffic hook** ของ **Lambda** ตามที่ระบุ",
+      "D": "การ **rollback change set** ไม่ได้ย้ายทราฟฟิกอัตโนมัติและไม่มีการตรวจก่อนรับทราฟฟิกจริง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SAM traffic shifting** → ย้ายทราฟฟิกเป็นขั้น\n• **CodeDeploy** → จัดการการ **deploy Lambda**\n• **Pre/post-traffic hooks** → ตรวจก่อนและหลังย้ายทราฟฟิก\n• **CloudWatch alarm rollback** → ย้อนกลับอัตโนมัติ\n• ตัวหลอก: **CloudFormation change set**, สลับ **origin** ด้วยมือ",
+    "sourceGlossaryTh": [
+      {
+        "term": "Serverless Application Model (SAM)",
+        "meaning": "กรอบงานสำหรับนิยามแอป serverless"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy ที่รองรับ Lambda traffic shifting"
+      },
+      {
+        "term": "Traffic shifting",
+        "meaning": "การย้ายทราฟฟิกไปเวอร์ชันใหม่เป็นขั้น"
+      },
+      {
+        "term": "Pre-traffic hook",
+        "meaning": "function ตรวจก่อนย้ายทราฟฟิก"
+      },
+      {
+        "term": "Post-traffic hook",
+        "meaning": "function ตรวจหลังย้ายทราฟฟิก"
+      },
+      {
+        "term": "CloudWatch alarm rollback",
+        "meaning": "การย้อนกลับเมื่อ alarm ทำงาน"
+      },
+      {
+        "term": "Lambda version",
+        "meaning": "เวอร์ชันที่เผยแพร่ของ Lambda function"
+      },
+      {
+        "term": "CloudFormation change set",
+        "meaning": "การแสดงตัวอย่างการเปลี่ยนแปลง stack"
+      },
+      {
+        "term": "Nested stack",
+        "meaning": "stack ที่ถูกเรียกจาก stack หลัก"
+      }
+    ],
+    "overviewTh": "การ deploy Lambda แบบค่อยๆ ย้าย:\n1) SAM สร้าง Lambda version ใหม่\n2) CodeDeploy ย้ายทราฟฟิกเป็นขั้น\n3) hook ตรวจและ alarm ย้อนกลับอัตโนมัติ",
+    "overviewFlow": [
+      "เผยแพร่ version ใหม่",
+      "pre-traffic hook",
+      "ย้ายทราฟฟิกเป็นขั้น",
+      "post-traffic hook และ alarm"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Deployment",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "SAM และ CodeDeploy",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SAM template",
+                  "detail": "กำหนด Lambda และ alias"
+                },
+                {
+                  "title": "CodeDeploy",
+                  "detail": "ควบคุมการย้ายทราฟฟิก",
+                  "via": "คำสั่ง deploy"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Lambda",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Lambda version",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เวอร์ชันเดิม",
+                  "detail": "ได้ทราฟฟิกส่วนใหญ่"
+                },
+                {
+                  "title": "เวอร์ชันใหม่",
+                  "detail": "ได้ทราฟฟิกเป็นขั้น",
+                  "via": "ทราฟฟิกที่ย้าย"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ตรวจสอบ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Hooks และ alarm",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Pre/post-traffic hook",
+                  "detail": "ตรวจโค้ด"
+                },
+                {
+                  "title": "CloudWatch alarm",
+                  "detail": "rollback อัตโนมัติ",
+                  "via": "สัญญาณ alarm"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CodeDeploy ย้ายทราฟฟิกไป version ใหม่",
+        "alarm กระตุ้น rollback ไป version เดิม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Deploy Lambda ให้เร็วและ rollback อัตโนมัติ → SAM + CodeDeploy traffic shifting + pre/post hook + CloudWatch alarm",
+    "references": [
+      {
+        "label": "Gradual code deployments for AWS Lambda",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/automating-updates-to-serverless-apps.html"
+      },
+      {
+        "label": "AWS Serverless Application Model (SAM)",
+        "url": "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html"
+      },
+      {
+        "label": "Lambda deployment hooks for CodeDeploy",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/automating-updates-to-serverless-apps.html#deployment-hooks"
+      }
+    ],
+    "sourceTermsEn": [
+      "CloudFront",
+      "API Gateway",
+      "Lambda functions",
+      "CLI script",
+      "Serverless Application Model (SAM)",
+      "CodeDeploy",
+      "pre-traffic",
+      "post-traffic",
+      "CloudWatch alarms"
+    ],
+    "format": 2
+  },
+  "631": {
+    "stemTh": "บริษัท SaaS ระดับโลกย้าย infrastructure ไป AWS Cloud และสร้าง RDS MySQL DB cluster สำหรับแอปหลัก มี analytics workload ที่รันบนฐานข้อมูลเดียวกันเพื่อสร้างรายงานเกือบเรียลไทม์ให้ผู้บริหาร เมื่อ analytics ทำงาน แอป SaaS ช้าลงด้วย ทำให้ประสบการณ์ผู้ใช้แย่\nในฐานะ Solutions Architect Professional คุณจะแนะนำอะไร?",
+    "optionsTh": {
+      "A": "เพื่อ **Disaster Recovery** ให้สร้าง **Read Replica** ใน **Region** อื่นเป็น **master database** และชี้ **analytics workload** ไปที่นั่น",
+      "B": "สร้าง **Read Replica** ใน **Region** เดียวกับ **master database** และชี้ **analytics workload** ไปที่นั่น",
+      "C": "ย้าย **analytics application** ไปยัง **AWS Lambda**",
+      "D": "เปิด **Multi-AZ** สำหรับ **RDS database** และรัน **analytics workload** บน **standby database**"
+    },
+    "answerTh": "คำตอบ **B** — **Read Replica** ใน **Region** เดียวกันรับ **read workload** ของ **analytics** แยกจาก **primary** ทำให้แอปหลักไม่ช้า และรายงานยังเกือบเรียลไทม์จากสำเนา",
+    "distractorsTh": {
+      "A": "**Read Replica** ข้าม **Region** ใช้เพื่อ **DR** และไม่ควรตั้งเป็น **master** และ **latency** ข้าม **Region** ทำให้รายงานช้า",
+      "C": "การย้าย **analytics** ไป **Lambda** ต้องเขียนโค้ดใหม่และยังคงดึงข้อมูลจาก **primary** จึงไม่แก้ปัญหาหลัก",
+      "D": "**standby** ของ **Multi-AZ** ไม่สามารถอ่านได้โดยตรงในการตั้งค่านี้ และมีไว้เพื่อ **failover**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Read Replica** (**same Region**) → แยก **read workload**\n• **Primary** → รับการเขียนและ **read** ของแอป\n• **Analytics workload** → ตัวทำให้ช้า\n• **Multi-AZ standby** → ไม่ใช่ **read replica**\n• ตัวหลอก: **cross-Region replica**, **Lambda**, **Multi-AZ standby**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon RDS MySQL",
+        "meaning": "ฐานข้อมูล MySQL แบบ managed"
+      },
+      {
+        "term": "Read Replica",
+        "meaning": "สำเนาอ่านอย่างเดียว"
+      },
+      {
+        "term": "Primary instance",
+        "meaning": "instance หลักที่รับการเขียน"
+      },
+      {
+        "term": "Analytics workload",
+        "meaning": "งานวิเคราะห์ที่อ่านข้อมูลจำนวนมาก"
+      },
+      {
+        "term": "Multi-AZ standby",
+        "meaning": "สำเนาสำรองที่ใช้ failover"
+      },
+      {
+        "term": "Cross-Region replica",
+        "meaning": "สำเนาข้าม Region สำหรับ DR"
+      },
+      {
+        "term": "Read/write separation",
+        "meaning": "การแยก read workload ออกจากการเขียน"
+      },
+      {
+        "term": "Near real-time reports",
+        "meaning": "รายงานที่อัปเดตล่าช้าเพียงเล็กน้อย"
+      },
+      {
+        "term": "Disaster recovery",
+        "meaning": "การกู้ระบบเมื่อเกิดภัย"
+      }
+    ],
+    "overviewTh": "การแยก workload analytics:\n1) analytics ชี้ไป Read Replica ใน Region เดียวกัน\n2) primary เหลือทรัพยากรให้แอปหลัก\n3) รายงานยังทันเวลาจากสำเนา",
+    "overviewFlow": [
+      "แอปหลักใช้ primary",
+      "analytics ใช้ Read Replica",
+      "primary ไม่ช้า",
+      "รายงานเกือบเรียลไทม์"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอป",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอป SaaS",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้ใช้",
+                  "detail": "อ่านเขียนปกติ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "Analytics",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รายงานผู้บริหาร",
+                  "detail": "อ่านจำนวนมาก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ฐานข้อมูล",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS MySQL",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Primary",
+                  "detail": "รับการเขียนและแอป",
+                  "via": "การ replicate"
+                },
+                {
+                  "title": "Read Replica (Region เดียวกัน)",
+                  "detail": "รับ analytics",
+                  "via": "การอ่าน"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "รายงาน",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รายงานเกือบเรียลไทม์",
+                  "detail": "ไม่กระทบแอป"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "primary replicate ไป Read Replica",
+        "analytics อ่านจาก replica"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Analytics กระทบแอปบนฐานข้อมูลเดียวกัน → Read Replica ใน Region เดียวกันสำหรับ analytics (ไม่ใช่ข้าม Region หรือ Multi-AZ standby)",
+    "references": [
+      {
+        "label": "Working with read replicas for Amazon RDS",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      },
+      {
+        "label": "Multi-AZ DB instance deployments",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+      },
+      {
+        "label": "Read replica concepts",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Concepts.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "RDS MySQL DB cluster",
+      "analytics workload",
+      "Master database",
+      "Read Replica",
+      "Multi-AZ",
+      "standby database"
+    ],
+    "format": 2
+  },
+  "632": {
+    "stemTh": "บริษัท web hosting ซึ่ง CFO วิเคราะห์บิล AWS ของ environment การพัฒนาและพบว่าลดต้นทุนของ Elastic Beanstalk ได้ CFO ร่วมกับ CTO จ้างคุณให้ออกแบบโซลูชันที่มีความพร้อมใช้งานสูง เปิด Elastic Beanstalk environment ตอนเช้าและยกเลิกตอนเย็น โซลูชันต้องดูแลน้อยที่สุด เน้นลดต้นทุน และรองรับทีมพัฒนาหลายทีมโดยมี scheduler กลางให้ทุกทีม\nตัวเลือกใดควรเสนอ?",
+    "optionsTh": {
+      "A": "ใช้ **activity task** ของ **AWS Step Functions** เพื่อ **provision** และ **terminate Elastic Beanstalk environment** สร้าง **role** ให้ **Step Function** สามารถ **provision** และ **terminate** ได้ รัน **Step Function** ทุกวันและใช้ **wait state** ควบคุมเวลาเริ่มและหยุด",
+      "B": "สร้าง **EC2 Micro instance** กำหนด **IAM role** ที่มีสิทธิ์ **Elastic Beanstalk** แนบเข้ากับ **instance profile** สร้างสคริปต์บน **instance** เพื่อ **provision** และ **terminate environment** และตั้ง **cron job** บน **instance** เพื่อรันสคริปต์",
+      "C": "ตั้ง **Elastic Beanstalk environment** ให้ใช้ **custom command** ใน **user data** ของ **EC2** ใช้ **scheduled action** ของ **Auto Scaling group** เพื่อ **scale-out** ในตอนเช้าและ **scale-in** เป็นศูนย์ตอนเย็น",
+      "D": "ตั้ง **Lambda function** แยกเพื่อ **provision** และ **terminate Elastic Beanstalk environment** กำหนด **Lambda execution role** ที่มีสิทธิ์ **Elastic Beanstalk** และกำหนด **role** ให้ **Lambda function** ตั้ง **cron expression** ใน **EventBridge rule** เพื่อเรียก **Lambda function**"
+    },
+    "answerTh": "คำตอบ **D** — **Lambda function** ที่มี **execution role** กับ **cron-based EventBridge rule** เป็น **serverless** จึงไม่ต้องดูแล **instance** ทำงานตามตารางเวลาได้ถูกและเชื่อถือได้ และ **rule** เดียวกันรองรับหลายทีมได้",
+    "distractorsTh": {
+      "A": "**Step Functions** ใช้ได้ แต่ **wait state** และ **activity task** ทำให้ **workflow** ซับซ้อนกว่าที่โจทย์ต้องการ",
+      "B": "**EC2 Micro instance** ต้องดูแลและมี **single point of failure** ทำให้ไม่ **highly available**",
+      "C": "**custom command** ใน **user data** และ **scale-in** เป็นศูนย์ไม่ได้ลบ **Elastic Beanstalk environment** จึงไม่ตรงกับเป้าหมาย"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Lambda** + **EventBridge cron** → เปิด/ปิดตามตารางเวลา **serverless**\n• **Execution role** → สิทธิ์ของ **Lambda**\n• **Elastic Beanstalk environment** → สิ่งที่เปิดและปิด\n• **EC2 instance** สำหรับ **cron** → เสี่ยงและต้องดูแล\n• ตัวหลอก: **EC2 cron**, **ASG scheduled action**, **Step Functions wait**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Elastic Beanstalk",
+        "meaning": "บริการ PaaS สำหรับ deploy แอป"
+      },
+      {
+        "term": "Elastic Beanstalk environment",
+        "meaning": "สภาพแวดล้อมรันแอปที่ Elastic Beanstalk สร้าง"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless"
+      },
+      {
+        "term": "Execution role",
+        "meaning": "IAM role ที่ Lambda ใช้เรียก AWS API"
+      },
+      {
+        "term": "Amazon EventBridge rule",
+        "meaning": "กฎตามเวลาที่เรียก target"
+      },
+      {
+        "term": "Cron expression",
+        "meaning": "รูปแบบกำหนดตารางเวลาแบบ cron"
+      },
+      {
+        "term": "AWS Step Functions",
+        "meaning": "บริการ orchestrate workflow"
+      },
+      {
+        "term": "Wait state",
+        "meaning": "สถานะรอเวลาใน Step Functions"
+      },
+      {
+        "term": "Development environment cost",
+        "meaning": "ค่าใช้จ่ายของสภาพแวดล้อม dev"
+      }
+    ],
+    "overviewTh": "ตารางเปิดปิด environment:\n1) EventBridge rule ตาม cron เรียก Lambda\n2) Lambda ใช้ execution role provision หรือ terminate environment\n3) ทีมทั้งหมดใช้ scheduler กลางเดียวกัน",
+    "overviewFlow": [
+      "cron ใน EventBridge",
+      "เรียก Lambda",
+      "provision หรือ terminate EB",
+      "ทุกทีมใช้ร่วมกัน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ตารางเวลา",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EventBridge",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Cron rule เช้า",
+                  "detail": "เริ่ม"
+                },
+                {
+                  "title": "Cron rule เย็น",
+                  "detail": "ยกเลิก",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Lambda",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Lambda functions",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Provision function",
+                  "detail": "สร้าง environment",
+                  "via": "คำสั่งสร้าง"
+                },
+                {
+                  "title": "Terminate function",
+                  "detail": "ยกเลิก environment",
+                  "via": "คำสั่งยกเลิก"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Elastic Beanstalk",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EB environments",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Environment ของทีม",
+                  "detail": "เปิดตอนเช้าและปิดตอนเย็น"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "EventBridge เรียก Lambda ตามเวลา",
+        "Lambda สั่ง Elastic Beanstalk"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เปิด/ปิด Elastic Beanstalk ตามเวลา serverless → EventBridge cron + Lambda (execution role) (ไม่ใช่ EC2 cron)",
+    "references": [
+      {
+        "label": "Schedule Lambda functions with EventBridge",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-eventbridge-scheduler.html"
+      },
+      {
+        "label": "AWS Elastic Beanstalk developer guide",
+        "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
+      },
+      {
+        "label": "EventBridge schedule expressions",
+        "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-schedule.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Elastic Beanstalk",
+      "development environment",
+      "terminate",
+      "Step Function",
+      "Lambda functions",
+      "Amazon EventBridge events rules",
+      "cron expression"
+    ],
+    "format": 2
+  },
+  "633": {
+    "stemTh": "บริษัทรถยนต์ช่วยให้ผู้ใช้เว็บและมือถือกว่า 20 ล้านคนเรียกดูสินค้าคงคลังของตัวแทนจำหน่าย รีวิว และคอนเทนต์รถยนต์ โดยมีคลังภาพรถยนต์ 50 ล้านภาพ บริษัทวางแผนอัปเดตภาพให้คุณภาพดีขึ้นและโหลดเร็วขึ้น และต้องการ serverless บน AWS แทนระบบ Cloudera MapReduce เดิม ทีมวิศวกรจะใช้ Lambda อย่างกว้างขวางและกำลังศึกษาปัจจัยสำคัญที่ต้องพิจารณา\nข้อใดคือปัจจัยสำคัญของสถาปัตยกรรม serverless? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "**Lambda** จัดสรรพลังประมวลผลตามหน่วยความจำที่กำหนดให้ฟังก์ชัน **AWS** จึงแนะนำให้กำหนด **timeout** ของฟังก์ชันให้เกินความจำเป็นมากเพื่อประสิทธิภาพที่ดี",
+      "B": "โดยค่าเริ่มต้น **Lambda** ทำงานใน **VPC** ที่ **AWS** เป็นเจ้าของ จึงเข้าถึงที่อยู่ **internet** สาธารณะหรือ **AWS API** สาธารณะได้ เมื่อ **Lambda** เชื่อมกับ **VPC** แล้วต้องมี **route** ผ่าน **NAT gateway** ใน **public subnet** เพื่อเข้าถึงทรัพยากรสาธารณะ",
+      "C": "หากต้องการใช้โค้ดซ้ำในหลาย **Lambda function** ควรพิจารณาสร้าง **Lambda Layer** สำหรับโค้ดที่ใช้ซ้ำนั้น",
+      "D": "เนื่องจาก **Lambda function scale** ได้เร็วมาก จึงควรตั้ง **CloudWatch alarm** แจ้งทีมเมื่อ **metric** ของฟังก์ชัน เช่น **ConcurrentExecutions** หรือ **Invocations** เกินค่าที่คาดไว้",
+      "E": "ยิ่ง **deployment package** ใหญ่ ฟังก์ชัน **Lambda** จะ **cold-start** ช้าลง จึงแนะนำให้แยก **dependency** ออกเป็น **package** ต่างหากจาก **package** หลักของ **Lambda**",
+      "F": "**serverless database** และ **Lambda** เสริมกัน และควรติดตั้งฐานข้อมูลบน **Lambda function**"
+    },
+    "answerTh": "คำตอบ **B**, **C** และ **D** — การเชื่อม **VPC** ต้องมี **NAT gateway** ใน **public subnet** เพื่อเข้าถึงอินเทอร์เน็ต (**B**) **Lambda Layer** ช่วยใช้โค้ดร่วมกัน (**C**) และ **alarm** เฝ้าระวัง **concurrency** และ **invocation** ที่ผิดปกติ (**D**) ส่วน **A** และ **F** ไม่ถูกต้อง",
+    "distractorsTh": {
+      "A": "หน่วยความจำกำหนดพลังประมวลผล ไม่ได้ให้ **over-provision timeout** และ **AWS** ไม่ได้แนะนำให้ตั้ง **timeout** เกินความจำเป็น",
+      "E": "ข้อความนี้ในตัวเลือกนี้ตามเฉลยต้นทาง แต่ในเอกสารควรตรวจกับ **docs** ก่อนยืนยันเรื่อง **dependency package** แยกต่างหาก",
+      "F": "ไม่ควรติดตั้งฐานข้อมูลบน **Lambda function** เพราะ **Lambda** เป็นการประมวลผลชั่วคราว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Lambda Layer** → แชร์โค้ดซ้ำ\n• **VPC-enabled Lambda** → ต้องมี **NAT** ใน **public subnet** เพื่ออินเทอร์เน็ต\n• **CloudWatch alarm** → เฝ้า **concurrency**\n• **Memory** → กำหนด **CPU**\n• ตัวหลอก: **over-provision timeout**, ติดตั้ง **DB** บน **Lambda**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless รันโค้ดตาม event"
+      },
+      {
+        "term": "Lambda Layer",
+        "meaning": "ชุดไลบรารีหรือโค้ดร่วมที่ฟังก์ชันหลายตัวใช้ได้"
+      },
+      {
+        "term": "VPC-enabled Lambda",
+        "meaning": "Lambda ที่เชื่อมกับ VPC ของบัญชี"
+      },
+      {
+        "term": "NAT gateway",
+        "meaning": "ทางออกอินเทอร์เน็ตจาก private subnet"
+      },
+      {
+        "term": "ConcurrentExecutions",
+        "meaning": "metric จำนวนการทำงานพร้อมกันของ Lambda"
+      },
+      {
+        "term": "Cold start",
+        "meaning": "ความล่าช้าเมื่อเริ่ม execution environment ใหม่"
+      },
+      {
+        "term": "Deployment package",
+        "meaning": "ไฟล์โค้ดและ dependency ที่อัปโหลดไป Lambda"
+      },
+      {
+        "term": "Memory allocation",
+        "meaning": "หน่วยความจำที่กำหนดให้ Lambda และกำหนดพลังประมวลผล"
+      },
+      {
+        "term": "Serverless architecture",
+        "meaning": "สถาปัตยกรรมที่ไม่ต้องจัดการเซิร์ฟเวอร์"
+      }
+    ],
+    "overviewTh": "ข้อพิจารณาหลักของ Lambda:\n1) ใช้ Layer แชร์โค้ด\n2) ตั้ง VPC ให้ถูกต้องเมื่อต้องเข้าถึงอินเทอร์เน็ต\n3) ตั้ง alarm เฝ้า concurrency",
+    "overviewFlow": [
+      "แชร์โค้ดด้วย Layer",
+      "VPC และ NAT สำหรับอินเทอร์เน็ต",
+      "alarm เฝ้า concurrency"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Lambda",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Lambda functions",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ฟังก์ชันประมวลผลภาพ",
+                  "detail": "ใช้โค้ดร่วม"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การตั้งค่า",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Layer และ VPC",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Lambda Layer",
+                  "detail": "โค้ดร่วม",
+                  "via": "โค้ดที่ใช้ซ้ำ"
+                },
+                {
+                  "title": "NAT ใน public subnet",
+                  "detail": "เข้าถึงอินเทอร์เน็ต",
+                  "via": "traffic ออก"
+                }
+              ],
+              "tag": "ตามคำตอบ B, C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เฝ้าระวัง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudWatch",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Alarm",
+                  "detail": "ConcurrentExecutions / Invocations",
+                  "via": "สัญญาณเตือน"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ฟังก์ชันใช้โค้ดจาก Layer",
+        "traffic ออกอินเทอร์เน็ตผ่าน NAT"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Lambda ที่ใช้โค้ดร่วม → Layer · VPC-enabled ต้องมี NAT ใน public subnet · เฝ้า concurrency ด้วย alarm (ไม่ over-provision timeout)",
+    "sourceCaveatTh": "หมายเหตุ: ข้อ E ตามเฉลยต้นทางควรตรวจกับเอกสาร Lambda ก่อนยืนยัน คำตอบที่เลือกจาก source คือ B, C, D",
+    "references": [
+      {
+        "label": "Lambda layers",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/chapter-layers.html"
+      },
+      {
+        "label": "Configuring a Lambda function to access resources in a VPC",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+      },
+      {
+        "label": "Lambda function scaling",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Lambda",
+      "serverless architecture",
+      "Lambda function",
+      "VPC",
+      "NAT gateway",
+      "CloudWatch Alarm",
+      "ConcurrentExecutions",
+      "Invocations",
+      "Lambda Layer"
+    ],
+    "format": 2
+  },
+  "634": {
+    "stemTh": "บริษัท IoT ใช้ Kinesis Data Streams (KDS) ประมวลผลข้อมูล IoT จากอุปกรณ์ภาคสนาม หลาย consumer application อ่านข้อมูลสตรีม และวิศวกรพบว่าความเร็วการส่งข้อมูลระหว่าง producer กับ consumer ช้าลง\nในฐานะ Solutions Architect Professional คุณจะแนะนำอะไรเพื่อปรับปรุงประสิทธิภาพ?",
+    "optionsTh": {
+      "A": "เปลี่ยน **Kinesis Data Streams** เป็น **Kinesis Data Firehose** เพื่อรองรับ **read throughput** ที่ต้องการสำหรับแอปปลายทาง",
+      "B": "เปลี่ยน **Kinesis Data Streams** เป็น **SQS Standard queue** เพื่อรองรับ **read throughput** ที่ต้องการสำหรับแอปปลายทาง",
+      "C": "ใช้ฟีเจอร์ **Enhanced Fan-out** ของ **Kinesis Data Streams** เพื่อรองรับ **read throughput** ที่ต้องการสำหรับแอปปลายทาง",
+      "D": "เปลี่ยน **Kinesis Data Streams** เป็น **SQS FIFO queue** เพื่อรองรับ **read throughput** ที่ต้องการสำหรับแอปปลายทาง"
+    },
+    "answerTh": "คำตอบ **C** — **Enhanced Fan-out** ให้ **consumer** แต่ละตัวมี **read throughput** เฉพาะของตนต่อ **shard** จึงไม่แย่งแบนด์วิดท์กัน ทำให้การส่งข้อมูลเร็วขึ้นเมื่อมี **consumer** หลายตัว",
+    "distractorsTh": {
+      "A": "**Firehose** ส่งข้อมูลไปปลายทางที่กำหนด ไม่ได้ให้ **consumer** หลายตัวอ่านสตรีมเดียวกันอย่างอิสระ",
+      "B": "**SQS** ลบข้อความหลังถูกประมวลผลหนึ่งครั้ง จึงไม่ใช่การแชร์สตรีมให้ **consumer** หลายตัว",
+      "D": "**SQS FIFO** มีข้อจำกัด **throughput** ต่อ **queue** และไม่ได้ออกแบบมาเป็น **fan-out** ของสตรีมให้หลาย **consumer**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Enhanced Fan-out** → **read throughput** เฉพาะต่อ **consumer**\n• **Shared throughput** → **consumer** แย่งแบนด์วิดท์\n• **Firehose** / **SQS** → ไม่ใช่ **fan-out** สตรีม\n• ตัวหลอก: **Firehose**, **SQS Standard**, **SQS FIFO**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Streams",
+        "meaning": "บริการสตรีมข้อมูล real-time"
+      },
+      {
+        "term": "Shard",
+        "meaning": "หน่วยความจุพื้นฐานของ Kinesis Data Streams"
+      },
+      {
+        "term": "Enhanced Fan-out",
+        "meaning": "ฟีเจอร์ให้ consumer มี throughput เฉพาะต่อ shard"
+      },
+      {
+        "term": "Consumer",
+        "meaning": "แอปที่อ่านข้อมูลจากสตรีม"
+      },
+      {
+        "term": "Read throughput",
+        "meaning": "อัตราการอ่านข้อมูลจากสตรีม"
+      },
+      {
+        "term": "Producer",
+        "meaning": "แหล่งที่ส่งข้อมูลเข้าสตรีม"
+      },
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งสตรีมไปปลายทาง"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวข้อความที่ลบหลังอ่าน"
+      },
+      {
+        "term": "Data delivery latency",
+        "meaning": "ความล่าช้าของการส่งข้อมูลถึง consumer"
+      }
+    ],
+    "overviewTh": "ทำให้ consumer หลายตัวอ่านเร็ว:\n1) ลงทะเบียน consumer ด้วย Enhanced Fan-out\n2) แต่ละ consumer ได้ read throughput เฉพาะต่อ shard\n3) ลดการแย่งแบนด์วิดท์และความล่าช้า",
+    "overviewFlow": [
+      "เปิด Enhanced Fan-out",
+      "consumer แต่ละตัวได้ throughput เฉพาะ",
+      "ไม่แย่งกัน",
+      "ส่งข้อมูลเร็วขึ้น"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Producer",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "อุปกรณ์ IoT",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Producer",
+                  "detail": "ส่งข้อมูลเข้า KDS"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · KDS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Kinesis Data Streams",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Shard",
+                  "detail": "เก็บข้อมูลสตรีม",
+                  "via": "ข้อมูลสตรีม"
+                },
+                {
+                  "title": "Enhanced Fan-out",
+                  "detail": "throughput เฉพาะ consumer",
+                  "via": "ข้อมูลส่งตรง"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Consumer",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Consumer applications",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปหลายตัว",
+                  "detail": "อ่านด้วยความเร็วของตน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "producer ส่งข้อมูลเข้า shard",
+        "Enhanced Fan-out ส่งให้ consumer แต่ละตัว"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Consumer หลายตัวอ่านสตรีมช้า → Kinesis Data Streams Enhanced Fan-out (ไม่ใช่ Firehose, SQS)",
+    "references": [
+      {
+        "label": "Enhanced fan-out for Kinesis Data Streams",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+      },
+      {
+        "label": "Kinesis Data Streams quotas and limits",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+      },
+      {
+        "label": "Kinesis Data Streams developer guide",
+        "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Kinesis Data Streams",
+      "IoT data",
+      "consumer applications",
+      "performance lag",
+      "data delivery speed",
+      "Enhanced Fanout"
+    ],
+    "format": 2
+  },
+  "635": {
+    "stemTh": "บริษัทการเงินกำลังย้าย IT operations ไป AWS ทีม security กำลังจัดทำ framework เพื่อให้มั่นใจว่าทำตาม best practice ของ AWS ทีม IT ใช้ AWS Management Console เท่านั้นในการจัดหา resource ตามข้อกำหนดของการปฏิบัติตาม resource ต้องคงการตั้งค่าที่กำหนดและถูกตรวจสอบเป็นระยะเพื่อหาการเปลี่ยนแปลงที่ไม่ได้รับอนุญาต\nในฐานะ AWS Certified Solutions Architect Professional คุณจะดำเนินการอย่างไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **EventBridge** ตรวจและประเมินรูปแบบ **system event** และเรียก **Lambda function** เพื่อย้อนการเปลี่ยนแปลงที่ไม่ได้รับอนุญาตอัตโนมัติ ใช้ **SNS topic** เพื่อแจ้งเตือนและลดเวลาตอบสนองต่อเหตุการณ์",
+      "B": "ใช้ **CloudWatch Logs agent** รวบรวม **AWS SDK log** ทั้งหมด วิเคราะห์ด้วย **filter pattern** ที่ตรงกับการเปลี่ยนแปลงใน **API call** และส่งการแจ้งเตือนผ่าน **CloudWatch alarm** เมื่อมีการเปลี่ยนแปลงที่ไม่ตั้งใจ",
+      "C": "ใช้ **Systems Manager** เพื่อดูและควบคุมโครงสร้างพื้นฐานบน **AWS** และเรียก **Lambda function** เพื่อย้อนการเปลี่ยนแปลงที่ไม่ได้รับอนุญาต ใช้ **SNS topic** เพื่อแจ้งเตือน",
+      "D": "ใช้ **AWS Config rules** ตรวจการเปลี่ยนแปลงของ **resource** เป็นระยะและติดตาม **compliance** ของการตั้งค่า ตั้ง **AWS Config custom rules** ด้วย **Lambda** เพื่อทดสอบตามแนวทาง **test-driven** และประเมินการเปลี่ยนแปลงการตั้งค่าเทียบกับที่กำหนด",
+      "E": "ใช้ **CloudTrail events** ตรวจกิจกรรม **management** ของทุก **account** ตรวจสอบว่า **CloudTrail** เปิดในทุก **account** และทุกบริการ เปิด **trail** และเข้ารหัส **log** ด้วย **KMS key** และเฝ้าดู **event** ผ่าน **CloudWatch**"
+    },
+    "answerTh": "คำตอบ **D** และ **E** — **AWS Config** ประเมิน **configuration** ตาม **rule** และ **custom rule** ได้อย่างต่อเนื่อง (**D**) และ **CloudTrail** ที่เปิดทุก **account** บันทึกทุก **management activity** ไว้ใน **log** ที่เข้ารหัส เพื่อ **audit** การเปลี่ยนแปลงที่ไม่ได้รับอนุญาต (**E**)",
+    "distractorsTh": {
+      "A": "การย้อนการเปลี่ยนแปลงอัตโนมัติด้วย **Lambda** มีความเสี่ยง และ **EventBridge** ไม่ได้ประเมิน **configuration state**",
+      "B": "**CloudWatch Logs agent** เก็บ **log** ของเครื่องและ **SDK** แต่ไม่ได้ให้การ **audit management API** ที่ครบเท่า **CloudTrail**",
+      "C": "**Systems Manager** ใช้จัดการ **instance** เป็นหลัก การย้อนอัตโนมัติมีความเสี่ยงและไม่ใช่การ **audit** ที่ตรงกับข้อกำหนด"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Config rules** / **custom rules** → ประเมิน **configuration** ต่อเนื่อง\n• **CloudTrail management events** → **audit** การกระทำทุก **account**\n• **KMS encryption** → ปกป้อง **log**\n• **Auto-revert** → เสี่ยง ไม่ใช่การ **audit**\n• ตัวหลอก: **auto-revert**, **Systems Manager**, **CloudWatch Logs agent**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Management Console",
+        "meaning": "หน้าจอเว็บสำหรับจัดการ AWS"
+      },
+      {
+        "term": "AWS Config",
+        "meaning": "บริการประเมินและบันทึกการตั้งค่า resource"
+      },
+      {
+        "term": "AWS Config custom rule",
+        "meaning": "rule ที่เขียนเองด้วย Lambda"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บันทึก API call และ management activity"
+      },
+      {
+        "term": "Management events",
+        "meaning": "event การจัดการ resource ใน account"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "Compliance",
+        "meaning": "การปฏิบัติตามข้อกำหนดและมาตรฐาน"
+      },
+      {
+        "term": "Configuration drift",
+        "meaning": "การเปลี่ยนแปลงการตั้งค่าไปจากที่กำหนด"
+      },
+      {
+        "term": "Audit trail",
+        "meaning": "บันทึกว่าใครทำอะไรเมื่อใด"
+      }
+    ],
+    "overviewTh": "การเฝ้าระวังและ audit การตั้งค่า:\n1) AWS Config ประเมินการตั้งค่าเทียบกับ rule\n2) CloudTrail บันทึก management activity ทุก account\n3) log เข้ารหัสและเฝ้าดูผ่าน CloudWatch",
+    "overviewFlow": [
+      "Config ประเมินการตั้งค่า",
+      "CloudTrail บันทึกการเปลี่ยนแปลง",
+      "log เข้ารหัส",
+      "เฝ้าดูและแจ้งเตือน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Resource",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS accounts",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Resource และการตั้งค่า",
+                  "detail": "ถูกเปลี่ยนแปลงได้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การตรวจ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Config",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Config rules และ custom rules",
+                  "detail": "ประเมินการตั้งค่า",
+                  "via": "ผลการประเมิน"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            },
+            {
+              "label": "CloudTrail",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Trail ทุก account",
+                  "detail": "บันทึก management event",
+                  "via": "event การเปลี่ยนแปลง"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Audit",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudWatch Logs + KMS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "log เข้ารหัส",
+                  "detail": "เฝ้าดูและ audit"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Config ประเมินการตั้งค่า resource",
+        "CloudTrail ส่ง event ไป log ที่เข้ารหัส"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "คงการตั้งค่าและ audit การเปลี่ยนแปลง → AWS Config rules (+ custom) และ CloudTrail ทุก account เข้ารหัสด้วย KMS (ไม่ auto-revert)",
+    "references": [
+      {
+        "label": "AWS Config rules",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config.html"
+      },
+      {
+        "label": "AWS CloudTrail user guide",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+      },
+      {
+        "label": "Encrypting CloudTrail log files with AWS KMS keys",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/encrypting-cloudtrail-log-files-with-kms.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Management Console",
+      "AWS best practices",
+      "compliance requirements",
+      "AWS Config rules",
+      "CloudTrail",
+      "KMS key",
+      "CloudWatch",
+      "Lambda functions"
+    ],
+    "format": 2
+  },
+  "636": {
+    "stemTh": "บริษัทมีเว็บแอปที่รันบน EC2 instance ที่มี elastic network interface เดียวอยู่ในซับเน็ตหนึ่งของ VPC เป็นส่วนของการปรับโครงสร้างเครือข่าย CTO ต้องการย้ายเว็บแอปไปยังซับเน็ตอื่นใน Availability Zone เดียวกัน\nตัวเลือกใดควรเสนอ?",
+    "optionsTh": {
+      "A": "สร้าง **instance** ใหม่ในซับเน็ตใหม่จาก **AMI** ที่สร้างจาก **instance** เดิม ชี้ **traffic** ไป **instance** ใหม่ด้วย **Route** 53 แล้ว **terminate instance** เดิม",
+      "B": "เปลี่ยนซับเน็ตของ **EC2 instance** เป็นซับเน็ตใหม่ด้วย **AWS CLI**",
+      "C": "เปลี่ยนซับเน็ตของ **EC2 instance** เป็นซับเน็ตใหม่ด้วย **AWS Management Console**",
+      "D": "สร้าง **elastic network interface** ในซับเน็ตใหม่ แนบเข้ากับ **EC2 instance** เดิม และถอด **interface** เดิมออก"
+    },
+    "answerTh": "คำตอบ **A** — ซับเน็ตของ **EC2 instance** ที่รันอยู่เปลี่ยนไม่ได้โดยตรง ต้องสร้าง **AMI** และ **launch instance** ใหม่ในซับเน็ตใหม่ แล้วชี้ **traffic** ไปและยกเลิก **instance** เดิม",
+    "distractorsTh": {
+      "B": "ไม่มีคำสั่ง **CLI** ที่เปลี่ยนซับเน็ตของ **instance** ที่รันอยู่",
+      "C": "**Console** ก็ไม่สามารถเปลี่ยนซับเน็ตของ **instance** ที่รันอยู่ได้เช่นกัน",
+      "D": "**ENI** ที่สร้างต้องอยู่ใน **AZ** เดียวกับ **instance** และการแนบ **ENI** ซับเน็ตใหม่ไม่ย้ายตัว **instance** ไปยังซับเน็ตนั้น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Subnet** ของ **EC2** → เปลี่ยนไม่ได้หลังเปิด\n• **AMI** → สำเนาเพื่อเปิด **instance** ใหม่\n• **ENI** → ผูกกับซับเน็ตและ **AZ**\n• **Route** 53 → ชี้ **traffic**\n• ตัวหลอก: เปลี่ยนซับเน็ตด้วย **CLI/Console**, **ENI** ข้ามซับเน็ต",
+    "sourceGlossaryTh": [
+      {
+        "term": "Subnet",
+        "meaning": "ช่วง IP ย่อยของ VPC ภายใน AZ เดียว"
+      },
+      {
+        "term": "Amazon Machine Image (AMI)",
+        "meaning": "image สำหรับเปิด EC2 instance"
+      },
+      {
+        "term": "Elastic network interface (ENI)",
+        "meaning": "network interface เสมือนของ instance"
+      },
+      {
+        "term": "Availability Zone",
+        "meaning": "data center แยกใน Region"
+      },
+      {
+        "term": "Amazon Route 53",
+        "meaning": "บริการ DNS สำหรับชี้ traffic"
+      },
+      {
+        "term": "Launch instance",
+        "meaning": "การเปิด EC2 instance ใหม่"
+      },
+      {
+        "term": "Terminate instance",
+        "meaning": "การยกเลิก instance"
+      },
+      {
+        "term": "VPC",
+        "meaning": "เครือข่ายเสมือนส่วนตัว"
+      },
+      {
+        "term": "Re-architecture",
+        "meaning": "การปรับโครงสร้างระบบ"
+      }
+    ],
+    "overviewTh": "การย้ายเว็บแอปไปซับเน็ตใหม่:\n1) สร้าง AMI จาก instance เดิม\n2) เปิด instance ใหม่ในซับเน็ตใหม่\n3) ชี้ traffic แล้วยกเลิก instance เดิม",
+    "overviewFlow": [
+      "สร้าง AMI",
+      "เปิด instance ในซับเน็ตใหม่",
+      "ชี้ traffic",
+      "terminate เดิม"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ซับเน็ตเดิม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Subnet เดิม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "EC2 และ ENI เดิม",
+                  "detail": "เว็บแอป"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AMI และ instance ใหม่",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AMI จาก instance เดิม",
+                  "detail": "สำเนาสถานะ",
+                  "via": "image"
+                },
+                {
+                  "title": "Instance ใหม่",
+                  "detail": "เปิดในซับเน็ตใหม่",
+                  "via": "launch"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ซับเน็ตใหม่",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Subnet ใหม่",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เว็บแอปใหม่",
+                  "detail": "รับ traffic"
+                },
+                {
+                  "title": "Route 53",
+                  "detail": "ชี้ traffic ไปที่ใหม่",
+                  "via": "DNS"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "สร้าง AMI จากอินสแตนซ์เดิม",
+        "instance ใหม่รับ traffic หลังชี้ DNS"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ย้าย EC2 ไปซับเน็ตอื่นที่ AZ เดียวกัน → สร้าง AMI แล้ว launch ใหม่ในซับเน็ตใหม่ (ซับเน็ตของ instance เปลี่ยนไม่ได้)",
+    "references": [
+      {
+        "label": "Create an Amazon EBS-backed AMI",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/creating-an-ami-ebs.html"
+      },
+      {
+        "label": "Elastic network interfaces",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html"
+      },
+      {
+        "label": "Amazon VPC subnets",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "web application",
+      "EC2 instance",
+      "single elastic network interface",
+      "subnet",
+      "Availability Zone",
+      "re-architecture"
+    ],
+    "format": 2
+  },
+  "637": {
+    "stemTh": "บริษัทใช้ Amazon S3 เก็บข้อมูลธุรกิจ มี S3 event notification หลายรายการที่ส่งไปยัง SQS queue เมื่อ object ผ่านวงจร lifecycle ทีมพบว่า notification ไม่ถูกส่งไปยัง queue SQS queue เปิด server-side encryption (SSE) อยู่\nควรทำอย่างไรเพื่อให้ S3 event notification ถูกส่งไปยัง SQS queue ที่ใช้ SSE?",
+    "optionsTh": {
+      "A": "สร้าง **KMS custom key store** โดยใช้ **Hardware Security Module** (**HSM**) และตั้ง **key policy** ให้สิทธิ์แก่ **S3 service principal**",
+      "B": "สร้าง **customer-managed AWS KMS key** และตั้ง **key policy** ให้สิทธิ์แก่ **S3 service principal**",
+      "C": "สร้าง **AWS-owned KMS key** และตั้ง **key policy** ให้สิทธิ์แก่ **S3 service principal**",
+      "D": "สร้าง **AWS-managed KMS key** และตั้ง **key policy** ให้สิทธิ์แก่ **S3 service principal**"
+    },
+    "answerTh": "คำตอบ **B** — **S3** ต้องใช้ **KMS key** ที่ **key policy** ให้สิทธิ์ **S3 service principal** ได้ ซึ่งทำได้เฉพาะ **customer-managed key** เพราะ **AWS-managed** และ **AWS-owned key** แก้ **key policy** ไม่ได้",
+    "distractorsTh": {
+      "A": "**custom key store** ที่ใช้ **HSM** ไม่จำเป็นและไม่ได้แก้ปัญหา **key policy** ของ **S3**",
+      "C": "**AWS-owned key** ไม่สามารถแก้ **key policy** เพื่อให้สิทธิ์แก่ **service principal** ได้",
+      "D": "**AWS-managed key** ไม่สามารถแก้ **key policy** ได้ จึงให้สิทธิ์ **S3** ไม่ได้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 event notification** → **SQS** (**SSE-KMS**) → ต้องให้สิทธิ์ **S3** ใช้ **key**\n• **Customer-managed key** → แก้ **key policy** ได้\n• **AWS-managed** / **AWS-owned key** → แก้ **key policy** ไม่ได้\n• **Key policy** → เอกสารสิทธิ์ของ **key**\n• ตัวหลอก: **custom key store**, **AWS-owned**, **AWS-managed**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 event notification",
+        "meaning": "การแจ้ง event ของ object ไปยังปลายทาง"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวข้อความ managed"
+      },
+      {
+        "term": "Server-side encryption (SSE)",
+        "meaning": "การเข้ารหัสข้อมูลที่ฝั่ง AWS"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "Customer-managed key",
+        "meaning": "KMS key ที่ผู้ใช้สร้างและควบคุม key policy ได้"
+      },
+      {
+        "term": "AWS-managed key",
+        "meaning": "KMS key ที่ AWS สร้างให้ แก้ key policy ไม่ได้"
+      },
+      {
+        "term": "AWS-owned key",
+        "meaning": "key ที่ AWS เป็นเจ้าของและใช้ร่วมกัน"
+      },
+      {
+        "term": "Key policy",
+        "meaning": "นโยบายที่กำหนดว่าใครใช้ KMS key ได้"
+      },
+      {
+        "term": "Service principal",
+        "meaning": "ตัวตนของบริการ AWS เช่น S3"
+      }
+    ],
+    "overviewTh": "ทำให้ S3 ส่ง event ไป SQS ที่เข้ารหัส:\n1) สร้าง customer-managed KMS key\n2) เพิ่มสิทธิ์ S3 service principal ใน key policy\n3) notification ถูกส่งไป SQS ได้",
+    "overviewFlow": [
+      "สร้าง customer-managed key",
+      "เพิ่ม key policy ให้ S3",
+      "S3 ส่ง event ไป SQS",
+      "queue รับ notification"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · S3",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Object lifecycle",
+                  "detail": "เกิด event"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Key และ queue",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "KMS และ SQS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Customer-managed KMS key",
+                  "detail": "key policy ให้ S3",
+                  "via": "สิทธิ์ใช้ key"
+                },
+                {
+                  "title": "SQS queue (SSE)",
+                  "detail": "เข้ารหัส",
+                  "via": "notification"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผู้รับ",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ผู้ประมวลผล",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปที่อ่านคิว",
+                  "detail": "รับ event"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "S3 ส่ง event ไป SQS",
+        "key policy อนุญาตให้ S3 เข้ารหัสข้อความ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "S3 event → SQS ที่เปิด SSE-KMS → ต้องใช้ customer-managed key และเพิ่ม S3 service principal ใน key policy",
+    "references": [
+      {
+        "label": "Configuring a bucket notification to SQS with SSE-KMS",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html"
+      },
+      {
+        "label": "AWS KMS key policies",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+      },
+      {
+        "label": "Amazon SQS encryption at rest",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-server-side-encryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "S3 event notifications",
+      "Amazon Simple Queue Service (Amazon SQS)",
+      "server-side encryption (SSE)",
+      "customer-managed AWS KMS key",
+      "key policy",
+      "S3 service principal"
+    ],
+    "format": 2
+  },
+  "638": {
+    "stemTh": "บริษัทการลงทุนเก็บข้อมูลการซื้อขายหุ้นรายวันจาก exchange ไว้ใน data warehouse ทีมพัฒนาต้องการโซลูชันที่สตรีมข้อมูลเข้า repository โดยตรงและยังอนุญาตให้แก้ไขข้อมูลด้วย SQL เมื่อจำเป็น รองรับ complex analytical query ที่ทำงานเร็วที่สุด และมี BI dashboard ที่แสดงความผิดปกติของราคาหุ้น\nตัวเลือกใดดีที่สุด?",
+    "optionsTh": {
+      "A": "ตั้ง **Kinesis Data Streams** สตรีมข้อมูลไป **Amazon S3** และสร้าง **BI dashboard** ด้วย **QuickSight** โดยใช้ **Athena** เป็น **data source**",
+      "B": "ตั้ง **Kinesis Data Firehose** สตรีมข้อมูลไป **Amazon Redshift** และสร้าง **BI dashboard** ด้วย **QuickSight** โดยใช้ **Redshift** เป็น **data source**",
+      "C": "ตั้ง **Kinesis Data Streams** สตรีมข้อมูลไป **Amazon Redshift** และสร้าง **BI dashboard** ด้วย **QuickSight** โดยใช้ **Redshift** เป็น **data source**",
+      "D": "ตั้ง **Kinesis Data Firehose** สตรีมข้อมูลไป **Amazon S3** และสร้าง **BI dashboard** ด้วย **QuickSight** โดยใช้ **Athena** เป็น **data source**"
+    },
+    "answerTh": "คำตอบ **B** — **Firehose** โหลดสตรีมเข้า **Redshift** โดยตรง **Redshift** รองรับ **SQL** แก้ไขข้อมูลได้ **query** วิเคราะห์เร็วด้วย **columnar** และ **QuickSight** ใช้ **Redshift** เป็น **data source** สำหรับ **dashboard** ความผิดปกติ",
+    "distractorsTh": {
+      "A": "**Kinesis Data Streams** ไม่ได้โหลดเข้า **S3** โดยตรงในการตั้งค่านี้ และ **Athena** บน **S3** ไม่ได้เร็วและแก้ไขข้อมูลได้เท่า **Redshift**",
+      "C": "**Kinesis Data Streams** ต้องมี **consumer** เขียนต่อเข้า **Redshift** เอง ไม่ได้โหลดโดยตรง",
+      "D": "**S3** กับ **Athena** ไม่ได้ให้ความเร็วและการแก้ไข **SQL** เหมือน **data warehouse** ตามโจทย์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Kinesis Data Firehose** → **Redshift** → โหลดสตรีมเข้า **warehouse**\n• **Redshift** → **SQL** แก้ไขได้ **query** เร็ว\n• **QuickSight** → **BI dashboard**\n• **Athena** บน **S3** → **query** ไม่ใช่ **warehouse**\n• ตัวหลอก: **KDS** ตรงเข้า **Redshift**, **Athena** บน **S3**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการโหลดสตรีมไปปลายทางเช่น Redshift"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse แบบ columnar"
+      },
+      {
+        "term": "Amazon QuickSight",
+        "meaning": "บริการ BI dashboard"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "query บน S3 ด้วย SQL"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage"
+      },
+      {
+        "term": "Columnar storage",
+        "meaning": "การเก็บข้อมูลแยกตามคอลัมน์เพื่อ query เร็ว"
+      },
+      {
+        "term": "Stock price anomaly",
+        "meaning": "ความผิดปกติของราคาหุ้น"
+      },
+      {
+        "term": "Data warehouse",
+        "meaning": "ระบบเก็บข้อมูลเพื่อวิเคราะห์"
+      },
+      {
+        "term": "Business intelligence (BI)",
+        "meaning": "การวิเคราะห์และนำเสนอข้อมูลเพื่อการตัดสินใจ"
+      }
+    ],
+    "overviewTh": "ไปป์ไลน์ข้อมูลหุ้น:\n1) Firehose โหลดข้อมูลเข้า Redshift\n2) Redshift รับ SQL และ query วิเคราะห์\n3) QuickSight แสดง dashboard ความผิดปกติ",
+    "overviewFlow": [
+      "Firehose โหลดเข้า Redshift",
+      "SQL แก้ไขและ query",
+      "QuickSight dashboard"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แหล่งข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Exchange",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อมูลหุ้นรายวัน",
+                  "detail": "สตรีมเข้ามา"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · โหลดและเก็บ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Firehose และ Redshift",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "โหลดสตรีม",
+                  "via": "ข้อมูลที่โหลด"
+                },
+                {
+                  "title": "Amazon Redshift",
+                  "detail": "SQL และ query เร็ว",
+                  "via": "คำสั่ง SQL"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Dashboard",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "QuickSight",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "BI dashboard",
+                  "detail": "แสดงราคาที่ผิดปกติ"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Firehose โหลดข้อมูลเข้า Redshift",
+        "QuickSight query Redshift แสดง dashboard"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "สตรีมเข้า warehouse ที่แก้ไข SQL และ query เร็ว + BI → Firehose → Redshift → QuickSight",
+    "references": [
+      {
+        "label": "Amazon Data Firehose to Amazon Redshift",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/create-destination.html"
+      },
+      {
+        "label": "What is Amazon Redshift?",
+        "url": "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html"
+      },
+      {
+        "label": "Amazon QuickSight with Amazon Redshift",
+        "url": "https://docs.aws.amazon.com/quicksight/latest/user/supported-data-sources.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "stock trading data",
+      "data warehouse",
+      "SQL-based data modifications",
+      "complex analytical queries",
+      "business intelligence dashboard",
+      "stock price anomalies",
+      "Amazon Redshift",
+      "Amazon QuickSight"
+    ],
+    "format": 2
+  },
+  "639": {
+    "stemTh": "บริษัทตัดสินใจใช้ AWS CodePipeline deploy AWS CloudFormation stack ใน AWS account A ไปยัง AWS account B อีก account\nในฐานะ solutions architect ชุดขั้นตอนใดที่คุณจะทำเพื่อตั้งค่านี้? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "ใน **account A** สร้าง **customer-managed KMS key** ที่ให้สิทธิ์ใช้งานแก่ **CodePipeline service role** ของ **account A** และ **account B** และสร้าง **Amazon S3 bucket** พร้อม **bucket policy** ที่ให้ **account B** เข้าถึง **bucket**",
+      "B": "ใน **account A** สร้าง **customer-managed KMS key** ที่ให้สิทธิ์ใช้งานแก่ **CodePipeline service role** ของ **account A** และ **account B** และใน **account B** สร้าง **S3 bucket** พร้อม **bucket policy** ที่ให้ **account A** เข้าถึง **bucket**",
+      "C": "ใน **account A** สร้าง **service role** ให้ **CloudFormation stack** ที่มีสิทธิ์ที่จำเป็นสำหรับบริการที่ **stack deploy** และใน **account B** อัปเดต **CodePipeline configuration** ให้รวม **resource** ของ **account A**",
+      "D": "ใน **account B** สร้าง **cross-account IAM role** และใน **account A** เพิ่มสิทธิ์ **AssumeRole** ให้ **CodePipeline service role** ของ **account A** เพื่อ **assume cross-account role** ใน **account B**",
+      "E": "ใน **account B** สร้าง **service role** ให้ **CloudFormation stack** ที่มีสิทธิ์ที่จำเป็นสำหรับบริการที่ **stack deploy** และใน **account A** อัปเดต **CodePipeline configuration** ให้รวม **resource** ของ **account B**",
+      "F": "ใน **account B** เพิ่มสิทธิ์ **AssumeRole** ให้ **CodePipeline service role** ของ **account A** เพื่อ **assume cross-account role** ใน **account A**"
+    },
+    "answerTh": "คำตอบ **A**, **D** และ **E** — **A** ใช้ **KMS key** และ **S3 artifact bucket** ที่ให้ **account B** ใช้ **artifact** ได้ **D** ให้ **role** ข้ามบัญชีใน **account B** ที่ **CodePipeline** ของ **account A assume** ได้ และ **E** ให้ **CloudFormation** มี **service role** ที่สิทธิ์ครบใน **account B** เพื่อสร้าง **resource**",
+    "distractorsTh": {
+      "B": "**bucket** ควรอยู่ใน **account A** ที่ **pipeline** วิ่ง และ **bucket policy** ต้องให้ **account B** อ่าน **artifact** ไม่ใช่สลับทาง",
+      "C": "**CloudFormation service role** ต้องอยู่ใน **account** ปลายทางที่สร้าง **resource** คือ **account B** และต้องไม่ใช่การแก้ **pipeline** ในทางนั้น",
+      "F": "สิทธิ์ **AssumeRole** ต้องอยู่ใน **account A** ที่ **pipeline** รัน ไม่ใช่ใน **account B** และ **role** ข้ามบัญชีอยู่ใน **account B**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **KMS key** ข้ามบัญชี → ให้ **account B** ใช้ **artifact** ที่เข้ารหัส\n• **Artifact S3 bucket** → เก็บ **artifact** ของ **pipeline**\n• **Cross-account role** → ใน **account B** ให้ **account A assume**\n• **CloudFormation service role** ใน **account B** → สิทธิ์สร้าง **resource**\n• ตัวหลอก: สลับ **bucket**, **role** ผิดบัญชี",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS CodePipeline",
+        "meaning": "บริการ CI/CD ที่ประสานขั้นตอน deploy"
+      },
+      {
+        "term": "AWS CloudFormation",
+        "meaning": "บริการสร้าง infrastructure จาก template"
+      },
+      {
+        "term": "Cross-account access",
+        "meaning": "การเข้าถึงทรัพยากรข้าม AWS account"
+      },
+      {
+        "term": "Cross-account IAM role",
+        "meaning": "role ในบัญชีปลายทางที่บัญชีอื่น assume ได้"
+      },
+      {
+        "term": "AssumeRole",
+        "meaning": "การรับสิทธิ์ชั่วคราวของ role"
+      },
+      {
+        "term": "Artifact bucket",
+        "meaning": "S3 bucket ที่เก็บ artifact ของ pipeline"
+      },
+      {
+        "term": "Customer-managed KMS key",
+        "meaning": "key ที่ผู้ใช้ควบคุม key policy ได้"
+      },
+      {
+        "term": "CloudFormation service role",
+        "meaning": "role ที่ CloudFormation ใช้สร้าง resource"
+      },
+      {
+        "term": "Deployment pipeline",
+        "meaning": "ลำดับขั้นตอนการ deploy อัตโนมัติ"
+      }
+    ],
+    "overviewTh": "pipeline ข้ามบัญชี:\n1) KMS key และ artifact bucket ให้ account B ใช้งาน\n2) account B มี cross-account role ให้ account A assume\n3) CloudFormation service role ใน account B สร้าง resource",
+    "overviewFlow": [
+      "KMS key และ artifact bucket",
+      "pipeline ใน A assume role ใน B",
+      "CloudFormation ใน B deploy"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Account A",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Account A",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "CodePipeline",
+                  "detail": "ประสาน deploy"
+                },
+                {
+                  "title": "Artifact bucket และ KMS key",
+                  "detail": "ให้ account B ใช้",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Assume",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Cross-account role",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AssumeRole",
+                  "detail": "pipeline ของ A assume role ใน B",
+                  "via": "ข้อมูลประจำตัว"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Account B",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Account B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "CloudFormation service role",
+                  "detail": "สิทธิ์สร้าง resource",
+                  "via": "คำสั่งสร้าง stack"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "pipeline ของ A assume role ใน B",
+        "CloudFormation ใน B สร้าง resource"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "Cross-account CodePipeline → KMS key + artifact bucket ให้ account B · cross-account role ใน B ให้ A assume · CloudFormation service role ใน B",
+    "references": [
+      {
+        "label": "Cross-account deployments with AWS CodePipeline",
+        "url": "https://docs.aws.amazon.com/codepipeline/latest/userguide/pipelines-create-cross-account.html"
+      },
+      {
+        "label": "Tutorial: Create a pipeline that deploys across accounts",
+        "url": "https://docs.aws.amazon.com/codepipeline/latest/userguide/tutorials-cross-account.html"
+      },
+      {
+        "label": "AWS CloudFormation service roles",
+        "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-iam-servicerole.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS CodePipeline",
+      "AWS CloudFormation stack",
+      "account A",
+      "account B",
+      "customer-managed AWS KMS key",
+      "Amazon S3 bucket",
+      "cross-account IAM role",
+      "AssumeRole",
+      "service role"
+    ],
+    "format": 2
+  }
+}

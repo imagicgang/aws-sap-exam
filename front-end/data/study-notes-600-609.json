@@ -1,0 +1,1554 @@
+{
+  "600": {
+    "stemTh": "บริษัท healthcare ระดับโลกต้องการพัฒนา Health Information Systems (HIS) บน AWS Cloud เพื่อให้ผู้ให้บริการ ผู้จ่ายเงิน และหน่วยงานรัฐทำงานร่วมกัน บริษัทต้องการลดภาระการดำเนินงาน IT และตัดปัญหาคอขวดจากการจัดหา development pipeline ด้วยมือ พร้อมรักษาการกำกับดูแล บริษัทใช้ AWS Organizations และต้องการใช้ Service Control Policies (SCP) ควบคุมสิทธิ์สูงสุดของ account\nข้อใดถูกต้องเกี่ยวกับ SCP? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "หาก **user** หรือ **role** มี **IAM permission policy** ที่ให้สิทธิ์ **action** ที่ **SCP** ไม่อนุญาตหรือปฏิเสธอย่างชัดเจน **user** หรือ **role** ยังทำ **action** นั้นได้",
+      "B": "**SCP** มีผลกับ **service-linked role**",
+      "C": "**SCP** มีผลกับทุก **user** และ **role** ใน **account** ที่แนบ ยกเว้น **root user**",
+      "D": "หาก **user** หรือ **role** มี **IAM permission policy** ที่ให้สิทธิ์ **action** ที่ **SCP** ไม่อนุญาตหรือปฏิเสธอย่างชัดเจน **user** หรือ **role** ทำ **action** นั้นไม่ได้",
+      "E": "**SCP** ไม่มีผลกับ **service-linked role**",
+      "F": "**SCP** มีผลกับทุก **user** และ **role** ใน **account** ที่แนบ รวมถึง **root user**"
+    },
+    "answerTh": "คำตอบ **D**, **E** และ **F** — **SCP** กำหนดเพดานสิทธิ์ ถ้า **SCP** ไม่อนุญาตหรือปฏิเสธ **action** แม้ **IAM policy** จะให้สิทธิ์ก็ทำไม่ได้ (**D**) **SCP** ไม่มีผลกับ **service-linked role** (**E**) และมีผลกับ **user/role** ทั้งหมดใน **account** ที่แนบ รวม **root user** ของ **member account** (**F**)",
+    "distractorsTh": {
+      "A": "กลับข้อเท็จจริง: **SCP** เป็นเพดานสูงสุด หาก **SCP** ไม่อนุญาตหรือปฏิเสธ **IAM policy** ให้สิทธิ์ก็ใช้ **action** นั้นไม่ได้",
+      "B": "**SCP** ไม่มีผลกับ **service-linked role** ซึ่งเป็นข้อความที่กลับกัน",
+      "C": "**SCP** มีผลกับ **root user** ของ **member account** ด้วย จึงไม่ถูกต้องที่ยกเว้น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** → เพดานสิทธิ์สูงสุดของ **account/OU**\n• **IAM permission policy** → ให้สิทธิ์ แต่ถูก **SCP** จำกัด\n• **Service-linked role** → ไม่ถูกจำกัดโดย **SCP**\n• **Root user** (**member account**) → ถูกจำกัดโดย **SCP**\n• ตัวหลอก: **SCP** ให้สิทธิ์เอง, **SCP** ไม่ครอบคลุม **root**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Service Control Policy (SCP)",
+        "meaning": "policy ของ AWS Organizations ที่กำหนดเพดานสิทธิ์"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดการหลาย account"
+      },
+      {
+        "term": "IAM permission policy",
+        "meaning": "policy ที่ให้สิทธิ์แก่ identity"
+      },
+      {
+        "term": "Explicit deny",
+        "meaning": "การปฏิเสธที่ชัดเจนที่มีผลเหนือทุกการอนุญาต"
+      },
+      {
+        "term": "Service-linked role",
+        "meaning": "role ที่บริการ AWS สร้างและจัดการเอง"
+      },
+      {
+        "term": "Root user",
+        "meaning": "ผู้ใช้สูงสุดของ account"
+      },
+      {
+        "term": "Permission guardrail",
+        "meaning": "ขอบเขตสิทธิ์ที่ป้องกันการเกินกำหนด"
+      },
+      {
+        "term": "Member account",
+        "meaning": "account ย่อยใน organization"
+      },
+      {
+        "term": "Health Information Systems (HIS)",
+        "meaning": "ระบบข้อมูลสุขภาพที่ทำงานร่วมกัน"
+      }
+    ],
+    "overviewTh": "การทำงานของ SCP:\n1) SCP กำหนดเพดานสิทธิ์ของ account\n2) IAM policy ให้สิทธิ์ภายในเพดานนั้น\n3) action ที่ SCP ไม่อนุญาตจะถูกปฏิเสธแม้ IAM ให้สิทธิ์",
+    "overviewFlow": [
+      "SCP กำหนดเพดาน",
+      "IAM policy ให้สิทธิ์",
+      "ตรวจทั้งสองชั้น",
+      "action นอกเพดานถูกปฏิเสธ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Organization",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Organizations",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "SCP",
+                  "detail": "เพดานสิทธิ์สูงสุด"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Account",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Member account",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "IAM policy",
+                  "detail": "ให้สิทธิ์ภายในเพดาน",
+                  "via": "การประเมินสิทธิ์"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Action",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อนุญาตเมื่อผ่านทั้งสองชั้น",
+                  "detail": "นอกเพดานถูกปฏิเสธ"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SCP กำหนดขอบเขตให้ account",
+        "IAM ตัดสินสิทธิ์ภายในขอบเขต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "SCP = เพดานสิทธิ์ ไม่ให้สิทธิ์ · ไม่มีผลกับ service-linked role · มีผลกับ root ของ member account",
+    "references": [
+      {
+        "label": "Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      },
+      {
+        "label": "SCP evaluation",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html"
+      },
+      {
+        "label": "Effects of SCPs on service-linked roles",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_supported-services.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Health Information Systems",
+      "AWS Organizations",
+      "Service Control Policies (SCP)",
+      "IAM permission policy",
+      "service-linked roles",
+      "root user"
+    ],
+    "format": 2
+  },
+  "601": {
+    "stemTh": "แอปอีคอมเมิร์ซโฮสต์บน EC2 instance ที่อยู่หลัง Application Load Balancer (ALB) ที่มี Auto Scaling group และมี AWS WAF web ACL ป้องกัน ตามนโยบายความปลอดภัย AWS CloudTrail เปิดใช้งานและเก็บ log ไว้ที่ S3 และ CloudWatch Logs หลังโปรโมชันลดราคาหนึ่งสัปดาห์ ทีม support พบว่า instance บางตัวรีบูตและ log ไฟล์กับข้อมูลชั่วคราวหายไป เหตุการณ์เกิดช่วง off-peak CTO ต้องการแก้ช่องโหว่ด้านความปลอดภัยที่ทำให้เหตุการณ์ไม่ถูกตรวจพบและติดตามไม่ได้\nคุณจะดำเนินการอย่างไรเพื่อบันทึก traffic ไว้อย่างถาวร?",
+    "optionsTh": {
+      "A": "ตั้ง **Elastic Load Balancing** ให้เขียน **access log** ไปยัง **Amazon Kinesis Data Firehose** แล้วส่งต่อจาก **Firehose** ไปยัง **S3 bucket** เพื่อวิเคราะห์และรายงาน",
+      "B": "ตั้ง **WAF web ACL** ให้ส่ง **log** ไปยัง **Amazon CloudTrail** และสร้าง **trail** ที่ใช้กับทุก **Region** เพื่อส่ง **log file** จากทุก **Region** ไป **S3 bucket** แล้วใช้ **Athena query**",
+      "C": "ตั้ง **WAF web ACL** ให้ส่ง **log** ไปยัง **Amazon Kinesis Data Firehose** ซึ่งตั้งให้เก็บ **log** ไปยัง **S3 bucket** ในที่สุด แล้วใช้ **Athena query log**",
+      "D": "เพื่อจับข้อมูล **IP traffic** ที่เข้าและออกจาก **network interface** ให้ตั้ง **VPC Flow Logs** ให้ส่งตรงเข้า **Kinesis Data Streams** และสร้าง **alarm** สำหรับการเฝ้าระวังอัตโนมัติ"
+    },
+    "answerTh": "คำตอบ **C** — **WAF logging** ส่งทุก **web request** ไป **Firehose** ที่เก็บลง **S3** อย่างถาวร และ **Athena query** ได้ ข้อมูลจึงอยู่รอดจากการรีบูต ส่วน **CloudTrail** ไม่บันทึก **web traffic** และ **VPC Flow Logs** ไม่มีรายละเอียดของ **request**",
+    "distractorsTh": {
+      "A": "**Elastic Load Balancing access log** ไม่ใช่ **WAF log** และไม่ครอบคลุม **request** ที่ **WAF** ประมวลผล",
+      "B": "**CloudTrail** บันทึก **API call** ไม่ใช่ **web request** และ **WAF** ไม่ได้ส่ง **log** เข้า **CloudTrail** โดยตรง",
+      "D": "**VPC Flow Logs** บันทึก **metadata** ของ **IP traffic** แต่ไม่มีรายละเอียด **HTTP** และ **Kinesis Data Streams** ไม่ใช่ปลายทางถาวร"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **WAF logging** → ส่ง **web request** ไป **Firehose/S3/CloudWatch**\n• **Firehose** → **S3** → เก็บถาวร\n• **Athena** → **query log** บน **S3**\n• **CloudTrail** → บันทึก **API call** ไม่ใช่ **web traffic**\n• ตัวหลอก: **CloudTrail**, **VPC Flow Logs**, **ELB access log**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS WAF web ACL",
+        "meaning": "ชุดกฎที่กรอง web request"
+      },
+      {
+        "term": "WAF logging",
+        "meaning": "การส่ง log ของ request ที่ WAF ประมวลผล"
+      },
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งข้อมูลสตรีมไปยัง S3"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "ที่เก็บ log ถาวร"
+      },
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3 ด้วย SQL"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บันทึก API call สำหรับ audit"
+      },
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "บันทึก metadata ของ IP traffic ใน VPC"
+      },
+      {
+        "term": "Access logs (ELB)",
+        "meaning": "log ของ request ที่ผ่าน load balancer"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่เปลี่ยนจำนวนและ instance ถูกแทนที่ได้"
+      }
+    ],
+    "overviewTh": "การบันทึก traffic อย่างถาวร:\n1) เปิด WAF logging บน web ACL\n2) WAF ส่ง log ของทุก request ไป Firehose\n3) Firehose เก็บลง S3 และ Athena ค้น log ได้",
+    "overviewFlow": [
+      "WAF ประมวลผล request",
+      "WAF log ไป Firehose",
+      "Firehose เก็บลง S3",
+      "Athena query"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Traffic",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ผ่าน ALB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Web request",
+                  "detail": "ผ่าน WAF"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Logging",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "WAF และ Firehose",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "WAF web ACL logging",
+                  "detail": "บันทึกทุก request",
+                  "via": "WAF log"
+                },
+                {
+                  "title": "Kinesis Data Firehose",
+                  "detail": "บัฟเฟอร์ส่งต่อ",
+                  "via": "log stream"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เก็บและค้น",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 + Athena",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เก็บถาวร"
+                },
+                {
+                  "title": "Athena",
+                  "detail": "query log",
+                  "via": "SQL query"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "WAF ส่ง log ของ request ไป Firehose",
+        "Firehose เก็บ log ลง S3 ให้ Athena ค้น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "บันทึก web traffic ถาวร → WAF logging ไป Firehose ไป S3 แล้ว Athena query (CloudTrail ไม่ใช่ web traffic)",
+    "references": [
+      {
+        "label": "Logging web ACL traffic",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging.html"
+      },
+      {
+        "label": "Amazon Data Firehose for WAF logs",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging-kinesis.html"
+      },
+      {
+        "label": "Querying AWS WAF logs with Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/waf-logs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Application Load Balancer",
+      "AWS WAF web ACLs",
+      "AWS CloudTrail",
+      "Amazon S3",
+      "CloudWatch Logs",
+      "Auto Scaling group",
+      "VPC Flow Logs"
+    ],
+    "format": 2
+  },
+  "602": {
+    "stemTh": "บริษัท blog hosting มี SaaS เดิมที่สร้างเป็นเว็บสามชั้นบน on-premises บทความถูกโพสต์และแก้ไขหลายครั้งต่อวันโดยผู้เขียนหลายคน web server บน Linux ให้เนื้อหาจาก file share กลางบน NAS server CTO ต้องการย้ายไป AWS ให้ทรัพยากรปรับขนาดตามโหลดได้ และเชื่อมต่อด้วย Direct Connect แล้ว โดยไม่ทำให้การอัปเดตเนื้อหาล่าช้า\nตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "สร้าง **web server** บน **EC2** ใน **Auto Scaling group** และสร้างงาน **batch** ส่งข้อมูลทุกคืนเพื่ออัปเดต **web server** จาก **NAS server**",
+      "B": "แนบ **EFS file system** กับเซิร์ฟเวอร์ **on-premises** เพื่อทำหน้าที่เป็น **NAS server** และ **mount EFS file system** เดียวกันกับ **web server** บน **EC2** เพื่อให้บริการเนื้อหา",
+      "C": "สร้าง **cluster** ของ **web server** บน **EC2** จำนวน 20 ตัวหลัง **ALB** ข้าม **AZ** แชร์ **EBS volume** ให้ทุก **instance** เข้าถึงเนื้อหา และพัฒนาโค้ดเองเพื่อ **sync volume** กับ **NAS server** เป็นระยะ",
+      "D": "ตั้ง **file gateway** ด้วย **Storage Gateway** บน **on-premises** แทน **NAS server** แล้วคัดลอกเนื้อหาเดิมไป **AWS** และ **mount bucket** ของ **Storage Gateway** กับ **web server** บน **EC2**"
+    },
+    "answerTh": "คำตอบ **B** — **EFS** เป็น **NFS** ที่ใช้ร่วมกันได้และ **mount** ได้ทั้งจาก **on-premises** และ **EC2** จึงอัปเดตเนื้อหาได้ทันทีโดยไม่ต้องรอ **batch** และ **web server** ใน **Auto Scaling group** ขยายได้ตามโหลด",
+    "distractorsTh": {
+      "A": "งาน **batch** ทุกคืนทำให้เนื้อหาที่อัปเดตระหว่างวันไม่ถึงผู้อ่านทันที ขัดกับข้อกำหนด",
+      "C": "**EBS volume** แชร์ให้หลาย **instance** ไม่ได้โดยทั่วไป และการ **sync** เอง เพิ่มความซับซ้อนและความเสี่ยง",
+      "D": "**Storage Gateway** ไม่ได้ออกแบบให้ **web server** หลายตัวเข้าถึง **bucket** เดียวแบบ **NFS** ที่ใช้ร่วมกันได้อย่างเรียลไทม์ตามโจทย์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **EFS** → **NFS** ที่ใช้ร่วมกันหลายเครื่อง\n• **NAS** → **file share** บน **on-premises**\n• **Nightly batch** → อัปเดตล่าช้า\n• **Auto Scaling** → ขยายตามโหลด\n• ตัวหลอก: **nightly sync**, **EBS** แชร์, **Storage Gateway**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Network Attached Storage (NAS)",
+        "meaning": "storage ที่ใช้ร่วมกันผ่านเครือข่ายภายใน"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system NFS แบบ managed ที่หลายเครื่องใช้ร่วมได้"
+      },
+      {
+        "term": "NFS",
+        "meaning": "โปรโตคอลแชร์ไฟล์บนเครือข่าย"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนตามโหลด"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก on-premises"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage ที่ผูกกับ instance"
+      },
+      {
+        "term": "AWS Storage Gateway",
+        "meaning": "gateway เชื่อม on-premises กับ storage ของ AWS"
+      },
+      {
+        "term": "Nightly batch job",
+        "meaning": "งานที่รันวันละครั้งทำให้ข้อมูลล่าช้า"
+      },
+      {
+        "term": "Hybrid architecture",
+        "meaning": "สถาปัตยกรรมที่ผสมระหว่าง on-premises และ AWS"
+      }
+    ],
+    "overviewTh": "การย้ายที่ไม่ทำให้อัปเดตช้า:\n1) EFS เป็น file share ที่ mount ได้ทั้ง on-premises และ EC2\n2) web server ใน ASG mount EFS เดียวกัน\n3) อัปเดตเนื้อหาเห็นทันทีบนทุกเครื่อง",
+    "overviewFlow": [
+      "ผู้เขียนอัปเดตบน EFS",
+      "web server บน EC2 mount EFS",
+      "เนื้อหาพร้อมทันที",
+      "ASG ปรับจำนวนตามโหลด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้เขียน",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "On-premises",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผู้เขียนบทความ",
+                  "detail": "อัปเดตหลายครั้งต่อวัน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Shared file system",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon EFS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EFS file system",
+                  "detail": "NFS ใช้ร่วม",
+                  "via": "เนื้อหาที่อัปเดต"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Web tier",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ASG บน EC2",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Web servers",
+                  "detail": "mount EFS และให้บริการ",
+                  "via": "ไฟล์เนื้อหา"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้เขียนเขียนบน EFS ผ่าน mount",
+        "web server อ่านเนื้อหาจาก EFS เดียวกัน"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "NAS ที่ผู้เขียนอัปเดตบ่อย → EFS เป็น shared file system ที่ mount ทั้ง on-prem และ EC2 (ไม่ใช่ batch กลางคืน)",
+    "references": [
+      {
+        "label": "What is Amazon Elastic File System?",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+      },
+      {
+        "label": "Mounting EFS file systems from on-premises",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs-nfs-on-premises.html"
+      },
+      {
+        "label": "Amazon EC2 Auto Scaling",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "SaaS product",
+      "three-tier web application",
+      "NAS server",
+      "Direct Connect",
+      "Auto Scaling",
+      "EFS"
+    ],
+    "format": 2
+  },
+  "603": {
+    "stemTh": "บริษัท social media มีสำนักงานใหญ่ใน New York พร้อม data center on-premises ที่ใช้ AWS Direct Connect เชื่อมกับ VPC สำนักงานสาขาใน San Francisco และ Miami ใช้ Site-to-Site VPN เชื่อมกับ VPC บริษัทต้องการให้สำนักงานสาขาส่งและรับข้อมูลระหว่างกันและกับสำนักงานใหญ่\nตัวเลือกใดควรแนะนำ?",
+    "optionsTh": {
+      "A": "ตั้ง **VPC endpoint** ระหว่างสำนักงานสาขาและสำนักงานใหญ่ ซึ่งจะทำให้สาขาส่งและรับข้อมูลกันและกับสำนักงานใหญ่ได้",
+      "B": "ตั้ง **VPN CloudHub** ระหว่างสำนักงานสาขาและสำนักงานใหญ่ ซึ่งจะทำให้สาขาส่งและรับข้อมูลกันและกับสำนักงานใหญ่ได้",
+      "C": "ตั้ง **Public Virtual Interface** (**VIF**) ระหว่างสำนักงานสาขาและสำนักงานใหญ่ ซึ่งจะทำให้สาขาส่งและรับข้อมูลกันและกับสำนักงานใหญ่ได้",
+      "D": "ตั้ง **VPC Peering** ระหว่างสำนักงานสาขาและสำนักงานใหญ่ ซึ่งจะทำให้สาขาส่งและรับข้อมูลกันและกับสำนักงานใหญ่ได้"
+    },
+    "answerTh": "คำตอบ **B** — **VPN CloudHub** เชื่อม **Site-to-Site VPN** หลายเส้นเข้ากับ **virtual private gateway** เดียวกัน ทำให้สาขาสื่อสารกันเองผ่าน **hub** และกับสำนักงานใหญ่ได้ ตรงกับโจทย์",
+    "distractorsTh": {
+      "A": "**VPC endpoint** เข้าถึงบริการ **AWS** ไม่ใช่การเชื่อมระหว่างสำนักงาน",
+      "C": "**Public VIF** เข้าถึงบริการสาธารณะของ **AWS** ผ่าน **Direct Connect** ไม่ได้สร้างเส้นทางระหว่างสาขา",
+      "D": "**VPC Peering** เชื่อมระหว่าง **VPC** ไม่ใช่ระหว่างสำนักงานที่ไม่มี **VPC**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPN CloudHub** → **hub** ที่เชื่อม **VPN** หลายเส้น\n• **Site-to-Site VPN** → อุโมงค์จากสาขาไป **VPC**\n• **Direct Connect** → ลิงก์จาก **data center** ไป **AWS**\n• ตัวหลอก: **VPC endpoint**, **Public VIF**, **VPC peering**",
+    "sourceGlossaryTh": [
+      {
+        "term": "VPN CloudHub",
+        "meaning": "รูปแบบ hub-and-spoke ที่เชื่อม VPN หลายเส้นกับ virtual private gateway"
+      },
+      {
+        "term": "Site-to-Site VPN",
+        "meaning": "อุโมงค์ IPsec ระหว่างเครือข่ายกับ VPC"
+      },
+      {
+        "term": "Virtual private gateway",
+        "meaning": "จุดเชื่อม VPC กับการเชื่อมต่อ VPN"
+      },
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก data center"
+      },
+      {
+        "term": "Public Virtual Interface",
+        "meaning": "VIF ที่เข้าถึงบริการสาธารณะของ AWS"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัว"
+      },
+      {
+        "term": "VPC endpoint",
+        "meaning": "เส้นทางส่วนตัวไปยังบริการ AWS"
+      },
+      {
+        "term": "Hub-and-spoke",
+        "meaning": "รูปแบบที่ทุกเครือข่ายเชื่อมผ่าน hub กลาง"
+      },
+      {
+        "term": "Branch office",
+        "meaning": "สำนักงานสาขา"
+      }
+    ],
+    "overviewTh": "การเชื่อมสาขาหลายแห่ง:\n1) สาขาแต่ละแห่งมี Site-to-Site VPN\n2) VPN เหล่านี้เชื่อมกับ virtual private gateway เดียวกันเป็น CloudHub\n3) สาขาคุยกันผ่าน hub และกับสำนักงานใหญ่ได้",
+    "overviewFlow": [
+      "สาขา SF และ Miami มี VPN",
+      "VPN CloudHub รวมที่ hub",
+      "สาขาคุยกันและกับ HQ ได้"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · สาขาและสำนักงานใหญ่",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "สำนักงาน",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "HQ New York",
+                  "detail": "ผ่าน Direct Connect"
+                },
+                {
+                  "title": "สาขา SF และ Miami",
+                  "detail": "ผ่าน VPN",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Hub",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPN CloudHub",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Virtual private gateway",
+                  "detail": "hub รวม VPN",
+                  "via": "การเชื่อมต่อ VPN หลายเส้น"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · VPC",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "VPC ที่เชื่อมทุกสำนักงาน",
+                  "detail": "รับและส่งข้อมูล"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "สาขาส่งข้อมูลผ่าน VPN เข้า hub",
+        "hub ส่งข้อมูลไปยังสาขาอื่นและ HQ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "สาขาหลายแห่งคุยกันและกับ HQ ผ่าน VPN → VPN CloudHub (virtual private gateway เป็น hub)",
+    "references": [
+      {
+        "label": "AWS VPN CloudHub",
+        "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPN_CloudHub.html"
+      },
+      {
+        "label": "Site-to-Site VPN overview",
+        "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
+      },
+      {
+        "label": "AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "New York",
+      "on-premises data center",
+      "AWS Direct Connect",
+      "San Francisco",
+      "Miami",
+      "Site-to-Site VPN",
+      "VPN CloudHub"
+    ],
+    "format": 2
+  },
+  "604": {
+    "stemTh": "บริษัทรันแอปเว็บแบบสองชั้นจาก data center on-premises โดยเว็บเซิร์ฟเวอร์เชื่อมกับฐานข้อมูล PostgreSQL บนเซิร์ฟเวอร์อีกเครื่อง เมื่อผู้ใช้เพิ่มขึ้นทั้งเว็บและฐานข้อมูลทำงานช้าลง บริษัทตัดสินใจย้ายไป AWS Cloud และเลือก Amazon Aurora PostgreSQL เป็นฐานข้อมูล บริษัทต้องการโซลูชันที่ปรับขนาดทั้งชั้นเว็บและชั้นฐานข้อมูลตามทราฟฟิกผู้ใช้\nตัวเลือกใดควรรวมกันเพื่อเพิ่ม scalability และปรับปรุงประสบการณ์ผู้ใช้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ตั้ง **EC2 instance** หลัง **Application Load Balancer** ที่ใช้ **flow hash routing algorithm** และเปิด **sticky sessions**",
+      "B": "เปิด **Aurora Auto Scaling** สำหรับ **Aurora Replicas** และ **deploy** แอปบน **EC2 instance** ที่อยู่ใน **Auto Scaling group**",
+      "C": "เปิด **Aurora Auto Scaling** สำหรับ **Aurora Writes** และ **deploy** แอปบน **EC2 instance** ที่อยู่ใน **Auto Scaling group**",
+      "D": "ตั้ง **EC2 instance** หลัง **Application Load Balancer** ที่ใช้ **round robin routing algorithm** และเปิด **sticky sessions**",
+      "E": "ตั้ง **EC2 instance** หลัง **Network Load Balancer** ที่ใช้ **least outstanding requests** และเปิด **sticky sessions**"
+    },
+    "answerTh": "คำตอบ **B** และ **D** ตามเฉลยต้นทาง — **Aurora Auto Scaling** ของ **Replicas** เพิ่มกำลังอ่านตามทราฟฟิก (**B**) และ **ALB** ที่ใช้ **round robin** พร้อม **sticky sessions** รักษาการเชื่อมต่อของผู้ใช้ระหว่างเว็บเซิร์ฟเวอร์ที่ขยายได้ (**D**)",
+    "distractorsTh": {
+      "A": "**flow hash** ไม่ใช่วิธีกระจายที่เหมาะกับ **ALB** ในกรณีนี้ และ **sticky sessions** ต้องใช้คู่กับ **round robin** ตามเฉลย",
+      "C": "**Aurora Auto Scaling** ใช้กับ **Replicas** สำหรับการอ่าน ไม่ได้ปรับ **writer** ด้วยวิธีนี้",
+      "E": "**Network Load Balancer** ไม่ใช่ตัวเลือกที่เหมาะกับ **HTTP** ระดับ **L7** และ **least outstanding requests** ไม่ใช่ **algorithm** ของ **NLB**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Aurora Auto Scaling** (**Replicas**) → เพิ่มกำลังอ่าน\n• **ALB** + **ASG** → ขยายชั้นเว็บ\n• **Sticky sessions** → คงการเชื่อมต่อกับ **instance** เดิม\n• **Round robin** → กระจายคำขอตามลำดับ\n• ตัวหลอก: **Aurora Auto Scaling Writes**, **NLB**, **flow hash**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Aurora PostgreSQL",
+        "meaning": "ฐานข้อมูล PostgreSQL แบบ managed ที่ scale ได้"
+      },
+      {
+        "term": "Aurora Replicas",
+        "meaning": "instance อ่านที่เพิ่มหรือลดได้"
+      },
+      {
+        "term": "Aurora Auto Scaling",
+        "meaning": "การปรับจำนวน Aurora Replicas ตามโหลด"
+      },
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7 สำหรับ HTTP"
+      },
+      {
+        "term": "Round robin routing",
+        "meaning": "การกระจายคำขอตามลำดับ"
+      },
+      {
+        "term": "Sticky sessions",
+        "meaning": "การส่งคำขอของผู้ใช้เดิมไป instance เดิม"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Network Load Balancer (NLB)",
+        "meaning": "load balancer ระดับ L4"
+      },
+      {
+        "term": "Flow hash routing",
+        "meaning": "algorithm ของ NLB ที่ใช้ hash ของ flow"
+      }
+    ],
+    "overviewTh": "การขยายสองชั้น:\n1) ชั้นเว็บ: ALB กระจายคำขอ มี sticky sessions และ EC2 ใน ASG ขยายตามโหลด\n2) ชั้นฐานข้อมูล: Aurora Replicas ขยายด้วย Aurora Auto Scaling",
+    "overviewFlow": [
+      "ALB กระจายคำขอ",
+      "ASG ขยาย EC2",
+      "Aurora Replicas รับการอ่าน",
+      "Aurora Auto Scaling ปรับจำนวน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอเว็บ",
+                  "detail": "เพิ่มขึ้นตามเวลา"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เว็บ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ALB และ ASG",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ALB round robin",
+                  "detail": "sticky sessions",
+                  "via": "คำขอที่กระจาย"
+                },
+                {
+                  "title": "EC2 ใน ASG",
+                  "detail": "ขยายตามโหลด",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ B, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Aurora PostgreSQL",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Writer",
+                  "detail": "รับการเขียน"
+                },
+                {
+                  "title": "Aurora Replicas",
+                  "detail": "Auto Scaling",
+                  "via": "การอ่าน"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ใช้ส่งคำขอผ่าน ALB",
+        "แอปอ่านจาก Aurora Replicas ที่ขยายได้"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ขยายชั้นอ่านของ Aurora → Aurora Auto Scaling (Replicas) + ALB + ASG (Aurora Auto Scaling ไม่ได้ใช้กับ writer)",
+    "references": [
+      {
+        "label": "Using Amazon Aurora Auto Scaling with Aurora Replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
+      },
+      {
+        "label": "Sticky sessions for your Application Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html"
+      },
+      {
+        "label": "Load balancing routing algorithms",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html#modify-routing-algorithm"
+      }
+    ],
+    "sourceTermsEn": [
+      "two-tier web application",
+      "PostgreSQL database",
+      "Amazon Aurora PostgreSQL",
+      "Application Load Balancer",
+      "round robin",
+      "sticky sessions",
+      "Aurora Auto Scaling",
+      "Aurora Replicas",
+      "Auto Scaling Group"
+    ],
+    "format": 2
+  },
+  "605": {
+    "stemTh": "บริษัท e-commerce สหรัฐฯ ต้องการความพร้อมใช้งานของเว็บไซต์ ยอดขายปีที่แล้วในช่วง Black Friday ประมาณ 10,000 ออเดอร์ต่อชั่วโมง ทีมวิศวกรต้องการปรับกลยุทธ์ disaster recovery ของชั้นฐานข้อมูล และคุณในฐานะ AWS Certified Solutions Architect Professional ต้องวางแผน DR ให้ RDS ทั้งหมดของบริษัท\nข้อใดควรพิจารณาในแผนการกู้คืนที่แข็งแกร่ง? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "คล้าย **Amazon RDS Multi-AZ** การ **failover** ไปยัง **Read Replica** เป็นกระบวนการอัตโนมัติที่ไม่ต้องแทรกแซงด้วยมือหลังตั้งค่าเริ่มต้น",
+      "B": "**Recovery time objective** (**RTO**) ที่วัดเป็นชั่วโมง แสดงว่าข้อมูลสูญหายได้มากเพียงใดเมื่อเกิดภัยพิบัติ",
+      "C": "**Recovery time objective** (**RTO**) แสดงจำนวนชั่วโมงที่ใช้ในการนำฐานข้อมูล **RDS** กลับมาทำงานหลังภัยพิบัติ",
+      "D": "**Database snapshot** คือ **backup** ที่ผู้ใช้เริ่มเองของ **DB instance** ทั้งหมด ใช้เป็น **full backup** และคัดลอกไป **Region** อื่นหรือแชร์ให้บัญชีอื่นได้",
+      "E": "**automated backup**, **manual snapshot** และ **Read Replica** รองรับข้าม **Region** หลาย **Region**",
+      "F": "สามารถแชร์ **automated snapshot** ของ **Amazon RDS** กับบัญชี **AWS** ได้สูงสุด 20 บัญชี"
+    },
+    "answerTh": "คำตอบ **C**, **D** และ **E** — **RTO** คือระยะเวลาที่ใช้ฟื้นฐานข้อมูลกลับมาทำงาน (**C**) **snapshot** เป็น **full backup** ที่คัดลอกและแชร์ได้ (**D**) และ **backup**, **snapshot** และ **read replica** ใช้ข้าม **Region** ได้ (**E**) ส่วน **A** ผิดเพราะ **failover** ของ **read replica** ไม่อัตโนมัติ และ **B** สลับนิยามกับ **RPO**",
+    "distractorsTh": {
+      "A": "**failover** ไป **read replica** ต้องทำด้วยมือ ไม่เหมือน **Multi-AZ** ที่ **failover** อัตโนมัติ",
+      "B": "**RTO** วัดเวลาในการกู้คืน ส่วนปริมาณข้อมูลที่สูญหายคือ **RPO**",
+      "F": "**automated snapshot** แชร์โดยตรงไม่ได้ ต้องคัดลอกเป็น **manual snapshot** ก่อน และ **manual snapshot** แชร์ให้บัญชีอื่นได้สูงสุด 20 บัญชี"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **RTO** → เวลาในการกลับมาทำงาน\n• **RPO** → ข้อมูลที่ยอมสูญหาย\n• **Snapshot** → **full backup** คัดลอกและแชร์ได้\n• **Read replica failover** → ทำด้วยมือ\n• ตัวหลอก: **RTO** กับ **RPO** สลับกัน, **failover** อัตโนมัติ",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon RDS",
+        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์แบบ managed"
+      },
+      {
+        "term": "Recovery Time Objective (RTO)",
+        "meaning": "เวลาสูงสุดที่ยอมให้ระบบกลับมาทำงาน"
+      },
+      {
+        "term": "Recovery Point Objective (RPO)",
+        "meaning": "ปริมาณข้อมูลที่ยอมสูญหาย"
+      },
+      {
+        "term": "Database snapshot",
+        "meaning": "full backup ที่ผู้ใช้เริ่มเอง"
+      },
+      {
+        "term": "Automated backup",
+        "meaning": "backup อัตโนมัติรายวันและ transaction log"
+      },
+      {
+        "term": "Read Replica",
+        "meaning": "สำเนาอ่านที่ promote ได้"
+      },
+      {
+        "term": "Multi-AZ",
+        "meaning": "การมีสำเนาข้าม AZ ที่ failover อัตโนมัติ"
+      },
+      {
+        "term": "Cross-Region copy",
+        "meaning": "การคัดลอกไป Region อื่น"
+      },
+      {
+        "term": "Disaster recovery",
+        "meaning": "การกู้ระบบเมื่อเกิดภัย"
+      }
+    ],
+    "overviewTh": "แผน DR ของ RDS:\n1) snapshot และ automated backup คัดลอกข้าม Region\n2) read replica เป็นอีกทางกู้คืนที่ต้อง promote ด้วยมือ\n3) วัด RTO ด้วยเวลาที่ใช้กู้และ RPO ด้วยข้อมูลที่สูญหาย",
+    "overviewFlow": [
+      "backup และ snapshot",
+      "คัดลอกข้าม Region",
+      "promote replica เมื่อจำเป็น",
+      "วัด RTO และ RPO"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Region หลัก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "RDS หลัก",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DB instance",
+                  "detail": "backup และ snapshot"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การคัดลอก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Backup ข้าม Region",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Snapshot คัดลอกไป Region อื่น",
+                  "detail": "แชร์ได้",
+                  "via": "snapshot"
+                },
+                {
+                  "title": "Read replica ข้าม Region",
+                  "detail": "promote ด้วยมือ",
+                  "via": "การ replicate"
+                }
+              ],
+              "tag": "ตามคำตอบ D, E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · DR",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Region DR",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "DB ที่กู้คืน",
+                  "detail": "ตาม RTO"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "snapshot และ replica คัดลอกไป DR",
+        "DB กู้คืนตามเวลา RTO"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "RTO = เวลากลับมาทำงาน · RPO = ข้อมูลที่สูญ · snapshot คัดลอก/แชร์ได้ · replica failover ต้อง promote ด้วยมือ",
+    "references": [
+      {
+        "label": "Amazon RDS backups and disaster recovery",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CopySnapshot.html"
+      },
+      {
+        "label": "Sharing a DB snapshot",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ShareSnapshot.html"
+      },
+      {
+        "label": "Working with read replicas for Amazon RDS",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon RDS databases",
+      "disaster recovery strategy",
+      "recovery time objective (RTO)",
+      "database snapshots",
+      "Read Replica",
+      "automated backups",
+      "manual snapshots"
+    ],
+    "format": 2
+  },
+  "606": {
+    "stemTh": "บริษัท e-commerce ให้ Solutions Architect ปรับสถาปัตยกรรม three-tier มาตรฐานใน AWS โดย web และ application tier รันบน EC2 และ database tier รันบน RDS MySQL บริษัทต้องการออกแบบ web และ application tier ใหม่ให้ใช้ API Gateway กับ Lambda และตั้งเป้าให้ deploy แอปใหม่ภายใน 6 เดือน ตามคำสั่ง Engineering Manager ต้องลดต้นทุนของสแต็กเดิมก่อนในระยะสั้น\nตัวเลือกใดคุ้มค่าและน่าเชื่อถือที่สุด?",
+    "optionsTh": {
+      "A": "จองระยะยาว **Reserved Instances** สำหรับ **web**, **application** และ **database tier**",
+      "B": "ใช้ **Spot Instances** สำหรับ **web** และ **application tier** และ **Reserved Instances** สำหรับ **database tier**",
+      "C": "ใช้ **On-Demand Instances** สำหรับ **web** และ **application tier** และ **Reserved Instances** สำหรับ **database tier**",
+      "D": "ใช้ **Reserved Instances** สำหรับ **web** และ **application tier** และ **On-Demand Instances** สำหรับ **database tier**"
+    },
+    "answerTh": "คำตอบ **C** — **database tier** ทำงานต่อเนื่องและจะยังอยู่ จึงคุ้มกับ **Reserved Instances** ส่วน **web** และ **application tier** จะถูกแทนที่ในหกเดือน จึงคง **On-Demand** ไว้เพื่อไม่ให้จ่ายค่าจองที่ไม่ได้ใช้ และ **Spot** ไม่น่าเชื่อถือสำหรับ **web tier**",
+    "distractorsTh": {
+      "A": "การจอง **RI** สำหรับ **web** และ **application tier** เสี่ยงต้องจ่ายค่าจองหลังจากชั้นเหล่านี้ถูกแทนที่",
+      "B": "**Spot Instances** อาจถูกยกเลิกได้ทุกเมื่อ ไม่น่าเชื่อถือสำหรับ **web tier** ที่ให้บริการลูกค้า",
+      "D": "สลับกัน: **database** ทำงานต่อเนื่องเหมาะกับ **RI** มากกว่า และ **web/app** จะเลิกใช้ในหกเดือนจึงไม่ควรจอง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Reserved Instances** → ส่วนลดสำหรับงานต่อเนื่องที่คงที่\n• **On-Demand** → ยืดหยุ่น ไม่มีข้อผูกมัด\n• **Spot** → ราคาถูกแต่ถูกยกเลิกได้\n• **Migration** 6 เดือน → หลีกเลี่ยงการจองระยะยาวที่ **tier** จะถูกแทนที่\n• ตัวหลอก: **RI** ทุก **tier**, **Spot** สำหรับ **web**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Reserved Instances (RI)",
+        "meaning": "ส่วนลดจากการจองการใช้งานระยะยาว"
+      },
+      {
+        "term": "On-Demand Instances",
+        "meaning": "จ่ายตามการใช้งานโดยไม่มีข้อผูกมัด"
+      },
+      {
+        "term": "Spot Instances",
+        "meaning": "ความจุส่วนเกินราคาถูกที่อาจถูกยกเลิก"
+      },
+      {
+        "term": "Amazon RDS MySQL",
+        "meaning": "ฐานข้อมูล MySQL แบบ managed"
+      },
+      {
+        "term": "Three-tier architecture",
+        "meaning": "สถาปัตยกรรมแยกเว็บ แอป และฐานข้อมูล"
+      },
+      {
+        "term": "API Gateway และ Lambda",
+        "meaning": "สถาปัตยกรรม serverless ใหม่"
+      },
+      {
+        "term": "Cost optimization",
+        "meaning": "การลดต้นทุนโดยไม่กระทบความน่าเชื่อถือ"
+      },
+      {
+        "term": "Commitment",
+        "meaning": "ข้อผูกมัดการใช้งานระยะยาว"
+      },
+      {
+        "term": "Steady-state workload",
+        "meaning": "งานที่ใช้ทรัพยากรคงที่ต่อเนื่อง"
+      }
+    ],
+    "overviewTh": "การเลือก pricing ตาม tier:\n1) database ต่อเนื่องและอยู่นาน ใช้ Reserved Instances\n2) web และ app ที่จะถูกแทนที่ใช้ On-Demand\n3) หลีกเลี่ยง Spot กับ web tier",
+    "overviewFlow": [
+      "ประเมินความต่อเนื่องของแต่ละ tier",
+      "database ใช้ RI",
+      "web/app ใช้ On-Demand",
+      "ลดต้นทุนระยะสั้น"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Web และ App",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 web/app",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "On-Demand",
+                  "detail": "จะถูกแทนที่ใน 6 เดือน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Database",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS MySQL",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Reserved Instance",
+                  "detail": "งานต่อเนื่อง ส่วนลดสูง"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ต้นทุน",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ลดค่าใช้จ่ายโดยไม่เสี่ยง",
+                  "detail": "ตรงกับเป้า 6 เดือน"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "web/app คิดราคา On-Demand",
+        "database ได้ส่วนลดจาก RI"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "งานต่อเนื่องที่อยู่นาน (DB) → Reserved Instances · งานที่จะถูกแทนที่ใน 6 เดือน → On-Demand (ไม่ใช่ Spot สำหรับ web)",
+    "references": [
+      {
+        "label": "Amazon EC2 Reserved Instances",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html"
+      },
+      {
+        "label": "Amazon EC2 Spot Instances",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
+      },
+      {
+        "label": "Amazon RDS reserved instances",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "three-tier web application",
+      "EC2 instances",
+      "RDS MySQL",
+      "API Gateway",
+      "Lambda Functions",
+      "reduce costs",
+      "Reserved Instances",
+      "On-Demand Instances",
+      "Spot Instances"
+    ],
+    "format": 2
+  },
+  "607": {
+    "stemTh": "บริษัท e-commerce ออกแบบ storage layer สองชั้นให้แอปพลิเคชันหลักที่รันบน EC2 ชั้นข้อมูลต้องรองรับ POSIX file system ที่ใช้ร่วมกันหลายระบบ ชั้นบริการต้องรองรับไฟล์ static ที่ต้องการ block storage ที่มี IOPS มากกว่าหนึ่งล้าน\nชุดบริการใดดีที่สุดสำหรับกรณีนี้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **EBS volume** แบบ **Provisioned IOPS** เป็นชั้นบริการของ **storage layer**",
+      "B": "ใช้ **EFS** เป็นชั้นข้อมูลของ **storage layer**",
+      "C": "ใช้ **Amazon S3** เป็นชั้นข้อมูลของ **storage layer**",
+      "D": "ใช้ **EC2 Instance Store** เป็นชั้นข้อมูลของ **storage layer**",
+      "E": "ใช้ **EC2 Instance Store** เป็นชั้นบริการของ **storage layer**"
+    },
+    "answerTh": "คำตอบ **B** และ **E** ตามเฉลยต้นทาง — **EFS** ให้ **POSIX file system** แบบ **NFS** ที่หลาย **instance** ใช้ร่วมได้ (**B**) และ **instance store** ให้ **IOPS** ระดับนี้จาก **local NVMe** สำหรับชั้นบริการที่เป็น **static content** (**E**) ควรระวังว่า **instance store** ไม่คงทนเมื่อ **instance** หยุด จึงควรตรวจกับ **docs** ก่อนใช้จริง",
+    "distractorsTh": {
+      "A": "**EBS Provisioned IOPS** ให้ **IOPS** สูงได้แต่ผูกกับ **instance** และไม่ใช่ตัวเลือกที่ตอบ **shared POSIX** ตามเฉลย",
+      "C": "**S3** เป็น **object storage** ไม่ใช่ **POSIX file system**",
+      "D": "**instance store** ไม่คงทนเมื่อ **instance** หยุดหรือถูกแทนที่ จึงไม่เหมาะเป็นชั้นข้อมูล"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **EFS** → **POSIX/NFS** ที่ใช้ร่วมกัน\n• **Instance store** → **block storage** ภายในเครื่อง **IOPS** สูง\n• **EBS Provisioned IOPS** → **block** ที่ผูกกับ **instance**\n• **S3** → **object storage** ไม่ใช่ **POSIX**\n• ตัวหลอก: **S3** เป็นชั้นข้อมูล, **instance store** เป็นชั้นข้อมูล",
+    "sourceGlossaryTh": [
+      {
+        "term": "POSIX file system",
+        "meaning": "ระบบไฟล์ที่เป็นไปตามมาตรฐาน POSIX"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system NFS แบบ managed ที่ใช้ร่วมได้"
+      },
+      {
+        "term": "NFS",
+        "meaning": "โปรโตคอลแชร์ไฟล์บนเครือข่าย"
+      },
+      {
+        "term": "EC2 Instance Store",
+        "meaning": "storage ภายในเครื่องที่ IOPS สูง แต่ไม่คงทนเมื่อ instance หยุด"
+      },
+      {
+        "term": "Amazon EBS Provisioned IOPS",
+        "meaning": "volume ที่กำหนด IOPS ได้"
+      },
+      {
+        "term": "IOPS",
+        "meaning": "จำนวนการทำงาน I/O ต่อวินาที"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage"
+      },
+      {
+        "term": "Storage tier",
+        "meaning": "ชั้นของ storage ตามหน้าที่"
+      },
+      {
+        "term": "Block storage",
+        "meaning": "storage ระดับบล็อกที่ใช้โดย OS"
+      }
+    ],
+    "overviewTh": "การจับคู่ storage กับหน้าที่:\n1) ชั้นข้อมูลที่ใช้ร่วมกันหลายระบบ ใช้ EFS\n2) ชั้นบริการ static ที่ต้อง IOPS สูง ใช้ instance store\n3) ระวังความคงทนของ instance store",
+    "overviewFlow": [
+      "ชั้นข้อมูลใช้ EFS ที่ใช้ร่วม",
+      "ชั้นบริการใช้ instance store IOPS สูง",
+      "ตรวจความคงทนของข้อมูล"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · EC2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปบน EC2",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เซิร์ฟเวอร์หลายตัว",
+                  "detail": "ต้องการ storage"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Storage tier",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ชั้นข้อมูล",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EFS",
+                  "detail": "POSIX ใช้ร่วม",
+                  "via": "ไฟล์ที่ใช้ร่วม"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            },
+            {
+              "label": "ชั้นบริการ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Instance store",
+                  "detail": "IOPS สูงสำหรับ static",
+                  "via": "ข้อมูลที่อ่านเร็ว"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Storage",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ระบบรองรับ IOPS และการใช้ร่วม",
+                  "detail": "ตามข้อกำหนด"
+                }
+              ],
+              "tag": "ผลที่ได้"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเข้าถึงข้อมูลผ่าน EFS",
+        "แอปอ่าน static จาก instance store"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "POSIX ใช้ร่วมหลายระบบ → EFS · IOPS สูงระดับบล็อกสำหรับ static → instance store (ระวังความคงทน) · S3 ไม่ใช่ POSIX",
+    "sourceCaveatTh": "หมายเหตุ: instance store ไม่คงทนเมื่อ instance หยุด ถูกยกเลิก หรือล้มเหลว จึงควรใช้เฉพาะข้อมูลที่สร้างใหม่ได้ เฉลยต้นทางระบุ B และ E ตามที่ให้ไว้ ควรตรวจกับ PDF ต้นฉบับ",
+    "references": [
+      {
+        "label": "Amazon EFS: how it works",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+      },
+      {
+        "label": "Instance store lifetime",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
+      },
+      {
+        "label": "Amazon EBS volume types",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "POSIX file system",
+      "data tier",
+      "service tier",
+      "static file content",
+      "block storage",
+      "more than a million IOPS",
+      "EBS volumes with Provisioned IOPS",
+      "EC2 Instance Store"
+    ],
+    "format": 2
+  },
+  "608": {
+    "stemTh": "บริษัท IT ย้ายลูกค้าที่อยู่ในอุตสาหกรรมที่ควบคุมและอ่อนไหวด้านความปลอดภัย เช่น บริการการเงินและสุขภาพ ไปยัง AWS Cloud ทีม security กำลังพัฒนา framework เพื่อตรวจสอบการนำแนวทางปฏิบัติที่ดีของ AWS และมาตรฐาน compliance มาใช้ ทีมภายในชอบใช้ AWS Management Console ในการจัดหา resource คุณถูกจ้างให้นำโครงการนี้\nกลยุทธ์ใดควรนำมาใช้เพื่อประเมิน ตรวจสอบ และเฝ้าระวังการตั้งค่า resource อย่างต่อเนื่อง? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ใช้ **Config rules** เพื่อตรวจการเปลี่ยนแปลง **resource** และเฝ้าระวัง **compliance** โดยรัน **evaluation** ตามความถี่ที่เลือก และพัฒนา **AWS Config custom rules** เพื่อให้ประเมินเมื่อ **resource** ที่ตรง **scope** เปลี่ยนการตั้งค่า",
+      "B": "เปิด **trail** และตั้ง **CloudTrail event** เพื่อตรวจ **management activity** ของทุก **account** โดยส่ง **log** ไป **CloudWatch Logs** ด้วย **KMS key** และเปิด **CloudTrail** ให้ทุก **account** และทุกบริการ",
+      "C": "ใช้ **CloudTrail integration** กับ **SNS** เพื่อแจ้งการเรียก **API** ที่ไม่ได้รับอนุญาต และใช้ **Lambda function** ย้อนการเปลี่ยนแปลงที่ไม่ได้รับอนุญาตโดยอัตโนมัติ",
+      "D": "ใช้ **CloudWatch Logs agent** เก็บ **AWS SDK log** ทั้งหมด ค้นหาด้วย **filter pattern** ของ **mutating API call** ใช้ **CloudWatch alarm** แจ้งเตือนผ่าน **SNS** และ **archive** ไป **S3** แล้ววิเคราะห์ด้วย **Athena**",
+      "E": "ใช้ **EventBridge** เฝ้าระวัง **system event** ใกล้เรียลไทม์เพื่อเรียก **Lambda** ย้อนการเปลี่ยนแปลงที่ไม่ได้รับอนุญาตและแจ้งผ่าน **SNS**"
+    },
+    "answerTh": "คำตอบ **A** และ **B** — **AWS Config** ประเมิน **configuration** ของ **resource** กับ **rule** และ **custom rule** ได้อย่างต่อเนื่อง (**A**) และ **CloudTrail** ที่เปิดทุก **account** และทุก **Region** บันทึก **management activity** ไว้ใน **CloudWatch Logs** ที่เข้ารหัสด้วย **KMS** (**B**) ซึ่งให้การตรวจสอบที่ครบถ้วนและปลอดภัย",
+    "distractorsTh": {
+      "C": "การ **revert** อัตโนมัติอาจทำให้เกิดผลกระทบที่ไม่คาดคิดและไม่ใช่การ **audit** ที่ต้องการ",
+      "D": "**SDK log** ไม่ใช่แหล่งที่เชื่อถือได้สำหรับสถานะ **configuration** และการ **filter** ทำให้ไม่ครบเท่า **Config**",
+      "E": "การ **revert** อัตโนมัติจาก **event** มีความเสี่ยง และ **EventBridge** ไม่ได้ประเมิน **configuration state** โดยตรง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS Config rules** → ประเมิน **configuration** ต่อเนื่อง\n• **CloudTrail management events** → **audit** ทุก **account**\n• **KMS encryption** → ปกป้อง **log**\n• **Auto-revert** → เสี่ยง ไม่ใช่การ **audit**\n• ตัวหลอก: **auto-revert**, **SDK log**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Config",
+        "meaning": "บริการประเมินและบันทึกการตั้งค่า resource"
+      },
+      {
+        "term": "AWS Config rule",
+        "meaning": "กฎที่ประเมิน compliance ของ resource"
+      },
+      {
+        "term": "Custom rule (AWS Config)",
+        "meaning": "กฎที่เขียนเองเพื่อประเมิน policy ของตน"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บันทึก API call และ management activity"
+      },
+      {
+        "term": "Amazon CloudWatch Logs",
+        "meaning": "ที่เก็บและค้น log"
+      },
+      {
+        "term": "AWS KMS",
+        "meaning": "บริการจัดการ key สำหรับการเข้ารหัส"
+      },
+      {
+        "term": "Compliance standard",
+        "meaning": "มาตรฐานที่องค์กรต้องปฏิบัติตาม"
+      },
+      {
+        "term": "Management console",
+        "meaning": "หน้าจอเว็บสำหรับจัดการ AWS"
+      },
+      {
+        "term": "Auto-remediation",
+        "meaning": "การแก้ไขอัตโนมัติเมื่อพบปัญหา"
+      }
+    ],
+    "overviewTh": "การเฝ้าระวังอย่างต่อเนื่อง:\n1) AWS Config rules และ custom rules ประเมิน configuration\n2) CloudTrail ทุก account บันทึก management activity\n3) ส่ง log ไป CloudWatch Logs เข้ารหัสด้วย KMS",
+    "overviewFlow": [
+      "Config ประเมิน configuration",
+      "CloudTrail บันทึก activity",
+      "log เข้ารหัสด้วย KMS",
+      "ตรวจสอบ compliance"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Resource",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS accounts",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Resource และการตั้งค่า",
+                  "detail": "ถูกเปลี่ยนแปลง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การเฝ้าระวัง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "AWS Config",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Config rules และ custom rules",
+                  "detail": "ประเมิน compliance",
+                  "via": "ผลการประเมิน"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "CloudTrail",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Trail ทุก Region",
+                  "detail": "บันทึก management activity",
+                  "via": "event ของ API"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudWatch Logs + KMS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "log เข้ารหัส",
+                  "detail": "พร้อมตรวจสอบ"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Config ประเมินการตั้งค่า resource",
+        "CloudTrail ส่ง event ไป log ที่เข้ารหัส"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ตรวจ configuration ต่อเนื่อง → AWS Config rules (+ custom) และ audit การกระทำ → CloudTrail ทุก account เข้ารหัสด้วย KMS (ไม่ auto-revert)",
+    "references": [
+      {
+        "label": "AWS Config rules",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config.html"
+      },
+      {
+        "label": "AWS Config custom rules",
+        "url": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules.html"
+      },
+      {
+        "label": "Logging CloudTrail events with CloudWatch Logs",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/send-cloudtrail-events-to-cloudwatch-logs.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "regulated and security-sensitive industries",
+      "financial services",
+      "healthcare",
+      "AWS Management Console",
+      "AWS Config rules",
+      "CloudTrail",
+      "KMS key",
+      "CloudWatch Logs",
+      "EventBridge",
+      "Lambda functions"
+    ],
+    "format": 2
+  },
+  "609": {
+    "stemTh": "บริษัทเกมมิ่งรันแอปหลักที่มี SLA 99.99% ผู้ใช้ทั่วโลกเข้าถึง 24 ชั่วโมง ปัจจุบันแอปโฮสต์บน data center on-premises และมักไม่ตอบ SLA โดยเฉพาะเมื่อผู้ใช้หลายแสนคนเข้าพร้อมกัน ทีมวิศวกรยังได้รับคำร้องเรียนเรื่อง latency สูงจากผู้ใช้บางส่วน\nในฐานะ Solutions Architect Professional คุณจะออกแบบแอปนี้ใหม่เพื่อให้ขยายได้และ failover อัตโนมัติด้วยต้นทุนต่ำที่สุดอย่างไร?",
+    "optionsTh": {
+      "A": "ตั้ง **Route** 53 **geolocation routing** ให้ไป **Region** ที่ใกล้ที่สุดและเปิด **health check** โฮสต์เว็บหลัง **Network Load Balancer** ที่มี **ECS container** บน **Fargate** ทำซ้ำในหลาย **Region** และใช้ **Aurora Global Database** เป็นชั้นข้อมูล",
+      "B": "ตั้ง **Route** 53 **latency-based routing** ให้ไป **Region** ที่ใกล้ที่สุดและเปิด **health check** โฮสต์เว็บบน **S3** ในแต่ละ **Region** ใช้ **API Gateway** กับ **Lambda** ชั้นแอป และใช้ **DynamoDB global tables** กับ **DAX** เป็นชั้นข้อมูล",
+      "C": "ตั้ง **Route** 53 **round-robin** ให้กระจายโหลดทุก **Region** และเปิด **health check** โฮสต์เว็บหลัง **NLB** กับ **ECS** บน **Fargate** ทำซ้ำในหลาย **Region** และใช้ **Aurora Global Database**",
+      "D": "ตั้ง **Route** 53 **failover routing** ร่วมกับ **geolocation routing** โฮสต์เว็บหลัง **ALB** กับ **EC2** ที่ขยายด้วย **ASG** ทำซ้ำในหลาย **Region** และใช้ **RDS MySQL** แบบ **Multi-AZ** เป็นชั้นข้อมูล"
+    },
+    "answerTh": "คำตอบ **B** — **latency-based routing** พร้อม **health check** ส่งผู้ใช้ไป **Region** ที่เร็วและสมบูรณ์ที่สุดและ **failover** อัตโนมัติ **S3** รับ **static site** ในแต่ละ **Region API Gateway** กับ **Lambda** ขยายได้เอง และ **DynamoDB global tables** กับ **DAX** ให้ข้อมูลหลาย **Region** พร้อม **cache** ต้นทุนต่ำและตรงกับ **SLA**",
+    "distractorsTh": {
+      "A": "**NLB** กับ **Fargate** และ **Aurora Global Database** ทำให้ต้นทุนสูงและไม่ใช่ตัวเลือกประหยัดที่สุด",
+      "C": "**round-robin** ไม่คำนึงถึง **latency** ของผู้ใช้ และชั้นเดียวกับ **A** มีต้นทุนสูง",
+      "D": "**EC2** กับ **Multi-AZ RDS** ต้องดูแลมาก และ **failover** กับ **geolocation** ไม่เท่ากับ **latency-based** สำหรับผู้ใช้ทั่วโลก"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Latency-based routing** + **health check** → ส่งไป **Region** ที่เร็วและ **failover**\n• **S3 static site** → โฮสต์เว็บต้นทุนต่ำ\n• **API Gateway** + **Lambda** → ขยายเองได้\n• **DynamoDB global tables** + **DAX** → ข้อมูลหลาย **Region** และ **cache**\n• ตัวหลอก: **round-robin**, **Fargate**+**Aurora**, **EC2**+**RDS**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53 latency-based routing",
+        "meaning": "นโยบาย DNS ที่เลือก Region ที่มี latency ต่ำสุด"
+      },
+      {
+        "term": "Route 53 health check",
+        "meaning": "การตรวจสุขภาพ endpoint เพื่อ failover"
+      },
+      {
+        "term": "Amazon S3 static website",
+        "meaning": "การโฮสต์เว็บ static บน S3"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง API"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "ฟังก์ชัน serverless"
+      },
+      {
+        "term": "DynamoDB global tables",
+        "meaning": "ตารางที่ replicate ข้าม Region"
+      },
+      {
+        "term": "DynamoDB Accelerator (DAX)",
+        "meaning": "cache ในหน่วยความจำสำหรับ DynamoDB"
+      },
+      {
+        "term": "SLA 99.99%",
+        "meaning": "ข้อตกลงความพร้อมใช้งานสูงมาก"
+      },
+      {
+        "term": "Serverless",
+        "meaning": "รูปแบบที่ AWS จัดการ capacity ให้"
+      }
+    ],
+    "overviewTh": "สถาปัตยกรรม serverless หลาย Region:\n1) Route 53 latency routing ส่งผู้ใช้ไป Region ที่เร็ว\n2) S3 โฮสต์เว็บ และ API Gateway + Lambda ทำงานแอป\n3) DynamoDB global tables กับ DAX เก็บและ cache ข้อมูล\n4) health check ทำ failover อัตโนมัติ",
+    "overviewFlow": [
+      "latency routing + health check",
+      "S3 โฮสต์เว็บในแต่ละ Region",
+      "API Gateway + Lambda",
+      "DynamoDB global tables + DAX"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · การส่งผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Route 53",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Latency-based routing",
+                  "detail": "เลือก Region",
+                  "via": "การตัดสินใจ routing"
+                },
+                {
+                  "title": "Health check",
+                  "detail": "failover อัตโนมัติ",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Region",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "แต่ละ Region",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 static site",
+                  "detail": "โฮสต์เว็บ"
+                },
+                {
+                  "title": "API Gateway + Lambda",
+                  "detail": "ชั้นแอป",
+                  "via": "คำขอ API"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "DynamoDB global tables",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตารางหลาย Region",
+                  "detail": "replicate"
+                },
+                {
+                  "title": "DAX",
+                  "detail": "cache การอ่าน",
+                  "via": "ข้อมูลที่ cache"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Route 53 ส่งผู้ใช้ไป Region ที่ดีที่สุด",
+        "แอปอ่านเขียนข้อมูลผ่าน DynamoDB global tables"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ทั่วโลก SLA สูง + failover อัตโนมัติ + ต้นทุนต่ำ → Route 53 latency + health check, S3 static, API Gateway + Lambda, DynamoDB global tables + DAX",
+    "references": [
+      {
+        "label": "Routing policies in Route 53",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+      },
+      {
+        "label": "DynamoDB global tables",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+      },
+      {
+        "label": "DynamoDB Accelerator (DAX)",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "99.99%",
+      "Route 53",
+      "latency-based routing",
+      "S3",
+      "API Gateway",
+      "AWS Lambda",
+      "DynamoDB global tables",
+      "DAX",
+      "health checks"
+    ],
+    "format": 2
+  }
+}

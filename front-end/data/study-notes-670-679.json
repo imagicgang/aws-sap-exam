@@ -1,0 +1,1535 @@
+{
+  "670": {
+    "stemTh": "บริษัทประกันสุขภาพเก็บใบแจ้งหนี้และเอกสารประกอบของลูกค้าใน S3 bucket ตามข้อกำหนด โดยโฟลเดอร์แต่ละโฟลเดอร์แทนประเภท claim พนักงานคัดลอกเอกสารตามประเภท claim ตามกฎใหม่ claim มูลค่าสูงต้องถูกคัดลอกไปยัง bucket อีกตัวที่โปรแกรมประมวลผลใช้งานภายในหนึ่งชั่วโมง และต้องเปิด ticket ให้ทีม Audit หากข้อมูลยังไม่ถูกคัดลอกภายใน 15 นาที\nวิธีใดมีประสิทธิผลที่สุดและตั้งค่าได้เร็ว?",
+    "optionsTh": {
+      "A": "สร้าง **S3 bucket** ใหม่สำหรับ **replication** สร้างกฎ **S3 Replication Time Control** (**S3 RTC**) บน **bucket** ต้นทางที่กรองด้วย **prefix** ของ **claim** มูลค่าสูง และคัดลอกไป **bucket** ใหม่ ใช้ **S3 event notification** แจ้งเตือนเมื่อเวลาคัดลอกเกินเกณฑ์",
+      "B": "สร้าง **S3 bucket** ใหม่สำหรับ **replication** สร้างกฎ **S3 RTC** บน **bucket** ต้นทางที่กรองด้วย **prefix** ของ **claim** มูลค่าสูง และคัดลอกไป **bucket** ใหม่ ใช้ **Amazon EventBridge rule** แจ้งเตือนเมื่อเวลาคัดลอกเกินเกณฑ์",
+      "C": "เพื่อย้ายข้อมูลระหว่าง **bucket** ให้ตั้ง **periodic transfer** ด้วย **AWS DataSync** ซึ่งเป็นบริการที่จัดการเต็มรูปแบบ และตั้ง **notification** ติดตามสถานะของ **DataSync task** ใช้ **EventBridge rule** แจ้งเตือนเมื่อเวลาคัดลอกเกินเกณฑ์",
+      "D": "ใช้ **S3 event notification** ติดตามการสร้าง **object** ใหม่ใน **folder** นั้น ทริกเกอร์ **Lambda function** ให้ใช้ **S3 Transfer Acceleration** คัดลอก **object** ใหม่ไป **bucket** ใหม่ และใช้ **S3 event notification** แจ้งเตือนเมื่อเวลาคัดลอกเกินเกณฑ์"
+    },
+    "answerTh": "คำตอบ **A** ตามเฉลยต้นทาง — **S3 RTC** กับ **prefix filter** ทำให้ **claim** มูลค่าสูงคัดลอกภายใน 15 นาทีตามเป้าหมาย และการแจ้งเตือนเมื่อเวลาเกินเกณฑ์ช่วยเปิด **ticket** ให้ทีม **Audit** ได้ ควรตรวจสอบว่าเหตุการณ์แจ้งเตือนควรมาจาก **EventBridge** (ตัวเลือก **B**) หรือไม่",
+    "distractorsTh": {
+      "B": "ตัวเลือกนี้ใกล้เคียง **A** มาก แต่ระบุ **EventBridge** ซึ่งเป็นช่องทางรับ **event** ของ **replication** ที่เหมาะกว่า จึงควรตรวจกับ **PDF** ต้นฉบับหากต้องการยืนยันว่าเฉลยคือ **A**",
+      "C": "**DataSync** ทำงานตามตารางเวลาและไม่รับประกัน 15 นาทีสำหรับ **claim** แต่ละชิ้น",
+      "D": "**Lambda** ที่ใช้ **Transfer Acceleration** ไม่ได้ให้เวลาคัดลอกที่รับประกัน และต้องเขียนโค้ดเพิ่ม"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 RTC** + **prefix** → คัดลอกภายใน 15 นาทีที่กรองตาม **prefix**\n• **Replication metrics** / **event** → แจ้งเมื่อเกินเวลา\n• **DataSync periodic** → ไม่ตรงเป้า 15 นาที\n• ตัวหลอก: **DataSync**, **Lambda** + **Transfer Acceleration**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 Replication",
+        "meaning": "การคัดลอก object ระหว่าง bucket อัตโนมัติ"
+      },
+      {
+        "term": "S3 Replication Time Control (S3 RTC)",
+        "meaning": "ฟีเจอร์ที่รับประกันการคัดลอกส่วนใหญ่ภายใน 15 นาที"
+      },
+      {
+        "term": "Prefix filter",
+        "meaning": "การเลือก object ตามคำนำหน้า"
+      },
+      {
+        "term": "S3 event notification",
+        "meaning": "การแจ้ง event ของ object"
+      },
+      {
+        "term": "Amazon EventBridge rule",
+        "meaning": "กฎที่ส่ง event ไปยัง target"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "บริการถ่ายโอนข้อมูลตามตารางเวลา"
+      },
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "การเร่งอัปโหลดผ่าน edge"
+      },
+      {
+        "term": "Replication metrics",
+        "meaning": "metric ที่บอกสถานะและเวลา replication"
+      },
+      {
+        "term": "Audit ticket",
+        "meaning": "ticket ที่เปิดให้ทีม audit ตรวจ"
+      }
+    ],
+    "overviewTh": "คัดลอก claim มูลค่าสูงภายใน 15 นาที:\n1) S3 RTC กรอง prefix claim มูลค่าสูง\n2) ตรวจเวลา replication\n3) เกินเกณฑ์แจ้งเปิด ticket",
+    "overviewFlow": [
+      "claim มูลค่าสูงเข้า prefix",
+      "S3 RTC คัดลอก",
+      "เวลาเกิน 15 นาทีแจ้งเตือน",
+      "เปิด ticket ให้ Audit"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ต้นทาง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Bucket เอกสาร claim",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "โฟลเดอร์ claim มูลค่าสูง",
+                  "detail": "ต้องคัดลอก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Replication",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "S3 RTC",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Replication rule ตาม prefix",
+                  "detail": "คัดลอกภายใน 15 นาที",
+                  "via": "claim ที่คัดลอก"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทางและแจ้งเตือน",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Bucket ปลายทาง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "โปรแกรมประมวลผล",
+                  "detail": "ใช้ภายในหนึ่งชั่วโมง"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            },
+            {
+              "label": "แจ้งเตือน",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Notification",
+                  "detail": "เปิด ticket ให้ Audit",
+                  "via": "สัญญาณเกินเวลา"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "claim ถูกคัดลอกไป bucket ปลายทาง",
+        "ระบบแจ้งเตือนเมื่อการคัดลอกเกินเวลา"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "คัดลอกเฉพาะ prefix ภายในเวลาที่กำหนดและแจ้งถ้าช้า → S3 Replication Time Control + prefix + การแจ้งเตือนเวลา (ตรวจว่าใช้ EventBridge หรือ S3 event)",
+    "sourceCaveatTh": "หมายเหตุ: เฉลยต้นทางระบุ A ที่ใช้ S3 event notification เพื่อแจ้งเวลาการคัดลอก แต่การรับ event ของ replication ตาม S3 RTC มักใช้ Amazon EventBridge (ตัวเลือก B) ควรตรวจกับ PDF ต้นฉบับและ REVIEW_QUEUE",
+    "references": [
+      {
+        "label": "Replicating objects with S3 Replication Time Control (S3 RTC)",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-time-control.html"
+      },
+      {
+        "label": "Monitoring replication with Amazon EventBridge",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventBridge.html"
+      },
+      {
+        "label": "Replicating objects within and across Regions",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "claim type",
+      "destination bucket",
+      "Replication Time Control (S3 RTC)",
+      "prefix",
+      "event notification",
+      "15 minutes",
+      "Audit team"
+    ],
+    "format": 2
+  },
+  "671": {
+    "stemTh": "บริษัทด้านสุขภาพกำลังย้ายข้อมูลที่ละเอียดอ่อนจาก data center on-premises ไป AWS Cloud ผ่าน Direct Connect ที่มีอยู่ บริษัทต้องรักษาความลับและความถูกต้องของข้อมูลระหว่างการส่งไปยัง VPC\nชุดใดควรรวมกันเพื่อตั้งการเชื่อมต่อที่คุ้มค่าที่สุดระหว่าง data center กับ AWS? (เลือกสามข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **VPC** ที่มี **internet gateway**",
+      "B": "สร้าง **VPC** ที่มี **virtual private gateway**",
+      "C": "ตั้ง **public virtual interface** บน **Direct Connect connection**",
+      "D": "สร้าง **IPsec tunnel** ระหว่าง **customer gateway** และ **software VPN** บน **EC2** ใน **VPC**",
+      "E": "ตั้ง **private virtual interface** บน **Direct Connect connection**",
+      "F": "สร้าง **IPsec tunnel** ระหว่าง **customer gateway appliance** กับ **virtual private gateway**"
+    },
+    "answerTh": "คำตอบ **B**, **C** และ **F** — **VPC** ที่มี **virtual private gateway** (**B**) และ **public VIF** สำหรับให้ **VPN** เข้าถึง **endpoint** สาธารณะของ **AWS** (**C**) และ **IPsec tunnel** จาก **customer gateway** ไปยัง **VGW** (**F**) รวมกันให้การเข้ารหัสระหว่างทางบนลิงก์ที่มีอยู่",
+    "distractorsTh": {
+      "A": "**internet gateway** ทำให้ **traffic** ผ่านอินเทอร์เน็ตโดยตรงและไม่ได้ให้การเข้ารหัสที่ต้องการ",
+      "D": "**software VPN** บน **EC2** ต้องดูแลเองและมีค่าใช้จ่ายเพิ่ม ทางเลือก **managed** ที่ **VGW** ถูกกว่า",
+      "E": "**private VIF** เข้าถึง **VPC** ได้แต่ไม่มี **IPsec** ให้การเข้ารหัสในตัว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC** + **virtual private gateway** → จุดปลายทาง **VPN**\n• **Public VIF** → เส้นทาง **VPN** ไป **endpoint** สาธารณะ\n• **IPsec tunnel** → เข้ารหัสความลับและความถูกต้อง\n• ตัวหลอก: **internet gateway**, **EC2 VPN**, **private VIF** อย่างเดียว",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Direct Connect",
+        "meaning": "ลิงก์เฉพาะจาก data center ไป AWS"
+      },
+      {
+        "term": "Virtual interface (VIF)",
+        "meaning": "ช่องทางเสมือนบน Direct Connect"
+      },
+      {
+        "term": "Public virtual interface",
+        "meaning": "VIF ที่เข้าถึง endpoint สาธารณะของ AWS"
+      },
+      {
+        "term": "Virtual private gateway (VGW)",
+        "meaning": "จุดเชื่อม VPC กับ VPN หรือ Direct Connect"
+      },
+      {
+        "term": "IPsec tunnel",
+        "meaning": "อุโมงค์เข้ารหัสที่รักษาความลับและความถูกต้อง"
+      },
+      {
+        "term": "Customer gateway",
+        "meaning": "อุปกรณ์ VPN ฝั่ง on-premises"
+      },
+      {
+        "term": "Confidentiality and integrity",
+        "meaning": "การปกป้องข้อมูลจากการอ่านและการแก้ไข"
+      },
+      {
+        "term": "Encryption in transit",
+        "meaning": "การเข้ารหัสข้อมูลระหว่างการส่ง"
+      },
+      {
+        "term": "Site-to-site VPN over Direct Connect",
+        "meaning": "การรัน VPN บนลิงก์ Direct Connect"
+      }
+    ],
+    "overviewTh": "VPN บน Direct Connect ที่คุ้มค่า:\n1) public VIF บน DX เพื่อเข้าถึง endpoint VPN\n2) VPC มี virtual private gateway\n3) IPsec tunnel จาก customer gateway ไป VGW",
+    "overviewFlow": [
+      "ตั้ง public VIF",
+      "VPC มี VGW",
+      "IPsec จาก customer gateway",
+      "ข้อมูลเข้ารหัสถึง VPC"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Data center",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Customer gateway",
+                  "detail": "ต้นทาง IPsec"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · เส้นทาง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Direct Connect",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Public VIF",
+                  "detail": "เข้าถึง endpoint VPN",
+                  "via": "traffic ที่ห่อ IPsec"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "IPsec tunnel",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "IPsec",
+                  "detail": "เข้ารหัส",
+                  "via": "traffic ที่เข้ารหัส"
+                }
+              ],
+              "tag": "ตามคำตอบ F"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · AWS",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "VPC",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Virtual private gateway",
+                  "detail": "รับ tunnel"
+                },
+                {
+                  "title": "VPC",
+                  "detail": "รับข้อมูลที่เข้ารหัส",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "customer gateway ส่งผ่าน public VIF",
+        "IPsec ส่งต่อไปยัง virtual private gateway"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ข้อมูลผ่าน Direct Connect ต้องเข้ารหัส → public VIF + VPC มี VGW + IPsec tunnel จาก customer gateway ไป VGW",
+    "references": [
+      {
+        "label": "Site-to-Site VPN over AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect-plus-vpn.html"
+      },
+      {
+        "label": "Working with virtual private gateways",
+        "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/your-cgw.html"
+      },
+      {
+        "label": "Public virtual interfaces in AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Direct Connect connection",
+      "confidentiality and integrity",
+      "data in transit",
+      "VPC",
+      "public virtual interface",
+      "IPsec tunnel",
+      "virtual private gateway"
+    ],
+    "format": 2
+  },
+  "672": {
+    "stemTh": "บริษัทมี Elastic Load Balancer ที่ตั้งค่ากับ Auto Scaling Group (ASG) ค่าต่ำสุด 4 สูงสุด 10 และค่า desired 4 instance ค่า cooldown และ termination policy เป็นค่าเริ่มต้น รายงาน monitoring แสดงว่าการใช้งานทั่วไปต้องการ 4 instance และ traffic spike ทำให้มีเพิ่มอีก 10 instance ลูกค้าร้องเรียนเรื่อง request timeout และหน้าเว็บโหลดไม่สมบูรณ์\nตัวเลือกใดควรแนะนำเพื่อแก้ปัญหานี้?",
+    "optionsTh": {
+      "A": "เปิด **Sticky Sessions** บน **ELB**",
+      "B": "เพิ่ม **lifecycle hook** ตอน **scale-out** ของ **ASG** เพื่อให้แน่ใจว่า **instance** พร้อมทำงานก่อนเริ่มรับ **traffic**",
+      "C": "ตั้ง **connection draining** บน **ELB**",
+      "D": "ตั้ง **termination policy** บน **ASG** เพื่อกำหนดว่า **instance** ใดถูกลบก่อนตอน **scale-in**"
+    },
+    "answerTh": "คำตอบ **C** — **connection draining** ทำให้ **ELB** รอให้คำขอที่กำลังทำงานอยู่ใน **instance** ที่กำลังถูกลบเสร็จก่อน จึงไม่มี **request timeout** และหน้าที่โหลดไม่สมบูรณ์จากการยกเลิกกลางคัน",
+    "distractorsTh": {
+      "A": "**sticky sessions** ทำให้ผู้ใช้ผูกกับ **instance** เดิม แต่ไม่ได้แก้การตัดคำขอตอน **scale-in**",
+      "B": "**lifecycle hook** ช่วยตอน **scale-out** ให้ **instance** พร้อมก่อนรับงาน แต่ปัญหาเกิดตอน **scale-in**",
+      "D": "**termination policy** เลือกลำดับการลบ แต่ไม่ได้ทำให้คำขอที่ค้างอยู่เสร็จ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Connection draining** → รอคำขอเดิมเสร็จก่อนถอด **instance**\n• **Scale-in** → ลด **instance** ตอนโหลดต่ำ\n• **Lifecycle hook** → ควบคุมขั้นตอน **launch/terminate**\n• ตัวหลอก: **sticky sessions**, **lifecycle hook scale-out**, **termination policy**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Elastic Load Balancing (ELB)",
+        "meaning": "บริการกระจาย traffic"
+      },
+      {
+        "term": "Auto Scaling group (ASG)",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Connection draining",
+        "meaning": "ช่วงรอให้คำขอเดิมเสร็จก่อนถอด instance"
+      },
+      {
+        "term": "Scale-in event",
+        "meaning": "เหตุการณ์ลด instance"
+      },
+      {
+        "term": "Sticky sessions",
+        "meaning": "การผูกผู้ใช้กับ instance เดิม"
+      },
+      {
+        "term": "Lifecycle hook",
+        "meaning": "จุดหยุดรอในขั้นตอน launch หรือ terminate"
+      },
+      {
+        "term": "Termination policy",
+        "meaning": "กฎเลือก instance ที่จะถูกลบ"
+      },
+      {
+        "term": "Cooldown period",
+        "meaning": "ช่วงเวลารอระหว่างการ scale"
+      },
+      {
+        "term": "Request timeout",
+        "meaning": "คำขอที่หมดเวลาก่อนได้รับการตอบ"
+      }
+    ],
+    "overviewTh": "ไม่ให้คำขอขาดตอนลด instance:\n1) ELB ตั้ง connection draining\n2) instance ที่กำลังถูกลบรับคำขอเดิมจนเสร็จ\n3) ไม่มีการตัดคำขอกลางคัน",
+    "overviewFlow": [
+      "ASG เลือกลด instance",
+      "ELB เริ่ม draining",
+      "คำขอเดิมเสร็จ",
+      "instance ถูกถอด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Traffic",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอ",
+                  "detail": "เกิด timeout"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ELB และ ASG",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ELB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Connection draining",
+                  "detail": "รอคำขอเดิมเสร็จ",
+                  "via": "คำขอที่ค้าง"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "ASG",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Scale-in",
+                  "detail": "ลด instance",
+                  "via": "คำสั่งลบ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Instance",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "EC2 instance",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Instance ที่กำลังถูกถอด",
+                  "detail": "จบคำขอก่อน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ASG สั่งลด instance",
+        "ELB รอให้คำขอเดิมเสร็จแล้วจึงถอดออก"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "คำขอขาดตอนลด instance → connection draining บน ELB (lifecycle hook ใช้ตอน scale-out)",
+    "references": [
+      {
+        "label": "Configure connection draining for your Classic Load Balancer / target group deregistration delay",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html#deregistration-delay"
+      },
+      {
+        "label": "Lifecycle hooks for Auto Scaling groups",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html"
+      },
+      {
+        "label": "Controlling which Auto Scaling instances terminate during scale in",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-instance-termination.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Load Balancer (ELB)",
+      "Auto Scaling Group (ASG)",
+      "minimum of 4",
+      "maximum of 10",
+      "cooldown",
+      "termination policies",
+      "request timeouts",
+      "partially loaded pages"
+    ],
+    "format": 2
+  },
+  "673": {
+    "stemTh": "บริษัท payment service provider มีแอปที่สร้างบน queueing system ที่มีประสิทธิภาพสูงและทนทาน ใช้ส่งข้อความไปยังลูกค้า การทำงานเดิมใช้ RabbitMQ cluster และ consumer ที่จัดการเอง ทั้งสองรันบน EC2 เมื่อข้อความค้างเพราะเครือข่ายฝั่งลูกค้าขัดข้อง latency โดยรวมแย่ลงและละเมิด SLA ทีมต้องปรับ queue ด้วยมือ\nตัวเลือกใดเป็นสถาปัตยกรรม serverless ที่ดีที่สุด?",
+    "optionsTh": {
+      "A": "ออกแบบสถาปัตยกรรม **serverless** โดยใช้ **Amazon MQ for RabbitMQ** กับ **Amazon ECS Classic**",
+      "B": "ออกแบบสถาปัตยกรรม **serverless** ที่คุ้มค่าโดยใช้ **Amazon SQS** กับ **Amazon ECS Classic**",
+      "C": "ออกแบบสถาปัตยกรรม **serverless** โดยใช้ **Amazon SQS** กับ **Amazon ECS Fargate** เพื่อประหยัดค่าใช้จ่าย รัน **SQS FIFO queue** และ **ECS Fargate task** เฉพาะเมื่อต้องใช้",
+      "D": "ออกแบบสถาปัตยกรรม **serverless** โดยใช้ **Amazon MQ for RabbitMQ** กับ **Amazon ECS Fargate** เพื่อประหยัดค่าใช้จ่าย รัน **queue** และ **Fargate task** เฉพาะเมื่อต้องใช้"
+    },
+    "answerTh": "คำตอบ **C** — **SQS** รองรับ **backlog** ได้ไม่จำกัดและ **scale** อัตโนมัติ และ **ECS Fargate** รัน **worker** โดยไม่ต้องจัดการเซิร์ฟเวอร์ จึงแก้ปัญหา **SLA** และการปรับ **queue** ด้วยมือ",
+    "distractorsTh": {
+      "A": "**Amazon MQ** ยังมี **broker** ที่ต้องดูแล และ **ECS Classic** ต้องจัดการ **instance** เอง",
+      "B": "**ECS Classic** ต้องจัดการ **EC2** เอง จึงไม่ **serverless** เต็มรูปแบบ",
+      "D": "**Amazon MQ for RabbitMQ** ยังต้องดูแล **broker** และการรัน **queue** เฉพาะเมื่อต้องใช้ไม่ได้ทำงานตามที่โจทย์ต้องการ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SQS** + **Fargate** → คิว **managed** และ **worker serverless**\n• **Queue depth scaling** → ขยาย **worker** ตามข้อความค้าง\n• **Amazon MQ** / **ECS Classic** → ยังต้องดูแลมาก\n• ตัวหลอก: **Amazon MQ**, **ECS Classic**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon SQS",
+        "meaning": "คิวข้อความ managed"
+      },
+      {
+        "term": "Amazon ECS Fargate",
+        "meaning": "รัน container แบบ serverless"
+      },
+      {
+        "term": "Amazon ECS Classic",
+        "meaning": "launch type ที่ต้องจัดการ instance"
+      },
+      {
+        "term": "Amazon MQ for RabbitMQ",
+        "meaning": "broker RabbitMQ แบบ managed ที่ยังมี broker ให้ดูแล"
+      },
+      {
+        "term": "RabbitMQ",
+        "meaning": "ซอฟต์แวร์ message broker"
+      },
+      {
+        "term": "Queue backlog",
+        "meaning": "ข้อความค้างในคิว"
+      },
+      {
+        "term": "Service Level Agreement (SLA)",
+        "meaning": "ข้อตกลงระดับบริการ"
+      },
+      {
+        "term": "Serverless architecture",
+        "meaning": "สถาปัตยกรรมที่ไม่ต้องจัดการเซิร์ฟเวอร์"
+      },
+      {
+        "term": "Consumer",
+        "meaning": "ผู้ประมวลผลข้อความจากคิว"
+      }
+    ],
+    "overviewTh": "คิวและ worker แบบ serverless:\n1) ข้อความเข้า SQS\n2) ECS Fargate worker scale ตามข้อความค้าง\n3) ไม่มี broker หรือ instance ให้ดูแล",
+    "overviewFlow": [
+      "ข้อความเข้า SQS",
+      "backlog เพิ่ม",
+      "Fargate worker scale",
+      "ประมวลผลภายใน SLA"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ส่ง",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "แอปส่งข้อความ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ข้อความถึงลูกค้า",
+                  "detail": "เกิด backlog"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · คิว",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon SQS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "คิว managed",
+                  "detail": "รองรับ backlog",
+                  "via": "ข้อความค้าง"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Worker",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ECS Fargate",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Worker tasks",
+                  "detail": "scale ตาม queue depth",
+                  "via": "งานที่ดึงจากคิว"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ผู้ส่งเข้าคิว SQS",
+        "Fargate worker ดึงข้อความและประมวลผล"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "คิวที่ backlog ต้อง scale อัตโนมัติและไม่มีเซิร์ฟเวอร์ → SQS + ECS Fargate (ไม่ใช่ Amazon MQ หรือ ECS Classic)",
+    "references": [
+      {
+        "label": "Amazon SQS developer guide",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+      },
+      {
+        "label": "Amazon ECS on AWS Fargate",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+      },
+      {
+        "label": "Scaling ECS services with SQS queue depth",
+        "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "RabbitMQ cluster",
+      "consumers",
+      "Amazon EC2",
+      "service level agreement (SLA)",
+      "queues",
+      "serverless architecture",
+      "Amazon SQS",
+      "Amazon ECS Fargate"
+    ],
+    "format": 2
+  },
+  "674": {
+    "stemTh": "ทีมพัฒนาออกแบบระบบบน AWS ที่ใช้ Amazon CloudFront สำหรับ cache เนื้อหาและปกป้อง origin ทีมกังวลว่าอาจมีการโจมตี IP address ของ origin server โดยตรง แม้ origin จะถูกให้บริการผ่าน CloudFront แล้ว\nในฐานะ AWS Certified Solutions Architect Professional ตัวเลือกใดให้การปกป้อง origin ที่แข็งแกร่งที่สุด?",
+    "optionsTh": {
+      "A": "ตั้ง **AWS Lambda**@**Edge function** เพื่อตรวจว่า **traffic** ไป **Application Load Balancer** มาจาก **CloudFront**",
+      "B": "ตั้งการเข้าถึงเนื้อหาแบบส่วนตัวด้วย **CloudFront signed URL** หรือ **signed cookie**",
+      "C": "ตั้ง **CloudFront** ให้ส่ง **custom header** และตั้ง **AWS WAF rule** บน **Application Load Balancer** ของ **origin** ให้รับเฉพาะ **traffic** ที่มี **header** นั้น",
+      "D": "ตั้ง **Origin Access Identity** (**OAI**) บน **origin server** ซึ่งจะอนุญาตเฉพาะ **request** ที่มาจาก **CloudFront**"
+    },
+    "answerTh": "คำตอบ **C** — **custom header** ที่ **CloudFront** แนบทุกคำขอ และ **WAF** บน **ALB** ที่กรองเฉพาะ **header** นี้ ทำให้การเข้าถึง **origin** โดยตรงถูกบล็อก เป็นการปกป้องที่แข็งแกร่งที่สุดสำหรับ **origin** ที่เป็น **ALB**",
+    "distractorsTh": {
+      "A": "**Lambda**@**Edge** ตรวจจับได้ที่ **edge** แต่ไม่ได้บล็อกการเข้าถึง **origin** โดยตรง",
+      "B": "**signed URL** และ **cookie** ควบคุมสิทธิ์ของผู้ชม ไม่ได้ปกป้องการเข้าถึง **origin IP**",
+      "D": "**OAI** ใช้กับ **origin** ที่เป็น **S3 bucket** และไม่ใช่ **ALB** จึงใช้ไม่ได้กับกรณีนี้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Custom header** จาก **CloudFront** → ยืนยันว่ามาจาก **CloudFront**\n• **WAF** บน **ALB** → บล็อกคำขอที่ไม่มี **header**\n• **Origin** ที่ถูกโจมตีโดยตรง → ปัญหาหลัก\n• ตัวหลอก: **Lambda**@**Edge**, **signed URL**, **OAI** กับ **ALB**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ cache เนื้อหาและปกป้อง origin"
+      },
+      {
+        "term": "Origin server",
+        "meaning": "ต้นทางเนื้อหาที่ CloudFront ดึงมา"
+      },
+      {
+        "term": "Custom origin header",
+        "meaning": "header ที่ CloudFront แนบเข้าไปในคำขอ origin"
+      },
+      {
+        "term": "AWS WAF",
+        "meaning": "เว็บไฟร์วอลล์กรองคำขอ"
+      },
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7 ที่ใช้เป็น origin"
+      },
+      {
+        "term": "Lambda@Edge",
+        "meaning": "ฟังก์ชันที่รันที่ edge ของ CloudFront"
+      },
+      {
+        "term": "Signed URL / signed cookie",
+        "meaning": "สิทธิ์เข้าถึงเนื้อหาของผู้ชม"
+      },
+      {
+        "term": "Origin Access Identity (OAI)",
+        "meaning": "ตัวตนของ CloudFront สำหรับเข้าถึง S3 origin"
+      },
+      {
+        "term": "Origin IP exposure",
+        "meaning": "การเปิดเผย IP ของ origin ให้ผู้โจมตี"
+      }
+    ],
+    "overviewTh": "ปิดการเข้าถึง origin โดยตรง:\n1) CloudFront แนบ custom header ทุกคำขอ\n2) WAF บน ALB รับเฉพาะคำขอที่มี header\n3) คำขอตรงไป origin ถูกบล็อก",
+    "overviewFlow": [
+      "CloudFront แนบ header",
+      "คำขอไป ALB",
+      "WAF ตรวจ header",
+      "คำขอตรงไปถูกบล็อก"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ชม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "คำขอผ่าน CloudFront",
+                  "detail": "มี header"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Edge และ WAF",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Custom header",
+                  "detail": "แนบทุกคำขอ",
+                  "via": "header ที่แนบ"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "WAF บน ALB",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "กรองตาม header",
+                  "detail": "รับเฉพาะที่มี header",
+                  "via": "คำขอที่ผ่าน"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ALB และ origin",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Origin server",
+                  "detail": "รับเฉพาะคำขอจาก CloudFront"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFront ส่งคำขอพร้อม custom header ไป ALB",
+        "WAF รับเฉพาะคำขอที่มี header"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "ปกป้อง origin ALB จากการเข้าถึงตรง → CloudFront custom header + WAF บน ALB กรอง header (OAI ใช้กับ S3)",
+    "references": [
+      {
+        "label": "Restricting access to Application Load Balancers with CloudFront",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html"
+      },
+      {
+        "label": "AWS WAF with Application Load Balancers",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-application-load-balancer.html"
+      },
+      {
+        "label": "Restricting access to an Amazon S3 origin (OAC and OAI)",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon CloudFront",
+      "origin server IP addresses",
+      "Application Load Balancer",
+      "custom header",
+      "AWS WAF rule",
+      "Lambda@Edge",
+      "Origin Access Identity (OAI)"
+    ],
+    "format": 2
+  },
+  "675": {
+    "stemTh": "บริษัทค้าปลีกกำลังใช้แอปที่สำคัญบนหลาย EC2 instance ใน VPC ตามนโยบายบริษัท การเชื่อมต่อของ client ที่ล้มเหลวทุกครั้งกับ EC2 instance ต้องถูกบันทึก\nตัวเลือกใดคุ้มค่าที่สุดสำหรับข้อกำหนดนี้?",
+    "optionsTh": {
+      "A": "ตั้ง **VPC Flow Logs** สำหรับ **elastic network interface** ของ **instance** และตั้งกรองเฉพาะ **rejected traffic** ส่ง **Flow Logs** ไป **CloudWatch Logs**",
+      "B": "ย้าย **EC2 instance** ไป **dedicated VPC** ตั้ง **VPC Flow Logs** ด้วย **filter** บน **reject action** และส่ง **Flow Logs** ไป **CloudWatch Logs**",
+      "C": "ย้าย **EC2 instance** ไป **dedicated VPC** ตั้ง **VPC Flow Logs** ด้วย **filter** บน **reject action** และส่ง **Flow Logs** ไป **Kinesis Data Firehose** ที่ส่งข้อมูลไป **S3 bucket**",
+      "D": "ตั้ง **VPC Flow Logs** สำหรับ **elastic network interface** ของ **instance** และตั้งกรองเฉพาะ **rejected traffic** ส่ง **Flow Logs** ไป **Kinesis Data Streams** ที่ส่งข้อมูลไป **S3 bucket**"
+    },
+    "answerTh": "คำตอบ **A** — **VPC Flow Logs** กรองเฉพาะ **traffic** ที่ถูกปฏิเสธ และส่งไป **CloudWatch Logs** ได้โดยตรง ไม่ต้องย้าย **VPC** และไม่ต้องมี **pipeline** เพิ่ม จึงคุ้มค่าที่สุด",
+    "distractorsTh": {
+      "B": "การย้าย **VPC** ไม่จำเป็นและเพิ่มความเสี่ยงและค่าใช้จ่าย",
+      "C": "การย้าย **VPC** และ **Firehose** เพิ่มค่าใช้จ่ายและองค์ประกอบโดยไม่จำเป็น",
+      "D": "**Kinesis Data Streams** ต้องจัดการ **shard** และ **pipeline** เพิ่ม ทั้งที่ **CloudWatch Logs** เพียงพอ"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC Flow Logs** (**rejected**) → บันทึกการเชื่อมต่อที่ถูกปฏิเสธ\n• **CloudWatch Logs** → ปลายทาง **managed** ที่คุ้มค่า\n• การย้าย **VPC** → ไม่จำเป็น\n• ตัวหลอก: **dedicated VPC**, **Firehose**, **Kinesis Data Streams**",
+    "sourceGlossaryTh": [
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "บันทึก metadata ของ traffic ใน network interface"
+      },
+      {
+        "term": "Rejected traffic",
+        "meaning": "traffic ที่ถูก security group หรือ NACL ปฏิเสธ"
+      },
+      {
+        "term": "Elastic network interface (ENI)",
+        "meaning": "network interface ของ EC2"
+      },
+      {
+        "term": "Amazon CloudWatch Logs",
+        "meaning": "ที่เก็บและค้น log"
+      },
+      {
+        "term": "Dedicated VPC",
+        "meaning": "VPC แยกเฉพาะ"
+      },
+      {
+        "term": "Kinesis Data Firehose",
+        "meaning": "บริการส่งข้อมูลไปยัง S3"
+      },
+      {
+        "term": "Kinesis Data Streams",
+        "meaning": "บริการสตรีมที่ต้องจัดการ shard"
+      },
+      {
+        "term": "Failed connection logging",
+        "meaning": "การบันทึกการเชื่อมต่อที่ล้มเหลว"
+      },
+      {
+        "term": "Cost-effective logging",
+        "meaning": "การ log ที่คุ้มค่า"
+      }
+    ],
+    "overviewTh": "บันทึกการเชื่อมต่อที่ล้มเหลว:\n1) เปิด VPC Flow Logs บน ENI ของ instance\n2) กรองเฉพาะ REJECT\n3) ส่งไป CloudWatch Logs",
+    "overviewFlow": [
+      "Flow Logs บน ENI",
+      "กรอง REJECT",
+      "ส่งไป CloudWatch Logs"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Traffic",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Client",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "การเชื่อมต่อที่ล้มเหลว",
+                  "detail": "ถูกปฏิเสธ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · บันทึก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC Flow Logs",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Flow Logs ของ ENI",
+                  "detail": "กรอง rejected",
+                  "via": "record REJECT"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "CloudWatch Logs",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Log group",
+                  "detail": "เก็บ record ที่ถูกปฏิเสธ"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Flow Logs บันทึกการเชื่อมต่อที่ถูกปฏิเสธ",
+        "ส่ง record ไป CloudWatch Logs"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "บันทึกเฉพาะการเชื่อมต่อที่ล้มเหลวถูกที่สุด → VPC Flow Logs (filter REJECT) ไป CloudWatch Logs",
+    "references": [
+      {
+        "label": "Logging IP traffic using VPC Flow Logs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
+      },
+      {
+        "label": "VPC Flow Log records",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-log-records.html"
+      },
+      {
+        "label": "Publish flow logs to CloudWatch Logs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-cwl.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "EC2 instances",
+      "VPC",
+      "failed client connections",
+      "logged",
+      "cost-effective"
+    ],
+    "format": 2
+  },
+  "676": {
+    "stemTh": "แอปโมบายที่มีการอัปโหลดและเก็บวิดีโอเปิดตัวเมื่อไม่กี่สัปดาห์ก่อน ใช้ Amazon S3 เก็บวิดีโอขนาดสูงสุด 10 GB ต่อไฟล์ bucket อยู่ใน Region Virginia (us-east-1) แอปกำลังได้รับความนิยมในเมือง Melbourne และ Sydney ประเทศออสเตรเลีย ผู้ใช้ในเมืองเหล่านั้นบ่นว่าอัปโหลดช้าและเกิด timeout บ่อย\nตัวเลือกใดช่วยเร่งการอัปโหลดและยกระดับประสบการณ์ผู้ใช้?",
+    "optionsTh": {
+      "A": "อัปโหลดวิดีโอด้วยฟีเจอร์ **multipart upload** และตั้งให้แอปใช้ **S3 Transfer Acceleration endpoint** เพื่อเพิ่มประสิทธิภาพการอัปโหลดและปรับการ **multipart upload**",
+      "B": "อัปโหลดวิดีโอด้วย **multipart upload** และตั้ง **CloudFront distribution** ที่มี **S3 bucket** เป็น **origin** เพื่อลด **latency**",
+      "C": "ขยายโครงสร้างพื้นฐานด้วย **AWS Outposts** บน **edge location** ของ **AWS Region** ที่มีผู้ใช้จำนวนมาก และเก็บข้อมูลของ **S3 bucket** บน **outposts**",
+      "D": "ตั้ง **S3 bucket** ในทุก **Region** ที่มีผู้ใช้จำนวนมาก ใช้ **S3 replication** ซิงก์ **bucket** ทั้งหมด และให้บริการวิดีโอด้วย **latency** ต่ำที่สุด"
+    },
+    "answerTh": "คำตอบ **A** — **S3 Transfer Acceleration** ส่งการอัปโหลดผ่าน **edge** ใกล้ผู้ใช้เข้าสู่ **backbone** ของ **AWS** และ **multipart upload** แบ่งไฟล์ 10 **GB** เป็นชิ้นที่อัปโหลดขนานและลองใหม่เป็นชิ้นได้ จึงแก้ปัญหาอัปโหลดช้าและ **timeout**",
+    "distractorsTh": {
+      "B": "**CloudFront** เน้นการส่งเนื้อหาที่ดาวน์โหลด ไม่ได้เร่งการอัปโหลดไฟล์ขนาดใหญ่โดยตรง",
+      "C": "**Outposts** เป็นโครงสร้างพื้นฐานที่ต้องติดตั้งและมีค่าใช้จ่ายสูงกว่ามาก",
+      "D": "**bucket** หลาย **Region** กับ **replication** เพิ่มค่าใช้จ่ายและความซับซ้อน และไม่ได้เร่งการอัปโหลดจากผู้ใช้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **S3 Transfer Acceleration** → อัปโหลดผ่าน **edge** ของ **AWS**\n• **Multipart upload** → อัปโหลดชิ้นขนานและลองใหม่ได้\n• **Latency** ระยะไกล → ปัญหาหลัก\n• ตัวหลอก: **CloudFront** สำหรับอัปโหลด, **Outposts**, **replication** หลาย **Region**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 Transfer Acceleration",
+        "meaning": "การอัปโหลดผ่าน edge ของ AWS"
+      },
+      {
+        "term": "Multipart upload",
+        "meaning": "การแบ่ง object เป็นชิ้นอัปโหลดขนาน"
+      },
+      {
+        "term": "AWS edge location",
+        "meaning": "จุดกระจาย AWS ใกล้ผู้ใช้"
+      },
+      {
+        "term": "AWS Outposts",
+        "meaning": "โครงสร้างพื้นฐาน AWS ที่ติดตั้งในสถานที่ลูกค้า"
+      },
+      {
+        "term": "S3 replication",
+        "meaning": "การคัดลอก object ระหว่าง bucket"
+      },
+      {
+        "term": "Upload timeout",
+        "meaning": "การอัปโหลดหมดเวลาก่อนเสร็จ"
+      },
+      {
+        "term": "Large object",
+        "meaning": "object ขนาดใหญ่ เช่นวิดีโอ 10 GB"
+      },
+      {
+        "term": "Regional latency",
+        "meaning": "ความหน่วงระยะไกลระหว่างผู้ใช้กับ Region"
+      },
+      {
+        "term": "AWS backbone",
+        "meaning": "เครือข่ายหลักของ AWS"
+      }
+    ],
+    "overviewTh": "เร่งการอัปโหลดวิดีโอจากออสเตรเลีย:\n1) เปิด Transfer Acceleration บน bucket\n2) แอปใช้ accelerate endpoint\n3) multipart upload ส่งชิ้นขนาน",
+    "overviewFlow": [
+      "แอปใช้ accelerate endpoint",
+      "อัปโหลดผ่าน edge ใกล้",
+      "multipart upload ขนาน",
+      "ไปถึง bucket ใน us-east-1"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Melbourne และ Sydney",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "แอปมือถือ",
+                  "detail": "อัปโหลดวิดีโอ 10 GB"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การอัปโหลด",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Transfer Acceleration",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Edge location ใกล้ผู้ใช้",
+                  "detail": "เข้า backbone ของ AWS",
+                  "via": "ชิ้นอัปโหลด"
+                },
+                {
+                  "title": "Multipart upload",
+                  "detail": "ส่งชิ้นขนาน",
+                  "via": "ชิ้นไฟล์"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ปลายทาง",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Bucket ใน us-east-1",
+                  "detail": "รับวิดีโอ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "ชิ้นวิดีโอวิ่งผ่าน edge เข้า backbone",
+        "ชิ้นถูกรวมเป็น object ใน bucket"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "อัปโหลดวิดีโอใหญ่จากระยะไกลให้เร็ว → S3 Transfer Acceleration + multipart upload",
+    "references": [
+      {
+        "label": "Amazon S3 Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+      },
+      {
+        "label": "Uploading an object using multipart upload",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+      },
+      {
+        "label": "Getting started with Transfer Acceleration",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration-getting-started.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon S3",
+      "10 GB",
+      "Virginia (us-east-1)",
+      "Melbourne",
+      "Sydney",
+      "multipart uploads",
+      "S3 Transfer Acceleration"
+    ],
+    "format": 2
+  },
+  "677": {
+    "stemTh": "สถาปนิกที่บริษัทค้าปลีกตั้ง workflow นำข้อมูล clickstream เข้า raw zone ของ S3 data lake สถาปนิกต้องการรัน SQL data sanity check บน raw zone\nบริการ AWS ใดที่คุ้มค่าและดูแลง่ายที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ **Athena** รัน **SQL analytics** กับข้อมูลใน **S3**",
+      "B": "โหลดข้อมูล **raw zone** ที่เพิ่มขึ้นเข้า **EMR Spark cluster** ทุกชั่วโมงและใช้ **SparkSQL** รัน **sanity check**",
+      "C": "โหลดข้อมูล **raw zone** ที่เพิ่มขึ้นเข้า **RDS** ทุกชั่วโมงและรัน **sanity check**",
+      "D": "โหลดข้อมูล **raw zone** ที่เพิ่มขึ้นเข้า **Redshift** ทุกชั่วโมงและรัน **sanity check**"
+    },
+    "answerTh": "คำตอบ **A** — **Athena query** ข้อมูลใน **S3** ตรงๆ ด้วย **SQL** ไม่ต้องโหลด ไม่ต้องมี **cluster** และคิดค่าตามที่สแกน จึงคุ้มค่าและดูแลน้อยที่สุดสำหรับการตรวจข้อมูล",
+    "distractorsTh": {
+      "B": "**EMR cluster** ต้องรันและดูแลเอง และต้องโหลดข้อมูลก่อน",
+      "C": "**RDS** ต้องโหลดข้อมูลทุกชั่วโมงและไม่ได้ออกแบบมาสำหรับ **raw data** ขนาดใหญ่",
+      "D": "**Redshift** ต้องมี **cluster** และการโหลดข้อมูล ทำให้ค่าใช้จ่ายสูงและดูแลมากกว่า"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Athena** บน **S3** → **SQL** โดยไม่โหลดและไม่มี **cluster**\n• **EMR** / **RDS** / **Redshift** → ต้องโหลดและดูแล\n• **Raw zone** → ข้อมูลต้นทางบน **S3**\n• ตัวหลอก: **EMR**, **RDS**, **Redshift**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Athena",
+        "meaning": "บริการ query ข้อมูลบน S3 ด้วย SQL แบบ serverless"
+      },
+      {
+        "term": "Data lake raw zone",
+        "meaning": "ชั้นข้อมูลต้นทางที่ยังไม่แปลง"
+      },
+      {
+        "term": "Clickstream data",
+        "meaning": "ข้อมูลการคลิกและการใช้งานของผู้ใช้"
+      },
+      {
+        "term": "Data sanity check",
+        "meaning": "การตรวจความถูกต้องของข้อมูล"
+      },
+      {
+        "term": "Amazon EMR",
+        "meaning": "cluster สำหรับ big data"
+      },
+      {
+        "term": "Amazon RDS",
+        "meaning": "ฐานข้อมูลเชิงสัมพันธ์แบบ managed"
+      },
+      {
+        "term": "Amazon Redshift",
+        "meaning": "data warehouse"
+      },
+      {
+        "term": "Serverless query",
+        "meaning": "การ query ที่ไม่ต้องมี server"
+      },
+      {
+        "term": "Pay-per-query",
+        "meaning": "การคิดค่าตามปริมาณข้อมูลที่สแกน"
+      }
+    ],
+    "overviewTh": "ตรวจ raw zone โดยไม่โหลด:\n1) ข้อมูลอยู่บน S3 raw zone\n2) Athena query ด้วย SQL\n3) จ่ายตามที่สแกน",
+    "overviewFlow": [
+      "ข้อมูลอยู่บน S3",
+      "Athena query SQL",
+      "ผลตรวจ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ข้อมูล",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Raw zone บน S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Clickstream ดิบ",
+                  "detail": "ข้อมูลเพิ่มทุกชั่วโมง"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Query",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon Athena",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "SQL sanity check",
+                  "detail": "query บน S3 โดยตรง",
+                  "via": "SQL query"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ผลตรวจ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "รายงานความถูกต้อง",
+                  "detail": "ใช้ตรวจ raw zone"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "Athena อ่านข้อมูลดิบบน S3",
+        "ผลตรวจถูกส่งกลับ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "SQL ตรวจข้อมูลบน S3 โดยไม่โหลดและไม่มี cluster → Athena",
+    "references": [
+      {
+        "label": "What is Amazon Athena?",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+      },
+      {
+        "label": "Athena pricing and data scanned",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html"
+      },
+      {
+        "label": "Querying data in Amazon S3 with Athena",
+        "url": "https://docs.aws.amazon.com/athena/latest/ug/querying.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "clickstream data",
+      "raw zone",
+      "S3 data lake",
+      "SQL-based data sanity checks",
+      "Athena"
+    ],
+    "format": 2
+  },
+  "678": {
+    "stemTh": "บริษัทมีหลาย AWS account สำหรับหน่วยธุรกิจต่างๆ ตามนโยบาย developer ต้องมีสิทธิ์จำกัดเฉพาะบาง Region (Core Regions) การจำกัดนี้เดิมทำด้วย custom code บริษัทต้องการใช้บริการ AWS เพื่อทำให้การจำกัดนี้ และยกเลิก custom application\nตัวเลือกใดดีที่สุดที่ตั้งค่าและดูแลง่าย?",
+    "optionsTh": {
+      "A": "สร้าง **IAM group** สำหรับผู้ใช้ใน **Core** และ **Non-Core Regions** และแนบ **IAM policy** ที่เหมาะสมเพื่อจำกัดการเข้าถึงของแต่ละ **group**",
+      "B": "เปิด **AWS Organizations** และแนบ **AWS account** ของทุกหน่วยธุรกิจ สร้าง **Service Control Policy** ที่ปฏิเสธการเข้าถึง **Non-Core Regions** และแนบ **policy** กับ **root OU**",
+      "C": "ตั้ง **AWS Single Sign-On** และแนบ **AWS account** ของทุกหน่วยธุรกิจ สร้าง **permission set** ที่จำกัดการเข้าถึง **Non-Core Regions** และสร้าง **IAM user** และ **group** ในแต่ละ **account**",
+      "D": "ใช้ **Permissions boundary** กับ **IAM user** ใน **Non-Core Regions** เพื่อจำกัดการเข้าถึง **Core Regions** และใช้ **AWS managed policy** สร้าง **permissions boundary**"
+    },
+    "answerTh": "คำตอบ **B** — **SCP** ที่ **deny Non-Core Regions** แนบกับ **root OU** ของ **organization** ทำให้ทุก **account** ภายใต้องค์กรถูกจำกัดโดยไม่ต้องเขียนโค้ดหรือตั้งค่าแยกทีละ **account**",
+    "distractorsTh": {
+      "A": "**IAM group** ต้องตั้งค่าในทุก **account** และดูแลยากเมื่อมี **account** เพิ่ม",
+      "C": "**SSO permission set** ยังต้องตั้งค่าแยกและไม่ได้บังคับการจำกัดจากส่วนกลางเท่า **SCP**",
+      "D": "**permissions boundary** ควบคุมที่ระดับ **principal** และไม่ได้สร้างการจำกัดทั้งองค์กรจากจุดเดียว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** ที่ **root OU** → จำกัดทุก **account**\n• **Core** / **Non-Core Regions** → เงื่อนไขการจำกัด\n• **Custom code** → จะยกเลิก\n• ตัวหลอก: **IAM group** ต่อ **account**, **SSO permission set**, **permissions boundary**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดการหลาย account"
+      },
+      {
+        "term": "Service Control Policy (SCP)",
+        "meaning": "เพดานสิทธิ์ที่บังคับทั้ง account หรือ OU"
+      },
+      {
+        "term": "Organizational Unit (OU)",
+        "meaning": "กลุ่ม account ที่แนบ policy ได้"
+      },
+      {
+        "term": "Root OU",
+        "meaning": "OU ระดับสูงสุดที่ครอบคลุมทุก account"
+      },
+      {
+        "term": "AWS Region",
+        "meaning": "พื้นที่ทางภูมิศาสตร์ของ AWS"
+      },
+      {
+        "term": "AWS Single Sign-On (SSO)",
+        "meaning": "บริการยืนยันตัวตนและกำหนด permission set"
+      },
+      {
+        "term": "Permissions boundary",
+        "meaning": "ขอบเขตสิทธิ์สูงสุดของ IAM principal"
+      },
+      {
+        "term": "IAM group",
+        "meaning": "กลุ่มผู้ใช้ IAM ในแต่ละ account"
+      },
+      {
+        "term": "Core Regions",
+        "meaning": "Region ที่อนุญาตให้ developer ใช้"
+      }
+    ],
+    "overviewTh": "จำกัด Region ทั้งองค์กร:\n1) เปิด AWS Organizations\n2) สร้าง SCP deny Non-Core Regions\n3) แนบ SCP กับ root OU",
+    "overviewFlow": [
+      "เปิด Organizations",
+      "สร้าง SCP deny Non-Core",
+      "แนบที่ root OU",
+      "ทุก account ถูกจำกัด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Organization",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Organizations",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Root OU",
+                  "detail": "แนบ SCP"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การควบคุม",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "SCP",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Deny Non-Core Regions",
+                  "detail": "ปฏิเสธการใช้งาน",
+                  "via": "นโยบาย deny"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Accounts",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "AWS accounts ของหน่วยธุรกิจ",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ทุก account ได้รับ SCP",
+                  "detail": "ใช้ได้เฉพาะ Core Regions"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SCP แนบที่ root OU",
+        "ทุก account ภายใต้ OU ถูกจำกัดโดย SCP"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "จำกัด Region ข้ามหลาย account โดยไม่ใช้โค้ด → AWS Organizations + SCP deny Non-Core Regions แนบ root OU",
+    "references": [
+      {
+        "label": "Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      },
+      {
+        "label": "Example SCPs: deny access to AWS based on the requested Region",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+      },
+      {
+        "label": "AWS Organizations user guide",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS accounts",
+      "business units",
+      "Core Regions",
+      "custom code",
+      "AWS Organizations",
+      "Service Control Policy",
+      "root OU"
+    ],
+    "format": 2
+  },
+  "679": {
+    "stemTh": "เว็บแอปรันบนกลุ่ม EC2 instance ที่ตั้งเป็น Auto Scaling group (ASG) ที่อยู่หลัง Elastic Load Balancer เพื่อเพิ่มประสิทธิภาพ มีการสร้าง AMI ใหม่และตั้ง ASG ให้ใช้ AMI นี้ หลัง deploy ใน production ผู้ใช้บ่นว่าฟังก์ชันการทำงานของแอปผิดปกติ การตรวจสอบ ELB พบว่า instance ทุกตัว healthy และทำงานตามที่คาด\nตัวเลือกใดควรแนะนำเพื่อแก้ปัญหาและทำให้การ deploy ครั้งต่อไปสำเร็จ?",
+    "optionsTh": {
+      "A": "สร้าง **launch configuration** ใหม่ที่ใช้ **AMI** ใหม่ เพิ่มขนาด **ASG** เป็นสองเท่าให้ **instance** ใหม่ **healthy** แล้วลดกลับไปขนาดเดิม ถ้า **instance** ใหม่ทำงานไม่ถูกต้อง ให้เชื่อม **ASG** กลับไปยัง **launch configuration** เดิม",
+      "B": "ตั้ง **ASG** ให้มีความจุสูงสุดเป็น 3 เท่าของขนาดที่ต้องการจริง เพื่อให้ **ASG** ยกเลิก **instance** ที่ **unhealthy** และเปิดใหม่อย่างรวดเร็ว",
+      "C": "ตั้ง **ASG** ให้ใช้ **ELB health check** แทน **EC2 status check**",
+      "D": "ตั้ง **ASG** ให้ใช้หลาย **Availability Zone** เมื่อ **instance** ไม่ **healthy ASG** จะรักษาความจุที่ต้องการโดยกระจาย **instance** ไปยัง **AZ** เหล่านี้"
+    },
+    "answerTh": "คำตอบ **A** — การ **deploy** แบบ **blue/green** ด้วยการเพิ่มกลุ่มใหม่ที่ใช้ **AMI** ใหม่ ตรวจว่าทำงานถูกต้องแล้วจึงลดกลุ่มเดิม และมี **rollback** กลับ **launch configuration** เดิมได้ทันที ป้องกันการพังซ้ำ",
+    "distractorsTh": {
+      "B": "ความจุสูงสุดที่เกินจำเป็นสิ้นเปลืองทรัพยากรและไม่ได้ตรวจความถูกต้องของแอป",
+      "C": "**ELB health check** ยืนยันว่า **instance** ตอบสนอง แต่ไม่ได้ตรวจฟังก์ชันที่ผิดปกติของแอป",
+      "D": "หลาย **AZ** ช่วยความพร้อมใช้งาน แต่ไม่ได้ป้องกันปัญหาฟังก์ชันของ **AMI** ใหม่"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Blue/green deploy** ด้วย **ASG** → ตรวจก่อนลด\n• **Rollback** → กลับ **launch configuration** เดิม\n• **ELB health check** → ไม่จับบั๊กฟังก์ชัน\n• ตัวหลอก: **max capacity** 3 เท่า, **ELB health check**, หลาย **AZ**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Machine Image (AMI)",
+        "meaning": "image สำหรับเปิด EC2"
+      },
+      {
+        "term": "Launch configuration",
+        "meaning": "แม่แบบการเปิด instance ของ ASG"
+      },
+      {
+        "term": "Auto Scaling group (ASG)",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Blue/green deployment",
+        "meaning": "การมีสองกลุ่มและสลับไปยังกลุ่มใหม่"
+      },
+      {
+        "term": "ELB health check",
+        "meaning": "การตรวจสุขภาพ instance จาก load balancer"
+      },
+      {
+        "term": "EC2 status check",
+        "meaning": "การตรวจสถานะระดับ EC2"
+      },
+      {
+        "term": "Rollback",
+        "meaning": "การย้อนกลับไปเวอร์ชันเดิม"
+      },
+      {
+        "term": "Functional regression",
+        "meaning": "การที่ฟังก์ชันผิดปกติหลังการเปลี่ยนแปลง"
+      },
+      {
+        "term": "Availability Zone",
+        "meaning": "data center แยกใน Region"
+      }
+    ],
+    "overviewTh": "deploy AMI ใหม่อย่างปลอดภัย:\n1) เพิ่มกลุ่มใหม่ด้วย AMI ใหม่\n2) ตรวจฟังก์ชันของ instance ใหม่\n3) ลดกลุ่มเดิมหรือ rollback",
+    "overviewFlow": [
+      "สร้างกลุ่มใหม่ด้วย AMI ใหม่",
+      "ตรวจฟังก์ชัน",
+      "ลดกลุ่มเดิมถ้าผ่าน",
+      "rollback ถ้าไม่ผ่าน"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Image",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AMI ใหม่",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Image ที่มีบั๊ก",
+                  "detail": "ทำให้ฟังก์ชันผิดปกติ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ASG",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ASG ใหม่และเดิม",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "กลุ่มใหม่ที่ใช้ AMI ใหม่",
+                  "detail": "ตรวจฟังก์ชัน",
+                  "via": "instance ใหม่"
+                },
+                {
+                  "title": "Launch configuration เดิม",
+                  "detail": "rollback",
+                  "via": "ค่าสำรอง"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ELB และผู้ใช้",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รับ traffic หลังตรวจผ่าน",
+                  "detail": "ไม่มีฟังก์ชันผิด"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "กลุ่มใหม่ถูกตรวจก่อนรับ traffic",
+        "rollback กลับ launch configuration เดิมเมื่อจำเป็น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "deploy AMI ใหม่ให้ปลอดภัย → ขยายกลุ่มด้วย AMI ใหม่ ตรวจก่อนลดกลุ่มเดิม และมี rollback (ELB health check จับบั๊กฟังก์ชันไม่ได้)",
+    "references": [
+      {
+        "label": "Amazon EC2 Auto Scaling launch configurations",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/launch-configurations.html"
+      },
+      {
+        "label": "Health checks for Auto Scaling instances",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html"
+      },
+      {
+        "label": "Blue/green deployments on AWS",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/bluegreen-deployments.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Auto Scaling group",
+      "Amazon Machine Image (AMI)",
+      "Elastic Load Balancer",
+      "aberrations in the expected application functionality",
+      "healthy",
+      "ELB health checks"
+    ],
+    "format": 2
+  }
+}

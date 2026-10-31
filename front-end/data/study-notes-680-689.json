@@ -1,0 +1,1509 @@
+{
+  "680": {
+    "stemTh": "บริษัท e-commerce รันเว็บไซต์หลักบนเซิร์ฟเวอร์ Linux on-premises เมื่อเร็วๆ นี้เว็บล่มหลังประกาศส่วนลดขนาดใหญ่ ส่วนเว็บ tier อยู่หลัง Elastic Load Balancer และ database tier เป็น RDS MySQL บริษัทจะทำส่วนลดหนักในฤดูกาลวันหยุด จึงต้องการโซลูชันที่หลีกเลี่ยงการล่มซ้ำและเพิ่มความสามารถรับ traffic spike ได้อย่างรวดเร็ว\nตัวเลือกใดเหมาะที่สุด?",
+    "optionsTh": {
+      "A": "สร้าง **S3 bucket** และตั้งเป็นเว็บ **hosting** ย้าย **DNS** ไป **Route** 53 และใช้ **Route** 53 **DNS failover** ไปยังเว็บที่โฮสต์บน **S3**",
+      "B": "ย้ายแอปด้วย **Lift and Shift** ไป **AWS Elastic Beanstalk** เพื่อเพิ่มความสามารถขยายโดยไม่มี **downtime** ของระบบเดิม",
+      "C": "เปลี่ยนสถาปัตยกรรมแอปให้ใช้ **Docker container** และ **deploy** ใหม่บน **AWS** ด้วย **ECS**",
+      "D": "สร้าง **CloudFront distribution** และตั้งให้ **cache object** จาก **custom origin** ซึ่งจะลดภาระ **traffic** ที่เซิร์ฟเวอร์ **on-premises** และปรับ **TTL** ของ **cache behavior** ให้เหมาะกับความต้องการ"
+    },
+    "answerTh": "คำตอบ **D** — **CloudFront** ที่ **cache** ออบเจ็กต์จาก **origin on-premises** ลด **traffic** ที่เข้าเซิร์ฟเวอร์ได้ทันทีและสเกลทั่วโลก การปรับ **TTL** ช่วย **cache** เนื้อหาที่ได้รับความนิยมให้นานขึ้น จึงรับ **traffic spike** ได้เร็วโดยไม่ต้องย้ายระบบทั้งหมด",
+    "distractorsTh": {
+      "A": "หน้า **S3** แบบ **static** ไม่ได้รองรับการทำงานของร้าน และ **failover** ไปหน้าไม่ได้ทำให้ขายของได้",
+      "B": "**Elastic Beanstalk** ต้องการการย้ายระบบซึ่งใช้เวลามากกว่าที่มี และไม่ได้เร่งการรับ **traffic** ชั่วคราว",
+      "C": "การเปลี่ยนเป็นคอนเทนเนอร์ต้องปรับสถาปัตยกรรมและใช้เวลามากกว่าการ **ramp-up** อย่างรวดเร็ว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudFront** + **custom origin** → ลด **traffic** เข้าเซิร์ฟเวอร์\n• **TTL** → ควบคุมระยะเวลา **cache**\n• **Traffic spike** → ปัญหาหลัก\n• ตัวหลอก: **S3 failover**, **Beanstalk**, **ECS rewrite**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่ cache เนื้อหาใกล้ผู้ใช้"
+      },
+      {
+        "term": "Custom origin",
+        "meaning": "origin ที่ไม่ใช่ S3 เช่นเซิร์ฟเวอร์ on-premises"
+      },
+      {
+        "term": "Time To Live (TTL)",
+        "meaning": "ระยะเวลาที่ cache เก็บเนื้อหา"
+      },
+      {
+        "term": "Cache behavior",
+        "meaning": "กฎ cache ของ CloudFront ตาม path"
+      },
+      {
+        "term": "Traffic spike",
+        "meaning": "โหลดที่พุ่งขึ้นฉับพลัน"
+      },
+      {
+        "term": "Origin offload",
+        "meaning": "การลดภาระที่ origin ด้วย cache"
+      },
+      {
+        "term": "Elastic Load Balancer",
+        "meaning": "บริการกระจาย traffic"
+      },
+      {
+        "term": "Amazon Route 53 DNS failover",
+        "meaning": "การสลับ DNS ไป endpoint สำรอง"
+      },
+      {
+        "term": "Static website hosting",
+        "meaning": "การโฮสต์เว็บ static บน S3"
+      }
+    ],
+    "overviewTh": "รับ spike ด้วย CloudFront:\n1) CloudFront cache จาก origin on-premises\n2) ลด traffic เข้าเซิร์ฟเวอร์\n3) ปรับ TTL ให้เนื้อหายอดนิยม cache นานขึ้น",
+    "overviewFlow": [
+      "CloudFront รับ traffic จากผู้ใช้",
+      "cache เนื้อหาที่นิยม",
+      "origin on-premises รับน้อยลง",
+      "TTL ปรับตามความต้องการ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้า",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "traffic สูงช่วงลดราคา",
+                  "detail": "เกิด spike"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · CloudFront",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront distribution",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Cache object",
+                  "detail": "ลด traffic เข้า origin",
+                  "via": "object ที่ cache"
+                },
+                {
+                  "title": "TTL",
+                  "detail": "กำหนดระยะเวลา cache",
+                  "via": "ค่า TTL"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Origin",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "On-premises",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เซิร์ฟเวอร์ Linux และ RDS",
+                  "detail": "รับ traffic ที่เหลือ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "CloudFront ตอบจาก cache",
+        "เฉพาะ cache miss ส่งไป origin on-premises"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "รับ traffic spike เร็วโดยไม่ย้ายระบบทั้งหมด → CloudFront cache จาก origin + ปรับ TTL (ไม่ใช่ static S3 failover)",
+    "references": [
+      {
+        "label": "Amazon CloudFront with a custom origin",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html"
+      },
+      {
+        "label": "Managing how long content stays in the cache (TTL)",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html"
+      },
+      {
+        "label": "Amazon CloudFront developer guide",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "on-premises Linux servers",
+      "Elastic Load Balancer",
+      "RDS MYSQL database",
+      "huge discounts",
+      "holiday sales",
+      "Amazon CloudFront",
+      "custom origin",
+      "Time To Live (TTL)"
+    ],
+    "format": 2
+  },
+  "681": {
+    "stemTh": "solutions architect ของบริษัทค้าปลีกตั้ง private hosted zone ใน Route 53 และต้องตั้ง health check ให้ record set ใน private hosted zone ที่เชื่อมกับ EC2 instance\nจะสร้างโซลูชันนี้อย่างไร?",
+    "optionsTh": {
+      "A": "ตั้ง **CloudWatch metric** ที่ตรวจสถานะ **EC2 StatusCheckFailed** เพิ่ม **alarm** บน **metric** นั้น แล้วตั้ง **health check** ของ **Route** 53 ที่ติดตามสถานะของ **alarm**",
+      "B": "ตั้ง **Route** 53 **health check** ที่ติดตาม **SNS topic** ซึ่งแจ้ง **CloudWatch alarm** เมื่อ **EC2 StatusCheckFailed** ล้มเหลว",
+      "C": "ตั้ง **Route** 53 **health check** ไปยัง **private IP** ของ **instance** ภายใน **VPC** ที่ต้องการตรวจ",
+      "D": "ตั้ง **CloudWatch metric** ที่ตรวจ **EC2 StatusCheckFailed** แล้วตั้ง **health check** ที่ติดตามสถานะของ **metric** นั้น"
+    },
+    "answerTh": "คำตอบ **A** — **Route** 53 **health check** ทำงานผ่าน **CloudWatch alarm** ได้ เมื่อ **alarm** ตรวจ **StatusCheckFailed** จึงสะท้อนสถานะ **instance** เข้ามาใน **health check** สำหรับ **record** ใน **private zone**",
+    "distractorsTh": {
+      "B": "**SNS** ไม่ได้เป็น **target** ของ **Route** 53 **health check** และ **alarm** ไม่ได้ถูกผูกผ่าน **topic** ในลักษณะนี้",
+      "C": "**Route** 53 **public health checker** เข้าถึง **private IP** ใน **VPC** ไม่ได้",
+      "D": "**health check** ต้องผูกกับ **alarm** ไม่ใช่ **metric** โดยตรง จึงตั้งค่านี้ไม่ได้"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **StatusCheckFailed** → **metric** สุขภาพของ **EC2**\n• **CloudWatch alarm** → เกณฑ์ที่เปลี่ยนสถานะ\n• **Route** 53 **health check** ผ่าน **alarm** → ใช้กับ **private zone**\n• ตัวหลอก: **private IP**, **SNS**, **metric** โดยตรง",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Route 53 private hosted zone",
+        "meaning": "โซน DNS ที่ใช้ภายใน VPC"
+      },
+      {
+        "term": "Route 53 health check",
+        "meaning": "การตรวจสุขภาพที่ใช้กับ failover"
+      },
+      {
+        "term": "CloudWatch metric",
+        "meaning": "ค่าวัดสถานะที่ CloudWatch เก็บ"
+      },
+      {
+        "term": "StatusCheckFailed",
+        "meaning": "metric ที่ EC2 รายงานการตรวจสถานะล้มเหลว"
+      },
+      {
+        "term": "CloudWatch alarm",
+        "meaning": "การแจ้งเตือนเมื่อ metric ผ่านเกณฑ์"
+      },
+      {
+        "term": "Health check on alarm state",
+        "meaning": "health check ที่อ่านสถานะ alarm"
+      },
+      {
+        "term": "EC2 instance",
+        "meaning": "เครื่องเสมือนที่ตรวจสถานะ"
+      },
+      {
+        "term": "Private IP",
+        "meaning": "IP ภายใน VPC ที่ไม่สาธารณะ"
+      },
+      {
+        "term": "Record set",
+        "meaning": "ระเบียน DNS ใน hosted zone"
+      }
+    ],
+    "overviewTh": "health check ของ record ใน private zone:\n1) CloudWatch เก็บ StatusCheckFailed\n2) alarm เปลี่ยนสถานะเมื่อล้มเหลว\n3) Route 53 health check อ่านสถานะ alarm",
+    "overviewFlow": [
+      "EC2 รายงาน StatusCheckFailed",
+      "alarm เปลี่ยนสถานะ",
+      "health check อ่านสถานะ alarm",
+      "Route 53 หลีกเลี่ยง record ที่ล้มเหลว"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · EC2",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 instance",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "StatusCheckFailed",
+                  "detail": "metric สุขภาพ"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การแจ้ง",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudWatch",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Alarm",
+                  "detail": "เปลี่ยนสถานะเมื่อล้มเหลว",
+                  "via": "สถานะ alarm"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Route 53",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Route 53",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Health check",
+                  "detail": "อ่านสถานะ alarm",
+                  "via": "ผล health check"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "metric ถูกประเมินเป็น alarm",
+        "health check อ่าน alarm และอัปเดต DNS"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "health check ของ record ใน private zone → CloudWatch alarm บน StatusCheckFailed แล้วให้ Route 53 health check อ่าน alarm",
+    "references": [
+      {
+        "label": "Route 53 health checks that monitor CloudWatch alarms",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html#dns-failover-determining-health-of-endpoints-cloudwatch-alarm"
+      },
+      {
+        "label": "Working with private hosted zones",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-private.html"
+      },
+      {
+        "label": "EC2 status checks",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/monitoring-system-instance-status-check.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "private hosted zone",
+      "Route 53",
+      "health checks",
+      "record sets",
+      "EC2 instances",
+      "StatusCheckFailed",
+      "CloudWatch alarm"
+    ],
+    "format": 2
+  },
+  "682": {
+    "stemTh": "บริษัทมีสาม VPC คือ A, B และ C โดย VPC A และ C ถูก peer กับ VPC B ช่วง IP คือ VPC A 10.1.0.0/16, VPC B 192.168.0.0/16 และ VPC C 10.1.0.0/16 instance a-1 ใน A มี IP 10.1.0.10 และ c-1 ใน C มี IP 10.1.0.10 ส่วน b-1 และ b-2 ใน B มี IP 192.168.2.10 และ 192.168.2.20 ทั้งสองอยู่ใน subnet 192.168.2.0/24\nทีมเครือข่ายกำหนดให้ b-1 ต้องคุยกับ a-1 และ b-2 ต้องคุยกับ c-1 แต่พบว่า b-1 และ b-2 คุยได้เฉพาะกับ a-1 แทนที่จะให้ b-1 คุยกับ a-1 และ b-2 คุยกับ c-1",
+    "optionsTh": {
+      "A": "ยกเลิก **subnet** เดิมใน **VPC B** สร้าง **subnet** ใหม่ 192.168.2.0/27 และ 192.168.2.16/27 แล้วย้าย **b-1** และ **b-2** โดยเปิด **instance** ใหม่จาก **AMI**",
+      "B": "สร้าง **route table** สองตารางใน **VPC B** ตารางหนึ่งมี **route** ไป **VPC A** และอีกตารางมี **route** ไป **VPC C**",
+      "C": "ยกเลิก **subnet** เดิมใน **VPC B** สร้าง **subnet** ใหม่ 192.168.2.0/29 และ 192.168.2.16/29 แล้วย้าย **b-1** และ **b-2** โดยเปิด **instance** ใหม่จาก **AMI**",
+      "D": "สร้าง **route table** หนึ่งตารางใน **VPC B** ที่มี **route entry** แยกสำหรับ **VPC A** และ **VPC C**",
+      "E": "ยกเลิก **subnet** เดิมใน **VPC B** สร้าง **subnet** ใหม่ 192.168.2.0/28 และ 192.168.2.16/28 แล้วย้าย **b-1** และ **b-2** โดยเปิด **instance** ใหม่จาก **AMI**"
+    },
+    "answerTh": "คำตอบ **B** และ **E** ตามเฉลยต้นทาง — **B** ใช้ **route table** แยกสองตารางตามปลายทาง **VPC A** และ **VPC C** ที่มี **CIDR** ซ้อนกัน และ **E** แบ่ง **subnet** ของ **VPC B** ให้ **b-1** และ **b-2** อยู่คนละ **subnet** เพื่อให้เลือก **route table** ได้ถูกต้อง",
+    "distractorsTh": {
+      "A": "**subnet** /27 ใช้ได้ทางทฤษฎี แต่เฉลยที่รับได้คือ /28 ตามตัวเลือก **E**",
+      "C": "**subnet** /29 เล็กเกินและไม่ตรงกับเฉลยที่รับได้",
+      "D": "**route table** เดียวไม่สามารถมี **route** สองรายการที่ **CIDR** ซ้อนกันได้ จึงต้องแยกตาราง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CIDR** ซ้อนกัน (**VPC A** กับ **C**) → **route** ต้องแยกตามต้นทาง\n• **Route table** แยก → แยกปลายทาง\n• **Subnet** แยก → เลือก **route table** ต่อ **instance**\n• ตัวหลอก: **route table** เดียว, /27, /29",
+    "sourceGlossaryTh": [
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัวด้วย private IP"
+      },
+      {
+        "term": "CIDR block",
+        "meaning": "ช่วง IP ของ VPC หรือ subnet"
+      },
+      {
+        "term": "Overlapping CIDR",
+        "meaning": "ช่วง IP ที่ซ้อนกันทำให้ routing ขัดแย้ง"
+      },
+      {
+        "term": "Route table",
+        "meaning": "ตารางเส้นทางของ subnet"
+      },
+      {
+        "term": "Subnet",
+        "meaning": "ช่วง IP ย่อยใน AZ"
+      },
+      {
+        "term": "Route entry",
+        "meaning": "กฎเส้นทางปลายทางหนึ่งรายการ"
+      },
+      {
+        "term": "Instance placement in subnet",
+        "meaning": "การเลือกว่า instance อยู่ใน subnet ใด"
+      },
+      {
+        "term": "Hub VPC",
+        "meaning": "VPC กลางที่เชื่อมหลาย VPC"
+      },
+      {
+        "term": "Peering routing",
+        "meaning": "การกำหนด route ผ่าน peering connection"
+      }
+    ],
+    "overviewTh": "แก้ CIDR ซ้อนกันผ่าน peering:\n1) แบ่ง subnet ใน VPC B ให้ instance คนละ subnet\n2) ผูกแต่ละ subnet กับ route table ที่ชี้ไป peer ที่ถูกต้อง",
+    "overviewFlow": [
+      "แบ่ง subnet ของ B",
+      "ย้าย b-1 และ b-2",
+      "route table แยกต่อ peer",
+      "ทราฟฟิกถูกเส้นทาง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · VPC A และ C",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "VPC A และ C",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "a-1 และ c-1",
+                  "detail": "CIDR 10.1.0.0/16 ซ้อนกัน"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · VPC B",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Subnet ใหม่ของ B",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Subnet สำหรับ b-1",
+                  "detail": "route ไป A",
+                  "via": "traffic"
+                },
+                {
+                  "title": "Subnet สำหรับ b-2",
+                  "detail": "route ไป C",
+                  "via": "traffic"
+                }
+              ],
+              "tag": "ตามคำตอบ B, E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · Route",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Route table แยก",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ตารางที่ชี้ไป A",
+                  "detail": "สำหรับ b-1"
+                },
+                {
+                  "title": "ตารางที่ชี้ไป C",
+                  "detail": "สำหรับ b-2",
+                  "via": "ข้อมูลที่ส่งต่อในขั้นนี้"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "b-1 ส่งผ่าน route table ไป VPC A",
+        "b-2 ส่งผ่าน route table ไป VPC C"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "CIDR ซ้อนกันสองปลาย → แบ่ง subnet ใน VPC กลางและใช้ route table แยกตามปลายทาง",
+    "references": [
+      {
+        "label": "VPC peering routing",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-routing.html"
+      },
+      {
+        "label": "VPC peering basics and limitations",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+      },
+      {
+        "label": "Configure route tables",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "VPC A",
+      "VPC B",
+      "VPC C",
+      "peered",
+      "IP address ranges",
+      "subnet",
+      "route tables"
+    ],
+    "format": 2
+  },
+  "683": {
+    "stemTh": "บริษัทต้องการใช้ AWS Organizations ตั้ง Service Control Policy (SCP) เพื่อควบคุมทรัพยากร AWS ของทีม policy ต้องอนุญาต action กลุ่ม describe ของ Amazon EC2 instance และปฏิเสธ action ทั้งหมดของ Amazon S3 bucket\nข้อใดเป็นตัวเลือกที่ถูกต้องในการรวมทั้งสองข้อกำหนดเข้า SCP เดียว?",
+    "optionsTh": {
+      "A": "**policy** เดียวที่มี **Statement** เป็น **array** ของ **statement** แยกสองรายการ (**Allow ec2:Describe*** และ **Deny s3:***)",
+      "B": "**policy** ที่มีคีย์ **Statement** ซ้ำกันสองครั้งในอ็อบเจกต์เดียว",
+      "C": "**policy** ที่ **Effect** เป็น **Allow**,**Deny** และรวม **action ec2:Describe*** กับ **s3:*** ใน **array** เดียวแบบไม่ถูกต้อง",
+      "D": "**JSON** สองก้อนวางต่อกัน โดยก้อนแรกมี **Allow ec2:Describe*** และก้อนที่สองมี **Deny s3:***"
+    },
+    "answerTh": "คำตอบ **A** — **Statement** เป็น **array** ของ **statement object** หลายรายการในหนึ่ง **policy** ทำให้ **Allow** และ **Deny** ของ **EC2** และ **S3** อยู่ด้วยกันได้อย่างถูกต้อง",
+    "distractorsTh": {
+      "B": "คีย์ **Statement** ซ้ำในอ็อบเจกต์เดียวไม่ใช่ **JSON** ที่ถูกต้องตาม **policy**",
+      "C": "**Effect** ต้องเป็นค่าเดียว **Allow** หรือ **Deny** และแต่ละ **statement** มี **action** ได้หนึ่งชุดตามรูปแบบ",
+      "D": "**JSON** สองก้อนไม่ใช่ **policy document** เดียว"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** → เพดานสิทธิ์\n• **Statement array** → รวม **statement** หลายรายการใน **policy** เดียว\n• **Allow** / **Deny** แยก **statement** → ถูกต้อง\n• ตัวหลอก: **Statement** ซ้ำ, **Effect** รวม, **JSON** สองก้อน",
+    "sourceGlossaryTh": [
+      {
+        "term": "Service Control Policy (SCP)",
+        "meaning": "เพดานสิทธิ์ใน AWS Organizations"
+      },
+      {
+        "term": "Policy document",
+        "meaning": "เอกสาร JSON ที่กำหนดสิทธิ์"
+      },
+      {
+        "term": "Statement",
+        "meaning": "รายการคำสั่ง Allow หรือ Deny ใน policy"
+      },
+      {
+        "term": "Effect",
+        "meaning": "ค่า Allow หรือ Deny ของ statement"
+      },
+      {
+        "term": "Action",
+        "meaning": "การกระทำของ service เช่น ec2:Describe*"
+      },
+      {
+        "term": "Resource",
+        "meaning": "ทรัพยากรที่ statement ใช้กับ"
+      },
+      {
+        "term": "Explicit deny",
+        "meaning": "การปฏิเสธที่ชัดเจนที่มีผลเหนือ allow"
+      },
+      {
+        "term": "Wildcard action",
+        "meaning": "การใช้ * แทนกลุ่ม action"
+      },
+      {
+        "term": "JSON policy syntax",
+        "meaning": "รูปแบบ JSON ที่ AWS ยอมรับ"
+      }
+    ],
+    "overviewTh": "เขียน SCP สองสิทธิ์ใน policy เดียว:\n1) Statement เป็น array\n2) statement แรก Allow ec2:Describe*\n3) statement ที่สอง Deny s3:*",
+    "overviewFlow": [
+      "เปิด Statement array",
+      "Allow ec2:Describe*",
+      "Deny s3:*",
+      "policy เดียว"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Policy",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "SCP",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Statement array",
+                  "detail": "รวมหลาย statement",
+                  "via": "statement"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · รายการ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Statement",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Allow ec2:Describe*",
+                  "detail": "อนุญาต EC2 describe",
+                  "via": "allow"
+                },
+                {
+                  "title": "Deny s3:*",
+                  "detail": "ปฏิเสธ S3 ทั้งหมด",
+                  "via": "deny"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Account",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ผลตามนโยบาย",
+                  "detail": "EC2 ทำได้ S3 ไม่ได้"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "policy ประเมิน statement ทั้งหมดใน array",
+        "ผลลัพธ์อนุญาต EC2 และปฏิเสธ S3"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "SCP สองสิทธิ์ในก้อนเดียว → Statement เป็น array ของ statement แยก Allow และ Deny",
+    "references": [
+      {
+        "label": "Service control policy syntax",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_syntax.html"
+      },
+      {
+        "label": "SCP examples",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
+      },
+      {
+        "label": "IAM JSON policy elements: Statement",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_statement.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "Service control policies (SCPs)",
+      "describe actions",
+      "Amazon EC2 instances",
+      "Amazon S3 buckets",
+      "Statement"
+    ],
+    "format": 2
+  },
+  "684": {
+    "stemTh": "ในการตรวจประจำไตรมาส พบว่าพนักงานไม่ปฏิบัติตามมาตรฐานความปลอดภัยที่บริษัทกำหนดขณะใช้ AWS KMS key ผู้บริหารตัดสินใจให้จำกัดการเข้าถึง KMS key เฉพาะ principal ที่อยู่ใน AWS Organizations ของบริษัท\nจะดำเนินการอย่างไร?",
+    "optionsTh": {
+      "A": "ใช้ **aws:PrincipalIsAWSService global condition key** กับ **Principal element** ใน **resource-based policy** ของ **AWS KMS** และลิสต์ **AWS account ID** ทั้งหมดใน **Condition element**",
+      "B": "ใช้ **aws:PrincipalOrgID global condition key** กับ **Principal element** ใน **resource-based policy** ของ **AWS KMS** และลิสต์ **AWS account ID** ทั้งหมดใน **Condition element**",
+      "C": "ใช้ **aws:PrincipalOrgID global condition context key** เพื่อจำกัดการเข้าถึงของ **AWS service principal**",
+      "D": "ใช้ **aws:PrincipalOrgID global condition key** กับ **Principal element** ใน **resource-based policy** ของ **AWS KMS** และระบุ **Organization ID** ใน **Condition element**"
+    },
+    "answerTh": "คำตอบ **D** — **aws:PrincipalOrgID** ใน **condition** ของ **key policy** ที่ระบุ **Organization ID** อนุญาตทุก **principal** ในองค์กรเดียวกันโดยไม่ต้องลิสต์ทุก **account**",
+    "distractorsTh": {
+      "A": "**aws:PrincipalIsAWSService** ใช้แยก **service principal** ไม่ได้จำกัดตาม **organization** และไม่ต้องลิสต์ **account**",
+      "B": "การลิสต์ **account ID** ทั้งหมดทำงานได้แต่ดูแลยากและไม่ยืดหยุ่น **PrincipalOrgID** ทำได้เองด้วย **Org ID**",
+      "C": "**PrincipalOrgID** เป็น **condition key** ที่ใช้จำกัด **principal** ของ **organization** ไม่ใช่การจำกัด **service principal**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **aws:PrincipalOrgID** → จำกัดตาม **Organization ID**\n• **KMS key policy** → **resource-based policy**\n• **Organization ID** → ระบุใน **Condition**\n• ตัวหลอก: **PrincipalIsAWSService**, ลิสต์ **account** ทั้งหมด",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS KMS key",
+        "meaning": "key สำหรับการเข้ารหัสที่ควบคุมด้วย key policy"
+      },
+      {
+        "term": "Key policy",
+        "meaning": "resource-based policy ของ KMS key"
+      },
+      {
+        "term": "aws:PrincipalOrgID",
+        "meaning": "global condition key ที่ตรวจ Organization ID ของ principal"
+      },
+      {
+        "term": "Organization ID",
+        "meaning": "รหัสขององค์กรใน AWS Organizations"
+      },
+      {
+        "term": "Principal element",
+        "meaning": "ส่วนที่ระบุว่าใครเข้าถึงได้"
+      },
+      {
+        "term": "Condition element",
+        "meaning": "เงื่อนไขการเข้าถึงใน policy"
+      },
+      {
+        "term": "aws:PrincipalIsAWSService",
+        "meaning": "global condition key ที่ตรวจว่าเป็น AWS service principal"
+      },
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดกลุ่มหลาย account"
+      },
+      {
+        "term": "Resource-based policy",
+        "meaning": "policy ที่แนบกับ resource"
+      }
+    ],
+    "overviewTh": "จำกัด KMS key ให้เฉพาะองค์กร:\n1) key policy ใช้ aws:PrincipalOrgID\n2) ระบุ Organization ID ใน Condition\n3) principal นอกองค์กรเข้าถึงไม่ได้",
+    "overviewFlow": [
+      "key policy มี Condition",
+      "PrincipalOrgID ตรวจ org",
+      "principal นอกองค์กรถูกปฏิเสธ"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Principal",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ผู้ใช้ในองค์กร",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Principal ใน org",
+                  "detail": "ขอใช้ key"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Key policy",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "KMS key policy",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Condition PrincipalOrgID",
+                  "detail": "ตรวจ Organization ID",
+                  "via": "การตรวจสอบ"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · KMS key",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "KMS key",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อนุญาตเฉพาะภายในองค์กร",
+                  "detail": "ปฏิเสธภายนอก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "principal ส่งคำขอใช้ key",
+        "key policy ตรวจ Organization ID ก่อนอนุญาต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "จำกัด KMS key ให้เฉพาะคนในองค์กร → key policy + aws:PrincipalOrgID พร้อม Organization ID",
+    "references": [
+      {
+        "label": "aws:PrincipalOrgID global condition key",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-principalorgid"
+      },
+      {
+        "label": "AWS KMS key policies",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+      },
+      {
+        "label": "Using condition keys with AWS KMS",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/policy-conditions.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Key Management Service (AWS KMS)",
+      "AWS Organizations",
+      "principals",
+      "aws:PrincipalOrgID",
+      "resource-based policy",
+      "Organization ID"
+    ],
+    "format": 2
+  },
+  "685": {
+    "stemTh": "บริษัทจ้างคุณให้จัดทำแผน deploy สำหรับแอปพลิเคชันหลักที่รันบน EC2 instance ข้าม Availability Zone หลายแห่งใน us-east-1 โซลูชันต้องตรงตามข้อจำกัด ดังนี้ 1) ชุดข้อมูล static 300 GB ต้องพร้อมใช้ก่อนแอปเริ่ม 2) ชั้น application ต้องขยายตามความต้องการด้วยเวลาเริ่มต้นน้อยที่สุด 3) ทีม development ต้องเปลี่ยนโค้ดได้หลายครั้งต่อวัน 4) patch ของ OS ที่สำคัญต้องใช้ภายใน 24 ชั่วโมงหลังปล่อย\nตัวเลือกใดดีที่สุด?",
+    "optionsTh": {
+      "A": "ใช้ **AWS Systems Manager** สร้างและดูแล **AMI** ใหม่ที่มี **OS patch** อัปเดตต่อเนื่อง ตั้ง **Auto Scaling group** ให้ใช้ **AMI** ที่ **patch** แล้วและแทนที่ **instance** เดิม ใช้ **AWS CodeDeploy** ส่งโค้ดแอป และตั้ง **EC2 user data script** ให้ดาวน์โหลดชุดข้อมูล **static** จาก **Amazon S3**",
+      "B": "ใช้ **AWS Systems Manager** สร้างและดูแล **AMI** ใหม่ที่มี **OS patch** อัปเดตต่อเนื่อง ตั้ง **Auto Scaling group** ให้ใช้ **AMI** ที่ **patch** แล้วและแทนที่ **instance** เดิม ใช้ **AWS CodeDeploy** ส่งโค้ดแอป และเก็บกับเข้าถึงชุดข้อมูล **static** ด้วย **Amazon EFS**",
+      "C": "ใช้ **Amazon-provided AMI** สำหรับ **OS** และตั้ง **Auto Scaling group** ให้ขยายตาม **traffic** แทนที่ **instance** ทุกครั้งที่มี **AMI** ใหม่จาก **Amazon** ใช้ **AWS CodeDeploy** ส่งโค้ดแอป และตั้ง **user data script** ให้ดาวน์โหลดชุดข้อมูล **static** จาก **S3**",
+      "D": "ใช้ **AWS Systems Manager** สร้างและดูแล **AMI** ใหม่ที่มี **OS patch** อัปเดตต่อเนื่อง ตั้ง **Auto Scaling group** ให้ใช้ **AMI** ที่ **patch** แล้วและแทนที่ **instance** เดิม ใช้ **AWS CodeDeploy** ส่งโค้ดแอป และเก็บกับเข้าถึงชุดข้อมูล **static** ด้วย **Amazon EBS**"
+    },
+    "answerTh": "คำตอบ **B** — **EFS** ให้ทุก **instance mount** ชุดข้อมูล 300 **GB** ได้ทันทีตอนเริ่ม ไม่ต้องดาวน์โหลดก่อนเริ่มแอป **Systems Manager** ทำ **AMI patch** อย่างต่อเนื่องเพื่อให้ **patch** ภายใน 24 ชั่วโมง และ **CodeDeploy** ส่งโค้ดบ่อยๆ โดยไม่ต้องสร้าง **AMI** ใหม่ทุกครั้ง",
+    "distractorsTh": {
+      "A": "การดาวน์โหลด 300 **GB** จาก **S3** ทุกครั้งที่ **instance** เริ่มทำให้เวลาเริ่มช้า",
+      "C": "**Amazon-provided AMI** ไม่รวม **patch** ที่ทีมต้องการตามกำหนด 24 ชั่วโมง และไม่ได้ควบคุมการ **patch** เอง",
+      "D": "**EBS** เป็น **volume** ที่ผูกกับ **instance** หนึ่งตัว จึงไม่ได้แชร์ชุดข้อมูลให้หลาย **instance**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **EFS** → ชุดข้อมูล **static** แชร์ให้ **instance**\n• **Systems Manager AMI patching** → **patch** ภายใน 24 ชม.\n• **CodeDeploy** → **deploy** โค้ดบ่อยๆ\n• ตัวหลอก: **user data** ดาวน์โหลด, **Amazon AMI**, **EBS**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon Machine Image (AMI)",
+        "meaning": "image สำหรับเปิด EC2"
+      },
+      {
+        "term": "AWS Systems Manager Patch / AMI automation",
+        "meaning": "การสร้าง AMI ที่มี patch อัปเดต"
+      },
+      {
+        "term": "Amazon EFS",
+        "meaning": "file system NFS ที่หลาย instance mount ได้"
+      },
+      {
+        "term": "Amazon EBS",
+        "meaning": "block storage ที่ผูกกับ instance"
+      },
+      {
+        "term": "AWS CodeDeploy",
+        "meaning": "บริการ deploy โค้ดไปยัง instance"
+      },
+      {
+        "term": "User data script",
+        "meaning": "สคริปต์ที่รันตอน instance เริ่ม"
+      },
+      {
+        "term": "Auto Scaling group",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนได้"
+      },
+      {
+        "term": "Critical OS patch",
+        "meaning": "patch ความปลอดภัยสำคัญของระบบปฏิบัติการ"
+      },
+      {
+        "term": "Static dataset",
+        "meaning": "ชุดข้อมูลที่ไม่เปลี่ยนบ่อย"
+      }
+    ],
+    "overviewTh": "เตรียม instance ให้พร้อมเร็วและ patch ทันเวลา:\n1) Systems Manager ทำ AMI ที่ patch ต่อเนื่อง\n2) ASG ใช้ AMI นั้น\n3) EFS ให้ชุดข้อมูล static แก่ทุก instance\n4) CodeDeploy ส่งโค้ดบ่อยๆ",
+    "overviewFlow": [
+      "Systems Manager สร้าง AMI patch",
+      "ASG ใช้ AMI และแทนที่ instance",
+      "EFS mount ชุดข้อมูล",
+      "CodeDeploy ส่งโค้ด"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · AMI และ patch",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Systems Manager",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "AMI ที่ patch",
+                  "detail": "อัปเดตต่อเนื่อง",
+                  "via": "image ที่ patch"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Compute",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Auto Scaling group",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "EC2 จาก AMI ที่ patch",
+                  "detail": "เริ่มเร็ว",
+                  "via": "instance"
+                },
+                {
+                  "title": "CodeDeploy",
+                  "detail": "ส่งโค้ดบ่อยๆ",
+                  "via": "โค้ดแอป"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ข้อมูล",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon EFS",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ชุดข้อมูล static 300 GB",
+                  "detail": "mount ทุก instance"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "AMI ที่ patch ถูกใช้ตอน ASG เปิด instance",
+        "instance mount EFS และรับโค้ดจาก CodeDeploy"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เริ่ม instance เร็วพร้อมชุดข้อมูลขนาดใหญ่ → EFS mount (ไม่ใช่ดาวน์โหลดหรือ EBS) + Systems Manager AMI patch + CodeDeploy",
+    "references": [
+      {
+        "label": "Amazon EFS: how it works",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+      },
+      {
+        "label": "AWS Systems Manager Patch Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-patch.html"
+      },
+      {
+        "label": "AWS CodeDeploy for EC2",
+        "url": "https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "us-east-1",
+      "300 GB static dataset",
+      "Auto Scaling",
+      "AWS Systems Manager",
+      "AMI",
+      "AWS CodeDeploy",
+      "Amazon EFS",
+      "Amazon EBS"
+    ],
+    "format": 2
+  },
+  "686": {
+    "stemTh": "บริษัท e-commerce ย้ายจาก data center on-premises ไป AWS Cloud แบบเป็นขั้นตอน ในการทดสอบ บริษัทเลือก Amazon FSx for Windows File Server แบบ Single-AZ 2 การทดสอบพบว่าต้องการ shared Windows file system ที่มีความพร้อมใช้งานสูงและทนความผิดพลาด\nในฐานะ solutions architect คุณจะแนะนำการเปลี่ยนแปลงอย่างไรให้มีความพร้อมใช้งานสูงโดยให้เวลาหยุดให้บริการต่ำ?",
+    "optionsTh": {
+      "A": "สร้าง **Single-AZ** 2 **FSx for Windows** อีกตัวตามสถาปัตยกรรมเดิม ตั้ง **AWS DataSync backup** ข้อมูลจากระบบเก่าไประบบใหม่อย่างต่อเนื่อง และใช้ระบบที่สองเป็นตัวเลือก **failover**",
+      "B": "ตั้ง **FSx file system** ใหม่แบบ **Multi-AZ** ใช้ **AWS DataSync** ย้ายข้อมูลจาก **file system** เก่าไปใหม่ และชี้แอปไปยัง **Multi-AZ file system** ใหม่",
+      "C": "ตั้ง **FSx file system** ใหม่แบบ **Multi-AZ** ใช้ **AWS Database Migration Service** (**DMS**) ย้ายข้อมูลไปยัง **file system** ใหม่ และชี้ผู้ใช้ไปตำแหน่งใหม่",
+      "D": "ปิด **FSx file system** เดิมและเปลี่ยนการตั้งค่าเป็น **Multi-AZ** ผ่าน **AWS CLI** จากนั้นเริ่ม **file system** ใหม่ที่จะเป็น **Multi-AZ**"
+    },
+    "answerTh": "คำตอบ **B** — **FSx** ที่เป็น **Single-AZ** เปลี่ยนเป็น **Multi-AZ** ตรงๆ ไม่ได้ จึงสร้างระบบ **Multi-AZ** ใหม่ ใช้ **DataSync** ย้ายข้อมูลไฟล์ และชี้แอปไปยังระบบใหม่ เพื่อลดเวลาหยุดให้บริการ",
+    "distractorsTh": {
+      "A": "การมีสอง **Single-AZ** ไม่ได้ให้ **file system** เดียวที่มี **HA** และไม่ใช่การเปลี่ยนแปลงที่เหมาะสม",
+      "C": "**DMS** ออกแบบสำหรับฐานข้อมูล ไม่ใช่การย้าย **file share** ของ **Windows**",
+      "D": "การปิดระบบและแก้ผ่าน **CLI** ไม่รองรับการเปลี่ยนจาก **Single-AZ** เป็น **Multi-AZ** โดยตรง"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **FSx Single-AZ** → **Multi-AZ** → สร้างใหม่\n• **DataSync** → ย้ายไฟล์\n• **Downtime** ต่ำ → ชี้แอปไประบบใหม่\n• ตัวหลอก: **DMS**, เปลี่ยน **CLI**, **Single-AZ** สองตัว",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon FSx for Windows File Server",
+        "meaning": "file server Windows แบบ managed รองรับ SMB"
+      },
+      {
+        "term": "Single-AZ deployment",
+        "meaning": "การรันใน AZ เดียว"
+      },
+      {
+        "term": "Multi-AZ deployment",
+        "meaning": "การรัน file server หลักและสำรองข้าม AZ"
+      },
+      {
+        "term": "AWS DataSync",
+        "meaning": "บริการย้ายไฟล์อัตโนมัติ"
+      },
+      {
+        "term": "AWS Database Migration Service",
+        "meaning": "บริการย้ายฐานข้อมูล"
+      },
+      {
+        "term": "High availability",
+        "meaning": "ความพร้อมใช้งานสูง"
+      },
+      {
+        "term": "Fault tolerance",
+        "meaning": "ความทนทานต่อความล้มเหลว"
+      },
+      {
+        "term": "Downtime",
+        "meaning": "เวลาที่ระบบไม่พร้อมให้บริการ"
+      },
+      {
+        "term": "Shared Windows file system",
+        "meaning": "ไฟล์ระบบ Windows ที่ใช้ร่วม"
+      }
+    ],
+    "overviewTh": "ย้ายไป FSx Multi-AZ อย่างลดเวลาหยุด:\n1) สร้าง FSx Multi-AZ ใหม่\n2) DataSync ย้ายข้อมูลและ sync ครั้งสุดท้าย\n3) ชี้แอปไประบบใหม่",
+    "overviewFlow": [
+      "สร้าง FSx Multi-AZ",
+      "DataSync ย้ายไฟล์",
+      "sync ครั้งสุดท้าย",
+      "ชี้แอปไประบบใหม่"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ระบบเดิม",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "FSx Single-AZ 2",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ไฟล์ปัจจุบัน",
+                  "detail": "ต้องย้าย"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · การย้าย",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "DataSync",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ย้ายและ sync",
+                  "detail": "คัดลอกไฟล์",
+                  "via": "ข้อมูลที่ย้าย"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ระบบใหม่",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "FSx Multi-AZ",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Preferred และ standby",
+                  "detail": "HA ข้าม AZ",
+                  "via": "ไฟล์ที่ย้ายแล้ว"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "DataSync คัดลอกไฟล์ไประบบใหม่",
+        "แอปชี้ไปยัง FSx Multi-AZ"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "FSx Single-AZ ต้องการ HA → สร้าง Multi-AZ ใหม่ + DataSync ย้ายข้อมูล + ชี้แอปไประบบใหม่",
+    "references": [
+      {
+        "label": "Availability and durability: Single-AZ and Multi-AZ file systems",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html"
+      },
+      {
+        "label": "Migrating files to FSx for Windows using AWS DataSync",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/migrate-files-to-fsx-datasync.html"
+      },
+      {
+        "label": "Amazon FSx for Windows File Server user guide",
+        "url": "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon FSx for Windows File Server",
+      "Single-AZ 2",
+      "highly available",
+      "fault-tolerant",
+      "shared Windows file data system",
+      "Multi-AZ",
+      "AWS DataSync"
+    ],
+    "format": 2
+  },
+  "687": {
+    "stemTh": "บริษัท analytics รันเว็บ service ที่ใช้โดยแอปของลูกค้าในหลายสำนักงานทั่วโลก สถาปัตยกรรมประกอบด้วย ELB ที่กระจาย traffic ไปยังเซิร์ฟเวอร์แอป 10 ตัวใน Auto Scaling group ข้าม AZ สองแห่ง ELB ใช้ round-robin โดยไม่มี sticky session ทีมพัฒนาตั้ง NACL และ security group ให้เปิด port 22 จาก NAT instance และเปิด port 80 จาก 0.0.0.0/0 การตั้งค่า client จัดการโดยทีม IT ในแต่ละภูมิภาค ทีมเครือข่ายพบว่า request จำนวนมากจาก client ที่ตั้งค่าผิดทำให้เซิร์ฟเวอร์เดียวทรุด\nคุณจะแนะนำอะไรเพื่อแก้ไขและป้องกันในอนาคต?",
+    "optionsTh": {
+      "A": "อัปเดต **NACL** ของเซิร์ฟเวอร์แอปให้อนุญาตเฉพาะ **traffic** ขาเข้า **port** 80 จาก **ELB**",
+      "B": "อัปเดต **security group** ของเซิร์ฟเวอร์แอปให้อนุญาตเฉพาะ **traffic** ขาเข้า **port** 80 จาก **ELB**",
+      "C": "ยกเลิก **instance** ที่ได้รับผลกระทบและให้ **Auto Scaling** สร้าง **instance** ใหม่",
+      "D": "ยกเลิก **ELB** แล้วสร้าง **ELB** ใหม่พร้อม **target group** ใหม่สำหรับเซิร์ฟเวอร์ 10 ตัว"
+    },
+    "answerTh": "คำตอบ **B** — **security group** ที่อนุญาต **port** 80 เฉพาะจาก **ELB** ทำให้ **client** ภายนอกเข้าเซิร์ฟเวอร์โดยตรงไม่ได้ ไม่ว่าจะตั้งค่าผิดแค่ไหน ป้องกันปัญหาซ้ำได้โดยไม่ต้องแก้ทุกเครื่อง",
+    "distractorsTh": {
+      "A": "**NACL** ทำงานระดับ **subnet** และเป็น **stateless** เป็นกลไกที่หยาบกว่าและยุ่งยากต่อการจัดการ",
+      "C": "การยกเลิก **instance** เป็นการแก้เฉพาะอาการ ปัญหาจะกลับมาเมื่อเกิดซ้ำ",
+      "D": "การสร้าง **ELB** ใหม่ไม่ได้จำกัดแหล่งที่มาของ **traffic** ตรงไปยังเซิร์ฟเวอร์"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Security group** อนุญาตจาก **ELB** เท่านั้น → ป้องกันการเข้าถึงตรง\n• **NACL** → ระดับ **subnet stateless**\n• **Terminate instance** → แก้เฉพาะอาการ\n• ตัวหลอก: **NACL**, **terminate**, สร้าง **ELB** ใหม่",
+    "sourceGlossaryTh": [
+      {
+        "term": "Elastic Load Balancer (ELB)",
+        "meaning": "บริการกระจาย traffic"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์ stateful ระดับ instance"
+      },
+      {
+        "term": "Network ACL (NACL)",
+        "meaning": "ไฟร์วอลล์ stateless ระดับ subnet"
+      },
+      {
+        "term": "Round-robin routing",
+        "meaning": "การกระจายคำขอตามลำดับ"
+      },
+      {
+        "term": "Sticky sessions",
+        "meaning": "การผูกผู้ใช้กับ instance เดิม"
+      },
+      {
+        "term": "NAT instance jump host",
+        "meaning": "เครื่องกลางเข้าถึงระบบภายในผ่านอินเทอร์เน็ต"
+      },
+      {
+        "term": "Port 80",
+        "meaning": "พอร์ต HTTP"
+      },
+      {
+        "term": "0.0.0.0/0",
+        "meaning": "ช่วง IP ทั้งหมดบนอินเทอร์เน็ต"
+      },
+      {
+        "term": "Client misconfiguration",
+        "meaning": "การตั้งค่าฝั่งลูกค้าที่ผิดพลาด"
+      }
+    ],
+    "overviewTh": "จำกัดแหล่งที่เข้าเซิร์ฟเวอร์แอป:\n1) security group ของแอปรับ port 80 จาก ELB เท่านั้น\n2) client ภายนอกเข้าถึงเซิร์ฟเวอร์โดยตรงไม่ได้",
+    "overviewFlow": [
+      "client เข้า ELB",
+      "ELB ส่งต่อไป SG ที่อนุญาต",
+      "client ผิดพลาดไม่ถึงเซิร์ฟเวอร์ตรง"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Client",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "Client ทั่วโลก",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "request จาก client ผิดพลาด",
+                  "detail": "ซ้ำมาก"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ELB",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "ELB",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "กระจาย round-robin",
+                  "detail": "รับจาก client",
+                  "via": "คำขอที่เข้ามา"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · เซิร์ฟเวอร์แอป",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Security group",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "อนุญาต port 80 จาก ELB",
+                  "detail": "ปฏิเสธที่อื่น",
+                  "via": "คำขอที่ผ่าน"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "client ส่งคำขอเข้า ELB",
+        "ELB ส่งคำขอไปยังเซิร์ฟเวอร์ที่ security group อนุญาต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เซิร์ฟเวอร์แอปต้องรับเฉพาะจาก ELB → security group อนุญาต port 80 จาก ELB (ไม่ใช่ 0.0.0.0/0 หรือ terminate)",
+    "references": [
+      {
+        "label": "Security groups for your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      },
+      {
+        "label": "Security groups for your Application Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html"
+      },
+      {
+        "label": "Network ACLs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Elastic Load Balancer (ELB)",
+      "ten application servers",
+      "Auto Scaling group",
+      "round-robin",
+      "NAT instance",
+      "port 22",
+      "port 80",
+      "0.0.0.0/0"
+    ],
+    "format": 2
+  },
+  "688": {
+    "stemTh": "ทีมต้องตั้งการเชื่อมต่อเครือข่ายส่วนตัวระหว่าง AWS Storage Gateway แบบ file interface (file gateway) กับ Amazon S3 โดย gateway ต้องไม่สื่อสารกับบริการ AWS ผ่านอินเทอร์เน็ต\nตัวเลือกใดใช้ตั้งค่านี้ได้? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "ตั้ง **Private virtual interface** ระหว่าง **AWS Storage Gateway** กับ **Amazon S3**",
+      "B": "สร้าง **VPC peering** ระหว่าง **file interface** ของ **AWS Storage Gateway** กับ **Amazon S3**",
+      "C": "สร้าง **VPC gateway endpoint** และสร้าง **file gateway** โดยใช้ **VPC endpoint** นี้",
+      "D": "สร้าง **VPC interface endpoint** และสร้าง **file gateway** โดยใช้ **VPC endpoint** นี้",
+      "E": "ตั้ง **VPC gateway load balancer endpoint** และสร้าง **file gateway** โดยใช้ **VPC endpoint** นี้"
+    },
+    "answerTh": "คำตอบ **C** และ **D** ตามเฉลยต้นทาง — การสร้าง **file gateway** ผ่าน **VPC endpoint** ทำให้ **gateway** ใช้เส้นทางส่วนตัวไปยังบริการที่เกี่ยวข้อง โดยเฉลยรับทั้ง **gateway endpoint** (**C**) และ **interface endpoint** (**D**) ควรตรวจกับเอกสารการเชื่อมต่อของ **Storage Gateway** ก่อนยืนยันรายละเอียด",
+    "distractorsTh": {
+      "A": "**private VIF** เชื่อม **Direct Connect** กับ **VPC** ไม่ได้เป็นเส้นทาง **Storage Gateway** ไป **S3** โดยตรง",
+      "B": "**VPC peering** เชื่อม **VPC** สองตัวไม่ใช่บริการ **Storage Gateway** หรือ **S3**",
+      "E": "**Gateway Load Balancer endpoint** ออกแบบสำหรับอุปกรณ์ความปลอดภัย ไม่ใช่การเชื่อม **file gateway** กับ **S3**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **VPC endpoint** สำหรับ **file gateway** → เส้นทางส่วนตัว\n• **Gateway endpoint** (**S3**) → เส้นทางไป **S3** ใน **VPC**\n• **Interface endpoint** → ที่อยู่ส่วนตัวของบริการ\n• ตัวหลอก: **private VIF**, **VPC peering**, **GWLB endpoint**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Storage Gateway file gateway",
+        "meaning": "gateway ที่ให้ NFS/SMB เข้าถึง object ใน S3"
+      },
+      {
+        "term": "Amazon S3",
+        "meaning": "object storage ที่เป็นปลายทาง"
+      },
+      {
+        "term": "VPC gateway endpoint",
+        "meaning": "endpoint ผ่าน route table สำหรับ S3 และ DynamoDB"
+      },
+      {
+        "term": "VPC interface endpoint",
+        "meaning": "endpoint แบบ PrivateLink ที่มี private IP"
+      },
+      {
+        "term": "Private connectivity",
+        "meaning": "การเชื่อมต่อที่ไม่ผ่านอินเทอร์เน็ต"
+      },
+      {
+        "term": "Private virtual interface",
+        "meaning": "VIF ของ Direct Connect เข้า VPC"
+      },
+      {
+        "term": "VPC peering",
+        "meaning": "การเชื่อม VPC สองตัว"
+      },
+      {
+        "term": "Gateway Load Balancer endpoint",
+        "meaning": "endpoint สำหรับอุปกรณ์ความปลอดภัย"
+      },
+      {
+        "term": "Internet avoidance",
+        "meaning": "การไม่ให้ traffic ออกอินเทอร์เน็ต"
+      }
+    ],
+    "overviewTh": "file gateway แบบส่วนตัว:\n1) สร้าง VPC endpoint สำหรับบริการที่เกี่ยวข้อง\n2) สร้าง file gateway ผ่าน endpoint นั้น\n3) traffic ไป S3 วิ่งภายใน VPC",
+    "overviewFlow": [
+      "สร้าง VPC endpoint",
+      "สร้าง file gateway ผ่าน endpoint",
+      "traffic วิ่งส่วนตัว",
+      "ไม่ออกอินเทอร์เน็ต"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · On-premises",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "File gateway",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Gateway appliance",
+                  "detail": "ต้องการเส้นทางส่วนตัว"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · VPC",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "VPC endpoint",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Endpoint สำหรับ gateway",
+                  "detail": "เส้นทางส่วนตัว",
+                  "via": "traffic ส่วนตัว"
+                }
+              ],
+              "tag": "ตามคำตอบ C, D"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "S3 bucket",
+                  "detail": "เข้าถึงผ่าน endpoint"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "gateway ส่ง traffic ผ่าน endpoint",
+        "endpoint ส่งต่อไป S3 โดยไม่ผ่านอินเทอร์เน็ต"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "File gateway ไม่ผ่านอินเทอร์เน็ต → สร้าง file gateway ผ่าน VPC endpoint (gateway หรือ interface ตามเอกสาร) ไม่ใช่ peering หรือ GWLB",
+    "sourceCaveatTh": "หมายเหตุ: เฉลยต้นทางระบุ C และ D ตามที่ให้ไว้ ควรตรวจกับเอกสาร Storage Gateway และ PrivateLink ก่อนยืนยันชนิด endpoint ที่ใช้",
+    "references": [
+      {
+        "label": "Using AWS Storage Gateway with VPC endpoints",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/userguide/private-link.html"
+      },
+      {
+        "label": "Gateway VPC endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      },
+      {
+        "label": "What is AWS Storage Gateway?",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/userguide/WhatIsStorageGateway.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Storage Gateway",
+      "file interface (file gateway)",
+      "Amazon Simple Storage Service (Amazon S3)",
+      "private network connection",
+      "over the internet",
+      "VPC endpoint"
+    ],
+    "format": 2
+  },
+  "689": {
+    "stemTh": "บริษัทมีหลาย business unit แต่ละ unit มี AWS account ของตนเอง เมื่อจำนวน account เพิ่ม บริษัทตัดสินใจใช้ AWS Organizations ควบคุมสิทธิ์และ access จากส่วนกลาง คุณได้รับมอบหมายให้กำหนด Service Control Policies (SCP)\nข้อใดเป็นข้อความที่ถูกต้องเกี่ยวกับ SCP? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "หาก **user** มี **IAM policy** ที่ให้สิทธิ์ **action** ที่ **SCP** ที่บังคับใช้ไม่อนุญาตหรือปฏิเสธอย่างชัดเจน **user** นั้นไม่สามารถทำ **action** ได้",
+      "B": "**S3 bucket** เป็นของ **account A** ใน **organization bucket policy** (**resource-based policy**) ให้สิทธิ์ผู้ใช้จาก **account B** ที่อยู่นอก **organization** และ **account A** มี **SCP** แนบอยู่ ตามลำดับชั้น **account B** จะมี **SCP** แนบอยู่ด้วย",
+      "C": "**action** ที่ระบุจาก **SCP** ที่แนบมีผลกับ **IAM identity** ทั้งหมด รวมถึง **root user** ของ **member account**",
+      "D": "**SCP** ปฏิเสธการเข้าถึง **EC2 instance** ทั้งหมด และ **service-linked role** ของ **member account** จะเข้าถึง **EC2 instance** ด้วย **role** เดิมไม่ได้",
+      "E": "หากมีทั้ง **permissions boundary** และ **SCP** ต้องให้ **boundary** และ **identity-based policy** อนุญาต และ **permissions boundary** เขียนทับ **SCP** ในสถานการณ์นี้"
+    },
+    "answerTh": "คำตอบ **A** และ **C** — **SCP** เป็นเพดานที่ตัดสินทุกการทำงาน ทำให้ **IAM allow** ไม่ **override SCP** (**A**) และ **SCP** มีผลกับทุก **IAM identity** รวม **root** ของ **member account** (**C**)",
+    "distractorsTh": {
+      "B": "ข้อความนี้ซับซ้อนและการจัดการการเข้าถึงข้ามองค์กรไม่ได้ถูกระบุให้ถูกต้องตามที่ต้องการ",
+      "D": "**SCP** ที่ปฏิเสธ **EC2** ไม่ได้มีผลกับ **service-linked role** ตามที่ระบุ",
+      "E": "**permissions boundary** ไม่สามารถเขียนทับ **SCP** ได้ ต้องผ่านทั้งสองเงื่อนไข"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **SCP** มีผลกับ **root** ของ **member** → ทุก **identity**\n• **IAM allow** ไม่ **override SCP** → เพดานชนะ\n• **Permissions boundary** → ไม่เขียนทับ **SCP**\n• ตัวหลอก: **boundary** เขียนทับ, **SCP** ไม่กระทบ **service-linked role**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Organizations",
+        "meaning": "บริการจัดการหลาย account"
+      },
+      {
+        "term": "Service Control Policy (SCP)",
+        "meaning": "เพดานสิทธิ์ของ account หรือ OU"
+      },
+      {
+        "term": "Member account",
+        "meaning": "account ย่อยใน organization"
+      },
+      {
+        "term": "Root user",
+        "meaning": "ผู้ใช้สูงสุดของ account"
+      },
+      {
+        "term": "Permissions boundary",
+        "meaning": "ขอบเขตสิทธิ์สูงสุดของ IAM principal"
+      },
+      {
+        "term": "Identity-based policy",
+        "meaning": "policy ที่แนบกับ user หรือ role"
+      },
+      {
+        "term": "Service-linked role",
+        "meaning": "role ที่บริการ AWS สร้างและจัดการ"
+      },
+      {
+        "term": "Resource-based policy",
+        "meaning": "policy ที่แนบกับ resource"
+      },
+      {
+        "term": "Effective permissions",
+        "meaning": "สิทธิ์สุทธิที่ผ่านทุกชั้นของการประเมิน"
+      }
+    ],
+    "overviewTh": "การประเมิน SCP ร่วมกับ IAM:\n1) SCP เป็นเพดานทุก identity ใน member account\n2) IAM allow ต้องอยู่ภายในเพดาน\n3) root และ identity ทั้งหมดถูกควบคุม",
+    "overviewFlow": [
+      "SCP กำหนดเพดาน",
+      "IAM ให้สิทธิ์ภายในเพดาน",
+      "action นอกเพดานถูกปฏิเสธ",
+      "root ก็ถูกควบคุม"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Organization",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "SCP",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "เพดานสิทธิ์",
+                  "detail": "มีผลกับทุก identity"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Member account",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "IAM identity และ root",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "IAM allow",
+                  "detail": "อยู่ภายในเพดาน",
+                  "via": "การประเมินสิทธิ์"
+                },
+                {
+                  "title": "Root user",
+                  "detail": "ถูก SCP ควบคุม",
+                  "via": "การควบคุม"
+                }
+              ],
+              "tag": "ตามคำตอบ A, C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Action",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "ทำได้เฉพาะที่อยู่ในเพดาน",
+                  "detail": "นอกเพดานถูกปฏิเสธ"
+                }
+              ],
+              "tag": "ตามคำตอบ A"
+            }
+          ]
+        }
+      ],
+      "links": [
+        "SCP กำหนดเพดานให้ member account",
+        "IAM ประเมินภายในเพดานเท่านั้น"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "SCP = เพดานสิทธิ์ของ member account ทุก identity รวม root · IAM allow override SCP ไม่ได้",
+    "references": [
+      {
+        "label": "Service control policies (SCPs)",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+      },
+      {
+        "label": "How SCPs work with IAM policies",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html"
+      },
+      {
+        "label": "Effects of SCPs on the root user",
+        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "AWS Organizations",
+      "Service Control Policies (SCPs)",
+      "IAM policy",
+      "explicitly denied",
+      "member account",
+      "root user",
+      "permissions boundary"
+    ],
+    "format": 2
+  }
+}
