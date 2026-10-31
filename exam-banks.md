@@ -21027,519 +21027,616 @@ optimize costs without compromising availability.
 ---
 ### Question 530
 
-A company runs workloads in private subnets of a VPC. Outbound internet access goes through a NAT gateway. The security team sees ACCEPT entries in the VPC flow logs for traffic that arrived from public IP addresses and was destined for the NAT gateway's private IP address. The team needs to find which public source addresses reached one specific private instance behind the NAT gateway. Which approach should they use?
-
-A Search the CloudTrail event history for the NAT gateway ID to list the public source addresses.
-B Run a CloudWatch Logs Insights query against the flow log log group, filtering on the destination address of the instance and on source addresses outside the VPC CIDR range.
-C Review the NAT gateway CloudWatch metric BytesOutToDestination for each public IP address.
-D Create an AWS Config rule that reports every security group allowing inbound traffic from 0.0.0.0/0.
-
-**Suggested answer: B**
-
-**Explanation**
-
-VPC flow logs record accepted and rejected traffic, and CloudWatch Logs Insights can query that log group directly. Filtering on the destination address of the instance and on sources outside the VPC CIDR isolates the inbound internet connections. CloudTrail records API activity rather than network flows, CloudWatch metrics only give aggregate byte counts, and AWS Config evaluates configuration state, so none of the other options answers the question.
-
----
-
-### Question 531
-
-A retail company exposes its services through Amazon API Gateway REST APIs backed by AWS Lambda, and it still runs a legacy application on Amazon EC2 instances in the same account. The company must protect against common web exploits such as SQL injection and cross-site scripting, reduce the impact of volumetric DDoS attacks, and continuously scan the EC2 instances for software vulnerabilities. Which combination of services meets these requirements with the least operational effort?
-
-A Attach AWS WAF to the API Gateway stages, enable AWS Shield Advanced for the public endpoints, and enable Amazon Inspector for the EC2 instances.
-B Place AWS Network Firewall in front of the API Gateway stages and enable it on the EC2 instances to check for vulnerabilities.
-C Configure network ACLs and security groups to block common exploits, and enable Amazon Macie on the EC2 instances.
-D Enable Amazon GuardDuty and rely on it to block exploit attempts against the APIs and the EC2 instances.
-
-**Suggested answer: A**
-
-**Explanation**
-
-AWS WAF inspects HTTP requests at layer 7 and blocks common exploit patterns before they reach API Gateway. AWS Shield Advanced adds DDoS protection for public endpoints. Amazon Inspector scans EC2 instances for vulnerabilities. AWS Network Firewall is deployed inside a VPC and cannot sit in front of API Gateway, GuardDuty detects threats but does not block requests, and Macie discovers sensitive data in S3.
-
----
-
-### Question 532
-
-An engineering team needs a dedicated, private, low-latency, high-throughput connection from its on-premises data center to AWS. The traffic must be encrypted in transit. The solution should require the least amount of infrastructure to manage. Which option meets these requirements?
-
-A Use an AWS transit gateway to connect the data center directly to the AWS Cloud.
-B Use a site-to-site VPN over the public internet.
-C Use AWS Direct Connect by itself.
-D Use AWS Direct Connect with a site-to-site VPN running over a private virtual interface.
-
-**Suggested answer: D**
-
-**Explanation**
-
-AWS Direct Connect provides a dedicated private network path with consistent low latency and high throughput. Direct Connect alone does not encrypt traffic, so a site-to-site VPN is run over a private or transit virtual interface to add IPsec encryption. A site-to-site VPN over the internet cannot provide consistent low latency, and a transit gateway is a routing hub, not a connectivity method from the data center.
-
----
-
-### Question 533
-
-A team stores database credentials in AWS Secrets Manager for an Amazon RDS database running in private subnets of a VPC. A rotation Lambda function must reach Secrets Manager during rotation, but the function has no internet access. Which solution enables the rotation to succeed?
-
-A Create a gateway VPC endpoint for Secrets Manager in the VPC route tables.
-B Create an interface VPC endpoint for the Secrets Manager service in the VPC and allow HTTPS from the rotation Lambda function's security group.
-C Create an interface VPC endpoint for the Lambda service only, and update the rotation function to use the default Secrets Manager endpoint.
-D Create a NAT gateway in a public subnet and route the rotation function through it, then disable the rotation function's VPC configuration.
-
-**Suggested answer: B**
-
-**Explanation**
-
-Secrets Manager supports interface VPC endpoints (AWS PrivateLink) but not gateway endpoints, so option A is not possible. An interface endpoint for Secrets Manager lets the rotation function call the service privately, and the endpoint and function security groups must allow HTTPS. A Lambda endpoint does not help the function reach Secrets Manager, and removing the VPC configuration would prevent the function from reaching the RDS database in private subnets.
-
----
-
-### Question 534
-
-An e-commerce company's Java web application runs on Amazon EC2 instances behind a load balancer and uses an Amazon Aurora MySQL cluster. During a holiday sale, users reported intermittent application errors, and the operations team needs more reliable monitoring to troubleshoot them. Which steps should the team take? (Choose three.)
-
-A Enable Aurora lab mode so that all Aurora logs and activity are published to CloudWatch Logs.
-B Install and configure the Amazon CloudWatch Logs agent on the EC2 instances to send the application logs to CloudWatch Logs.
-C Set up the AWS X-Ray SDK on the application to trace incoming HTTP requests and downstream calls.
-D Configure AWS CloudTrail to deliver Aurora query activity to an Amazon S3 bucket and stream it through Amazon Kinesis Data Streams.
-E Enable detailed monitoring on the EC2 instances and track the CPUUtilization metric.
-F Configure the Aurora MySQL cluster to publish its slow query and error logs to Amazon CloudWatch Logs.
-
-**Suggested answer: B, C, F**
-
-**Explanation**
-
-The CloudWatch Logs agent ships application log files from EC2 to CloudWatch Logs, and the X-Ray SDK traces HTTP requests and downstream calls to show where errors occur. Aurora MySQL can export its slow query and error logs to CloudWatch Logs. Aurora lab mode only enables preview features and does not publish logs, CloudTrail records API activity rather than database queries, and CPU metrics do not reveal application errors.
-
----
-
-### Question 535
-
-A company runs a stateful web application that stores its data in a MySQL database on premises. The company wants to move the application to AWS, keep the database fully managed, scale web capacity automatically, and keep user session data highly available across instances. Which solution best meets these requirements?
-
-A Migrate the database to an Amazon RDS MySQL Multi-AZ DB instance, deploy the application in an Auto Scaling group behind an Application Load Balancer, and store sessions in Amazon ElastiCache for Memcached.
-B Migrate the database to Amazon Aurora MySQL, deploy the application in an Auto Scaling group behind an Application Load Balancer, and store sessions in an Amazon ElastiCache for Redis replication group.
-C Migrate the database to an Amazon RDS MySQL DB instance with read replicas, and store sessions in Amazon Neptune.
-D Migrate the database to Amazon DocumentDB, deploy the application behind a Network Load Balancer, and store sessions in an Amazon ElastiCache for Redis cluster without replication.
-
-**Suggested answer: B**
-
-**Explanation**
-
-Aurora MySQL is a fully managed, highly available MySQL-compatible database, and an Auto Scaling group behind an Application Load Balancer scales the web tier. ElastiCache for Redis replication groups keep session data available if a node fails, while Memcached has no replication and cannot provide that resilience. Neptune is a graph database, and DocumentDB is MongoDB-compatible rather than MySQL-compatible, so those options do not fit the migration.
-
----
-
-### Question 536
-
-A social media company runs an application in private subnets of a multi-AZ VPC. The application publishes records to Amazon Kinesis Data Streams. The company's NAT gateway data-transfer costs are high because the traffic to Kinesis goes through the NAT gateway. The company also needs to limit which Kinesis streams can be accessed through the endpoint. Which solution meets these requirements?
-
-A Create an interface VPC endpoint for Kinesis Data Streams, and rely on an IAM policy on the instance role to restrict access.
-B Create a gateway VPC endpoint for Kinesis Data Streams, and attach an endpoint policy that limits access to the required streams.
-C Create a gateway VPC endpoint for Kinesis Data Streams, and rely on an IAM policy on the instance role to restrict access.
-D Create an interface VPC endpoint for Kinesis Data Streams, and attach an endpoint policy that limits access to the required streams.
-
-**Suggested answer: D**
-
-**Explanation**
-
-Kinesis Data Streams is reached through an interface VPC endpoint powered by AWS PrivateLink, which keeps traffic inside the AWS network and avoids NAT gateway charges. An endpoint policy restricts which streams the endpoint can access, and IAM can add its own limits. Gateway endpoints support only Amazon S3 and DynamoDB, so options B and C cannot work for Kinesis.
-
----
-
-### Question 537
-
-A company uses an AWS Storage Gateway file gateway with an S3 bucket that stores client data. Users upload new files directly to the S3 bucket, but the NFS file share does not show these files. The company wants the file share to show the current objects in the bucket. Which action resolves the issue?
-
-A Update the S3 bucket policy to allow Storage Gateway to refresh its cache automatically.
-B Run the RefreshCache operation on the file share so that the gateway refreshes its metadata cache from the bucket.
-C Turn off S3 Versioning on the bucket.
-D Run the ResetCache operation on the gateway to clear all cache disks.
-
-**Suggested answer: B**
-
-**Explanation**
-
-A file gateway does not automatically detect objects that are added to the bucket directly, so its metadata cache can become stale. Running RefreshCache updates the cache for the file share from the bucket contents. A bucket policy does not trigger cache refresh, disabling versioning does not affect visibility, and ResetCache clears cache disks that have errors rather than refreshing object metadata.
-
----
-
-### Question 538
-
-A company runs a nightly job that copies lab image files from an on-premises NFS server to Amazon EFS over an AWS Direct Connect connection. The company wants the most optimal and secure way to replicate the files into the AWS Cloud before the business day starts, without storing the files in an intermediate S3 bucket. Which solution should the company use?
-
-A Create an NFS file share with an AWS Storage Gateway file gateway, mount the share on a Linux client, and copy the files to EFS.
-B Run a cron job that uses the AWS CLI s3 sync command to copy the files from the on-premises file system to Amazon S3, and then copy the files to EFS with a Lambda function.
-C Deploy an AWS DataSync agent on premises, connect it over a public virtual interface, and use an interface VPC endpoint for DataSync.
-D Deploy an AWS DataSync agent on premises, connect it over a private virtual interface, and use an interface VPC endpoint for DataSync to transfer files to EFS in the VPC.
-
-**Suggested answer: D**
-
-**Explanation**
-
-DataSync transfers files between an on-premises NFS server and EFS directly, and its agent can reach the service privately over a private virtual interface through an interface VPC endpoint. This avoids traffic over the public internet and avoids staging data in S3. A public virtual interface would send the traffic over public endpoints, and file gateways and S3-based copy jobs add extra copies and steps.
-
----
-
-### Question 539
-
-A retail company is expanding into several business units. It needs a multi-account AWS environment with separate accounts for each unit. It needs centralized Amazon GuardDuty monitoring for all accounts, with alerts delivered to a security team, and it must move any account that exceeds its budget into a restricted organizational unit (OU). Which options can be combined to build this solution? (Choose three.)
-
-A Use AWS Organizations to set up a multi-account environment and organize the accounts into OUs, including a security OU and a restricted OU.
-B Configure GuardDuty in every member account and create a separate Amazon SNS topic in each account for alerts.
-C Designate an account in the organization as the GuardDuty delegated administrator, and create an Amazon SNS topic in that account to send alerts to the security team.
-D Use service control policies alone to restrict spending and to move accounts between OUs.
-E Configure an AWS Budgets action that moves an account to the restricted OU when the budget threshold is reached.
-F Configure an AWS Cost Explorer alert that moves an account to the restricted OU when the cost threshold is reached.
-
-**Suggested answer: A, C, E**
-
-**Explanation**
-
-AWS Organizations provides the multi-account structure and OUs that separate workloads and security functions. Designating a delegated administrator for GuardDuty centralizes findings and alerts from all member accounts. AWS Budgets actions can move an account to a restricted OU when a budget is exceeded, where SCPs limit what it can do. Service control policies restrict permissions but do not move accounts or enforce budgets, and Cost Explorer alerts do not run actions.
-
----
-
-### Question 540
-
-An Amazon S3 bucket is shared by three teams that own separate AWS accounts and upload objects with access control lists (ACLs). The bucket owner first enables the bucket owner enforced Object Ownership setting, which disables ACLs. Later, the owner changes the setting back to the default and re-enables ACLs. Select two outcomes that describe what happens to the objects uploaded while the bucket owner enforced setting was active, and to the permissions of the objects uploaded before it. (Choose two.)
-
-A The bucket owner preferred setting is recommended because it simplifies permissions management.
-B Object ACL permissions are not restored after the setting is changed back.
-C Object ACL permissions that were in place before the bucket owner enforced setting are restored when ACLs are re-enabled.
-D The bucket owner still owns objects that were written to the bucket while the bucket owner enforced setting was active.
-E Ownership of those objects returns to the account that uploaded them.
-
-**Suggested answer: C, D**
-
-**Explanation**
-
-When ACLs are re-enabled after the bucket owner enforced setting, the object ACL permissions that existed before that setting are restored, as long as they were not changed while ACLs were disabled. Objects written while the setting was active are owned by the bucket owner, and that ownership does not transfer back to the uploader. Bucket owner preferred is a recommendation for a different scenario, and the bucket does not return ownership to uploaders.
-
----
-
-### Question 541
-
-A company configured an Amazon CloudFront distribution with an Amazon S3 bucket as the origin. Some requests return an HTTP 307 Temporary Redirect response. The team wants to resolve the problem. Select two actions that address the cause. (Choose two.)
-
-A Change the origin domain name to the Regional S3 endpoint of the bucket instead of the default global endpoint.
-B Enable cross-Region replication so that CloudFront can retrieve objects immediately after upload.
-C Set Cache-Control and Expires headers to zero so that CloudFront fetches new objects immediately from S3.
-D Enable Amazon S3 Transfer Acceleration so that CloudFront accesses data faster over long distances.
-E Wait until the bucket name has propagated, which can take up to 24 hours after the bucket is created.
-
-**Suggested answer: A, E**
-
-**Explanation**
-
-CloudFront sends requests to the default S3 endpoint, which can return a 307 redirect while a new bucket's name is still propagating or when the request is routed to a different Region. Using the Regional endpoint of the bucket avoids the redirect, and right after creation a bucket name can take up to 24 hours to propagate. Cross-Region replication, cache headers set to zero, and Transfer Acceleration do not address the redirect itself.
-
----
-
-### Question 542
-
-A financial services company wants to review the security configuration after an incident. Its application servers run on Amazon EC2 instances, and its database runs on Amazon RDS for MySQL. The application servers must connect to the database on port 3306, and the solution must follow least-privilege principles. Select two rules that the team must configure. (Choose two.)
-
-A Add an outbound rule to the EC2 application security group that allows all ephemeral ports to any destination.
-B Add an inbound rule to the RDS security group that allows TCP port 3306 from the EC2 application security group.
-C Add an outbound rule to the RDS security group that allows TCP port 3306 to the EC2 application security group.
-D Add an outbound rule to the EC2 application security group that allows TCP port 3306 to the RDS security group.
-E Add an outbound rule to the RDS security group that allows all ephemeral ports.
+Recently, an Amazon CloudFront distribution has been configured with an Amazon S3 bucket as the origin. However, users are getting an HTTP 307 Temporary Redirect response from Amazon S3.
+
+What could be the reason for this behavior and how will you resolve the issue? (Select two.)
+
+A Enable Cross-Region replication for the S3 bucket so that CloudFront can retrieve the data immediately after the creation of the bucket.
+B When a new Amazon S3 bucket is created, it takes up to 24 hours before the bucket name propagates across all AWS Regions.
+C Configure CloudFront Cache-Control and Expires headers to a value of zero, to fetch new objects immediately from the S3 bucket.
+D CloudFront by default forwards the requests to the default S3 endpoint. Change the origin domain name of the distribution to include the Regional endpoint of the bucket.
+E Enable Amazon S3 Transfer Acceleration to help CloudFront access data faster over long distances from the S3 bucket.
 
 **Suggested answer: B, D**
 
 **Explanation**
 
-Security groups are stateful, so return traffic is allowed automatically. The database security group needs an inbound rule for TCP 3306 from the application security group, and the application security group needs an outbound rule for TCP 3306 to the database security group. Ephemeral-port rules are needed for network ACLs, not security groups, and an outbound rule on the database security group is not needed for responses.
+A recently created S3 bucket can take up to 24 hours for its name to propagate to all AWS Regions. During that window, requests sent to the default S3 endpoint can be answered with an HTTP 307 Temporary Redirect that points at the bucket's Regional endpoint. Choose B and D: allow the bucket name to propagate (B), and set the CloudFront origin domain name to the bucket's Regional endpoint (D) so that requests go straight to the Region that holds the bucket. Cross-Region replication, Cache-Control and Expires headers, and S3 Transfer Acceleration do not change which endpoint S3 answers from, so they do not remove the redirect.
 
 ---
 
-### Question 543
-
-A bioinformatics company runs data analysis workflows that use several open source tools. Each job processes about 100 GB of data, and about 20 jobs run per day. Data is delivered from on premises over AWS Direct Connect. The company wants to re-architect the workflow to use managed AWS services that process data as it arrives and run the analysis tools without managing servers. Which solution should the company use?
-
-A Use AWS Data Pipeline to transfer the data to Amazon S3, use AWS Step Functions to orchestrate the workflow, and run the tools on AWS Batch.
-B Use AWS DataSync to transfer the data to Amazon S3, use S3 event notifications to trigger an AWS Lambda function, use AWS Step Functions to orchestrate the workflow, and run the tools on AWS Batch.
-C Use AWS Data Pipeline to transfer the data to Amazon S3, and run the tools on Amazon EC2 instances in an Auto Scaling group.
-D Use an AWS Storage Gateway file gateway to transfer the data to Amazon S3, use AWS Lambda and AWS Step Functions to orchestrate the workflow, and run the tools on AWS Batch.
-
-**Suggested answer: B**
-
-**Explanation**
-
-DataSync moves large file sets over Direct Connect efficiently, S3 event notifications trigger a Lambda function when new data arrives, and Step Functions coordinates the stages. AWS Batch runs the containerized analysis tools without server management. Data Pipeline is an older orchestration service, EC2 Auto Scaling requires managing instances, and a file gateway is designed for ongoing file access rather than bulk ingestion.
-
----
-
-### Question 544
-
-A company runs a read-heavy Amazon RDS for PostgreSQL database. It is preparing for disaster recovery in a second AWS Region. Select two actions that improve disaster recovery readiness. (Choose two.)
-
-A Change the storage to Provisioned IOPS to improve database performance.
-B Create cross-Region read replicas of the database in the second Region.
-C Enable cross-Region replication of automated backups to the second Region.
-D Configure RAID 1 on the database storage volumes.
-E Create a database clone in the second Region.
-
-**Suggested answer: B, C**
-
-**Explanation**
-
-Cross-Region read replicas keep a warm copy of the database in the second Region and can be promoted during a disaster, while cross-Region replication of automated backups lets the team restore the database there. Provisioned IOPS improves performance rather than recovery, RAID is not used for RDS storage, and a one-time clone does not stay current with production data.
-
----
-
-### Question 545
-
-A company wants a central team to purchase Amazon EC2 Reserved Instances for all accounts in its AWS Organizations organization. Business units must be prevented from purchasing Reserved Instances on their own. Select two actions that meet these requirements. (Choose two.)
-
-A Attach a service control policy to the organizational units that denies the ec2:PurchaseReservedInstancesOffering and ec2:ModifyReservedInstances actions.
-B Enable the all features mode for AWS Organizations.
-C Enable the consolidated billing mode only.
-D Create an IAM policy in each account that denies Reserved Instance purchases.
-E Configure an AWS Config rule that sends an alert when a Reserved Instance is purchased.
-
-**Suggested answer: A, B**
-
-**Explanation**
-
-Service control policies can deny Reserved Instance API actions across the OUs, but SCPs require the all features mode of AWS Organizations, which is a superset of consolidated billing. Consolidated billing alone does not support SCPs. Per-account IAM policies must be maintained in every account, and AWS Config only alerts after a purchase has already happened.
-
----
-
-### Question 546
-
-A company runs serverless and microservices workloads on AWS Lambda, Amazon API Gateway, and Amazon ECS. The operations team needs end-to-end visibility into request paths across these services, and it must be alerted when latency or errors exceed thresholds. Which solution meets these requirements?
-
-A Use AWS X-Ray for distributed tracing and Amazon CloudWatch alarms on the service metrics.
-B Use AWS X-Ray for distributed tracing and Amazon EventBridge rules to send alerts.
-C Use Amazon EventBridge and AWS Config to trace requests and send alerts.
-D Use CloudWatch request tracing and AWS CloudTrail to trace requests and send alerts.
-
-**Suggested answer: A**
-
-**Explanation**
-
-AWS X-Ray traces requests across Lambda, API Gateway, and ECS and shows the service map, while CloudWatch alarms notify the team when metrics breach thresholds. EventBridge routes events but does not trace requests, AWS Config records configuration changes, and CloudTrail records API calls rather than application request paths.
-
----
-
-### Question 547
-
-An Auto Scaling group replaces instances that its health checks mark as unhealthy. The operations team needs to keep one unhealthy instance running so that it can connect to the instance and troubleshoot the problem, without using SSH keys. Which solution meets these requirements?
-
-A Enable termination protection on the instance and connect with AWS Systems Manager Session Manager.
-B Suspend the Terminate process on the Auto Scaling group and connect with AWS Systems Manager Session Manager.
-C Suspend the Launch process on the Auto Scaling group.
-D Suspend the HealthCheck process on the Auto Scaling group and connect with EC2 Instance Connect.
-
-**Suggested answer: B**
-
-**Explanation**
-
-Suspending the Terminate process stops the group from replacing unhealthy instances, so the failed instance keeps running for investigation. Session Manager provides shell access without opening inbound ports or managing SSH keys. Termination protection does not apply to Auto Scaling health-based termination, suspending Launch does not preserve the failing instance, and suspending HealthCheck stops the group from detecting failures at all.
-
----
-
-### Question 548
-
-A company stores files in an Amazon S3 bucket. The security team needs to track the public IP address of each client that uploads an object to the bucket. Select two actions that provide this information. (Choose two.)
-
-A Enable VPC Flow Logs on the subnets that clients use to reach the bucket.
-B Install AWS Systems Manager Agent on the clients.
-C Enable CloudWatch Logs to record object-level IP addresses for the bucket.
-D Enable Amazon S3 server access logging for the bucket.
-E Enable CloudTrail data events for the bucket.
-
-**Suggested answer: D, E**
-
-**Explanation**
-
-S3 server access logs record the requester's IP address for each request to the bucket, and CloudTrail data events record object-level API calls, including the source IP address of the caller. VPC Flow Logs capture traffic only for VPC resources and not requests to S3 from the internet, Systems Manager Agent does not record uploads, and CloudWatch does not record object-level IP addresses on its own.
-
----
-
-### Question 549
-
-An online retailer runs a tightly coupled order application. The company wants to decouple the application so that orders are processed asynchronously, and it must track failed orders for later analysis. Which solution meets these requirements with the least operational overhead?
-
-A Host the frontend on Elastic Beanstalk, expose the API through Amazon API Gateway, send orders to Amazon Kinesis Data Streams, process them with AWS Lambda, and store results in Amazon S3.
-B Host the frontend on Amazon S3, expose the API through AWS AppSync, send orders to an Amazon SQS queue, process them with AWS Lambda, and send failed messages to an SQS dead-letter queue.
-C Host the frontend on Amazon Lightsail, expose the API through AWS AppSync, send orders to an Amazon SQS queue, and process them on Amazon ECS.
-D Host the frontend behind Amazon CloudFront, expose the API through Amazon API Gateway, send orders to an SQS queue with long polling, and process them with AWS Lambda without a dead-letter queue.
-
-**Suggested answer: B**
-
-**Explanation**
-
-An SQS queue decouples the producers from the consumers, and Lambda processes messages as they arrive without servers to manage. A dead-letter queue captures messages that fail repeatedly so they can be inspected later. Kinesis Data Streams is designed for ordered streams rather than order queues, and a design without a dead-letter queue loses failed orders from the normal flow.
-
----
-
-### Question 550
-
-A company runs a Single-AZ Amazon FSx for Windows File Server file system. The company must move to a Multi-AZ file system with minimal disruption, and it must audit file access activity for compliance. Select two actions that meet these requirements. (Choose two.)
-
-A Create a new Multi-AZ file system, use AWS DataSync to copy the data, and test failover before cutover.
-B Use Amazon CloudWatch and CloudWatch Logs with Amazon Kinesis Data Firehose to collect and deliver file access audit records.
-C Modify the existing file system to Multi-AZ and use DataSync to copy the data to a Single-AZ file system.
-D Create a new Single-AZ file system in another Availability Zone and copy the data manually.
-E Use AWS CloudTrail and CloudWatch Logs to record file-level access events.
-
-**Suggested answer: A, B**
-
-**Explanation**
-
-A new Multi-AZ file system with DataSync migrates the data with a planned cutover and lets the team test failover before switching users. File-level auditing of FSx for Windows is delivered through the Windows audit logs, which can be collected with CloudWatch Logs and delivered with Kinesis Data Firehose. CloudTrail records API activity rather than file access, and copying to another Single-AZ file system does not provide high availability.
-
----
-
-### Question 551
-
-A trading platform runs in a single AWS Region. Its disaster recovery requirements are a recovery time objective (RTO) of less than 10 minutes and a recovery point objective (RPO) of zero, so no transactions can be lost, and orders must be processed in sequence. Which disaster recovery strategy meets these requirements?
-
-A Pilot light in a second Region with Amazon Route 53 failover routing.
-B Cross-Region read replicas with a manual promotion process.
-C Warm standby in a second Region with Amazon Route 53 failover routing.
-D Active-active deployment in two Regions with real-time data replication and Amazon Route 53 weighted routing.
-
-**Suggested answer: D**
-
-**Explanation**
-
-An RPO of zero and an RTO of minutes require both Regions to run and stay synchronized in real time, which is an active-active design. Route 53 weighted or health-checked routing shifts traffic when needed. Pilot light and warm standby keep resources scaled down or behind the scenes, so recovery takes longer and can lose recent data, and manually promoted read replicas add delay and may lose the last transactions.
-
----
-
-### Question 552
-
-A pharmaceutical company runs Oracle and PostgreSQL databases on Amazon RDS. Engineers want the data replicated with high availability into a petabyte-scale data warehouse on Amazon Redshift, with the least development effort and without managing the underlying infrastructure. Which service should the company use?
-
-A AWS Glue
-B Amazon Kinesis Data Streams
-C AWS Database Migration Service (AWS DMS)
-D Amazon EMR
+### Question 531
+
+The development team at a company needs to implement a client-side encryption mechanism for objects that will be stored in a new Amazon S3 bucket. The team created a CMK that is stored in AWS Key Management Service (AWS KMS) for this purpose. The team created the following IAM policy and attached it to an IAM role:
+
+{
+  "Version": "2012-10-17",
+  "Id": "key-policy-1",
+  "Statement": [
+    {
+      "Sid": "GetPut",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::ExampleBucket/*"
+    },
+    {
+      "Sid": "KMS",
+      "Effect": "Allow",
+      "Action": ["kms:Decrypt", "kms:Encrypt"],
+      "Resource": "arn:aws:kms:us-west-1:111122223333:key/keyid-12345"
+    }
+  ]
+}
+
+The team was able to successfully get existing objects from the S3 bucket while testing. But any attempts to upload a new object resulted in an error. The error message stated that the action was forbidden.
+
+Which IAM policy action should be added to the IAM policy to resolve the error?
+
+A kms:GetDataKey
+B kms:GetPublicKey
+C kms:GenerateDataKey
+D kms:GetKeyPolicy
 
 **Suggested answer: C**
 
 **Explanation**
 
-AWS DMS replicates data continuously from supported RDS engines such as Oracle and PostgreSQL to Amazon Redshift, with little custom code and no servers to manage. Glue requires writing ETL jobs, Kinesis Data Streams needs producers and consumers built by the team, and EMR requires managing a cluster.
+With client-side encryption the application asks AWS KMS for a data key (envelope encryption), encrypts the object locally with it, and then uploads the ciphertext. The IAM policy already allows kms:Decrypt, which is why downloading existing objects works, but it lacks kms:GenerateDataKey, which the upload path needs to obtain a new data key. Add kms:GenerateDataKey (C). kms:GetDataKey is not a real KMS action, kms:GetPublicKey only applies to asymmetric keys, and kms:GetKeyPolicy only reads the key policy.
+
+---
+
+### Question 532
+
+The security team at a company has put forth a requirement to track the external IP address when a customer or a third party uploads files to the company's Amazon Simple Storage Service (Amazon S3) bucket.
+
+How will you track the external IP address used for each upload? (Select two.)
+
+A Enable AWS Systems Manager Agent (SSM Agent) that writes information about executions, commands, scheduled actions on all AWS resources.
+B Enable VPC Flow Logs to capture all object-level events occurring on the S3 bucket.
+C Centrally maintain logs from all systems, applications, and AWS services in CloudWatch Logs, and use these logs to capture the IP address at the object level for the S3 bucket.
+D Enable AWS CloudTrail data events to enable object-level logging for the S3 bucket.
+E Enable Amazon S3 server access logging to capture all bucket-level and object-level events.
+
+**Suggested answer: D, E**
+
+**Explanation**
+
+The requirement is a record of the external source IP of each upload. CloudTrail data events log S3 object-level API calls such as PutObject, and each event includes the caller's source IP address. S3 server access logging also records each request to the bucket, including the requester and remote IP. Choose D and E. SSM Agent manages instances, VPC Flow Logs only see traffic through VPC network interfaces, and CloudWatch Logs only stores logs that some other service sends to it.
+
+---
+
+### Question 533
+
+A financial services company had a security incident recently and wants to review the security of its two-tier server architecture. The company wants to ensure that it follows the principle of least privilege while configuring security groups for access between the EC2 instance-based app servers and RDS MySQL database servers. The security group for the EC2 instances as well as the security group for the MySQL database servers has no inbound and outbound rules configured currently.
+
+As an AWS Certified Solutions Architect Professional, which of the following options would you recommend to adhere to the given requirements? (Select two.)
+
+A Create an outbound rule in the security group for the MySQL DB servers using TCP protocol on the ephemeral port range. Set the destination as the security group for the EC2 instance app servers.
+B Create an inbound rule in the security group for the MySQL DB servers using TCP protocol on port 3306. Set the source as the security group for the EC2 instance app servers.
+C Create an outbound rule in the security group for the EC2 instance app servers using TCP protocol on the ephemeral port range. Set the destination as the security group for the MySQL DB servers.
+D Create an outbound rule in the security group for the MySQL DB servers using TCP protocol on port 3306. Set the destination as the security group for the EC2 instance app servers.
+E Create an outbound rule in the security group for the EC2 instance app servers using TCP protocol on port 3306. Set the destination as the security group for the MySQL DB servers.
+
+**Suggested answer: B, E**
+
+**Explanation**
+
+Security groups are stateful and deny everything that is not explicitly allowed, and these two groups have no rules yet. For the app-to-database MySQL connection that the application initiates, the app server group needs an outbound rule for TCP 3306 to the database group (E), and the database group needs an inbound rule for TCP 3306 from the app server group (B). Referencing security groups instead of CIDR ranges keeps the rules least-privilege. Ephemeral ports and database-to-app outbound rules are unnecessary because return traffic is allowed automatically.
+
+---
+
+### Question 534
+
+A retail company offers its services to customers via APIs that leverage Amazon API Gateway and Lambda functions. The company also has a legacy API hosted on an Amazon EC2 instance that is used by the company's supply chain partners. The security and audit team at the company has raised concerns over the use of these APIs and wants a solution to secure them from all vulnerabilities, DDoS attacks, and malicious exploits.
+
+Which of the following options would you use to address the security requirements of the company?
+
+A Configure Amazon CloudFront in front of the APIs to protect against malicious exploits and DDoS attacks. Install Amazon GuardDuty on the EC2 instances to assess vulnerabilities.
+B Use AWS Web Application Firewall (WAF) as the first line of defense to protect the API Gateway APIs against malicious exploits and DDoS attacks. Install Amazon Inspector on the EC2 instance to check for vulnerabilities. Configure Amazon GuardDuty to block any malicious attempts to access the APIs illegally.
+C Use AWS Web Application Firewall (WAF) as the first line of defense to protect the API Gateway APIs against malicious exploits and DDoS attacks. Install Amazon Inspector on the EC2 instance to check for vulnerabilities. Configure Amazon GuardDuty to monitor any malicious attempts to access the APIs illegally.
+D Enable AWS Network Firewall on API Gateway as well as the Amazon EC2 instances to check for vulnerabilities and protect against DDoS attacks as well as malicious exploits.
+
+**Suggested answer: C**
+
+**Explanation**
+
+Each risk needs the service built for it. AWS WAF attached to the API Gateway stage filters malicious web and API requests (SQL injection, XSS, rate-based floods); Amazon Inspector assesses the EC2 instance for software vulnerabilities; and Amazon GuardDuty monitors for malicious activity. Option C assigns each service its correct role. Option B is wrong because GuardDuty only detects and reports, it does not block requests. Option A misuses GuardDuty for vulnerability assessment, and option D is wrong because AWS Network Firewall protects VPC traffic, it is not attached to API Gateway.
+
+---
+
+### Question 535
+
+A team has recently created a secret using AWS Secrets Manager to access their private Amazon Relational Database Service (Amazon RDS) instance. When the team tried to rotate the AWS Secrets Manager secret in an Amazon Virtual Private Cloud (Amazon VPC), the operation failed. On analyzing the Amazon CloudWatch Logs, the team realized that the AWS Lambda task timed out.
+
+Which of the following solutions needs to be implemented for rotating the secret successfully?
+
+A Interface VPC endpoints support traffic only over HTTP. If this is incorrectly configured, the AWS Lambda function can timeout.
+B Configure an Amazon VPC interface endpoint for the Secrets Manager service to enable access for the Secrets Manager Lambda rotation function and private Amazon RDS instance.
+C The Lambda rotation function might be based on an older template that doesn't support SSL/TLS. To support connections that use SSL/TLS, recreate the Lambda rotation function.
+D Configure an Amazon VPC interface endpoint for the Lambda service to enable access for the Secrets Manager Lambda rotation function and private Amazon RDS instance.
+
+**Suggested answer: B**
+
+**Explanation**
+
+The rotation Lambda function runs inside the VPC so it can reach the private RDS instance, but it also has to call the Secrets Manager API. A function in a private subnet with no route to the internet cannot reach that public service endpoint and therefore times out. Creating an interface VPC endpoint for Secrets Manager gives the function a private path to the service (B). An endpoint for the Lambda service does not help the function reach Secrets Manager, interface endpoints are not limited to HTTP, and an old SSL/TLS template would cause a connection error rather than a timeout.
+
+---
+
+### Question 536
+
+A team uses an Amazon S3 bucket to store client data. After updating the S3 bucket with a few file deletes and some new file additions, the team has realized that these changes have not been propagated to the AWS Storage Gateway file share.
+
+What is the underlying issue? Which method can be used to resolve it?
+
+A Configure correct permissions in the Amazon S3 bucket policy to allow automatic refresh of cache.
+B Uploading files from your file gateway to Amazon S3 when S3 Versioning is enabled results in cache update issues. Disable versioning on the S3 bucket.
+C Storage Gateway doesn't automatically update the cache when you upload a file directly to Amazon S3. Perform a RefreshCache operation to see the changes on the file share.
+D Storage Gateway doesn't automatically update the cache when you upload a file directly to Amazon S3. Perform a ResetCache operation to see the changes on the file share.
+
+**Suggested answer: C**
+
+**Explanation**
+
+A file share on an S3 File Gateway serves files from its local cache of the bucket's object inventory. Changes made directly to the S3 bucket (not through the gateway) are not picked up automatically, so the share keeps showing the old listing. The RefreshCache operation makes the gateway re-scan the bucket and update its cache so the additions and deletions appear (C). Bucket policies and S3 Versioning have no effect on cache refresh, and ResetCache is for cache disks that have encountered errors, not for syncing with S3.
+
+---
+
+### Question 537
+
+A financial services company has multiple AWS accounts hosting its portfolio of IT applications that serve retail and enterprise customers. A CloudWatch Logs agent is installed on each EC2 instance. The company wants to aggregate all security events in a centralized AWS account dedicated to log storage. The centralized operations team needs to perform near-real-time gathering and collating events across multiple AWS accounts.
+
+Which solution would you suggest to meet these requirements?
+
+A Set up a new IAM role in each application AWS account with permissions to view CloudWatch Logs. Create a Lambda function to assume this new role and perform an hourly export of each account's CloudWatch Logs data to an S3 bucket in the centralized logging account.
+B Set up CloudWatch Logs streams in each application account to forward events to CloudWatch Logs in the centralized logging account. In the centralized account, subscribe a Kinesis Data Firehose stream to Amazon EventBridge events and store the data in S3.
+C Set up CloudWatch Logs agents to publish data to a Kinesis Data Firehose stream in the centralized logging account. Create a Lambda function to read messages from the stream and push them back to Kinesis Data Firehose, then store the data in S3.
+D Set up Kinesis Data Firehose in the logging account and subscribe the delivery stream to CloudWatch Logs streams in each application AWS account via subscription filters. Persist the log data in an Amazon S3 bucket in the logging account.
+
+**Suggested answer: D**
+
+**Explanation**
+
+Near-real-time, multi-account log aggregation is what CloudWatch Logs subscription filters are for. Each application account streams its log events through a subscription filter to a Kinesis Data Firehose delivery stream in the logging account, and Firehose writes them to S3, with no custom code (D). An hourly Lambda export is not near real time, EventBridge is not a stage between CloudWatch Logs streams and Firehose, and a Lambda that reads Firehose and pushes back into Firehose is redundant and does not use subscription filters.
+
+---
+
+### Question 538
+
+A company has its flagship application fronted by an Application Load Balancer that is targeting several EC2 Linux instances running in an Auto Scaling group in a private subnet. AWS Systems Manager Agent is installed on all EC2 instances. The company recently released a new version of the application; however, some of the EC2 instances are now being marked as unhealthy and are being terminated, thereby causing the application to run at reduced capacity. You have been tasked to ascertain the root cause by analyzing Amazon CloudWatch logs collected from the application, but the logs are inconclusive.
+
+Which option would you propose to get access to an EC2 instance to troubleshoot the issue?
+
+A Suspend the Auto Scaling group's Launch process. Use Session Manager to log in to an instance that is marked as unhealthy and analyze the system logs to figure out the root cause.
+B Suspend the Auto Scaling group's Terminate process. Use Session Manager to log in to an instance that is marked as unhealthy and analyze the system logs to figure out the root cause.
+C Suspend the Auto Scaling group's HealthCheck process. Use EC2 Instance Connect to log in to an instance that is marked as unhealthy and analyze the system logs to figure out the root cause.
+D Enable EC2 instance termination protection. Use Session Manager to log in to an instance that is marked as unhealthy and analyze the system logs to figure out the root cause.
+
+**Suggested answer: B**
+
+**Explanation**
+
+To investigate an instance that the Auto Scaling group keeps marking unhealthy and terminating, first stop the group from terminating it by suspending the Terminate process, then connect with Session Manager. The instances are in a private subnet and already run SSM Agent, so Session Manager works without opening SSH ports or a bastion host. Suspending Launch only stops replacements, suspending HealthCheck does not stop instances already marked unhealthy from being replaced, and EC2 termination protection does not stop Amazon EC2 Auto Scaling from terminating unhealthy instances.
+
+---
+
+### Question 539
+
+An e-commerce company manages its flagship application on a load-balanced EC2 instance fleet for web hosting, database API services, and business logic. This tightly coupled architecture makes it inflexible for new feature additions while also making the architecture less scalable.
+
+Which of the following options can be used to decouple the architecture, improve scalability, and provide the ability to track failed orders?
+
+A Configure Amazon S3 for hosting the web application while using AWS AppSync for database access services. Use Amazon Simple Queue Service (Amazon SQS) for queuing orders and AWS Lambda for business logic. Use an Amazon SQS dead-letter queue for tracking and re-processing failed orders.
+B Configure Amazon CloudFront for hosting the website and Amazon API Gateway for database API services. Use Amazon SQS for order queuing and AWS Lambda for business logic. Use Amazon SQS long polling for retaining failed orders.
+C Use AWS Elastic Beanstalk for hosting the web application and Amazon API Gateway for database API services. Use Kinesis Data Streams for queuing orders and AWS Lambda for business logic. Configure an Amazon S3 bucket for retaining failed orders on an hourly basis.
+D Use Amazon Lightsail for web hosting with AWS AppSync for database API services. Use Amazon SQS for order queuing and Amazon Elastic Container Service (Amazon ECS) for business logic. Use the visibility timeout parameter of Amazon SQS to retain failed orders.
+
+**Suggested answer: A**
+
+**Explanation**
+
+To decouple the tightly coupled design, split it into independently scalable managed pieces: S3 for the static web front end, AWS AppSync for managed data access, SQS to buffer incoming orders, and Lambda for the business logic. An SQS dead-letter queue collects messages that fail processing after the configured number of receives, so failed orders can be tracked and re-processed (A). Long polling, visibility timeout, and periodic S3 exports are not mechanisms for retaining failed messages, and Beanstalk, Lightsail or ECS keep servers to manage.
+
+---
+
+### Question 540
+
+The engineering team at a retail company wants to establish a dedicated, encrypted, low latency, and high throughput connection between its data center and AWS Cloud. The engineering team has set aside sufficient time to account for the operational overhead of establishing this connection.
+
+Which of the following options represents the MOST optimal solution with the LEAST infrastructure set up required for provisioning the end-to-end connection?
+
+A Use AWS Direct Connect along with a Site-to-Site VPN to establish a connection between the data center and AWS Cloud.
+B Use a Site-to-Site VPN to establish a connection between the data center and AWS Cloud.
+C Use AWS Direct Connect to establish a connection between the data center and AWS Cloud.
+D Use a VPC Transit Gateway to establish a connection between the data center and AWS Cloud.
+
+**Suggested answer: A**
+
+**Explanation**
+
+The requirement has two parts that no single option covers alone: a dedicated, low-latency, high-throughput link, and encryption. AWS Direct Connect provides the dedicated private link but does not encrypt traffic by default, while Site-to-Site VPN provides IPsec encryption but runs over the internet and gives no dedicated bandwidth. Running the VPN over Direct Connect gives both (A). A Transit Gateway is a routing hub, not a connection to the data center.
+
+---
+
+### Question 541
+
+A company uses Elastic Load Balancing to distribute traffic across multiple Amazon EC2 instances. Auto Scaling groups start and stop EC2 machines based on the number of incoming requests. The company has recently started operations in a new AWS Region and is setting up an Application Load Balancer for its fleet of EC2 instances spread across two Availability Zones, with one instance as a target in Availability Zone X and four instances as targets in Availability Zone Y. The company is doing benchmarking for server performance in the new Region for the case when cross-zone load balancing is enabled compared to disabled.
+
+Which of the following traffic distribution outcomes would you identify as correct?
+
+A With cross-zone load balancing enabled, one instance in Availability Zone X receives 20% traffic and four instances in Availability Zone Y receive 20% traffic each. With cross-zone load balancing disabled, one instance in Availability Zone X receives no traffic and four instances in Availability Zone Y receive 25% traffic each.
+B With cross-zone load balancing enabled, one instance in Availability Zone X receives no traffic and four instances in Availability Zone Y receive 25% traffic each. With cross-zone load balancing disabled, one instance in Availability Zone X receives 50% traffic and four instances in Availability Zone Y receive 12.5% traffic each.
+C With cross-zone load balancing enabled, one instance in Availability Zone X receives no traffic and four instances in Availability Zone Y receive 25% traffic each. With cross-zone load balancing disabled, one instance in Availability Zone X receives 50% traffic and four instances in Availability Zone Y receive 12.5% traffic each.
+D With cross-zone load balancing enabled, one instance in Availability Zone X receives 50% traffic and four instances in Availability Zone Y receive 12.5% traffic each. With cross-zone load balancing disabled, one instance in Availability Zone X receives 20% traffic and four instances in Availability Zone Y receive 20% traffic each.
+
+**Suggested answer: A**
+
+**Explanation**
+
+เลือก A. เมื่อเปิด cross-zone load balancing, ALB กระจายไปยัง targets ทั้งห้าทั่วสอง AZ อย่างเท่าเทียมจึงได้ 20% ต่อ instance. เมื่อปิด cross-zone แต่ละ AZ ได้สัดส่วน traffic เท่ากันก่อน (50% ต่อ AZ) แล้วจึงแบ่งใน AZ นั้นเอง ทำให้ instance เดี่ยวใน X รับ 50% และแต่ละ instance ใน Y รับ 12.5%
+
+Exam clue: Cross-zone enabled → แบ่งเท่ากันต่อ target; disabled → แบ่งต่อ AZ ก่อน แล้วแบ่งภายใน AZ
+
+- A — ถูก: เมื่อเปิด cross-zone targets ทั้งห้าตัวรับเท่ากัน ตัวละ 20%; เมื่อปิด cross-zone ของ ALB ในแต่ละ AZ จะได้รับการกระจายตาม targets ภายใน AZ จึงได้ 50% ที่ AZ X และ 12.5% ต่อ instance ใน AZ Y
+- B — ผิด: ส่วนที่อธิบายกรณี enabled ผิด เพราะ cross-zone enabled ไม่ได้เว้น instance ใน AZ X
+- C — ผิด: อธิบาย distribution เหมือนข้อ B และให้ enabled mode ไม่ถูกต้อง
+- D — ผิด: สลับ distribution ระหว่าง enabled กับ disabled
+
+---
+
+### Question 542
+
+A social learning platform allows students to connect with other students as well as experts and professionals from academic, research institutes, and industry. The engineering team manages five Amazon EC2 instances that make read-heavy database requests to an Amazon RDS for PostgreSQL DB cluster. As an AWS Certified Solutions Architect Professional, you have been asked to make the database cluster resilient from a disaster recovery perspective.
+
+Which of the following features will help you prepare for database disaster recovery? (Select two.)
+
+A Use cross-Region Read Replicas.
+B Use RDS Provisioned IOPS (SSD) Storage in place of General Purpose (SSD) Storage.
+C Enable the automated backup feature of Amazon RDS in a Multi-AZ deployment that creates backups in a single or multiple AWS Regions.
+D Use the database cloning feature of the RDS DB cluster.
+E Use RAID 1 configuration for the RDS DB cluster.
+
+**Suggested answer: A, C**
+
+**Explanation**
+
+For disaster recovery of an RDS for PostgreSQL database you need a copy of the data in another Region. A cross-Region read replica can be promoted to a standalone instance (A), and RDS automated backups can be replicated to another Region so the database can be restored there (C). Provisioned IOPS only improves storage performance, database cloning is an Aurora feature, and RDS does not expose a RAID configuration, so none of those add Region-level disaster recovery.
+
+---
+
+### Question 543
+
+A bioinformatics company leverages multiple open source tools to manage data analysis workflows running on its on-premises servers to process biological data generated and stored on a Network Attached Storage (NAS). The existing workflow receives around 100 GB of input biological data for each job run and individual jobs can take several hours to process the data. The CTO at the company wants to re-architect its proprietary analytics workflow on AWS to meet the workload demands and reduce the turnaround time from months to days. The company has provisioned a high-speed AWS Direct Connect connection. The final result needs to be stored in Amazon S3. The company is expecting approximately 20 job requests each day.
+
+Which of the following options would you recommend for the given use case?
+
+A Leverage AWS DataSync to transfer the biological data to Amazon S3. Use S3 events to trigger an AWS Lambda function that starts an AWS Step Functions workflow for orchestrating an AWS Batch job that processes the biological data.
+B Leverage AWS Storage Gateway file gateway to transfer the biological data to Amazon S3. Use S3 events to trigger an AWS Lambda function that starts an AWS Step Functions workflow for orchestrating an AWS Batch job that processes the biological data.
+C Leverage AWS Data Pipeline to transfer the biological data to Amazon S3. Use S3 events to trigger an AWS Lambda function that starts an AWS Step Functions workflow for orchestrating an AWS Batch job that processes the biological data.
+D Leverage AWS Data Pipeline to transfer the biological data to Amazon S3. Use S3 events to trigger an Amazon EC2 Auto Scaling group to launch custom-AMI EC2 instances to process the biological data.
+
+**Suggested answer: A**
+
+**Explanation**
+
+Split the workflow into the right managed service for each stage. AWS DataSync moves the input data from the on-premises NAS to S3 over the Direct Connect link. The S3 upload event triggers a Lambda function that starts a Step Functions workflow, which orchestrates an AWS Batch job; Batch is designed for jobs that run for hours, which exceed the Lambda time limit. The other options use Storage Gateway, which is meant for ongoing file access rather than bulk transfer, or AWS Data Pipeline and self-managed EC2 Auto Scaling, which add more to build and operate.
+
+---
+
+### Question 544
+
+A retail company is introducing multiple business units as part of its expansion plans. The company will be building several new business-unit-specific workloads by leveraging a variety of AWS services. The company wants to track the expenses of each business unit and limit spending to a predefined threshold. In addition, the solution should allow the security team to identify and respond to threats as quickly as possible for all workloads across the business units. Also, workload accounts may need to be pulled off into a temporary holding area due to resource audit reasons.
+
+Which of the following can be combined to build a solution for the given requirements? (Select three.)
+
+A Use AWS Organizations to set up a multi-account environment. Organize the accounts into the following Service Control Policies (SCPs): Security, Infrastructure, Workloads, Suspended, and Exceptions. Grant necessary permissions to the accounts by using the SCP guardrails.
+B Use AWS Organizations to set up a multi-account environment. Organize the accounts into the following Organizational Units (OUs): Security, Infrastructure, Workloads, Suspended, and Exceptions.
+C Designate an account within AWS Organizations to be the GuardDuty delegated administrator. Create an SNS topic in this account. Subscribe the security team to the topic so that the team can receive alerts from GuardDuty via SNS.
+D Configure an AWS Cost Explorer alert to move an AWS account to the Exceptions OU if the account reaches a predefined budget threshold. Use SCPs to limit/block resource usage in the Exceptions OU. Configure a Suspended OU to hold workload accounts with retired resources and use SCPs to limit/block resource usage there.
+E Configure GuardDuty in all member accounts within AWS Organizations. Create an SNS topic in each account and subscribe the security team to every topic to receive GuardDuty alerts.
+F Configure an AWS Budget alert/action to move an AWS account to the Exceptions OU if it reaches a predefined budget threshold. Use SCPs to limit/block resource usage in the Exceptions OU. Configure a Suspended OU to hold workload accounts with retired resources and use SCPs to limit/block resource usage there.
+
+**Suggested answer: B, C, F**
+
+**Explanation**
+
+Three pieces are needed: an OU structure that matches account purpose and lifecycle, centralized threat detection, and a spending cap per business unit. Organize accounts into OUs (Security, Infrastructure, Workloads, Suspended, Exceptions) rather than organizing them into SCPs (B, not A). Designate a GuardDuty delegated administrator account with an SNS topic so the security team sees findings from all accounts in one place (C, not per-account topics in E). Use an AWS Budgets alert or action, not Cost Explorer, to react when an account reaches its threshold, with SCPs on the Exceptions and Suspended OUs limiting resource use (F, not D).
+
+---
+
+### Question 545
+
+A multi-national company operates hundreds of AWS accounts and the CTO wants to rationalize operational costs. The CTO has mandated a centralized process for purchasing new Reserved Instances (RIs) or modifying existing RIs. Whereas earlier the business units would directly purchase or modify RIs in their own AWS accounts independently, now all BUs must be denied independent purchase and must submit requests to a dedicated central team for purchasing RIs.
+
+As an AWS Certified Solutions Architect Professional, which of the following solutions would you combine to enforce the new process most efficiently? (Select two.)
+
+A Leverage AWS Config to notify when an IAM policy is attached that allows ec2:PurchaseReservedInstancesOffering and ec2:ModifyReservedInstances actions.
+B Make sure that all AWS accounts are assigned organizational units (OUs) within an AWS Organizations structure operating in consolidated billing features mode.
+C Make sure that all AWS accounts are assigned organizational units (OUs) within an AWS Organizations structure operating in all features mode.
+D Set up a Service Control Policy (SCP) that contains a deny rule to the ec2:PurchaseReservedInstancesOffering and ec2:ModifyReservedInstances actions. Attach the SCP to each organizational unit (OU) of the AWS Organizations structure.
+E Set up an IAM policy in each AWS account with a deny rule for ec2:PurchaseReservedInstancesOffering and ec2:ModifyReservedInstances actions.
+
+**Suggested answer: C, D**
+
+**Explanation**
+
+To stop every business unit account from buying or modifying Reserved Instances without touching hundreds of accounts one by one, use a central guardrail. Service control policies are only available when AWS Organizations is in all features mode (C), and an SCP with an explicit deny for ec2:PurchaseReservedInstancesOffering and ec2:ModifyReservedInstances, attached to the OUs, blocks those actions in every member account below them (D). Consolidated-billing-only mode cannot use SCPs, AWS Config only notifies after the fact, and per-account IAM policies are hard to enforce at this scale.
+
+---
+
+### Question 546
+
+A leading pharmaceutical company has significant investments in running Oracle and PostgreSQL services on Amazon RDS which provide its scientists with near-real-time analysis of millions of rows of manufacturing data generated by continuous manufacturing equipment with 1,600 data points per row. The business analytics team has been running ad-hoc queries on these databases to prepare daily reports for senior management. The engineering team has observed that database performance takes a hit whenever these reports are run. To facilitate the business analytics reporting, the engineering team now wants to replicate this data with high availability and consolidate these databases into a petabyte-scale data warehouse by streaming the data to Amazon Redshift.
+
+As a Solutions Architect Professional, which option is the MOST resource-efficient solution that requires the LEAST amount of development time without the need to manage the underlying infrastructure?
+
+A Use Amazon EMR to replicate the data from the databases into Amazon Redshift.
+B Use AWS Database Migration Service to replicate the data from the databases into Amazon Redshift.
+C Use AWS Glue to replicate the data from the databases into Amazon Redshift.
+D Use Amazon Kinesis Data Streams to replicate the data from the databases into Amazon Redshift.
+
+**Suggested answer: B**
+
+**Explanation**
+
+AWS Database Migration Service replicates data from supported relational sources, including Oracle and PostgreSQL on Amazon RDS, into Amazon Redshift, and it keeps the target updated with ongoing changes. It is a managed service, so there is no infrastructure to manage and little development work. Moving reporting queries to Redshift also stops them from slowing the production databases. Amazon EMR, AWS Glue and Kinesis Data Streams could be assembled into a pipeline, but each needs a cluster, code or custom producers and consumers, which is more development effort than the requirement allows.
+
+---
+
+### Question 547
+
+A financial services company wants to set up an AWS WAF-based solution to manage AWS WAF rules across multiple AWS accounts that are structured under different Organization Units (OUs) in AWS Organizations. The solution should automatically update and remediate noncompliant AWS WAF rules in all accounts. The solution should also facilitate adding or removing accounts or OUs from managed AWS WAF rule sets as needed.
+
+Which solution is the most operationally efficient to address the given use case?
+
+A Use AWS Security Hub to manage AWS WAF rules across accounts. Store account numbers and OUs in AWS KMS and update it as needed. Create IAM users in member accounts and allow AWS Firewall Manager in the management account to use access key and secret access key to create/update WAF rules.
+B Create an AWS Organizations organization-wide AWS Config rule that mandates resources in selected OUs to be associated with AWS WAF rules. Configure automated remediation using AWS Systems Manager Automation documents. Set up AWS WAF rules using an AWS CloudFormation stack set targeted at the same OUs where the AWS Config rule is applied.
+C Use AWS Firewall Manager to manage WAF rules across the organization. Store account numbers and OUs in Systems Manager Parameter Store. Create cross-account IAM roles and a Lambda function in the management account to assume roles and create/update WAF rules in member accounts.
+D Use AWS Control Tower to manage AWS WAF rules across accounts. Store account numbers and OUs in Secrets Manager. Create cross-account IAM roles and a Lambda function in the management account to create/update WAF rules in member accounts.
+
+**Suggested answer: B**
+
+**Explanation**
+
+The requirement has three parts: continuously detect noncompliant WAF configuration across accounts, remediate it automatically, and make it easy to add or remove accounts and OUs. Option B delivers each with managed building blocks: an organization-wide AWS Config rule checks resources in the selected OUs, a Systems Manager Automation document remediates noncompliance, and a CloudFormation stack set rolls the WAF rules out to the same OUs. The other options rely on custom Lambda code, long-lived access keys, or services that do not manage WAF rules, which adds operational overhead.
+
+---
+
+### Question 548
+
+A company manages a stateful web application that persists data on a MySQL database. The application stack is hosted in the company's on-premises data center using a single server. The company is looking at increasing its market presence through promotions and campaigns. While the user experience has been good so far, the current application architecture will not support the growth the company envisages. The company has hired you as an AWS Certified Solutions Architect Professional to migrate the current architecture to AWS, which should continue to support SQL-based queries. The proposed solution should offer maximum reliability with better performance.
+
+What would you recommend?
+
+A Set up database migration to Amazon DocumentDB. Deploy the application in an Auto Scaling group of EC2 instances fronted by a Network Load Balancer. Store sessions in Amazon ElastiCache for Redis with a replication group.
+B Set up database migration to an Amazon RDS MySQL Multi-AZ DB instance. Deploy the application in an Auto Scaling group of EC2 instances fronted by an Application Load Balancer. Store sessions in Amazon ElastiCache for Memcached.
+C Set up database migration to an Amazon RDS MySQL DB instance using read replicas. Deploy the application in an Auto Scaling group of EC2 instances fronted by an Application Load Balancer. Store sessions using Amazon Neptune.
+D Set up database migration to Amazon Aurora MySQL. Deploy the application in an Auto Scaling group for Amazon EC2 instances fronted by an Application Load Balancer. Store sessions in an Amazon ElastiCache for Redis replication group.
+
+**Suggested answer: D**
+
+**Explanation**
+
+The workload needs SQL compatibility with MySQL, higher reliability and performance, and a web tier that can scale out. Amazon Aurora MySQL is MySQL-compatible, keeps six copies of data across three Availability Zones, and supports fast failover and read replicas. An Application Load Balancer spreads HTTP traffic across an Auto Scaling group, and moving sessions into an ElastiCache for Redis replication group makes the web tier stateless so instances can be added or replaced without losing sessions. DocumentDB and Neptune are not relational SQL services, and Memcached has no replication.
+
+---
+
+### Question 549
+
+A data analytics company uses Amazon S3 as the data lake to store input data ingested from IoT field devices on an hourly basis. The ingested data has attributes such as device type, ID of the device, status of the device, timestamp of the event, source IP address, etc. The data runs into millions of records per day and the company wants to run complex analytical queries daily for product improvements for each device type.
+
+Which is the most optimal way to save this data to get the best performance from the millions of data points processed daily?
+
+A Store the data in Apache Parquet, partitioned by device type and sorted by date.
+B Store the data in compressed CSV, partitioned by date and sorted by the status of the device.
+C Store the data in Apache ORC, partitioned by date and sorted by device type.
+D Store the data in compressed CSV, partitioned by date and sorted by device type.
+
+**Suggested answer: C**
+
+**Explanation**
+
+For an S3 data lake queried daily with complex analytics, store the data in a columnar format and partition it on the field that queries filter on most. ORC (like Parquet) is columnar, so queries read only the columns they need and compress well. Partitioning by date means a daily query scans only that day's data, and sorting by device type helps the per-device-type analysis. CSV is row-based and slower to scan. Partitioning by device type would force every daily query to scan across all dates for each type.
+
+---
+
+### Question 550
+
+A social media company manages a multi-AZ VPC environment consisting of public subnets and private subnets. Each public subnet contains a NAT Gateway as well as an Internet Gateway. Most of the company's applications are deployed in the private subnets and these applications read and write data to Kinesis Data Streams. The company has hired you as an AWS Certified Solutions Architect Professional to reduce costs and optimize the applications. Upon analysis in the AWS Cost Explorer, you notice that the cost in the EC2-Other category is consistently high due to increasing NAT Gateway data transfer charges.
+
+What do you recommend to address this requirement?
+
+A Set up a gateway VPC endpoint for Kinesis Data Streams in the VPC. Ensure that the applications have the required IAM permissions to use the gateway VPC endpoint.
+B Set up an interface VPC endpoint for Kinesis Data Streams in the VPC. Ensure that the applications have the required IAM permissions to use the interface VPC endpoint.
+C Set up a gateway VPC endpoint for Kinesis Data Streams in the VPC. Ensure that the VPC endpoint policy allows traffic from the applications.
+D Set up an interface VPC endpoint for Kinesis Data Streams in the VPC. Ensure that the VPC endpoint policy allows traffic from the applications.
+
+**Suggested answer: D**
+
+**Explanation**
+
+Applications in private subnets reach Kinesis Data Streams through the NAT gateway, which charges for every GB it processes. Kinesis Data Streams is exposed through an interface VPC endpoint (AWS PrivateLink); gateway endpoints exist only for S3 and DynamoDB. Creating an interface endpoint lets the applications reach Kinesis over private IPs, bypassing the NAT gateway and its data-processing charges. The endpoint policy must allow the applications' requests, because the endpoint policy controls what traffic can use the endpoint (D).
+
+---
+
+### Question 551
+
+A company provides a web-based business-management platform for IT service companies across the globe to manage help desk, customer service, sales and marketing, and other critical business functions. More than 50,000 people use the company's platform, so the company must respond quickly to reported problems. However, the company has issues with not having enough visibility into its systems to discover any issues. Multiple logs and monitoring systems are needed to understand the root cause of problems, thereby taking hours to resolve. Even as the company is slowly moving towards serverless architecture using AWS Lambda/Amazon API Gateway/Amazon Elastic Container Service (Amazon ECS), the company wants to monitor the microservices and gain deeper insights into its serverless resources.
+
+Which of the following will you recommend to address the given requirements?
+
+A Use AWS X-Ray to analyze the microservices applications through request tracing. Configure Amazon CloudWatch for monitoring containers, latency, web server requests, and incoming load-balancer requests, and create CloudWatch alarms to send notifications if system latency is increasing.
+B Use AWS X-Ray for request tracing. Configure Amazon EventBridge for monitoring containers, latency, web server requests, and incoming load-balancer requests, and create alarms if latency increases.
+C Configure Amazon CloudWatch to monitor and analyze all microservices through request tracing. Enable CloudTrail to log all user activity.
+D Configure Amazon EventBridge for monitoring containers, latency, web server requests, and incoming load-balancer requests and create alarms. Use AWS Config to continuously assess configurations and relationships of resources and trigger alarms when needed.
+
+**Suggested answer: A**
+
+**Explanation**
+
+The company has two gaps: it cannot follow a request across its microservices, and it lacks unified metrics and alarms. AWS X-Ray traces requests as they travel through Lambda, API Gateway and ECS services and shows where latency or errors occur. Amazon CloudWatch collects metrics for containers, latency and load balancer requests and raises alarms when latency rises (A). EventBridge routes events rather than collecting metrics, CloudTrail records API activity, and AWS Config tracks configuration compliance, so none of those provide request tracing or metric-based monitoring.
+
+---
+
+### Question 552
+
+A company uses Amazon FSx for Windows File Server with deployment type of Single-AZ 2 as its file storage service for non-core functions. With a change in the company's policy that mandates high availability of data for all its functions, the company needs to change the existing configuration. The company also needs to monitor the file system activity as well as the end-user actions on the Amazon FSx file server.
+
+Which solutions will you combine to implement these requirements? (Select two.)
+
+A Configure a new Amazon FSx for Windows file system with a deployment type of Multi-AZ. Transfer data to the newly created file system using AWS DataSync. Point all file system users to the new location. Test failover of the Multi-AZ file system by modifying the elastic network interfaces associated with the file system.
+B Monitor storage capacity and file system activity using Amazon CloudWatch, and monitor end-user actions with file access auditing using Amazon CloudWatch Logs and Amazon Kinesis Data Firehose.
+C Monitor file system activity using AWS CloudTrail and monitor end-user actions with file access auditing using CloudWatch Logs.
+D Configure a new Amazon FSx for Windows file system with Multi-AZ deployment. Transfer data to the new file system using AWS DataSync. Point users to the new location. Test failover of the Multi-AZ file system by modifying throughput capacity.
+E Configure a new Amazon FSx for Windows file system with a deployment type of Single-AZ 1. Transfer data to the newly created file system using AWS DataSync. Point users to the new location.
+
+**Suggested answer: B, D**
+
+**Explanation**
+
+An existing Single-AZ FSx for Windows file system cannot be converted to Multi-AZ, so create a new Multi-AZ file system, copy the data over with AWS DataSync and point users at it. FSx supports testing failover by changing the file system's throughput capacity, which triggers a failover between the preferred and standby file servers (D). For monitoring, Amazon CloudWatch provides storage capacity and activity metrics, and FSx file access auditing sends end-user actions to CloudWatch Logs or Kinesis Data Firehose (B). Modifying elastic network interfaces is not a supported failover test, and CloudTrail records API calls rather than file access.
 
 ---
 
 ### Question 553
 
-A company collects data from millions of IoT devices and stores it in an Amazon S3 data lake. Analysts query the data with Amazon Athena, usually filtering by device type and date range. The company wants to reduce query cost and scan time. Which storage format and layout should the company use?
+A social media company has VPC Flow Logs enabled for its NAT gateway. The security team is seeing Action = ACCEPT for inbound traffic that comes from the public IP address 198.21.200.1 destined for a private EC2 instance. The team must determine whether the traffic represents unsolicited inbound connections from the internet. The first two octets of the VPC CIDR block are 205.1.
 
-A Apache Parquet files partitioned by device type and sorted by date.
-B Apache ORC files partitioned by date and sorted by device type.
-C Compressed CSV files partitioned by date.
-D Compressed CSV files partitioned by status.
+Which of the following options can address this requirement?
 
-**Suggested answer: B**
+A Inspect the VPC Flow Logs using the CloudTrail console and select the log group that contains the NAT gateway's ENI and the EC2 instance's ENI. Query with destination address like 205.1 and source address like 198.21.200.1. Run stats to sum bytes by source and destination.
+B Inspect the VPC Flow Logs using the CloudWatch console and select the log group that contains the NAT gateway's ENI and the EC2 instance's ENI. Query with source address like 205.1 and destination address like 198.21.200.1. Run stats to sum bytes by source and destination.
+C Inspect the VPC Flow Logs using the CloudTrail console and select the log group that contains the NAT gateway's ENI and the EC2 instance's ENI. Query with source address like 205.1 and destination address like 198.21.200.1. Run stats to sum bytes by source and destination.
+D Inspect the VPC Flow Logs using the CloudWatch console and select the log group that contains the NAT gateway's ENI and the EC2 instance's ENI. Query with destination address like 205.1 and source address like 198.21.200.1. Run stats to sum bytes transferred by the source and destination addresses.
+
+**Suggested answer: D**
 
 **Explanation**
 
-Columnar formats such as ORC and Parquet reduce scanned bytes, and partitioning by date lets Athena skip irrelevant partitions for date-range queries. Sorting by device type inside each partition improves data skipping for device filters. Compressed CSV is row-based and must be scanned in full, and partitioning by a status field does not match the common query pattern.
+VPC Flow Logs for the NAT gateway are delivered to a CloudWatch Logs log group, so they are analysed with CloudWatch Logs Insights, not with CloudTrail, which records API calls. To check whether the accepted inbound traffic is unsolicited, filter for records where the source is the external address 198.21.200.1 and the destination is inside the VPC CIDR (prefix 205.1), then sum the bytes by source and destination. Option D has the CloudWatch console and the correct direction; the options that query CloudTrail or swap source and destination do not.
 
 ---
 
 ### Question 554
 
-A team encrypts objects on the client side before uploading them to Amazon S3 with a customer managed AWS KMS key. Uploads fail with an access denied error. The IAM policy for the uploading role allows s3:PutObject and kms:Encrypt, but the uploads still fail. Which missing permission most likely causes the failure?
+An e-commerce company is investigating user reports of its Java-based web application errors on the day of the Thanksgiving sale. The development team recovered logs created by the EC2 instance-hosted web servers and reviewed Aurora DB cluster performance metrics. Some of the web servers were terminated before logs could be collected and the Aurora metrics were inadequate for query performance analysis.
 
-A kms:GetPublicKey
-B kms:GetDataKey
-C kms:GetKeyPolicy
-D kms:GenerateDataKey
+Which steps would you recommend to make the monitoring process more reliable to troubleshoot future events due to traffic spikes? (Select three.)
 
-**Suggested answer: D**
+A Enable Aurora lab mode which will then publish all logs and activity on Aurora DB to CloudWatch logs.
+B Configure the Aurora MySQL DB cluster to publish slow query and error logs to Amazon CloudWatch Logs.
+C Enable detailed monitoring for Amazon EC2 instances to send data points to CloudWatch every minute. Track CPUUtilization to know when the Auto Scaling process can kick in.
+D Set up the AWS X-Ray SDK to trace incoming HTTP requests on the EC2 instances as well as set up tracing of SQL queries with the X-Ray SDK for Java.
+E Use CloudTrail and configure a trail to deliver Amazon Aurora query activity to an Amazon S3 bucket. Process and analyze these real-time log streams using Amazon Kinesis Data Streams.
+F Install and configure an Amazon CloudWatch Logs agent on the EC2 instances to send application logs to CloudWatch Logs.
+
+**Suggested answer: B, D, F**
 
 **Explanation**
 
-With client-side encryption using a KMS key, the client calls GenerateDataKey to obtain a data key for encrypting each object. Without that permission, the upload fails even when the role can encrypt and write objects. GetDataKey, GetPublicKey, and GetKeyPolicy are not the operations used to create a data key for client-side encryption.
+The team lacked three things: application logs that survive instance termination, database query visibility, and request-level tracing. Install the CloudWatch Logs agent so web server application logs are shipped off the instances before an Auto Scaling scale-in or failure terminates them (F). Publish Aurora MySQL slow query and error logs to CloudWatch Logs to see problem queries (B). Use the X-Ray SDK for Java to trace incoming HTTP requests and SQL queries end to end (D). Detailed monitoring only adds CPU data points, CloudTrail does not record Aurora query activity, and there is no Aurora lab mode that publishes all logs.
 
 ---
 
 ### Question 555
 
-A financial services company uses AWS WAF to protect its web applications across many AWS accounts. The accounts are organized into different organizational units (OUs) in AWS Organizations. The company needs a solution that automatically updates and remediates noncompliant WAF rules in all accounts, and that lets the company add or remove accounts or OUs from the managed rule sets. Which solution is the most operationally efficient?
+A SaaS company delivers a multi-tenant platform for healthcare record management using shared Amazon DynamoDB tables and AWS Lambda functions. Each healthcare provider (tenant) sends a unique provider_id as part of every request. The company wants to implement a tiered pricing model that bills each tenant based on their actual consumption of DynamoDB resources, including read and write activity. The team already collects AWS Cost and Usage Reports (CUR) in a centralized billing account and wants to use this data to drive tenant-level chargebacks. They are looking for the most accurate, cost-effective, and low-maintenance approach.
 
-A Use AWS Firewall Manager to manage the WAF rules, store account numbers and OUs in AWS Systems Manager Parameter Store, and use cross-account IAM roles with a Lambda function to update the rules.
-B Use AWS Control Tower to manage the WAF rules, store account numbers and OUs in AWS Secrets Manager, and use cross-account IAM roles with a Lambda function to update the rules.
-C Use AWS Security Hub to manage the WAF rules, store account numbers and OUs in AWS KMS, and use IAM users in each member account with credentials shared with AWS Firewall Manager.
-D Create an organization-wide AWS Config rule that requires WAF rules on the resources in the selected OUs, configure remediation with AWS Systems Manager Automation documents, and deploy the WAF rules with AWS CloudFormation StackSets to the same OUs.
+Which solution best meets the company's requirements with the least operational effort?
 
-**Suggested answer: D**
+A Update Lambda logic to log provider_id, estimated RCUs and WCUs per request, and metadata in structured JSON format to CloudWatch Logs. Schedule a separate Lambda function to process the logs, aggregate usage per tenant, retrieve total monthly DynamoDB spend through the AWS Cost Explorer API, and allocate costs based on each tenant's usage proportion.
+B Enable DynamoDB Streams and configure a separate Lambda function to consume the stream, extract provider_id and the size of each write, aggregate write-based activity per tenant, and map it against total DynamoDB spend.
+C Enhance Lambda functions to emit custom CloudWatch metrics using PutMetricData. Track provider_id, estimated RCUs/WCUs, and create metric filters for each tenant. Use CloudWatch metric math and dashboards to aggregate usage and estimate tenant-level cost.
+D Add cost allocation tags with provider_id to each DynamoDB table and activate the tag in Billing and Cost Management. Modify Lambda functions to log provider_id in CloudWatch Logs. Use CUR to filter by tags and analyze tenant-level consumption and cost.
+
+**Suggested answer: A**
 
 **Explanation**
 
-An organization-wide AWS Config rule detects noncompliant resources across OUs, Systems Manager Automation runs the remediation, and CloudFormation StackSets deploy the WAF configuration to the targeted OUs. Adding or removing OUs only means changing the targets, and no credentials need to be stored. The other options rely on custom code, stored secrets, or IAM users that increase operational overhead.
+A cost allocation tag on a shared DynamoDB table cannot split one table's bill between tenants, because every tenant uses the same table. The workable approach is to record each tenant's real usage per request: the Lambda functions log the provider_id with the consumed read and write capacity in structured JSON, a scheduled function aggregates usage per tenant, and the tenant's share of the actual monthly DynamoDB charge from the Cost Explorer API is allocated by proportion (A). DynamoDB Streams only shows writes, and per-tenant custom metrics add a lot more overhead and cost.
 
 ---
 
 ### Question 556
 
-A SaaS company stores tenant data in Amazon DynamoDB and needs to charge each tenant based on its actual DynamoDB consumption. The company gets its billing data from the AWS Cost and Usage Report. Tenant IDs are not available as cost allocation tags on the DynamoDB tables. Which solution provides per-tenant cost allocation with the least development effort?
+A company manages a healthcare diagnostics application that writes thousands of lab images to a mounted NFS file system each night from 10 PM–5 AM. The company wants to migrate this application from its on-premises data center to AWS Cloud over a private network. The company has already established an AWS Direct Connect connection to AWS to facilitate this migration. The application is slated to be moved to Amazon EC2 instances with Amazon Elastic File System (Amazon EFS) as the storage service.
 
-A Enable DynamoDB Streams and use an AWS Lambda function to record each tenant's usage.
-B Log each request's provider ID in CloudWatch Logs, estimate the read and write capacity units for each tenant, and use the Cost Explorer API to allocate the DynamoDB costs.
-C Apply cost allocation tags with the provider ID to the DynamoDB tables and use the tags for chargeback.
-D Publish custom metrics with PutMetricData for each tenant and bill from the CloudWatch dashboards.
+Which of the following represents the MOST optimal way of replicating all images to the cloud before the application is fully migrated to the cloud?
+
+A Create an NFS file share using AWS Storage Gateway file gateway. Mount the NFS file share on a drive and map it to an Amazon S3 bucket. Configure a Lambda function to process event notifications from S3 and copy the images from Amazon S3 to the EFS file system.
+B Deploy an AWS DataSync agent on an on-premises server that has access to the NFS file system. Connect to an AWS VPC endpoint for EFS over a private VIF of the Direct Connect connection. Configure a DataSync scheduled task to send the images to EFS every night.
+C Define a cron job on the on-premises system to run the AWS S3 sync command from the on-premises file system to Amazon S3. Use Amazon S3 Event Notifications to call a Lambda function that copies the images from the S3 bucket to the EFS file system.
+D Deploy an AWS DataSync agent to an on-premises server that has access to the NFS file system. Send data over the Direct Connect connection to an AWS PrivateLink interface VPC endpoint for Amazon EFS by using a public VIF. Configure a DataSync scheduled task to send images to EFS every night.
 
 **Suggested answer: B**
 
 **Explanation**
 
-Logging each request with its tenant identifier and estimating the capacity units consumed per tenant lets the company allocate the shared DynamoDB costs proportionally, and the Cost Explorer API provides the total cost to distribute. Cost allocation tags cannot be applied per tenant to shared tables, DynamoDB Streams records item changes rather than capacity usage, and custom metrics require building and maintaining a metrics pipeline.
+AWS DataSync is built for scheduled, large-scale transfers from an on-premises NFS file system straight into Amazon EFS. An on-premises agent reads the NFS share and, because the company wants a private network path over its existing Direct Connect connection, connects to AWS through a VPC endpoint over a private virtual interface. A scheduled task then sends the images each night (B). Using Storage Gateway or the S3 sync command adds an S3 staging step and custom Lambda copying, and a public virtual interface does not keep the traffic on the private network.
 
 ---
 
 ### Question 557
 
-A company operates a video-on-demand (VOD) platform with about 1 million users. Video files must be stored cost-effectively, and popular videos must be available immediately with low latency. Which solution meets these requirements?
+An Amazon S3 bucket is shared by three different teams (managing their own separate AWS accounts) for document uploads. Initially, the S3 bucket settings were set to default. Later, the bucket sees these updates:
 
-A Store the videos in Amazon S3 Intelligent-Tiering and deliver them through Amazon CloudFront.
-B Transcode the videos with AWS Elemental MediaConvert and package them with AWS Elemental MediaPackage.
-C Store the videos on Amazon EFS with Intelligent-Tiering and serve them from Amazon EC2 instances.
-D Store the videos on Amazon EFS Standard, use lifecycle management to move them to Infrequent Access, and deliver them through Amazon CloudFront.
+After week 1, S3 Object Ownership bucket-level settings were used and all Access Control Lists (ACLs) were disabled. The three teams uploaded their documents to the shared bucket with this new setting.
 
-**Suggested answer: A**
+After week 2, S3 bucket-level settings were again set back to default and the ACLs were enabled once more.
+
+What is the outcome of these actions on the documents uploaded after week 1 and what are the key points of consideration for future S3 bucket configurations? (Select two.)
+
+A If you used object ACLs for permissions management before you applied the Bucket owner enforced setting and you didn't migrate these object ACL permissions to your bucket policy after you re-enable ACLs, these permissions are restored.
+B If you used object ACLs for permissions management before you applied the Bucket owner enforced setting and you didn't migrate these object ACL permissions to your bucket policy after you re-enable ACLs, these permissions are not restored.
+C To simplify permissions management and auditing, use the Bucket owner preferred setting.
+D You, as the bucket owner, still own any objects that were written to the bucket while the Bucket owner enforced setting was applied. These objects are not owned by the object writer, even if you re-enable ACLs.
+E You, as the bucket owner, will not own the objects written while Bucket owner enforced was applied. These objects will again be owned by the object writer when you re-enable ACLs.
+
+**Suggested answer: A, D**
 
 **Explanation**
 
-S3 Intelligent-Tiering automatically moves objects between access tiers based on use, with no retrieval delay for the frequently accessed tiers, and CloudFront caches popular videos at the edge. MediaConvert and MediaPackage transcode and package video but do not store it cost-effectively, and EFS is more expensive for large object storage, so serving from EC2 adds unnecessary management.
+Two facts from the S3 Object Ownership documentation decide this question. First, the Bucket owner enforced setting disables ACLs but does not delete existing object ACLs; if you re-enable ACLs without migrating those permissions to a bucket policy, the earlier ACL permissions are restored (A). Second, objects written while Bucket owner enforced was applied are owned by the bucket owner, and that ownership does not revert to the object writer when ACLs are re-enabled (D). The opposite statements in B and E are wrong, and Bucket owner preferred still relies on ACLs, so it does not simplify permissions the way C claims.
 
 ---
 
 ### Question 558
 
-An application runs behind an Application Load Balancer with one EC2 instance in Availability Zone X and four EC2 instances in Availability Zone Y. Cross-zone load balancing is turned off. Which statement describes how the load balancer distributes requests?
+A multinational financial services organization operates a mission-critical trading platform that processes real-time transactions and market data in the us-west-1 Region. The platform consists of stateless application tiers running on Amazon EC2 behind an Application Load Balancer, a relational database that stores transactional records, and an event-driven ingestion layer that must preserve strict ordering of incoming data.
 
-A Each instance receives 20% of the requests whether cross-zone load balancing is on or off.
-B With cross-zone load balancing off, each instance receives 20% of the requests.
-C With cross-zone load balancing on, the instance in Availability Zone X receives 50% of the requests.
-D With cross-zone load balancing off, the instance in Availability Zone X receives 50% of the requests and each instance in Availability Zone Y receives 12.5%.
+Due to new regulatory requirements, the company must implement a cross-Region disaster recovery strategy that ensures near instantaneous failover with no data loss. Business stakeholders have defined a Recovery Time Objective (RTO) of less than 10 minutes and a Recovery Point Objective (RPO) of zero. The solution must automatically maintain synchronized data across Regions, minimize operational overhead, and provide a deterministic failover mechanism that avoids manual intervention during an outage.
 
-**Suggested answer: D**
+What do you recommend?
+
+A Implement a warm standby architecture with scheduled data replication to the secondary Region and configure Route 53 health checks with automated DNS failover.
+B Enable cross-Region read replicas for the database and manually promote the replica in the secondary Region if a failure occurs.
+C Implement an active-active architecture with real-time data replication across both Regions and configure Route 53 health checks and weighted routing.
+D Implement a pilot light architecture with continuous data replication in the secondary Region and configure Route 53 health checks with automated DNS failover.
+
+**Suggested answer: C**
 
 **Explanation**
 
-With cross-zone load balancing turned off, each load balancer node sends requests only to the targets in its own Availability Zone, and each zone receives an equal share, so the single instance in zone X gets 50% and each of the four instances in zone Y gets 12.5%. With cross-zone load balancing turned on, all five instances receive 20% each.
+An RPO of zero and an RTO under 10 minutes with no manual intervention rule out the cheaper disaster recovery strategies. Warm standby with scheduled replication cannot reach RPO zero, a manually promoted read replica needs human action and replicates asynchronously, and pilot light needs resources to be started and scaled before it can serve traffic. Active-active runs full capacity in both Regions with continuous data replication, and Route 53 health checks with weighted routing shift traffic to the healthy Region automatically (C). Cross-Region replication is normally asynchronous, so a true RPO of zero is still a design goal to validate for the data tier.
 
 ---
 
 ### Question 559
 
-A financial services company runs many applications across multiple AWS accounts. Each EC2 instance has the CloudWatch Logs agent installed. The company wants a central logging account that collects all security events and allows the central operations team to analyze them in near real time across the accounts. Which solution meets these requirements?
+An ed-tech company needs to deliver its video-on-demand (VOD) content to approximately 1 million users in a cost-effective way. The learning material is in the form of videos with a maximum size of 10 GB each. The videos are highly watched when initially uploaded and subsequently have very few views after 6–8 months. While the old videos might not be accessed regularly, they need to be immediately accessible when needed. With trainers and material doubling every few months, the number of videos has exploded over the last few months, dramatically increasing the cost of storage for the company.
 
-A Create a Kinesis Data Firehose delivery stream in the logging account, subscribe the application accounts' CloudWatch Logs to it with subscription filters, and store the logs in an Amazon S3 bucket in the logging account.
-B Create an IAM role in each application account to view CloudWatch Logs, and use a Lambda function to export each account's logs to Amazon S3 every hour.
-C Forward CloudWatch Logs streams from each application account to the logging account, and subscribe a Firehose delivery stream to Amazon EventBridge events that stores the logs in S3.
-D Configure the CloudWatch Logs agents to publish data to a Kinesis Data Firehose stream in the logging account, and use a Lambda function to read the stream and write the messages to S3.
+Which is the most cost-effective way of storing these videos to address the given use case?
 
-**Suggested answer: A**
+A Use Amazon Elastic File System (Amazon EFS) Intelligent-Tiering storage class to store the video files. Configure an Amazon EC2 instance to deliver this content from EFS to viewers through an Amazon CloudFront distribution.
+B Use AWS Elemental MediaConvert and store the transcoded videos in S3. Configure an AWS Elemental MediaPackage endpoint to deliver the content from S3.
+C Use Amazon Elastic File System (Amazon EFS) Standard storage class to store the video files. Move these video files to EFS Standard-Infrequent Access (Standard-IA) through lifecycle management configuration. Configure a CloudFront custom distribution to deliver content from the EFS origin.
+D Use Amazon S3 Intelligent-Tiering storage class to store the video files. Configure the S3 bucket as the origin of an Amazon CloudFront distribution for delivering the contents to customers.
+
+**Suggested answer: D**
 
 **Explanation**
 
-CloudWatch Logs subscription filters can send log events from the application accounts to a Firehose delivery stream in the logging account, which delivers them to S3 in near real time. Hourly exports add delay, EventBridge is not a log-streaming source for CloudWatch Logs, and a Lambda hop between agent and Firehose adds complexity without benefit.
+The videos are large objects that are watched heavily at first and rarely after 6 to 8 months, but they must still be available immediately. Amazon S3 Intelligent-Tiering automatically moves each object to a cheaper access tier when it is not accessed, without retrieval fees or delays for the frequent, infrequent and archive-instant tiers, so no lifecycle guesswork is needed. Serving them through a CloudFront distribution with the bucket as origin reduces latency for about a million viewers. EFS-based designs and EC2 delivery servers cost more and need more management, and MediaConvert/MediaPackage address transcoding and packaging, not storage cost.
+
+---
+

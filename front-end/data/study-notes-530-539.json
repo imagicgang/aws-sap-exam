@@ -1,41 +1,950 @@
 {
   "530": {
-    "stemTh": "บริษัทรัน workload ใน private subnet ของ VPC โดยใช้ NAT gateway ออกอินเทอร์เน็ต ทีมความปลอดภัยเห็นรายการ ACCEPT ใน VPC flow logs สำหรับ traffic ที่มาจาก IP สาธารณะและปลายทางเป็น IP ส่วนตัวของ NAT gateway ทีมต้องการหาว่ามี IP สาธารณะใดบ้างที่เข้าถึง EC2 instance เครื่องหนึ่งหลัง NAT gateway ควรใช้วิธีใด",
+    "stemTh": "บริษัทตั้งค่า Amazon CloudFront distribution โดยใช้ Amazon S3 bucket เป็น origin ได้ไม่นาน แต่ผู้ใช้ได้รับ response HTTP 307 Temporary Redirect จาก Amazon S3\nสาเหตุของพฤติกรรมนี้คืออะไร และจะแก้ปัญหาอย่างไร? (เลือกสองข้อ)",
     "optionsTh": {
-      "A": "ค้นหาใน **CloudTrail event history** โดยใช้ **NAT gateway ID** เพื่อดูรายการ **source IP** สาธารณะ",
-      "B": "รัน **query** ใน **CloudWatch Logs Insights** กับ **log group** ของ **flow log** โดยกรองปลายทางเป็น **IP** ของ **instance** และ **source IP** ที่อยู่นอก **CIDR** ของ **VPC**",
-      "C": "ดู **CloudWatch metric BytesOutToDestination** ของ **NAT gateway** แยกตาม **IP** สาธารณะ",
-      "D": "สร้าง **AWS Config rule** ที่รายงานทุก **security group** ที่อนุญาต **inbound** จาก 0.0.0.0/0"
+      "A": "เปิด **Cross-Region replication** ให้ **S3 bucket** เพื่อให้ **CloudFront** ดึงข้อมูลได้ทันทีหลังสร้าง **bucket**",
+      "B": "เมื่อสร้าง **S3 bucket** ใหม่ ชื่อ **bucket** ต้องใช้เวลาสูงสุด 24 ชั่วโมงในการ **propagate** ไปทุก **AWS Region**",
+      "C": "ตั้งค่า **header Cache-Control** และ **Expires** ของ **CloudFront** เป็นศูนย์ เพื่อดึง **object** ใหม่จาก **S3 bucket** ทันที",
+      "D": "**CloudFront** ส่ง **request** ไปที่ **default S3 endpoint** เป็นค่าเริ่มต้น ให้เปลี่ยน **origin domain name** ของ **distribution** เป็น **Regional endpoint** ของ **bucket**",
+      "E": "เปิด **S3 Transfer Acceleration** เพื่อให้ **CloudFront** เข้าถึงข้อมูลจาก **bucket** ได้เร็วขึ้นข้ามระยะทางไกล"
     },
-    "answerTh": "คำตอบ **B** — **VPC flow logs** บันทึกการไหลของ **traffic** และ **CloudWatch Logs Insights** เป็นเครื่องมือ **query** ที่ทำงานกับ **log group** นั้นโดยตรง การกรองปลายทางให้เป็น **IP** ของ **instance** และ **source** ที่อยู่นอก **VPC CIDR** จะแยกการเชื่อมต่อขาเข้าจากอินเทอร์เน็ตออกมาได้",
+    "answerTh": "คำตอบ **B** และ **D** — **B** คือสาเหตุ: **bucket** ที่เพิ่งสร้างต้องรอให้ชื่อ **bucket propagate** ไปทุก **Region** (สูงสุด 24 ชั่วโมง) ระหว่างนั้น **request** ที่ไปถึง **default S3 endpoint** อาจถูกตอบกลับด้วย 307 ให้ไปที่ **endpoint** ของ **Region** ที่ **bucket** อยู่ **D** คือวิธีแก้: ตั้ง **origin domain name** ของ **CloudFront** เป็น **Regional endpoint** (**bucket-name.s3.region.amazonaws.com**) เพื่อให้ **request** ไปที่ **Region** ของ **bucket** โดยตรง ไม่ต้องผ่าน **redirect**",
     "distractorsTh": {
-      "A": "**CloudTrail** บันทึก **API activity** ไม่ได้บันทึก **flow** ของ **network** จึงไม่มี **source IP** ของ **traffic** ที่วิ่งผ่าน **NAT gateway**",
-      "C": "**Metric BytesOutToDestination** แสดงปริมาณ **byte** แบบรวม ไม่ได้บอกว่า **IP** สาธารณะใดเป็นผู้เชื่อมต่อเข้ามาที่ **instance** ใด",
-      "D": "**AWS Config** ประเมินสถานะการตั้งค่าของ **resource** แต่ไม่ได้บันทึกว่า **traffic** ใดเข้ามาจริงในเวลาใด"
+      "A": "**Cross-Region replication** คัดลอก **object** ไป **bucket** อีก **Region** ไม่ได้ทำให้ชื่อ **bucket propagate** เร็วขึ้น และไม่ได้เปลี่ยน **endpoint** ที่ **CloudFront** เรียก จึงไม่แก้ 307",
+      "C": "**Cache-Control** และ **Expires** กำหนดว่า **CloudFront cache object** นานแค่ไหน ไม่ได้เปลี่ยนว่า **CloudFront** ส่ง **request** ไปที่ **endpoint** ไหน จึงไม่ทำให้ **S3** หยุดตอบ 307",
+      "E": "**S3 Transfer Acceleration** เร่งการอัปโหลด/ดาวน์โหลดผ่าน **edge location** แต่ไม่เกี่ยวกับการ **propagate** ชื่อ **bucket** และเอกสาร **CloudFront** ระบุไม่ให้ใช้ **endpoint s3-accelerate** เป็น **origin domain**"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **VPC flow logs** บันทึก **metadata** ของ **IP traffic** ใน **VPC** รวมผลลัพธ์ **ACCEPT** และ **REJECT**\n• **NAT gateway** ให้ **instance** ใน **private subnet** ออกอินเทอร์เน็ตได้ แต่ไม่รับ **connection** ที่เริ่มจากอินเทอร์เน็ต\n• **CloudWatch Logs Insights** เป็นเครื่องมือ **query** ข้อมูล **log** ด้วยภาษา **query** ของ **CloudWatch**\n• **CloudTrail** บันทึก **API call** ไม่ใช่ **network flow**\n• **CIDR** ของ **VPC** คือช่วง **IP** ภายใน **VPC** ที่ใช้กรองแยก **traffic** ภายในกับภายนอก",
-    "overviewTh": "วิธีตรวจสอบที่ถูกต้องคือใช้ข้อมูลที่มีอยู่แล้ว:\n1) เปิด VPC flow logs และส่งไป CloudWatch Logs\n2) ใช้ CloudWatch Logs Insights query กับ log group นั้น\n3) กรอง dstAddr เป็น private IP ของ instance และ srcAddr ที่ไม่อยู่ใน VPC CIDR\n4) อ่านผลลัพธ์เพื่อดู IP สาธารณะที่เข้าถึง instance จริง",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **HTTP** 307 **Temporary Redirect** → **S3** บอกให้ **client** ส่ง **request** ซ้ำไปอีก **endpoint** หนึ่ง (ชั่วคราว)\n• **Bucket name propagation** → ชื่อ **bucket** ใหม่ต้องกระจายไปทุก **Region** (สูงสุด 24 ชั่วโมง)\n• **Regional endpoint** → **bucket-name.s3.region.amazonaws.com** ส่งตรงไป **Region** ของ **bucket**\n• **Origin domain name** → ชื่อโดเมนที่ **CloudFront** ใช้ดึง **object**\n• ตัวหลอก: **Cross-Region replication**, **Cache-Control** / **Expires**, **S3 Transfer Acceleration** ไม่เกี่ยวกับ **endpoint** ที่ **S3** ตอบ",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon CloudFront distribution",
+        "meaning": "การตั้งค่า CDN ที่กำหนด origin และ cache behavior เพื่อส่งเนื้อหาจาก edge location ให้ผู้ใช้"
+      },
+      {
+        "term": "Origin",
+        "meaning": "ต้นทางที่ CloudFront ดึงเนื้อหาจริงมา เช่น S3 bucket"
+      },
+      {
+        "term": "Origin domain name",
+        "meaning": "ชื่อ DNS ของ origin ที่ CloudFront ใช้เรียก เช่น bucket-name.s3.region.amazonaws.com"
+      },
+      {
+        "term": "HTTP 307 Temporary Redirect",
+        "meaning": "รหัสสถานะที่บอกให้ client ส่ง request เดิมซ้ำไปยัง URL อื่นเป็นการชั่วคราว (CloudFront ไม่ตาม redirect เอง แต่ส่งต่อให้ผู้ใช้)"
+      },
+      {
+        "term": "Bucket name propagation",
+        "meaning": "การกระจายชื่อ bucket ที่เพิ่งสร้างไปยังทุก AWS Region ใช้เวลาสูงสุดประมาณ 24 ชั่วโมง"
+      },
+      {
+        "term": "Default S3 endpoint",
+        "meaning": "endpoint ทั่วไปของ S3 (เช่น bucket-name.s3.amazonaws.com) ที่ยังไม่ระบุ Region ของ bucket"
+      },
+      {
+        "term": "Regional endpoint",
+        "meaning": "endpoint ของ S3 ที่ระบุ Region ของ bucket เช่น bucket-name.s3.us-west-2.amazonaws.com ทำให้ request ไปถึง Region ที่ถูกต้องโดยตรง"
+      },
+      {
+        "term": "Cross-Region replication",
+        "meaning": "ฟีเจอร์ S3 ที่คัดลอก object ไปยัง bucket ใน Region อื่นโดยอัตโนมัติ (ใช้เพื่อ DR/latency ไม่เกี่ยวกับการ propagate ชื่อ bucket)"
+      },
+      {
+        "term": "Cache-Control",
+        "meaning": "HTTP header ที่กำหนดนโยบาย cache เช่น max-age ซึ่ง CloudFront ใช้ประกอบการตัดสินใจเรื่อง TTL"
+      },
+      {
+        "term": "Expires",
+        "meaning": "HTTP header ที่กำหนดเวลาหมดอายุของ object ใน cache"
+      },
+      {
+        "term": "S3 Transfer Acceleration",
+        "meaning": "ฟีเจอร์ที่เร่งการโอนไฟล์ระยะไกลเข้า/ออก S3 ผ่าน edge location ของ CloudFront (ใช้ endpoint s3-accelerate)"
+      }
+    ],
+    "overviewTh": "ลำดับที่ทำให้เกิด 307 และวิธีแก้ตามเฉลย:\n1) ผู้ใช้ส่ง request มาที่ CloudFront\n2) CloudFront ส่ง request ต่อไปที่ origin domain name ซึ่งตั้งไว้เป็น default S3 endpoint\n3) bucket เพิ่งสร้าง ชื่อยังกระจายไปไม่ครบทุก Region (คำตอบ B) S3 จึงตอบ 307 เพื่อบอก endpoint ที่ถูกต้อง และ CloudFront ส่ง response นี้ต่อให้ผู้ใช้\n4) แก้โดยตั้ง origin domain name เป็น Regional endpoint ของ bucket (คำตอบ D) request จึงไปที่ Region ของ bucket โดยตรงและได้ object กลับมา\nภาพด้านล่างแบ่งเป็นสามชั้น: ผู้ใช้ → CloudFront → S3",
     "overviewFlow": [
-      "VPC flow log บันทึก ACCEPT ของ traffic ขาเข้า",
-      "CloudWatch Logs Insights กรองตามปลายทางและต้นทาง",
-      "ได้รายการ IP สาธารณะที่เข้าถึง instance"
+      "ผู้ใช้ส่ง request ไปที่ CloudFront",
+      "CloudFront ส่งต่อไปที่ origin (S3)",
+      "ใช้ default endpoint ช่วง propagate → S3 ตอบ 307",
+      "เปลี่ยนเป็น Regional endpoint → ได้ object ตรง"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · อินเทอร์เน็ต",
+          "label": "ชั้นที่ 1 · ผู้ใช้",
           "tone": "source",
           "groups": [
             {
-              "label": "ต้นทางภายนอก",
-              "tag": "IP สาธารณะ",
+              "label": "Viewer",
+              "tag": "มีอยู่แล้ว",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "Client ภายนอก",
-                  "detail": "ส่ง connection เข้ามา"
+                  "title": "ผู้ใช้ส่ง request",
+                  "detail": "ขอ object ผ่านโดเมนของ CloudFront"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · CloudFront",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "CloudFront distribution",
+              "tag": "มีอยู่แล้ว",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Origin = S3 bucket",
+                  "detail": "ตั้งไว้เดิมเป็น default S3 endpoint"
+                }
+              ]
+            },
+            {
+              "label": "Origin domain name (แก้)",
+              "tag": "ตามคำตอบ D",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Regional endpoint ของ bucket",
+                  "detail": "bucket-name.s3.region.amazonaws.com"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ที่เพิ่งสร้าง",
+              "tag": "รอ propagate ตามคำตอบ B",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "ชื่อ bucket กระจายไปทุก Region",
+                  "detail": "สูงสุด 24 ชั่วโมง ระหว่างนั้น default endpoint อาจตอบ 307"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "HTTP request ของผู้ใช้เข้า CloudFront (data plane)",
+        "request ไปที่ origin: default endpoint → ได้ 307 / Regional endpoint → ถึง Region ของ bucket โดยตรง"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = สิ่งที่ปรับตามเฉลย"
+    },
+    "memoryTipTh": "bucket ใหม่ + CloudFront ได้ 307 จาก S3 → ชื่อ bucket ยัง propagate ไม่ครบ (สูงสุด 24 ชม.) แก้โดยชี้ origin ไปที่ Regional endpoint (ไม่ใช่ replication, cache header หรือ Transfer Acceleration)",
+    "sourceCaveatTh": "หมายเหตุ: เอกสาร CloudFront ปัจจุบันระบุว่าเมื่อ propagate เสร็จ distribution จะหยุดส่ง 307 เองโดยไม่ต้องทำอะไร ข้อสอบจึงให้ B (สาเหตุ) คู่กับ D (ใช้ Regional endpoint เพื่อเลี่ยง redirect ระหว่างรอ) เป็นเฉลย",
+    "references": [
+      {
+        "label": "CloudFront origin settings — origin domain และ HTTP 307 สำหรับ S3 bucket ที่เพิ่งสร้าง",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html"
+      },
+      {
+        "label": "Amazon S3 request routing — temporary request redirection",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/UsingRouting.html"
+      },
+      {
+        "label": "How CloudFront processes HTTP 3xx status codes from your origin",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/http-3xx-status-codes.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon CloudFront distribution",
+      "Amazon S3 bucket",
+      "origin",
+      "HTTP 307 Temporary Redirect",
+      "Cross-Region replication",
+      "Cache-Control",
+      "Expires",
+      "default S3 endpoint",
+      "origin domain name",
+      "Regional endpoint",
+      "Amazon S3 Transfer Acceleration"
+    ],
+    "format": 2
+  },
+  "531": {
+    "stemTh": "ทีมพัฒนาของบริษัทต้องทำ client-side encryption ให้ object ที่จะเก็บใน S3 bucket ใหม่ ทีมสร้าง CMK ใน AWS KMS และแนบ IAM policy เข้ากับ IAM role โดย policy อนุญาต s3:GetObject และ s3:PutObject บน ExampleBucket/* และ kms:Decrypt กับ kms:Encrypt บน key นั้น\nตอนทดสอบดึง object เดิมจาก bucket ได้สำเร็จ แต่การอัปโหลด object ใหม่ล้มเหลวด้วย error ว่า action ถูกห้าม\nควรเพิ่ม IAM policy action ใดเพื่อแก้ error?",
+    "optionsTh": {
+      "A": "**kms:GetDataKey**",
+      "B": "**kms:GetPublicKey**",
+      "C": "**kms:GenerateDataKey**",
+      "D": "**kms:GetKeyPolicy**"
+    },
+    "answerTh": "คำตอบ **C** — **client-side encryption** ใช้ **envelope encryption:** ตอนอัปโหลด **client** ต้องขอ **data key** ใหม่จาก **KMS** (**kms:GenerateDataKey**) เพื่อเข้ารหัส **object** ในเครื่องก่อนส่งขึ้น **S3** การดาวน์โหลดใช้ **kms:Decrypt** ซึ่งมีอยู่ใน **policy** แล้ว จึงอ่าน **object** เดิมได้ แต่อัปโหลดไม่ได้ **error** เกิดเฉพาะฝั่งอัปโหลดจึงชี้ว่าขาดสิทธิ์สร้าง **data key**",
+    "distractorsTh": {
+      "A": "**kms:GetDataKey** ไม่ใช่ **KMS API action** ที่มีอยู่จริง **action** ที่ถูกคือ **kms:GenerateDataKey**",
+      "B": "**kms:GetPublicKey** ใช้ดึง **public key** ของ **asymmetric KMS key** เท่านั้น ไม่ได้ให้สิทธิ์สร้าง **data key** สำหรับเข้ารหัส **object**",
+      "D": "**kms:GetKeyPolicy** ใช้อ่าน **key policy** ของ **key** ไม่ได้อนุญาตให้สร้าง **data key** หรือเข้ารหัสข้อมูลเพิ่ม"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Client-side encryption** → เข้ารหัสที่ฝั่งแอปก่อนส่งขึ้น **S3**\n• **CMK** → **KMS key** ที่ใช้สร้าง/ปกป้อง **data key**\n• **kms:GenerateDataKey** → ขอ **data key** ใหม่ (อัปโหลด)\n• **kms:Decrypt** → ถอดรหัส **data key** (ดาวน์โหลด)\n• ตัวหลอก: **kms:GetDataKey** (ไม่มีจริง), **kms:GetPublicKey** (**asymmetric**), **kms:GetKeyPolicy** (อ่าน **policy**)",
+    "sourceGlossaryTh": [
+      {
+        "term": "Client-side encryption",
+        "meaning": "การเข้ารหัสข้อมูลที่ฝั่งแอปก่อนส่งไปเก็บบน S3 ทำให้ S3 เห็นแต่ ciphertext"
+      },
+      {
+        "term": "AWS KMS / CMK",
+        "meaning": "บริการจัดการ key ของ AWS; CMK (ปัจจุบันเรียก KMS key) คือ key ที่ใช้ปกป้อง data key"
+      },
+      {
+        "term": "IAM policy / IAM role",
+        "meaning": "policy คือเอกสารกำหนดสิทธิ์ ส่วน role คือตัวตนที่แอปสวมเพื่อใช้สิทธิ์นั้น"
+      },
+      {
+        "term": "s3:GetObject / s3:PutObject",
+        "meaning": "action ของ S3 สำหรับอ่านและเขียน object ใน bucket"
+      },
+      {
+        "term": "kms:Encrypt / kms:Decrypt",
+        "meaning": "action ที่เข้ารหัส/ถอดรหัสข้อมูลขนาดเล็กด้วย KMS key โดยตรง (Decrypt ใช้ถอด data key ที่เข้ารหัสไว้ด้วย)"
+      },
+      {
+        "term": "kms:GenerateDataKey",
+        "meaning": "action ที่ขอ data key ใหม่ ได้ทั้งแบบ plaintext และแบบถูกเข้ารหัสด้วย KMS key ใช้ใน envelope encryption"
+      },
+      {
+        "term": "Envelope encryption",
+        "meaning": "เข้ารหัสข้อมูลด้วย data key แล้วเข้ารหัส data key ด้วย KMS key อีกชั้น"
+      },
+      {
+        "term": "kms:GetDataKey",
+        "meaning": "ไม่ใช่ KMS action ที่มีอยู่จริง (ตัวหลอก)"
+      },
+      {
+        "term": "kms:GetPublicKey",
+        "meaning": "action ดึง public key ของ asymmetric KMS key (ไม่เกี่ยวกับการสร้าง data key)"
+      },
+      {
+        "term": "kms:GetKeyPolicy",
+        "meaning": "action อ่าน key policy ของ KMS key (อ่านอย่างเดียว ไม่ให้เข้ารหัส)"
+      }
+    ],
+    "overviewTh": "ลำดับการทำงานของ client-side encryption กับ KMS:\n1) อัปโหลด: แอปเรียก KMS GenerateDataKey ด้วย CMK ได้ data key แบบ plaintext และแบบเข้ารหัส\n2) แอปเข้ารหัส object ในเครื่องด้วย plaintext data key แล้วทิ้ง plaintext key\n3) แอป PutObject ส่ง ciphertext พร้อม encrypted data key ขึ้น S3\n4) ดาวน์โหลด: แอปอ่าน object แล้วเรียก kms:Decrypt เพื่อถอด data key และถอดรหัสในเครื่อง\nIAM role เดิมมี Decrypt จึงดาวน์โหลดได้ แต่ขั้นที่ 1 ต้องมี kms:GenerateDataKey เพิ่ม",
+    "overviewFlow": [
+      "แอปขอ data key (GenerateDataKey)",
+      "เข้ารหัส object ในเครื่อง",
+      "PutObject ส่ง ciphertext ขึ้น S3",
+      "ดาวน์โหลดใช้ Decrypt ถอด data key"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · แอปและ IAM role",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "IAM role ของทีม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "สิทธิ์เดิม",
+                  "detail": "S3 Get/Put + kms:Decrypt/Encrypt"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "สิทธิ์ที่ต้องเพิ่ม",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "kms:GenerateDataKey",
+                  "detail": "ขอ data key ตอนอัปโหลด"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · AWS KMS",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "KMS key (CMK)",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "GenerateDataKey",
+                  "detail": "คืน data key แบบ plaintext + encrypted",
+                  "via": "คำขอ kms:GenerateDataKey ตอนอัปโหลด"
+                },
+                {
+                  "title": "Decrypt",
+                  "detail": "ถอด encrypted data key ตอนดาวน์โหลด",
+                  "via": "คำขอ kms:Decrypt ตอนดาวน์โหลด"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "S3 bucket ใหม่",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Ciphertext + encrypted data key",
+                  "detail": "object ที่เข้ารหัสแล้วจาก client"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "แอปเรียก KMS API เพื่อขอ/ถอด data key (control path ของ key)",
+        "แอปเข้ารหัสในเครื่องแล้ว PutObject ส่ง ciphertext ขึ้น S3 (data path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียว = สิทธิ์ที่เพิ่มตามเฉลย"
+    },
+    "memoryTipTh": "Client-side KMS: อัปโหลดต้อง GenerateDataKey, ดาวน์โหลดต้อง Decrypt — error เฉพาะตอน upload = ขาด GenerateDataKey",
+    "references": [
+      {
+        "label": "AWS KMS API: GenerateDataKey",
+        "url": "https://docs.aws.amazon.com/kms/latest/APIReference/API_GenerateDataKey.html"
+      },
+      {
+        "label": "AWS KMS: Envelope encryption",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html"
+      },
+      {
+        "label": "Amazon S3: Protecting data using client-side encryption",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "client-side encryption",
+      "CMK",
+      "AWS Key Management Service",
+      "IAM policy",
+      "IAM role",
+      "kms:Decrypt",
+      "kms:Encrypt",
+      "kms:GenerateDataKey",
+      "kms:GetPublicKey",
+      "kms:GetKeyPolicy",
+      "kms:GetDataKey"
+    ],
+    "format": 2
+  },
+  "532": {
+    "stemTh": "ทีมความปลอดภัยของบริษัทกำหนดว่าต้องติดตามที่อยู่ IP ภายนอก (external IP address) ทุกครั้งที่ลูกค้าหรือบุคคลที่สามอัปโหลดไฟล์ไปยัง Amazon S3 bucket ของบริษัท\nจะติดตาม external IP address ของแต่ละการอัปโหลดได้อย่างไร? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "เปิดใช้ **AWS Systems Manager Agent** (**SSM Agent**) ซึ่งเขียนข้อมูลการรันคำสั่ง การ **execute** และ **scheduled actions** บนทุก **AWS resource**",
+      "B": "เปิด **VPC Flow Logs** เพื่อบันทึกทุก **object-level event** ที่เกิดขึ้นบน **S3 bucket**",
+      "C": "เก็บ **log** จากทุกระบบ แอป และบริการ **AWS** ไว้ใน **CloudWatch Logs** แล้วใช้ **log** เหล่านี้จับ **IP address** ระดับ **object** ของ **S3 bucket**",
+      "D": "เปิด **AWS CloudTrail data events** เพื่อให้มี **object-level logging** สำหรับ **S3 bucket**",
+      "E": "เปิด **Amazon S3 server access logging** เพื่อบันทึกทุก **event** ระดับ **bucket** และระดับ **object**"
+    },
+    "answerTh": "คำตอบ **D** และ **E** — ต้องการ **IP** ของผู้อัปโหลดแต่ละครั้ง จึงต้องบันทึกที่ระดับ **request** ของ **S3** โดยตรง: **CloudTrail data events** บันทึก **S3 object API** เช่น **PutObject** พร้อม **source IP** ของผู้เรียก ส่วน **S3 server access logging** บันทึกแต่ละ **request** ที่เข้า **bucket** รวม **requester** และ **remote IP** ทั้งสองแหล่งให้ข้อมูล **IP** ต้นทางของการอัปโหลดจากภายนอก",
+    "distractorsTh": {
+      "A": "**SSM Agent** ใช้จัดการและสั่งงานเครื่อง (**EC2/on-premises**) ไม่ได้บันทึก **IP** ของผู้ใช้ภายนอกที่เรียก **S3 API**",
+      "B": "**VPC Flow Logs** บันทึกทราฟฟิกของ **network interface** ใน **VPC** ไม่ใช่ **object-level event** ของ **S3** และไม่เห็นการอัปโหลดจากอินเทอร์เน็ตที่เข้า **S3 endpoint** สาธารณะ",
+      "C": "**CloudWatch Logs** เป็นที่เก็บ/วิเคราะห์ **log** ไม่ได้สร้างข้อมูล **request** ของ **S3** เอง ต้องมีบริการอื่น (เช่น **CloudTrail**) ส่ง **log** เข้ามาก่อน"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudTrail data events** → บันทึก **S3 object-level API** พร้อม **source IP**\n• **S3 server access logging** → บันทึกทุก **request** ที่เข้า **bucket** รวม **remote IP**\n• **VPC Flow Logs** → ทราฟฟิกของ **ENI** ใน **VPC** ไม่ใช่ **S3 object event**\n• **SSM Agent** → จัดการเครื่อง ไม่ใช่ **log** ของ **S3**\n• **CloudWatch Logs** → ที่เก็บ **log** ไม่ใช่ตัวสร้าง **log** ของ **S3**",
+    "sourceGlossaryTh": [
+      {
+        "term": "External IP address",
+        "meaning": "ที่อยู่ IP สาธารณะของผู้ใช้/ระบบภายนอกที่เชื่อมต่อเข้ามา"
+      },
+      {
+        "term": "Amazon S3 bucket",
+        "meaning": "ที่เก็บ object แบบ object storage ของ AWS"
+      },
+      {
+        "term": "AWS Systems Manager Agent (SSM Agent)",
+        "meaning": "agent บนเครื่อง EC2/on-premises ที่ให้ Systems Manager สั่งงานและจัดการเครื่อง"
+      },
+      {
+        "term": "VPC Flow Logs",
+        "meaning": "ฟีเจอร์บันทึกข้อมูลทราฟฟิก IP ที่ผ่าน network interface ใน VPC"
+      },
+      {
+        "term": "Object-level events",
+        "meaning": "เหตุการณ์ระดับ object เช่น PutObject/GetObject/DeleteObject"
+      },
+      {
+        "term": "Amazon CloudWatch Logs",
+        "meaning": "บริการเก็บ ค้นหา และวิเคราะห์ log จากแอปและบริการต่าง ๆ"
+      },
+      {
+        "term": "AWS CloudTrail",
+        "meaning": "บริการบันทึก API call ในบัญชี AWS เพื่อ audit"
+      },
+      {
+        "term": "CloudTrail data events",
+        "meaning": "การบันทึกระดับ resource operation ปริมาณมาก เช่น S3 object API ต้องเปิดเองและมีค่าใช้จ่ายเพิ่ม"
+      },
+      {
+        "term": "Amazon S3 server access logging",
+        "meaning": "ฟีเจอร์ของ S3 ที่เขียนบันทึกคำขอที่เข้า bucket (requester, remote IP, operation) ไปยัง bucket ปลายทาง"
+      },
+      {
+        "term": "Bucket-level / object-level",
+        "meaning": "ระดับการบันทึก: การทำงานต่อ bucket เทียบกับการทำงานต่อ object แต่ละชิ้น"
+      }
+    ],
+    "overviewTh": "ลำดับการทำงานของวิธีที่ชนะ:\n1) ลูกค้าหรือบุคคลที่สามอัปโหลดไฟล์ไป S3 ผ่านการเรียก PutObject\n2) CloudTrail data events บันทึก API call นี้พร้อม source IP ลง trail\n3) S3 server access logging เขียน access log record ของ request เดียวกัน (รวม remote IP) ไปยัง bucket ปลายทาง\n4) ทีมความปลอดภัยค้นจากสองแหล่งนี้เพื่อหา IP ของแต่ละการอัปโหลด",
+    "overviewFlow": [
+      "ผู้ใช้ภายนอก PutObject ไป S3",
+      "CloudTrail data events บันทึก API + source IP",
+      "S3 server access log บันทึก remote IP",
+      "ทีมความปลอดภัยตรวจสอบจาก log"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้อัปโหลดภายนอก",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้า / บุคคลที่สาม",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "อัปโหลดไฟล์",
+                  "detail": "เรียก PutObject จากอินเทอร์เน็ต"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · S3 และการบันทึก",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "รับ request",
+                  "detail": "PutObject จาก external IP"
+                }
+              ]
+            },
+            {
+              "label": "CloudTrail data events",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Object-level API log",
+                  "detail": "มี source IP",
+                  "via": "event ของ PutObject"
+                }
+              ],
+              "tag": "ตามคำตอบ D"
+            },
+            {
+              "label": "S3 server access logging",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Access log record",
+                  "detail": "มี remote IP",
+                  "via": "record ของ request"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ที่เก็บ log",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Log destination",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "S3 / CloudTrail trail",
+                  "detail": "ให้ทีมความปลอดภัยค้น IP ต้นทาง"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "คำขอ PutObject จาก external IP เข้าสู่ S3 (data plane)",
+        "S3 ส่ง event และ access record ไปเก็บเป็น log (audit path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เปิดใช้ตามเฉลย"
+    },
+    "memoryTipTh": "ถามหา source IP ของ S3 upload → CloudTrail data events + S3 server access logging (ไม่ใช่ VPC Flow Logs, SSM Agent หรือ CloudWatch Logs)",
+    "sourceCaveatTh": "หมายเหตุ: S3 server access log ส่งแบบ best effort อาจล่าช้าหรือไม่ครบทุก record ส่วน CloudTrail data events ไม่เปิดให้โดยค่าเริ่มต้นและมีค่าใช้จ่ายเพิ่ม",
+    "references": [
+      {
+        "label": "Logging Amazon S3 API calls using AWS CloudTrail",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/cloudtrail-logging.html"
+      },
+      {
+        "label": "Logging requests with server access logging",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerLogs.html"
+      },
+      {
+        "label": "Amazon S3 server access log format",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/LogFormat.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "external IP address",
+      "Amazon Simple Storage Service",
+      "AWS Systems Manager Agent",
+      "VPC Flow Logs",
+      "object-level",
+      "CloudWatch Logs",
+      "AWS CloudTrail data events",
+      "Amazon S3 server access logging"
+    ],
+    "format": 2
+  },
+  "533": {
+    "stemTh": "บริษัทบริการทางการเงินเพิ่งมีเหตุการณ์ด้านความปลอดภัย จึงต้องการทบทวนความปลอดภัยของสถาปัตยกรรมสองชั้น (two-tier) ที่ประกอบด้วย app server บน EC2 กับ database server แบบ RDS MySQL โดยต้องการให้ security group เป็นไปตามหลัก least privilege ปัจจุบัน security group ของ EC2 และของ MySQL database ยังไม่มี inbound และ outbound rule ใด ๆ\nในฐานะ AWS Certified Solutions Architect Professional จะแนะนำตัวเลือกใดเพื่อให้ตรงตามข้อกำหนด? (เลือกสองข้อ)",
+    "optionsTh": {
+      "A": "สร้าง **outbound rule** ใน **security group** ของ **MySQL DB server** ใช้ **TCP** บน **ephemeral port range** โดยกำหนด **destination** เป็น **security group** ของ **EC2 app server**",
+      "B": "สร้าง **inbound rule** ใน **security group** ของ **MySQL DB server** ใช้ **TCP** พอร์ต 3306 โดยกำหนด **source** เป็น **security group** ของ **EC2 app server**",
+      "C": "สร้าง **outbound rule** ใน **security group** ของ **EC2 app server** ใช้ **TCP** บน **ephemeral port range** โดยกำหนด **destination** เป็น **security group** ของ **MySQL DB server**",
+      "D": "สร้าง **outbound rule** ใน **security group** ของ **MySQL DB server** ใช้ **TCP** พอร์ต 3306 โดยกำหนด **destination** เป็น **security group** ของ **EC2 app server**",
+      "E": "สร้าง **outbound rule** ใน **security group** ของ **EC2 app server** ใช้ **TCP** พอร์ต 3306 โดยกำหนด **destination** เป็น **security group** ของ **MySQL DB server**"
+    },
+    "answerTh": "คำตอบ **B** และ **E** — **app server** เป็นฝ่ายเริ่ม **connection** ไปหา **MySQL** บนพอร์ต 3306 จึงต้องมี **outbound TCP** 3306 ใน **app SG** ไปยัง **DB SG** (**E**) และ **inbound TCP** 3306 ใน **DB SG** จาก **app SG** (**B**) การอ้างอิง **security group** เป็น **source/destination** แทน **CIDR** ทำให้เปิดแคบที่สุดตาม **least privilege** และเพราะ **security group** เป็น **stateful** ทราฟฟิกตอบกลับของ **connection** ที่เริ่มแล้วผ่านได้เองโดยไม่ต้องเพิ่ม **rule ephemeral port**",
+    "distractorsTh": {
+      "A": "เป็น **outbound** จาก **DB** ไป **app** บน **ephemeral port** ซึ่งไม่ใช่ทิศทางของ **connection** ที่ **app** เป็นฝ่ายเริ่ม และ **stateful SG** ไม่ต้องใช้ **rule** แบบนี้สำหรับ **response**",
+      "C": "**app** ต้องเปิด **outbound** ไปที่พอร์ต 3306 ของ **DB** ไม่ใช่ **ephemeral port range** เพราะ **ephemeral port** เป็นพอร์ตฝั่งผู้เรียก ไม่ใช่พอร์ตปลายทางของ **MySQL**",
+      "D": "เปิด **outbound** 3306 จาก **DB** ไปหา **app** กลับทิศ เพราะ **DB** ไม่ได้เป็นฝ่ายเริ่ม **connection** และเปิดเกินความจำเป็น"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Security group** → ไฟร์วอลล์ **stateful** ระดับ **ENI** ไม่มี **deny rule**\n• **Least privilege** → เปิดเฉพาะที่จำเป็น\n• **TCP** 3306 → พอร์ตของ **MySQL**\n• **Ephemeral port range** → พอร์ตชั่วคราวฝั่งผู้เรียก\n• **Inbound/outbound rule** → ทิศทางทราฟฟิกเข้า/ออก\n• ตัวหลอก: **rule** ที่กลับทิศ (**DB** → **app**) หรือใช้ **ephemeral port** เป็นปลายทาง",
+    "sourceGlossaryTh": [
+      {
+        "term": "Two-tier architecture",
+        "meaning": "สถาปัตยกรรมสองชั้น: ชั้นแอป (EC2) และชั้นฐานข้อมูล (RDS)"
+      },
+      {
+        "term": "Principle of least privilege",
+        "meaning": "ให้สิทธิ์เท่าที่จำเป็นเท่านั้น"
+      },
+      {
+        "term": "Security group",
+        "meaning": "ไฟร์วอลล์เสมือนระดับ network interface แบบ stateful; มีแต่ allow rule ไม่มี deny rule"
+      },
+      {
+        "term": "Stateful",
+        "meaning": "ทราฟฟิกตอบกลับของ connection ที่อนุญาตแล้วจะผ่านได้อัตโนมัติ ไม่ต้องมี rule แยก"
+      },
+      {
+        "term": "Amazon RDS for MySQL",
+        "meaning": "บริการฐานข้อมูล MySQL แบบ managed ของ AWS"
+      },
+      {
+        "term": "Inbound rule / Outbound rule",
+        "meaning": "rule ควบคุมทราฟฟิกเข้า/ออกของ security group"
+      },
+      {
+        "term": "TCP port 3306",
+        "meaning": "พอร์ตมาตรฐานของ MySQL"
+      },
+      {
+        "term": "Ephemeral port range",
+        "meaning": "ช่วงพอร์ตชั่วคราวที่ฝั่ง client ใช้เป็นพอร์ตต้นทางของ connection"
+      },
+      {
+        "term": "Source / Destination",
+        "meaning": "ต้นทางของ inbound rule / ปลายทางของ outbound rule; ระบุเป็น security group อื่นได้"
+      },
+      {
+        "term": "Referencing a security group",
+        "meaning": "ใช้ security group เป็น source/destination แทน CIDR เพื่อจำกัดเฉพาะ instance ที่อยู่ใน SG นั้น"
+      }
+    ],
+    "overviewTh": "ลำดับการเปิดเส้นทางแบบ least privilege:\n1) ตั้ง outbound rule ใน app SG: TCP 3306 ปลายทางคือ DB SG\n2) ตั้ง inbound rule ใน DB SG: TCP 3306 ต้นทางคือ app SG\n3) app เริ่ม connection ไป DB; response ผ่านกลับโดยอัตโนมัติเพราะ stateful\n4) ทราฟฟิกอื่นถูกปฏิเสธโดยค่าเริ่มต้น",
+    "overviewFlow": [
+      "app SG: outbound TCP 3306 → DB SG",
+      "DB SG: inbound TCP 3306 ← app SG",
+      "app เริ่ม connection MySQL",
+      "response กลับอัตโนมัติ (stateful)"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · App tier",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "EC2 app servers",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "app security group",
+                  "detail": "ยังไม่มี rule"
+                },
+                {
+                  "title": "outbound TCP 3306",
+                  "detail": "ปลายทาง = DB SG",
+                  "via": "request MySQL"
+                }
+              ],
+              "tag": "ตามคำตอบ E"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · Database tier",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "RDS MySQL",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "DB security group",
+                  "detail": "ยังไม่มี rule"
+                },
+                {
+                  "title": "inbound TCP 3306",
+                  "detail": "ต้นทาง = app SG",
+                  "via": "request MySQL ที่ผ่าน rule"
+                }
+              ],
+              "tag": "ตามคำตอบ B"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Connection ที่อนุญาต",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "เฉพาะ app → DB บน 3306",
+                  "detail": "ที่เหลือถูกปฏิเสธ"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "app เริ่ม connection MySQL บน TCP 3306 ไป DB SG (data plane)",
+        "response ตอบกลับอัตโนมัติ (stateful) ไม่ต้องมี rule เพิ่ม"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ผลที่ได้ตามเฉลย"
+    },
+    "memoryTipTh": "App → DB MySQL แบบ least privilege = app SG outbound 3306 + DB SG inbound 3306 โดยอ้างอิง SG; stateful จึงไม่ต้องเปิด ephemeral port",
+    "references": [
+      {
+        "label": "Control traffic to your AWS resources using security groups",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      },
+      {
+        "label": "Security group rules",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+      },
+      {
+        "label": "Controlling access with security groups (Amazon RDS)",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.RDSSecurityGroups.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "principle of least privilege",
+      "security groups",
+      "RDS MySQL",
+      "outbound rule",
+      "inbound rule",
+      "TCP protocol",
+      "port 3306",
+      "ephemeral port range",
+      "security group for the EC2 instance app servers"
+    ],
+    "format": 2
+  },
+  "534": {
+    "stemTh": "บริษัทค้าปลีกให้บริการลูกค้าผ่าน API ที่ใช้ Amazon API Gateway และ Lambda function และมี legacy API บน Amazon EC2 instance ที่ partner ด้าน supply chain ใช้งาน ทีม security และ audit กังวลเรื่องการใช้ API เหล่านี้และต้องการโซลูชันที่ปกป้องจากช่องโหว่ การโจมตีแบบ DDoS และ malicious exploit\nควรใช้ตัวเลือกใดเพื่อตอบข้อกำหนดด้านความปลอดภัย?",
+    "optionsTh": {
+      "A": "ตั้ง **Amazon CloudFront** ไว้หน้า **API** เพื่อป้องกัน **malicious exploit** และ **DDoS** แล้วติดตั้ง **Amazon GuardDuty** บน **EC2 instance** เพื่อประเมินช่องโหว่",
+      "B": "ใช้ **AWS WAF** เป็นด่านแรกป้องกัน **API Gateway API** จาก **malicious exploit** และ **DDoS** ติดตั้ง **Amazon Inspector** บน **EC2 instance** เพื่อตรวจช่องโหว่ และตั้ง **Amazon GuardDuty** ให้บล็อกความพยายามเข้าถึง **API** ที่ไม่ชอบธรรม",
+      "C": "ใช้ **AWS WAF** เป็นด่านแรกป้องกัน **API Gateway API** จาก **malicious exploit** และ **DDoS** ติดตั้ง **Amazon Inspector** บน **EC2 instance** เพื่อตรวจช่องโหว่ และตั้ง **Amazon GuardDuty** ให้ **monitor** ความพยายามเข้าถึง **API** ที่ไม่ชอบธรรม",
+      "D": "เปิด **AWS Network Firewall** บน **API Gateway** และ **EC2 instance** เพื่อตรวจช่องโหว่ และป้องกัน **DDoS** รวมทั้ง **malicious exploit**"
+    },
+    "answerTh": "คำตอบ **C** — แยกงานให้ตรงบริการ: **AWS WAF** ที่ผูกกับ **API Gateway** กรอง **request** อันตราย (**exploit** ระดับ **web/API**) **Amazon Inspector** ประเมินช่องโหว่ซอฟต์แวร์ของ **EC2** และ **Amazon GuardDuty** เฝ้าสังเกต (**monitor**) พฤติกรรมน่าสงสัย ตัวเลือก **B** ต่างจาก **C** ตรงที่ให้ **GuardDuty** 'บล็อก' ซึ่งทำไม่ได้เพราะ **GuardDuty** เป็นบริการตรวจจับ ไม่ใช่ **inline blocking control**",
+    "distractorsTh": {
+      "A": "ใช้ **GuardDuty** ประเมินช่องโหว่ผิดหน้าที่ — **GuardDuty** ตรวจจับ **threat** ส่วนการประเมินช่องโหว่ของ **EC2** เป็นงานของ **Inspector** และ **CloudFront** อย่างเดียวไม่ใช่เครื่องมือกรอง **exploit** ระดับ **API**",
+      "B": "**WAF** และ **Inspector** ใช้ถูกบทบาท แต่ให้ **GuardDuty** '**block'** ความพยายามเข้าถึง ซึ่งทำไม่ได้ **GuardDuty** ตรวจจับและแจ้งเตือน (ต้องใช้ **WAF/NACL/automation** ในการบล็อก)",
+      "D": "**AWS Network Firewall** ทำงานกับทราฟฟิกใน **VPC** ไม่ได้ติดตั้ง 'บน **API Gateway'** และไม่ใช่เครื่องมือสแกนช่องโหว่ของ **EC2**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **AWS WAF** → กรอง **request** ระดับ **web/API** (**SQL injection**, **XSS**, **rate limit**)\n• **Amazon Inspector** → สแกนช่องโหว่ซอฟต์แวร์ของ **EC2/ECR/Lambda**\n• **Amazon GuardDuty** → ตรวจจับ **threat** จาก **log** (ไม่บล็อก)\n• **AWS Network Firewall** → ไฟร์วอลล์ระดับ **VPC**\n• **Amazon CloudFront** → **CDN** ไม่ใช่เครื่องมือตรวจช่องโหว่\n• ตัวหลอก: **GuardDuty** ที่ '**block'** หรือ 'ประเมินช่องโหว่'",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้าง จัดการ และเผยแพร่ API ที่ปลายทางเรียก Lambda หรือ backend อื่นได้"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ดตาม event"
+      },
+      {
+        "term": "Amazon EC2 instance",
+        "meaning": "เครื่องเสมือนของ AWS ที่ใช้รัน legacy API"
+      },
+      {
+        "term": "Malicious exploits",
+        "meaning": "การโจมตีที่ใช้ช่องโหว่ เช่น SQL injection, cross-site scripting"
+      },
+      {
+        "term": "DDoS attack",
+        "meaning": "การโจมตีแบบกระจายเพื่อทำให้บริการล่ม; AWS Shield Standard ป้องกัน L3/L4 ให้อัตโนมัติ"
+      },
+      {
+        "term": "AWS WAF (Web Application Firewall)",
+        "meaning": "เว็บไฟร์วอลล์ที่ผูกกับ API Gateway/ALB/CloudFront เพื่อกรอง request ตาม rule"
+      },
+      {
+        "term": "Amazon Inspector",
+        "meaning": "บริการสแกนช่องโหว่ซอฟต์แวร์และ network exposure ของ EC2/container/Lambda อย่างต่อเนื่อง"
+      },
+      {
+        "term": "Amazon GuardDuty",
+        "meaning": "บริการตรวจจับ threat จาก CloudTrail/VPC Flow Logs/DNS logs; ตรวจจับและแจ้งเตือน ไม่ใช่ตัวบล็อก"
+      },
+      {
+        "term": "AWS Network Firewall",
+        "meaning": "managed firewall ระดับ VPC สำหรับกรองทราฟฟิกเข้า-ออก"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "บริการ CDN ที่กระจายเนื้อหาและ API ผ่าน edge location"
+      },
+      {
+        "term": "Vulnerability assessment",
+        "meaning": "การประเมินช่องโหว่ของซอฟต์แวร์/ระบบ (เช่น CVE) ต่างจาก threat detection"
+      }
+    ],
+    "overviewTh": "การป้องกันที่ชนะแบ่งสามหน้าที่:\n1) ป้องกัน: ผูก AWS WAF กับ API Gateway เป็นด่านแรกกรอง request อันตราย\n2) ประเมิน: Amazon Inspector สแกนช่องโหว่ของ EC2 instance\n3) ตรวจจับ: Amazon GuardDuty เฝ้าระวังกิจกรรมน่าสงสัยและแจ้งเตือน\nโซลูชันนี้ใช้ managed service ทั้งหมดโดยไม่ต้องสร้างเครื่องมือเอง",
+    "overviewFlow": [
+      "WAF กรอง request ที่ API Gateway",
+      "Inspector สแกนช่องโหว่ EC2",
+      "GuardDuty ตรวจจับ/แจ้งเตือน threat",
+      "ทีมตอบสนองต่อ finding"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · ผู้เรียก API",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "ลูกค้าและ partner",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API request",
+                  "detail": "เรียก API Gateway และ legacy API"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 2 · ด่านป้องกันและตรวจสอบ",
+          "tone": "compute",
+          "groups": [
+            {
+              "label": "API Gateway + Lambda",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "API ของบริษัท",
+                  "detail": "ให้บริการลูกค้า"
+                },
+                {
+                  "title": "AWS WAF",
+                  "detail": "กรอง exploit",
+                  "via": "request ที่ผ่านการกรอง"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "EC2 legacy API",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Amazon Inspector",
+                  "detail": "สแกนช่องโหว่",
+                  "via": "ผล finding ช่องโหว่"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            },
+            {
+              "label": "การเฝ้าระวัง",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Amazon GuardDuty",
+                  "detail": "monitor พฤติกรรมน่าสงสัย"
+                }
+              ],
+              "tag": "ตรวจจับ ไม่บล็อก"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · ผลลัพธ์",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "ทีม security",
+              "status": "new",
+              "nodes": [
+                {
+                  "title": "Findings และ alert",
+                  "detail": "ใช้ตอบสนองและบล็อกผ่านกลไกอื่น"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "request ผ่าน WAF ก่อนถึง API / Inspector สแกน EC2 (preventive + assessment)",
+        "GuardDuty และ Inspector ส่ง finding ให้ทีม (detective path)"
+      ],
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับเฉลย"
+    },
+    "memoryTipTh": "เว็บ/API exploit → WAF · ช่องโหว่ EC2 → Inspector · threat detection → GuardDuty (ตรวจจับ ไม่ใช่บล็อก)",
+    "sourceCaveatTh": "หมายเหตุ: WAF กรองได้เฉพาะ resource ที่รองรับ เช่น API Gateway, ALB, CloudFront ส่วน legacy API บน EC2 ต้องมี ALB หรือ CloudFront นำหน้าจึงจะใช้ WAF ได้ และการป้องกัน DDoS ระดับ L3/L4 มาจาก AWS Shield (Standard อัตโนมัติ) ข้อสอบมองว่า WAF เป็นด่านแรกตามตัวเลือก C",
+    "references": [
+      {
+        "label": "Using AWS WAF to protect your API Gateway REST API",
+        "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-control-access-aws-waf.html"
+      },
+      {
+        "label": "What is Amazon Inspector?",
+        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
+      },
+      {
+        "label": "What is Amazon GuardDuty?",
+        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+      },
+      {
+        "label": "What is AWS Network Firewall?",
+        "url": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+      }
+    ],
+    "sourceTermsEn": [
+      "Amazon API Gateway",
+      "Lambda functions",
+      "Amazon EC2 instance",
+      "DDoS attacks",
+      "malicious exploits",
+      "AWS Web Application Firewall (WAF)",
+      "Amazon Inspector",
+      "Amazon GuardDuty",
+      "AWS Network Firewall",
+      "Amazon CloudFront"
+    ],
+    "format": 2
+  },
+  "535": {
+    "stemTh": "ทีมเพิ่งสร้าง secret ด้วย AWS Secrets Manager เพื่อเข้าถึง Amazon RDS instance แบบ private เมื่อทีมพยายาม rotate secret ใน Amazon VPC การทำงานล้มเหลว และจากการดู Amazon CloudWatch Logs พบว่า AWS Lambda task หมดเวลา (timeout)\nต้องทำโซลูชันใดเพื่อให้ rotate secret สำเร็จ?",
+    "optionsTh": {
+      "A": "**Interface VPC endpoint** รองรับทราฟฟิกแบบ **HTTP** เท่านั้น หากตั้งค่าผิด **AWS Lambda function** อาจ **timeout**",
+      "B": "ตั้งค่า **Amazon VPC interface endpoint** สำหรับบริการ **Secrets Manager** เพื่อให้ **Secrets Manager Lambda rotation function** และ **private Amazon RDS instance** เข้าถึงกันได้",
+      "C": "**Lambda rotation function** อาจสร้างจาก **template** เก่าที่ไม่รองรับ **SSL/TLS** ให้สร้าง **Lambda rotation function** ใหม่เพื่อรองรับการเชื่อมต่อแบบ **SSL/TLS**",
+      "D": "ตั้งค่า **Amazon VPC interface endpoint** สำหรับบริการ **Lambda** เพื่อให้ **Secrets Manager Lambda rotation function** และ **private Amazon RDS instance** เข้าถึงกันได้"
+    },
+    "answerTh": "คำตอบ **B** — **rotation Lambda** ทำงานใน **VPC** เพื่อเข้าถึง **RDS** แบบ **private** แต่ยังต้องเรียก **Secrets Manager API** ซึ่งเป็น **public service endpoint** ถ้า **subnet** ไม่มีทางออกอินเทอร์เน็ต **function** จะ **timeout** การสร้าง **interface VPC endpoint** (**AWS PrivateLink**) ของ **Secrets Manager** ให้เส้นทางส่วนตัวไปยังบริการ จึงแก้ **timeout** ได้ โดยไม่ต้องเปิดอินเทอร์เน็ตหรือใช้ **NAT**",
+    "distractorsTh": {
+      "A": "**interface VPC endpoint** ไม่ได้จำกัดเฉพาะ **HTTP** (ใช้ **HTTPS** ได้) และอาการ **timeout** ในโจทย์เกิดจาก **Lambda** ใน **VPC** ไม่มีเส้นทางไป **Secrets Manager** ไม่ใช่เรื่องโปรโตคอล",
+      "C": "**template** เก่าที่ไม่รองรับ **SSL/TLS** ทำให้เชื่อมต่อฐานข้อมูลล้มเหลวด้วย **error** ของการเชื่อมต่อ ไม่ใช่ **timeout** จากการเรียก **Secrets Manager** และการสร้างโค้ดใหม่ไม่ได้เพิ่มเส้นทางเครือข่าย",
+      "D": "**endpoint** ของบริการ **Lambda** ใช้เมื่อต้องเรียก **Lambda API** จากใน **VPC** แต่ในโจทย์ **Lambda** กำลังทำงานอยู่แล้วและต้องเรียก **Secrets Manager** จึงต้องเป็น **endpoint** ของ **Secrets Manager**"
+    },
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Secrets Manager rotation** → **Lambda** เปลี่ยนรหัสผ่านใน **secret** และฐานข้อมูล\n• **Interface VPC endpoint** → ทางส่วนตัว (**PrivateLink**) ไปยังบริการ **AWS**\n• **Lambda** ใน **VPC** → ไม่มี **internet** โดยค่าเริ่มต้น ต้องมี **NAT** หรือ **endpoint**\n• **Timeout** → ไม่มี **network path** ไปปลายทาง\n• ตัวหลอก: **endpoint** ผิดบริการ (**Lambda**), เรื่อง **HTTP**, เรื่อง **SSL/TLS template**",
+    "sourceGlossaryTh": [
+      {
+        "term": "AWS Secrets Manager",
+        "meaning": "บริการเก็บ จัดการ และ rotate secret เช่นรหัสผ่านฐานข้อมูล"
+      },
+      {
+        "term": "Secret rotation",
+        "meaning": "การเปลี่ยนค่า secret เป็นรอบ ๆ โดยใช้ Lambda rotation function อัปเดตทั้ง Secrets Manager และฐานข้อมูล"
+      },
+      {
+        "term": "Amazon RDS instance (private)",
+        "meaning": "ฐานข้อมูลที่อยู่ใน private subnet เข้าถึงได้จากภายใน VPC เท่านั้น"
+      },
+      {
+        "term": "Amazon VPC",
+        "meaning": "เครือข่ายเสมือนส่วนตัวใน AWS"
+      },
+      {
+        "term": "Amazon CloudWatch Logs",
+        "meaning": "ที่เก็บ log ของ Lambda และบริการอื่น ใช้ดู timeout/error"
+      },
+      {
+        "term": "AWS Lambda function timeout",
+        "meaning": "function ทำงานเกินเวลาที่กำหนดจึงถูกยกเลิก มักเกิดเมื่อรอการเชื่อมต่อเครือข่ายที่ไม่ถึงปลายทาง"
+      },
+      {
+        "term": "Interface VPC endpoint",
+        "meaning": "network interface ใน VPC (AWS PrivateLink) ที่ให้เรียกบริการ AWS ผ่าน private IP โดยไม่ต้องออกอินเทอร์เน็ต"
+      },
+      {
+        "term": "Secrets Manager VPC endpoint",
+        "meaning": "interface endpoint ชื่อ com.amazonaws.<region>.secretsmanager สำหรับเรียก Secrets Manager API จากใน VPC"
+      },
+      {
+        "term": "HTTP vs HTTPS",
+        "meaning": "interface endpoint รับทราฟฟิกแบบ HTTPS ของ API; ตัวเลือก A อ้างว่ารองรับ HTTP เท่านั้นซึ่งไม่ถูก"
+      },
+      {
+        "term": "SSL/TLS",
+        "meaning": "โปรโตคอลเข้ารหัสการเชื่อมต่อฐานข้อมูล; template rotation function เก่าอาจไม่รองรับ"
+      }
+    ],
+    "overviewTh": "ลำดับการ rotate ที่ล้มเหลวและวิธีแก้:\n1) Secrets Manager เรียก rotation Lambda ซึ่งตั้งค่าให้รันใน VPC เพื่อต่อ RDS แบบ private\n2) function ต้องเรียก Secrets Manager API เพื่ออ่าน/อัปเดต secret\n3) ใน private subnet ไม่มีเส้นทางไป public endpoint ของ Secrets Manager คำขอจึงค้างจน timeout\n4) สร้าง interface VPC endpoint ของ Secrets Manager ให้ function เรียก API ผ่าน private IP ได้ แล้ว rotation สำเร็จ",
+    "overviewFlow": [
+      "Secrets Manager สั่ง rotation Lambda",
+      "Lambda ใน VPC เรียก Secrets Manager API",
+      "ผ่าน interface VPC endpoint (private)",
+      "Lambda อัปเดตรหัสผ่านใน RDS"
+    ],
+    "diagram": {
+      "layers": [
+        {
+          "label": "ชั้นที่ 1 · Secrets Manager",
+          "tone": "source",
+          "groups": [
+            {
+              "label": "AWS Secrets Manager",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Secret + rotation schedule",
+                  "detail": "เรียก rotation Lambda"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
             }
           ]
         },
@@ -44,826 +953,41 @@
           "tone": "compute",
           "groups": [
             {
-              "label": "VPC ที่มี NAT gateway",
-              "tag": "ตามคำตอบ B",
+              "label": "Private subnet ใน VPC",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "NAT gateway",
-                  "detail": "รับ traffic ตอบกลับ",
-                  "via": "ส่งต่อ"
-                },
-                {
-                  "title": "EC2 instance",
-                  "detail": "ได้รับ traffic ผ่าน NAT",
-                  "via": "ส่งต่อ"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 3 · การวิเคราะห์",
-          "tone": "storage",
-          "groups": [
-            {
-              "label": "Flow log และ Logs Insights",
-              "tag": "ตามคำตอบ B",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "VPC flow log group",
-                  "detail": "เก็บ ACCEPT ของ traffic"
-                },
-                {
-                  "title": "Logs Insights query",
-                  "detail": "กรอง dstAddr และ srcAddr นอก CIDR",
-                  "via": "query"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "links": [
-        "flow log ถูกเก็บไว้ใน CloudWatch Logs",
-        "query ดึงเฉพาะ source IP ที่ต้องการ"
-      ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
-    },
-    "memoryTipTh": "ต้องหาเหตุการณ์ใน network ให้ใช้ VPC flow logs แล้ว query ด้วย Logs Insights (ไม่ใช่ CloudTrail, metric หรือ Config)",
-    "references": [
-      {
-        "label": "Logging IP traffic using VPC Flow Logs",
-        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
-      },
-      {
-        "label": "Analyze log data with CloudWatch Logs Insights",
-        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "VPC flow logs",
-      "NAT gateway",
-      "CloudWatch Logs Insights",
-      "CloudTrail",
-      "CIDR",
-      "AWS Config",
-      "CloudWatch"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "VPC flow logs",
-        "meaning": "ฟีเจอร์บันทึกข้อมูล IP traffic ของ network interface ใน VPC รวมผล ACCEPT และ REJECT"
-      },
-      {
-        "term": "NAT gateway",
-        "meaning": "บริการที่ให้ instance ใน private subnet ออกอินเทอร์เน็ตได้ โดยไม่ยอมรับ connection ที่เริ่มจากภายนอก"
-      },
-      {
-        "term": "CloudWatch Logs Insights",
-        "meaning": "เครื่องมือ query log ใน CloudWatch Logs ด้วยภาษา query เฉพาะ"
-      },
-      {
-        "term": "CloudTrail",
-        "meaning": "บริการบันทึก API activity และเหตุการณ์การจัดการใน AWS account"
-      },
-      {
-        "term": "CIDR",
-        "meaning": "รูปแบบกำหนดช่วง IP เช่น 10.0.0.0/16 ที่ใช้กำหนดขอบเขตของ VPC"
-      },
-      {
-        "term": "AWS Config",
-        "meaning": "บริการบันทึกและประเมินการตั้งค่าของ resource ว่าตรงกับ rule ที่กำหนดหรือไม่"
-      },
-      {
-        "term": "CloudWatch",
-        "meaning": "บริการ monitoring ที่รวม metric, log และ alarm ของ AWS resource"
-      },
-      {
-        "term": "Private subnet",
-        "meaning": "subnet ที่ไม่มี route ตรงไปยัง internet gateway จึงไม่รับ traffic จากอินเทอร์เน็ตโดยตรง"
-      }
-    ],
-    "format": 2
-  },
-  "531": {
-    "stemTh": "บริษัทค้าปลีกให้บริการผ่าน Amazon API Gateway REST API ที่ทำงานกับ AWS Lambda และยังมีแอปเก่าที่รันบน EC2 instance ในบัญชีเดียวกัน บริษัทต้องป้องกัน web exploit ทั่วไป เช่น SQL injection และ cross-site scripting ลดผลกระทบจาก DDoS แบบ volumetric และสแกนหาช่องโหว่ของซอฟต์แวร์บน EC2 อย่างต่อเนื่อง ชุดบริการใดตอบโจทย์นี้ด้วยภาระการดูแลน้อยที่สุด",
-    "optionsTh": {
-      "A": "ติดตั้ง **AWS WAF** ที่ **stage** ของ **API Gateway** เปิด **AWS Shield Advanced** สำหรับ **endpoint** สาธารณะ และเปิด **Amazon Inspector** บน **EC2 instance**",
-      "B": "วาง **AWS Network Firewall** ไว้หน้า **API Gateway** และเปิดบน **EC2 instance** เพื่อตรวจหาช่องโหว่",
-      "C": "ตั้ง **network ACL** และ **security group** เพื่อบล็อก **exploit** ทั่วไป และเปิด **Amazon Macie** บน **EC2 instance**",
-      "D": "เปิด **Amazon GuardDuty** และให้ทำหน้าที่บล็อกความพยายาม **exploit** ต่อ **API** และ **EC2**"
-    },
-    "answerTh": "คำตอบ **A** — **WAF** ตรวจ **HTTP request** ที่ **layer** 7 และบล็อก **pattern** ของ **exploit** ก่อนถึง **API Gateway**, **Shield Advanced** ป้องกัน **DDoS** ที่ **endpoint** สาธารณะ และ **Inspector** สแกนช่องโหว่ของ **EC2**",
-    "distractorsTh": {
-      "B": "**Network Firewall** ถูก **deploy** ภายใน **VPC** จึงวางไว้หน้า **API Gateway** ไม่ได้ และไม่ได้สแกนช่องโหว่ของซอฟต์แวร์",
-      "C": "**NACL** และ **security group** ทำงานที่ **layer** 3 และ 4 จึงตรวจ **payload** ของ **exploit** ไม่ได้ ส่วน **Macie** ค้นหาข้อมูลละเอียดอ่อนใน **S3**",
-      "D": "**GuardDuty** ตรวจจับภัยคุกคามจาก **log** และ **activity** แต่ไม่บล็อก **request** และไม่สแกนช่องโหว่ของ **EC2**"
-    },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS WAF** กรอง **HTTP request** ตามกฎที่ตรวจ **exploit** เช่น **SQL injection** และ **XSS**\n• **AWS Shield Advanced** ป้องกัน **DDoS** ขั้นสูงสำหรับ **endpoint** สาธารณะ\n• **Amazon Inspector** สแกนหาช่องโหว่ของ **EC2** และซอฟต์แวร์ที่ติดตั้ง\n• **AWS Network Firewall** กรอง **traffic** ภายใน **VPC** จึงไม่ใช่ตัวป้องกันหน้า **API Gateway**\n• **Amazon GuardDuty** ตรวจจับภัยคุกคามจาก **log** ไม่ได้บล็อก **request**\n• **API Gateway** เป็นจุดเข้าของ **API** ที่รับ **request** และส่งต่อไป **Lambda**",
-    "overviewTh": "แยกหน้าที่ของบริการให้ชัดเจน:\n1) WAF อยู่หน้า API Gateway เพื่อบล็อก exploit ที่ layer 7\n2) Shield Advanced เพิ่มการป้องกัน DDoS ให้ endpoint สาธารณะ\n3) Inspector สแกน EC2 เพื่อหาช่องโหว่และรายงานให้ทีมแก้ไข",
-    "overviewFlow": [
-      "Client ส่ง request เข้า API Gateway",
-      "WAF ตรวจและบล็อก exploit",
-      "Shield Advanced รับมือ DDoS",
-      "Inspector สแกนช่องโหว่บน EC2"
-    ],
-    "diagram": {
-      "layers": [
-        {
-          "label": "ชั้นที่ 1 · ผู้ใช้",
-          "tone": "source",
-          "groups": [
-            {
-              "label": "ผู้ใช้และผู้โจมตี",
-              "tag": "ทั่วอินเทอร์เน็ต",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Client",
-                  "detail": "เรียก API ผ่าน HTTPS"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 2 · ป้องกัน",
-          "tone": "storage",
-          "groups": [
-            {
-              "label": "ชั้นป้องกันหน้า API",
-              "tag": "ตามคำตอบ A",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "AWS WAF",
-                  "detail": "บล็อก exploit ที่ layer 7",
-                  "via": "กรอง request"
-                },
-                {
-                  "title": "AWS Shield Advanced",
-                  "detail": "ป้องกัน DDoS",
-                  "via": "ป้องกัน traffic"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 3 · ระบบหลัง",
-          "tone": "compute",
-          "groups": [
-            {
-              "label": "API และ EC2",
-              "tag": "ตามคำตอบ A",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "API Gateway และ Lambda",
-                  "detail": "ประมวลผล request"
-                },
-                {
-                  "title": "EC2 + Inspector",
-                  "detail": "สแกนช่องโหว่",
-                  "via": "ตรวจสอบ"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "links": [
-        "request ที่ผ่าน WAF ถูกส่งต่อให้ API Gateway",
-        "Inspector ตรวจสอบ EC2 แยกจากเส้นทาง API"
-      ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
-    },
-    "memoryTipTh": "exploit ที่ layer 7 ให้นึกถึง WAF, DDoS ให้นึกถึง Shield, ช่องโหว่ของ EC2 ให้นึกถึง Inspector (Network Firewall ไม่ได้อยู่หน้า API Gateway)",
-    "references": [
-      {
-        "label": "AWS WAF Developer Guide",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html"
-      },
-      {
-        "label": "AWS Shield Advanced",
-        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary.html"
-      },
-      {
-        "label": "Amazon Inspector User Guide",
-        "url": "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "API Gateway",
-      "Lambda",
-      "EC2",
-      "AWS Network Firewall",
-      "GuardDuty",
-      "Amazon Inspector",
-      "Shield Advanced",
-      "AWS WAF",
-      "SQL injection",
-      "cross-site scripting",
-      "DDoS"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "API Gateway",
-        "meaning": "บริการสร้างและจัดการ API ที่รับ request และส่งต่อไปยัง backend เช่น Lambda"
-      },
-      {
-        "term": "AWS Lambda",
-        "meaning": "บริการ serverless ที่รันโค้ดเมื่อถูกเรียก โดยไม่ต้องจัดการเซิร์ฟเวอร์"
-      },
-      {
-        "term": "Amazon EC2",
-        "meaning": "บริการเครื่องเสมือนที่ผู้ใช้จัดการ OS และซอฟต์แวร์เอง"
-      },
-      {
-        "term": "AWS WAF",
-        "meaning": "web application firewall ที่กรอง HTTP request ตามกฎเพื่อบล็อกการโจมตีแบบ layer 7"
-      },
-      {
-        "term": "Shield Advanced",
-        "meaning": "บริการป้องกัน DDoS ขั้นสูงสำหรับ resource ที่เปิดสู่อินเทอร์เน็ต"
-      },
-      {
-        "term": "Amazon Inspector",
-        "meaning": "บริการสแกนหาช่องโหว่ของ EC2, container image และ Lambda function อย่างอัตโนมัติ"
-      },
-      {
-        "term": "AWS Network Firewall",
-        "meaning": "firewall ระดับ network ที่ deploy ภายใน VPC เพื่อกรอง traffic"
-      },
-      {
-        "term": "GuardDuty",
-        "meaning": "บริการตรวจจับภัยคุกคามที่วิเคราะห์ log และ activity ของ account"
-      },
-      {
-        "term": "SQL injection",
-        "meaning": "การโจมตีที่แทรกคำสั่ง SQL ผ่าน input ของผู้ใช้เพื่อเข้าถึงหรือแก้ไขฐานข้อมูล"
-      },
-      {
-        "term": "cross-site scripting",
-        "meaning": "การโจมตีที่แทรกสคริปต์อันตรายไปในหน้าเว็บที่ผู้ใช้รายอื่นเปิด"
-      },
-      {
-        "term": "DDoS",
-        "meaning": "การโจมตีด้วยการส่ง traffic จำนวนมากจนระบบไม่สามารถให้บริการได้"
-      }
-    ],
-    "format": 2
-  },
-  "532": {
-    "stemTh": "ทีมวิศวกรรมต้องการการเชื่อมต่อแบบเฉพาะ (dedicated) ที่เป็นส่วนตัว มี latency ต่ำ throughput สูง และเข้ารหัสระหว่างศูนย์ข้อมูลกับ AWS โดยต้องการโครงสร้างพื้นฐานที่ต้องดูแลน้อยที่สุด ตัวเลือกใดเหมาะที่สุด",
-    "optionsTh": {
-      "A": "ใช้ **transit gateway** เชื่อมศูนย์ข้อมูลโดยตรงกับ **AWS Cloud**",
-      "B": "ใช้ **site-to-site VPN** ผ่านอินเทอร์เน็ตสาธารณะ",
-      "C": "ใช้ **AWS Direct Connect** เพียงอย่างเดียว",
-      "D": "ใช้ **AWS Direct Connect** ร่วมกับ **site-to-site VPN** ที่วิ่งผ่าน **private virtual interface**"
-    },
-    "answerTh": "คำตอบ **D** — **Direct Connect** ให้เส้นทางส่วนตัวที่ **latency** ต่ำและ **throughput** สูง ส่วน **VPN** ที่รันบนเส้นทางนั้นเพิ่มการเข้ารหัสด้วย **IPsec** ซึ่ง **Direct Connect** เพียงอย่างเดียวไม่ได้เข้ารหัสให้",
-    "distractorsTh": {
-      "A": "**Transit gateway** เป็นศูนย์กลางการ **route** ระหว่าง **VPC** และ **VPN** ไม่ใช่วิธีเชื่อมต่อจากศูนย์ข้อมูลไปยัง **AWS**",
-      "B": "**VPN** ผ่านอินเทอร์เน็ตมี **latency** และ **throughput** ที่ไม่สม่ำเสมอ จึงไม่ตรงกับความต้องการเรื่องประสิทธิภาพ",
-      "C": "**Direct Connect** ให้เส้นทางส่วนตัวและประสิทธิภาพสูง แต่ไม่ได้เข้ารหัส **traffic** ให้โดยอัตโนมัติ"
-    },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS Direct Connect** เชื่อมศูนย์ข้อมูลกับ **AWS** ผ่านเส้นทางเฉพาะ\n• **Site-to-site VPN** สร้างอุโมงค์ **IPsec** ที่เข้ารหัสระหว่างเครือข่ายสองฝั่ง\n• **Transit gateway** เป็นศูนย์กลางการ **route** ระหว่าง **VPC** และ **on-premises**\n• **Private virtual interface** คือการเชื่อมต่อ **Direct Connect** เข้าถึง **VPC** ผ่าน **private IP**\n• **Encryption in transit** คือการเข้ารหัสข้อมูลขณะเดินทางบนเครือข่าย",
-    "overviewTh": "ต้องรวมสองบริการเพื่อให้ได้ทั้งสามคุณสมบัติ:\n1) Direct Connect ให้ latency ต่ำและ throughput สูงบนเส้นทางส่วนตัว\n2) สร้าง site-to-site VPN บน private virtual interface เพื่อเข้ารหัส\n3) ใช้บริการที่มีอยู่แล้ว จึงไม่ต้องดูแลโครงสร้างเพิ่ม",
-    "overviewFlow": [
-      "ศูนย์ข้อมูลเชื่อมกับ Direct Connect",
-      "VPN ที่วิ่งบน private virtual interface",
-      "ได้ traffic ที่เข้ารหัสและมี latency ต่ำ"
-    ],
-    "diagram": {
-      "layers": [
-        {
-          "label": "ชั้นที่ 1 · ศูนย์ข้อมูล",
-          "tone": "source",
-          "groups": [
-            {
-              "label": "ศูนย์ข้อมูลองค์กร",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Customer gateway",
-                  "detail": "ปลายทางของ VPN ฝั่งองค์กร"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 2 · เส้นทางเชื่อมต่อ",
-          "tone": "compute",
-          "groups": [
-            {
-              "label": "Direct Connect และ VPN",
-              "tag": "ตามคำตอบ D",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "Direct Connect",
-                  "detail": "เส้นทางส่วนตัวที่ latency ต่ำ",
-                  "via": "ส่ง traffic"
-                },
-                {
-                  "title": "Site-to-site VPN",
-                  "detail": "เข้ารหัส IPsec",
-                  "via": "เข้ารหัส"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 3 · AWS",
-          "tone": "storage",
-          "groups": [
-            {
-              "label": "VPC บน AWS",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Virtual private gateway",
-                  "detail": "รับ VPN ที่ attach กับ VPC"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "links": [
-        "traffic ถูกส่งผ่าน Direct Connect",
-        "VPN เข้ารหัสก่อนเข้า VPC"
-      ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
-    },
-    "memoryTipTh": "ความเป็นส่วนตัวและ latency ต่ำ → Direct Connect, การเข้ารหัส → เพิ่ม site-to-site VPN บน Direct Connect (VPN อย่างเดียวบนอินเทอร์เน็ตไม่ตอบโจทย์ latency)",
-    "references": [
-      {
-        "label": "AWS Direct Connect plus VPN",
-        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/aws-direct-connect-vpn.html"
-      },
-      {
-        "label": "Encryption in transit for Direct Connect",
-        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "AWS Direct Connect",
-      "site-to-site VPN",
-      "transit gateway",
-      "encrypted",
-      "low latency",
-      "high throughput"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "AWS Direct Connect",
-        "meaning": "บริการเชื่อมต่อเครือข่ายเฉพาะจากศูนย์ข้อมูลเข้ากับ AWS"
-      },
-      {
-        "term": "Site-to-site VPN",
-        "meaning": "การเชื่อมต่อ VPN ที่เข้ารหัสระหว่างเครือข่ายองค์กรกับ VPC"
-      },
-      {
-        "term": "Transit gateway",
-        "meaning": "ศูนย์กลาง routing ที่เชื่อม VPC และเครือข่ายภายนอกหลายแห่งเข้าด้วยกัน"
-      },
-      {
-        "term": "Encrypted",
-        "meaning": "ข้อมูลที่ถูกเข้ารหัสเพื่อป้องกันการอ่านระหว่างเดินทาง"
-      },
-      {
-        "term": "Low latency",
-        "meaning": "เวลาหน่วงของการส่งข้อมูลต่ำ เหมาะกับแอปพลิเคชันที่ต้องตอบสนองเร็ว"
-      },
-      {
-        "term": "High throughput",
-        "meaning": "ปริมาณข้อมูลที่ส่งต่อหน่วยเวลาได้สูง"
-      },
-      {
-        "term": "Virtual private gateway",
-        "meaning": "จุดเข้า VPN ฝั่ง AWS ที่ attach เข้ากับ VPC"
-      },
-      {
-        "term": "Customer gateway",
-        "meaning": "อุปกรณ์หรือ resource ฝั่งองค์กรที่เป็นปลายทางของ VPN"
-      }
-    ],
-    "format": 2
-  },
-  "533": {
-    "stemTh": "ทีมเก็บ credential ของฐานข้อมูลไว้ใน AWS Secrets Manager สำหรับ Amazon RDS ที่รันใน private subnet ของ VPC ระหว่าง rotation ฟังก์ชัน Lambda ต้องเรียก Secrets Manager แต่ฟังก์ชันไม่มีการเข้าถึงอินเทอร์เน็ต วิธีใดทำให้ rotation สำเร็จ",
-    "optionsTh": {
-      "A": "สร้าง **gateway VPC endpoint** สำหรับ **Secrets Manager** ในตาราง **route** ของ **VPC**",
-      "B": "สร้าง **interface VPC endpoint** สำหรับบริการ **Secrets Manager** ใน **VPC** และอนุญาต **HTTPS** จาก **security group** ของฟังก์ชัน **rotation**",
-      "C": "สร้าง **interface VPC endpoint** เฉพาะบริการ **Lambda** และให้ฟังก์ชัน **rotation** ใช้ **endpoint** ค่าเริ่มต้นของ **Secrets Manager**",
-      "D": "สร้าง **NAT gateway** ใน **public subnet** และ **route** ฟังก์ชัน **rotation** ผ่านมัน แล้วปิด **VPC configuration** ของฟังก์ชัน"
-    },
-    "answerTh": "คำตอบ **B** — **Secrets Manager** รองรับ **interface VPC endpoint** (**AWS PrivateLink**) ที่ทำให้ **Lambda** เรียก **service** ได้จากใน **VPC** โดยไม่ต้องออกอินเทอร์เน็ต ต้องเปิด **HTTPS** ใน **security group** ของทั้ง **endpoint** และฟังก์ชัน",
-    "distractorsTh": {
-      "A": "**Secrets Manager** ไม่รองรับ **gateway VPC endpoint** จึงสร้างแบบนี้ไม่ได้ (**gateway endpoint** ใช้ได้กับ **S3** และ **DynamoDB** เท่านั้น)",
-      "C": "**endpoint** ของ **Lambda** ไม่ช่วยให้ฟังก์ชันเข้าถึง **Secrets Manager** ได้ และการใช้ **endpoint** ค่าเริ่มต้นจากใน **private subnet** ยังไม่มีเส้นทางออก",
-      "D": "การปิด **VPC configuration** จะทำให้ฟังก์ชันเข้าถึง **RDS** ใน **private subnet** ไม่ได้ และยังเป็นการเพิ่มความเสี่ยงโดยไม่จำเป็น"
-    },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS Secrets Manager** เก็บและหมุนเวียน (**rotate**) **credential** อัตโนมัติ\n• **Secrets Manager rotation** ใช้ **Lambda function** เปลี่ยนรหัสผ่านและอัปเดตฐานข้อมูล\n• **Interface VPC endpoint** ใช้ **AWS PrivateLink** ให้เข้าถึง **service** ผ่าน **private IP** ใน **subnet**\n• **Gateway VPC endpoint** รองรับเฉพาะ **S3** และ **DynamoDB**\n• **Private subnet** ไม่มี **route** ตรงไปยังอินเทอร์เน็ต",
-    "overviewTh": "ขั้นตอนที่ทำให้ rotation ทำงานได้:\n1) สร้าง interface VPC endpoint สำหรับ Secrets Manager ใน subnet ของฟังก์ชัน\n2) อนุญาต HTTPS (พอร์ต 443) ใน security group ของ endpoint และของฟังก์ชัน\n3) ฟังก์ชันจึงเรียก Secrets Manager และอัปเดต RDS ได้",
-    "overviewFlow": [
-      "ฟังก์ชัน rotation ทำงานใน VPC",
-      "เรียก Secrets Manager ผ่าน interface endpoint",
-      "อัปเดต credential และ RDS ได้สำเร็จ"
-    ],
-    "diagram": {
-      "layers": [
-        {
-          "label": "ชั้นที่ 1 · การ rotate",
-          "tone": "compute",
-          "groups": [
-            {
-              "label": "Lambda rotation",
-              "tag": "ทำงานใน VPC",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Rotation function",
-                  "detail": "เรียก Secrets Manager และ RDS"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 2 · endpoint",
-          "tone": "source",
-          "groups": [
-            {
-              "label": "Interface VPC endpoint",
-              "tag": "ตามคำตอบ B",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "Secrets Manager endpoint",
-                  "detail": "เข้าถึง service ผ่าน private IP",
-                  "via": "PrivateLink"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 3 · บริการ",
-          "tone": "storage",
-          "groups": [
-            {
-              "label": "Secrets Manager และ RDS",
-              "tag": "ตามคำตอบ B",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Secrets Manager",
-                  "detail": "เก็บ credential"
-                },
-                {
-                  "title": "Amazon RDS",
-                  "detail": "ฐานข้อมูลที่เปลี่ยนรหัสผ่าน",
-                  "via": "อัปเดต"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "links": [
-        "ฟังก์ชันเรียก Secrets Manager ผ่าน endpoint",
-        "ฟังก์ชันอัปเดต RDS หลังได้ credential ใหม่"
-      ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
-    },
-    "memoryTipTh": "Secrets Manager ใช้ได้เฉพาะ interface endpoint (ไม่มี gateway) และ rotation ใน private subnet ต้องมี endpoint ของ Secrets Manager",
-    "references": [
-      {
-        "label": "Rotate secrets in a VPC without internet access",
-        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/vpc-endpoint-overview.html"
-      },
-      {
-        "label": "Interface VPC endpoint limitations",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "AWS Secrets Manager",
-      "Secrets Manager",
-      "Amazon RDS",
-      "VPC",
-      "interface VPC endpoint",
-      "gateway VPC endpoint",
-      "Lambda",
-      "NAT gateway",
-      "private subnets"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "AWS Secrets Manager",
-        "meaning": "บริการเก็บและหมุนเวียน credential และ secret ของแอปพลิเคชัน"
-      },
-      {
-        "term": "Rotation",
-        "meaning": "การเปลี่ยน credential เป็นระยะ โดยทั่วไปทำด้วย Lambda function"
-      },
-      {
-        "term": "Amazon RDS",
-        "meaning": "บริการฐานข้อมูลเชิงสัมพันธ์ที่จัดการให้บางส่วน"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกทรัพยากรบน AWS ออกจากกัน"
-      },
-      {
-        "term": "Interface VPC endpoint",
-        "meaning": "endpoint ที่ใช้ PrivateLink ให้เข้าถึงบริการผ่าน private IP ใน subnet"
-      },
-      {
-        "term": "Gateway VPC endpoint",
-        "meaning": "endpoint แบบ route ที่รองรับเฉพาะ S3 และ DynamoDB"
-      },
-      {
-        "term": "Lambda",
-        "meaning": "บริการ serverless ที่รันโค้ดตามเหตุการณ์"
-      },
-      {
-        "term": "NAT gateway",
-        "meaning": "บริการที่ให้ทรัพยากรใน private subnet ออกอินเทอร์เน็ตได้"
-      },
-      {
-        "term": "Private subnet",
-        "meaning": "subnet ที่ไม่มีเส้นทางเข้าจากอินเทอร์เน็ตโดยตรง"
-      }
-    ],
-    "format": 2
-  },
-  "534": {
-    "stemTh": "บริษัทอีคอมเมิร์ซมีแอป Java บน EC2 instance หลัง load balancer และใช้ Aurora MySQL cluster ระหว่างการลดราคาช่วงเทศกาล ผู้ใช้รายงานว่าเกิด error เป็นช่วงๆ ทีมปฏิบัติการต้องการการ monitor ที่เชื่อถือได้มากขึ้นเพื่อ troubleshoot ควรทำขั้นตอนใดบ้าง (เลือกสาม)",
-    "optionsTh": {
-      "A": "เปิด **Aurora lab mode** เพื่อให้ **log** และ **activity** ทั้งหมดถูกส่งไป **CloudWatch Logs**",
-      "B": "ติดตั้งและตั้งค่า **CloudWatch Logs agent** บน **EC2 instance** เพื่อส่ง **application log** ไป **CloudWatch Logs**",
-      "C": "ตั้งค่า **AWS X-Ray SDK** ในแอปเพื่อ **trace HTTP request** ที่เข้ามาและการเรียกไป **service** ปลายทาง",
-      "D": "ตั้งค่า **AWS CloudTrail** ให้ส่ง **query activity** ของ **Aurora** ไป **S3** และสตรีมผ่าน **Kinesis Data Streams**",
-      "E": "เปิด **detailed monitoring** บน **EC2 instance** และติดตาม **metric CPUUtilization**",
-      "F": "ตั้งค่า **Aurora MySQL cluster** ให้ส่ง **slow query log** และ **error log** ไป **CloudWatch Logs**"
-    },
-    "answerTh": "คำตอบ **B**, **C**, **F** — **CloudWatch Logs agent** ส่ง **application log** จาก **EC2**, **X-Ray SDK** ช่วย **trace request** ไปยังจุดที่เกิด **error** และ **Aurora MySQL** ส่ง **slow query log** และ **error log** ไป **CloudWatch Logs** ได้",
-    "distractorsTh": {
-      "A": "**Aurora lab mode** ใช้เปิดฟีเจอร์ **preview** ของ **Aurora** ไม่ได้ส่ง **log** ไป **CloudWatch Logs**",
-      "D": "**CloudTrail** บันทึก **API activity** ไม่ใช่ **query** ของฐานข้อมูล และการส่งไป **S3** กับ **Kinesis** ไม่ได้ให้ข้อมูล **error** ของแอป",
-      "E": "**metric CPU** บอกการใช้ทรัพยากร แต่ไม่ได้บอกว่าแอปเกิด **error** อะไร"
-    },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **CloudWatch Logs agent** ส่งไฟล์ **log** จาก **EC2** หรือเซิร์ฟเวอร์ **on-premises** ไป **CloudWatch Logs**\n• **AWS X-Ray SDK** ติดตาม **request** ข้ามบริการ\n• **Aurora MySQL slow query log** บันทึกคำสั่ง **SQL** ที่ใช้เวลานาน\n• **Aurora MySQL error log** บันทึกข้อผิดพลาดของฐานข้อมูล\n• **CloudTrail** บันทึกการเรียก **API** ของ **account**\n• **Detailed monitoring** เพิ่มความถี่ของ **metric** ของ **EC2** เป็นทุกนาที",
-    "overviewTh": "ต้องดูทั้งสามชั้นคือ log ของแอป, ประสิทธิภาพของ request และ log ของฐานข้อมูล:\n1) ติดตั้ง CloudWatch Logs agent เพื่อดู log ของแอป\n2) ใช้ X-Ray SDK ดูว่า request ช้าหรือ error ที่จุดใด\n3) เปิด slow query และ error log ของ Aurora เพื่อดูฝั่งฐานข้อมูล",
-    "overviewFlow": [
-      "แอปบน EC2 ส่ง log ไป CloudWatch Logs",
-      "X-Ray trace request ข้าม service",
-      "Aurora ส่ง error และ slow query log ไป CloudWatch Logs"
-    ],
-    "diagram": {
-      "layers": [
-        {
-          "label": "ชั้นที่ 1 · ผู้ใช้",
-          "tone": "source",
-          "groups": [
-            {
-              "label": "ผู้ใช้ปลายทาง",
-              "tag": "ส่ง request",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Client",
-                  "detail": "ส่ง request เข้า load balancer"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 2 · แอป",
-          "tone": "compute",
-          "groups": [
-            {
-              "label": "EC2 และ X-Ray",
-              "tag": "ตามคำตอบ B และ C",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "แอป Java + X-Ray SDK",
-                  "detail": "trace request",
-                  "via": "trace"
-                },
-                {
-                  "title": "CloudWatch Logs agent",
-                  "detail": "ส่ง application log",
-                  "via": "ส่ง log"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 3 · ฐานข้อมูลและ log",
-          "tone": "storage",
-          "groups": [
-            {
-              "label": "Aurora และ CloudWatch Logs",
-              "tag": "ตามคำตอบ F",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "Aurora MySQL",
-                  "detail": "ฐานข้อมูล"
-                },
-                {
-                  "title": "CloudWatch Logs",
-                  "detail": "เก็บ slow query และ error log",
-                  "via": "ส่ง log"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "links": [
-        "request ถูก trace และ log ถูกส่งไป CloudWatch",
-        "Aurora ส่ง log ของฐานข้อมูลไป CloudWatch"
-      ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
-    },
-    "memoryTipTh": "มองให้ครบสามจุด: log แอปด้วย CloudWatch agent, trace request ด้วย X-Ray, log ฐานข้อมูลด้วย Aurora log export (CPU และ lab mode ไม่ตอบโจทย์)",
-    "references": [
-      {
-        "label": "Install the CloudWatch agent",
-        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
-      },
-      {
-        "label": "Publishing Aurora MySQL logs to CloudWatch Logs",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Integrating.CloudWatch.html"
-      },
-      {
-        "label": "AWS X-Ray SDK for Java",
-        "url": "https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-java-filters.html"
-      }
-    ],
-    "sourceTermsEn": [
-      "CloudWatch Logs agent",
-      "EC2",
-      "AWS X-Ray SDK",
-      "CloudTrail",
-      "Kinesis Data Streams",
-      "Aurora",
-      "slow query",
-      "error logs",
-      "CPUUtilization",
-      "detailed monitoring",
-      "Aurora lab mode",
-      "Java"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "CloudWatch Logs agent",
-        "meaning": "ซอฟต์แวร์ที่ส่งไฟล์ log จากเครื่อง EC2 หรือ on-premises ไป CloudWatch Logs"
-      },
-      {
-        "term": "EC2",
-        "meaning": "บริการเครื่องเสมือนที่ผู้ใช้จัดการ OS และแอปเอง"
-      },
-      {
-        "term": "AWS X-Ray SDK",
-        "meaning": "ไลบรารีที่ฝังในแอปเพื่อ trace request ที่เข้ามาและการเรียกออกไป"
-      },
-      {
-        "term": "CloudTrail",
-        "meaning": "บริการบันทึกการเรียก API และ activity การจัดการของ account"
-      },
-      {
-        "term": "Kinesis Data Streams",
-        "meaning": "บริการสตรีมข้อมูลแบบเรียลไทม์ที่รับและประมวลผลเหตุการณ์จำนวนมาก"
-      },
-      {
-        "term": "Aurora",
-        "meaning": "ฐานข้อมูลเชิงสัมพันธ์ที่เข้ากันได้กับ MySQL หรือ PostgreSQL ของ AWS"
-      },
-      {
-        "term": "Slow query log",
-        "meaning": "log ที่บันทึกคำสั่ง SQL ที่ใช้เวลาเกินเกณฑ์ที่กำหนด"
-      },
-      {
-        "term": "Error log",
-        "meaning": "log ที่บันทึกข้อผิดพลาดของฐานข้อมูล"
-      },
-      {
-        "term": "CPUUtilization",
-        "meaning": "metric ที่บอกเปอร์เซ็นต์การใช้ CPU ของ instance"
-      },
-      {
-        "term": "Detailed monitoring",
-        "meaning": "การส่ง metric ของ EC2 ทุก 1 นาที แทนการส่งทุก 5 นาที"
-      },
-      {
-        "term": "Aurora lab mode",
-        "meaning": "การเปิดฟีเจอร์ทดลองของ Aurora ที่ยังไม่พร้อมใช้งานทั่วไป"
-      }
-    ],
-    "format": 2
-  },
-  "535": {
-    "stemTh": "บริษัทรันเว็บแอปพลิเคชันแบบ stateful ที่เก็บข้อมูลไว้ในฐานข้อมูล MySQL ที่ on-premises บริษัทต้องการย้ายแอปไป AWS โดยให้ฐานข้อมูลถูกจัดการเต็มรูปแบบ ปรับขนาดของชั้นเว็บอัตโนมัติ และเก็บข้อมูล session ของผู้ใช้ให้พร้อมใช้งานสูงระหว่าง instance ควรเลือกวิธีใด",
-    "optionsTh": {
-      "A": "ย้ายฐานข้อมูลไป **Amazon RDS MySQL Multi-AZ** รัน **application** ใน **Auto Scaling group** หลัง **Application Load Balancer** และเก็บ **session** ใน **ElastiCache for Memcached**",
-      "B": "ย้ายฐานข้อมูลไป **Amazon Aurora MySQL** รัน **application** ใน **Auto Scaling group** หลัง **Application Load Balancer** และเก็บ **session** ใน **ElastiCache for Redis** แบบ **replication group**",
-      "C": "ย้ายฐานข้อมูลไป **RDS MySQL** พร้อม **read replica** และเก็บ **session** ใน **Amazon Neptune**",
-      "D": "ย้ายฐานข้อมูลไป **Amazon DocumentDB** รัน **application** หลัง **Network Load Balancer** และเก็บ **session** ใน **ElastiCache for Redis** แบบไม่มี **replication**"
-    },
-    "answerTh": "คำตอบ **B** — **Aurora MySQL** เป็นฐานข้อมูลที่จัดการเต็มรูปแบบและมีความพร้อมใช้งานสูง **Auto Scaling group** หลัง **ALB** ปรับขนาดชั้นเว็บได้ และ **Redis replication group** ทำให้ **session** ยังอยู่เมื่อ **node** ใด **node** หนึ่งล้มเหลว",
-    "distractorsTh": {
-      "A": "**Memcached** ไม่มี **replication** จึงเสี่ยงสูญเสีย **session** เมื่อ **node** ล้มเหลว ต่างจาก **Redis** ที่มี **replication**",
-      "C": "**Neptune** เป็นฐานข้อมูลกราฟ ไม่เหมาะกับการเก็บ **session** และ **read replica** ของ **RDS** ไม่ได้แก้ปัญหาเรื่อง **session**",
-      "D": "**DocumentDB** เข้ากันได้กับ **MongoDB** ไม่ใช่ **MySQL** จึงไม่ตรงกับ **schema** ของแอป และ **Redis** ที่ไม่มี **replication** ไม่ตอบโจทย์ความพร้อมใช้งาน"
-    },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Amazon Aurora MySQL** ฐานข้อมูลที่เข้ากันได้กับ **MySQL** และมีความพร้อมใช้งานสูง\n• **Auto Scaling group** เพิ่มหรือลด **instance** ตามโหลด\n• **Application Load Balancer** กระจาย **request** ไปยัง **instance** ใน **target group**\n• **ElastiCache for Redis replication group** เก็บข้อมูลในหน่วยความจำพร้อม **replica**\n• **ElastiCache for Memcached** ไม่มี **replication**\n• **Stateful application** แอปที่เก็บสถานะของผู้ใช้ไว้",
-    "overviewTh": "แยกการออกแบบเป็นสามชั้น:\n1) ฐานข้อมูลใช้ Aurora MySQL ที่จัดการให้\n2) ชั้นเว็บใช้ Auto Scaling group หลัง ALB\n3) session ใช้ Redis replication group เพื่อไม่ให้หายเมื่อ instance หรือ node ล้มเหลว",
-    "overviewFlow": [
-      "ย้ายข้อมูลจาก MySQL on-premises ไป Aurora MySQL",
-      "ALB กระจาย request ไป Auto Scaling group",
-      "session เก็บใน Redis replication group"
-    ],
-    "diagram": {
-      "layers": [
-        {
-          "label": "ชั้นที่ 1 · ผู้ใช้",
-          "tone": "source",
-          "groups": [
-            {
-              "label": "ผู้ใช้",
-              "tag": "เข้าเว็บ",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Client",
-                  "detail": "ส่ง request เข้า ALB"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 2 · ชั้นเว็บ",
-          "tone": "compute",
-          "groups": [
-            {
-              "label": "ALB และ Auto Scaling",
-              "tag": "ตามคำตอบ B",
-              "status": "new",
-              "nodes": [
-                {
-                  "title": "Application Load Balancer",
-                  "detail": "กระจาย request",
-                  "via": "กระจาย"
-                },
-                {
-                  "title": "Auto Scaling group",
-                  "detail": "ปรับจำนวน instance"
+                  "title": "Rotation Lambda",
+                  "detail": "รันใน VPC",
+                  "via": "สั่ง rotation"
                 }
               ]
             },
             {
-              "label": "Session store",
-              "tag": "ตามคำตอบ B",
+              "label": "Interface VPC endpoint",
               "status": "new",
               "nodes": [
                 {
-                  "title": "ElastiCache for Redis",
-                  "detail": "เก็บ session พร้อม replica"
+                  "title": "Secrets Manager endpoint",
+                  "detail": "เส้นทางส่วนตัว",
+                  "via": "Secrets Manager API call"
                 }
-              ]
+              ],
+              "tag": "ตามคำตอบ B"
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · ข้อมูล",
+          "label": "ชั้นที่ 3 · ฐานข้อมูล",
           "tone": "storage",
           "groups": [
             {
-              "label": "ฐานข้อมูล",
-              "tag": "ตามคำตอบ B",
-              "status": "new",
+              "label": "Amazon RDS (private)",
+              "status": "existing",
               "nodes": [
                 {
-                  "title": "Aurora MySQL",
-                  "detail": "ฐานข้อมูลที่จัดการให้",
-                  "via": "อ่านเขียน"
+                  "title": "ฐานข้อมูล",
+                  "detail": "รับรหัสผ่านใหม่"
                 }
               ]
             }
@@ -871,162 +995,165 @@
         }
       ],
       "links": [
-        "ALB ส่ง request ไปยัง instance",
-        "instance อ่านเขียนข้อมูลใน Aurora"
+        "Lambda เรียก Secrets Manager API ผ่าน private endpoint (control path)",
+        "Lambda เปลี่ยนรหัสผ่านใน RDS ภายใน VPC (data path)"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่เพิ่มตามเฉลย"
     },
-    "memoryTipTh": "ฐานข้อมูล MySQL → Aurora MySQL, session ที่ต้องทนต่อความล้มเหลว → Redis replication (Memcached และ DocumentDB ไม่ตรงโจทย์)",
+    "memoryTipTh": "Lambda rotation ใน private VPC แล้ว timeout → สร้าง interface VPC endpoint ของ Secrets Manager (ไม่ใช่ endpoint ของ Lambda)",
     "references": [
       {
-        "label": "Amazon Aurora User Guide",
-        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+        "label": "Using an AWS Secrets Manager VPC endpoint",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/vpc-endpoint-overview.html"
       },
       {
-        "label": "Redis replication groups in ElastiCache",
-        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/Replication.Redis.Groups.html"
+        "label": "Troubleshoot AWS Secrets Manager rotation",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/troubleshoot_rotation.html"
       },
       {
-        "label": "Redis vs Memcached in ElastiCache",
-        "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+        "label": "Rotate AWS Secrets Manager secrets",
+        "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
       }
     ],
     "sourceTermsEn": [
-      "MySQL",
-      "Auto Scaling group",
-      "Application Load Balancer",
-      "ElastiCache for Memcached",
-      "ElastiCache for Redis",
-      "Amazon Neptune",
-      "DocumentDB",
-      "Network Load Balancer",
-      "Aurora MySQL",
-      "Multi-AZ",
-      "read replicas"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "MySQL",
-        "meaning": "ระบบจัดการฐานข้อมูลเชิงสัมพันธ์ที่เป็นโอเพนซอร์สยอดนิยม"
-      },
-      {
-        "term": "Aurora MySQL",
-        "meaning": "ฐานข้อมูลของ AWS ที่เข้ากันได้กับ MySQL พร้อมความพร้อมใช้งานสูง"
-      },
-      {
-        "term": "Auto Scaling group",
-        "meaning": "กลุ่ม instance ที่เพิ่มหรือลดจำนวนตาม policy"
-      },
-      {
-        "term": "Application Load Balancer",
-        "meaning": "load balancer ระดับ HTTP ที่กระจาย request ตามเนื้อหาและเส้นทาง"
-      },
-      {
-        "term": "Network Load Balancer",
-        "meaning": "load balancer ระดับ TCP และ UDP ที่เน้นประสิทธิภาพสูง"
-      },
-      {
-        "term": "ElastiCache for Redis",
-        "meaning": "บริการ cache ในหน่วยความจำที่รองรับ replication และ persistence"
-      },
-      {
-        "term": "ElastiCache for Memcached",
-        "meaning": "บริการ cache แบบง่ายที่ไม่มี replication"
-      },
-      {
-        "term": "Amazon Neptune",
-        "meaning": "ฐานข้อมูลกราฟที่จัดการให้ เหมาะกับข้อมูลความสัมพันธ์"
-      },
-      {
-        "term": "DocumentDB",
-        "meaning": "ฐานข้อมูลเอกสารที่เข้ากันได้กับ MongoDB"
-      },
-      {
-        "term": "Multi-AZ",
-        "meaning": "การ deploy ทรัพยากรข้าม Availability Zone เพื่อความพร้อมใช้งาน"
-      },
-      {
-        "term": "Read replica",
-        "meaning": "สำเนาอ่านอย่างเดียวของฐานข้อมูลเพื่อกระจายโหลดการอ่าน"
-      }
+      "AWS Secrets Manager",
+      "private Amazon Relational Database Service",
+      "Amazon Virtual Private Cloud",
+      "Amazon CloudWatch Logs",
+      "AWS Lambda",
+      "Interface VPC endpoints",
+      "Amazon VPC interface endpoint",
+      "SSL/TLS",
+      "Lambda rotation function"
     ],
     "format": 2
   },
   "536": {
-    "stemTh": "บริษัทโซเชียลมีเดียรันแอปใน private subnet ของ VPC แบบ multi-AZ แอปส่งข้อมูลไปยัง Kinesis Data Streams แต่ traffic ไปยัง Kinesis วิ่งผ่าน NAT gateway ทำให้ค่าส่งข้อมูลสูง บริษัทยังต้องจำกัดว่า endpoint เข้าถึง stream ใดได้บ้าง ตัวเลือกใดตอบโจทย์",
+    "stemTh": "ทีมใช้ Amazon S3 bucket เก็บข้อมูลลูกค้า หลังจากอัปเดต bucket ด้วยการลบไฟล์บางไฟล์และเพิ่มไฟล์ใหม่ ทีมพบว่าการเปลี่ยนแปลงเหล่านี้ไม่ปรากฏบน AWS Storage Gateway file share\nปัญหาเกิดจากอะไร และใช้วิธีใดแก้ปัญหา?",
     "optionsTh": {
-      "A": "สร้าง **interface VPC endpoint** สำหรับ **Kinesis Data Streams** และใช้ **IAM policy** บน **instance role** เพื่อจำกัดการเข้าถึง",
-      "B": "สร้าง **gateway VPC endpoint** สำหรับ **Kinesis Data Streams** และแนบ **endpoint policy** ที่จำกัดการเข้าถึงเฉพาะ **stream** ที่ต้องการ",
-      "C": "สร้าง **gateway VPC endpoint** สำหรับ **Kinesis Data Streams** และใช้ **IAM policy** บน **instance role** เพื่อจำกัดการเข้าถึง",
-      "D": "สร้าง **interface VPC endpoint** สำหรับ **Kinesis Data Streams** และแนบ **endpoint policy** ที่จำกัดการเข้าถึงเฉพาะ **stream** ที่ต้องการ"
+      "A": "ตั้งค่าสิทธิ์ที่ถูกต้องใน **Amazon S3 bucket policy** เพื่ออนุญาตให้ **cache refresh** อัตโนมัติ",
+      "B": "การอัปโหลดไฟล์จาก **file gateway** ไปยัง **Amazon S3** ขณะเปิด **S3 Versioning** ทำให้เกิดปัญหา **cache update** ให้ปิด **versioning** บน **S3 bucket**",
+      "C": "**Storage Gateway** ไม่อัปเดต **cache** อัตโนมัติเมื่อมีการอัปโหลดไฟล์ตรงไปที่ **Amazon S3** ให้ทำ **RefreshCache operation** เพื่อให้เห็นการเปลี่ยนแปลงบน **file share**",
+      "D": "**Storage Gateway** ไม่อัปเดต **cache** อัตโนมัติเมื่อมีการอัปโหลดไฟล์ตรงไปที่ **Amazon S3** ให้ทำ **ResetCache operation** เพื่อให้เห็นการเปลี่ยนแปลงบน **file share**"
     },
-    "answerTh": "คำตอบ **D** — **Kinesis** ใช้ **interface VPC endpoint** (**AWS PrivateLink**) เพื่อส่งข้อมูลผ่านเครือข่ายของ **AWS** โดยไม่ต้องผ่าน **NAT gateway** และ **endpoint policy** ควบคุมว่า **endpoint** นี้เข้าถึง **stream** ใดได้",
+    "answerTh": "คำตอบ **C** — **file share** ของ **File Gateway** อ่านรายการ **object** จาก **cache** ในเครื่อง **gateway** การเพิ่ม/ลบ **object** ที่ทำตรงบน **S3** (ไม่ผ่าน **gateway**) จะไม่ถูกอัปเดตเข้า **cache** อัตโนมัติ จึงต้องเรียก **RefreshCache** เพื่อให้ **gateway** สแกน **bucket** แล้วอัปเดต **cache** ให้ **file share** เห็นไฟล์ที่เพิ่มและลบ",
     "distractorsTh": {
-      "A": "**IAM policy** จำกัดสิทธิ์ของ **role** ได้ แต่ไม่ได้ควบคุมว่า **endpoint** ตัวนี้เข้าถึง **stream** ใดได้ และการใช้ **IAM** อย่างเดียวไม่ตอบโจทย์เรื่องการจำกัด **endpoint**",
-      "B": "**gateway VPC endpoint** รองรับเฉพาะ **S3** และ **DynamoDB** จึงใช้กับ **Kinesis** ไม่ได้",
-      "C": "**gateway VPC endpoint** ใช้ไม่ได้กับ **Kinesis** และการพึ่ง **IAM** อย่างเดียวไม่ได้จำกัดเส้นทางของ **traffic** ผ่าน **endpoint**"
+      "A": "**bucket policy** กำหนดว่าใครเข้าถึง **object** ได้ ไม่ได้สั่งให้ **gateway** รีเฟรช **cache** และไม่มีการตั้งค่าใน **policy** ที่ทำให้ **cache refresh** อัตโนมัติ",
+      "B": "**S3 Versioning** ไม่ใช่สาเหตุที่ **cache** ไม่เห็นการเปลี่ยนแปลง และการปิด **versioning** ไม่ได้ทำให้ **gateway** รีเฟรช **cache**",
+      "D": "**ResetCache** ใช้รีเซ็ต **cache disk** ที่เกิดข้อผิดพลาดเพื่อให้ตั้งค่าใหม่ ไม่ได้ซิงก์รายการ **object** จาก **S3** คำสั่งที่ใช้คือ **RefreshCache**"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **Kinesis Data Streams** บริการสตรีมข้อมูลแบบเรียลไทม์\n• **Interface VPC endpoint** ใช้ **PrivateLink** ให้เข้าถึง **service** ผ่าน **private IP** ใน **subnet**\n• **Gateway VPC endpoint** รองรับเฉพาะ **S3** และ **DynamoDB**\n• **Endpoint policy** คือ **resource policy** ที่ควบคุมการเข้าถึงผ่าน **endpoint**\n• **NAT gateway** ให้ออกอินเทอร์เน็ตแต่มีค่าใช้จ่ายตามปริมาณข้อมูล",
-    "overviewTh": "ต้องใช้ endpoint ประเภทที่ service รองรับ และควบคุมการเข้าถึงด้วย endpoint policy:\n1) สร้าง interface endpoint สำหรับ Kinesis ใน subnet ของแอป\n2) แนบ endpoint policy ที่ระบุ stream ที่อนุญาต\n3) traffic ไม่ต้องผ่าน NAT gateway จึงลดค่าใช้จ่าย",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Storage Gateway file share** → **NFS/SMB share** ที่เก็บข้อมูลลง **S3** และมี **cache** ในเครื่อง\n• **RefreshCache** → สั่งให้ **gateway** สแกน **S3** แล้วอัปเดต **cache**\n• **ResetCache** → รีเซ็ต **cache disk** ที่ **error** ไม่ใช่ซิงก์ **S3**\n• **S3 Versioning** / **bucket policy** → ไม่เกี่ยวกับการรีเฟรช **cache**\n• ตัวหลอก: ปิด **versioning**, แก้ **policy**, **ResetCache**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Amazon S3 bucket",
+        "meaning": "ที่เก็บ object ของ S3 ที่ทีมใช้เก็บข้อมูลลูกค้า"
+      },
+      {
+        "term": "AWS Storage Gateway",
+        "meaning": "บริการ hybrid storage ที่เชื่อมระบบ on-premises กับ AWS storage"
+      },
+      {
+        "term": "File Gateway file share",
+        "meaning": "NFS/SMB share ที่ให้แอปเข้าถึง object ใน S3 เหมือนไฟล์ โดยเก็บ cache ไว้ในเครื่อง gateway"
+      },
+      {
+        "term": "Cache (gateway cache)",
+        "meaning": "ข้อมูลและรายการ object ที่เก็บไว้ในเครื่อง gateway เพื่อความเร็ว ไม่รู้การเปลี่ยนแปลงที่ทำตรงบน S3 จนกว่าจะรีเฟรช"
+      },
+      {
+        "term": "RefreshCache",
+        "meaning": "Storage Gateway API ที่รีเฟรชรายการ object ใน cache ของ file share จาก S3"
+      },
+      {
+        "term": "ResetCache",
+        "meaning": "Storage Gateway API ที่รีเซ็ต cache disk ที่เกิดข้อผิดพลาดเพื่อให้ตั้งค่าใหม่ ไม่ใช่การซิงก์กับ S3"
+      },
+      {
+        "term": "S3 bucket policy",
+        "meaning": "resource-based policy ที่กำหนดสิทธิ์เข้าถึง bucket"
+      },
+      {
+        "term": "S3 Versioning",
+        "meaning": "ฟีเจอร์เก็บหลาย version ของ object ใน bucket เดียวกัน"
+      },
+      {
+        "term": "Direct upload to S3",
+        "meaning": "การอัปโหลด/ลบ object ผ่าน S3 API หรือ console โดยไม่ผ่าน gateway"
+      },
+      {
+        "term": "Permissions",
+        "meaning": "สิทธิ์การเข้าถึงทรัพยากร (ในตัวเลือก A)"
+      }
+    ],
+    "overviewTh": "ลำดับเหตุการณ์และวิธีแก้:\n1) แอปอ่านไฟล์ผ่าน File Gateway share ซึ่งแสดงรายการจาก cache ของ gateway\n2) ทีมเพิ่ม/ลบ object ตรงบน S3 โดยไม่ผ่าน gateway\n3) gateway ไม่รู้การเปลี่ยนแปลงนี้ cache จึงยังเป็นข้อมูลเก่า\n4) เรียก RefreshCache ให้ gateway สแกน bucket แล้วอัปเดต cache — file share จึงเห็นไฟล์ล่าสุด",
     "overviewFlow": [
-      "แอปใน private subnet เรียก Kinesis",
-      "traffic วิ่งผ่าน interface endpoint",
-      "endpoint policy กรอง stream ที่เข้าถึงได้"
+      "เปลี่ยน object ตรงบน S3",
+      "File Gateway cache ยังเป็นของเก่า",
+      "เรียก RefreshCache",
+      "file share เห็นข้อมูลล่าสุด"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · แอป",
-          "tone": "compute",
-          "groups": [
-            {
-              "label": "Private subnet",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
-              "nodes": [
-                {
-                  "title": "Producer app",
-                  "detail": "ส่ง record ไป stream"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "label": "ชั้นที่ 2 · endpoint",
+          "label": "ชั้นที่ 1 · ผู้ใช้และการเปลี่ยนแปลง",
           "tone": "source",
           "groups": [
             {
-              "label": "Interface VPC endpoint",
-              "tag": "ตามคำตอบ D",
-              "status": "new",
+              "label": "แอป / ผู้ใช้ file share",
+              "status": "existing",
               "nodes": [
                 {
-                  "title": "Kinesis interface endpoint",
-                  "detail": "เข้าถึงผ่าน PrivateLink",
-                  "via": "PrivateLink"
-                },
+                  "title": "อ่านไฟล์ผ่าน NFS/SMB",
+                  "detail": "เห็นรายการจาก cache"
+                }
+              ],
+              "tag": "มีอยู่แล้ว"
+            },
+            {
+              "label": "ทีมที่แก้ S3 ตรง",
+              "status": "existing",
+              "nodes": [
                 {
-                  "title": "Endpoint policy",
-                  "detail": "จำกัด stream ที่อนุญาต",
-                  "via": "กรอง"
+                  "title": "เพิ่ม/ลบ object ใน bucket",
+                  "detail": "ไม่ผ่าน gateway"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · บริการ",
-          "tone": "storage",
+          "label": "ชั้นที่ 2 · File Gateway",
+          "tone": "compute",
           "groups": [
             {
-              "label": "Kinesis",
-              "tag": "มีอยู่แล้ว",
+              "label": "S3 File Gateway",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "Kinesis Data Streams",
-                  "detail": "รับข้อมูลแบบเรียลไทม์"
+                  "title": "File share + cache",
+                  "detail": "รายการ object เก่า"
+                },
+                {
+                  "title": "RefreshCache",
+                  "detail": "สั่งสแกน bucket",
+                  "via": "คำสั่ง RefreshCache"
+                }
+              ],
+              "tag": "ตามคำตอบ C"
+            }
+          ]
+        },
+        {
+          "label": "ชั้นที่ 3 · S3",
+          "tone": "storage",
+          "groups": [
+            {
+              "label": "Amazon S3 bucket",
+              "status": "existing",
+              "nodes": [
+                {
+                  "title": "Object ล่าสุด",
+                  "detail": "มีไฟล์ที่เพิ่ม/ลบแล้ว"
                 }
               ]
             }
@@ -1034,134 +1161,140 @@
         }
       ],
       "links": [
-        "แอปส่งข้อมูลผ่าน interface endpoint",
-        "endpoint policy อนุญาตเฉพาะ stream ที่กำหนด"
+        "gateway อ่านรายการ object จาก S3 เมื่อ RefreshCache ถูกเรียก (control path)",
+        "การแก้ไข object ตรงบน S3 ไม่ผ่าน gateway จึงไม่อัปเดต cache เอง"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบน้ำเงิน = มีอยู่แล้ว, กรอบเขียวไม่มีเพิ่มเพราะเป็นการสั่งงาน RefreshCache"
     },
-    "memoryTipTh": "Kinesis = interface endpoint (ไม่ใช่ gateway) และจำกัดการเข้าถึงด้วย endpoint policy ที่ผูกกับ endpoint",
+    "memoryTipTh": "แก้ S3 ตรง ๆ แล้ว File Gateway ยังเห็นของเก่า → RefreshCache (ไม่ใช่ ResetCache, bucket policy หรือปิด versioning)",
+    "sourceCaveatTh": "หมายเหตุ: ปัจจุบัน File Gateway มีตัวเลือก automated cache refresh (กำหนด cache stale timeout ของ file share) ให้รีเฟรชอัตโนมัติได้ แต่คำตอบที่ข้อสอบต้องการคือเรียก RefreshCache เอง",
     "references": [
       {
-        "label": "Use Kinesis Data Streams with interface VPC endpoints",
-        "url": "https://docs.aws.amazon.com/streams/latest/dev/vpc.html"
+        "label": "RefreshCache — AWS Storage Gateway API",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html"
       },
       {
-        "label": "Control access to services with VPC endpoints",
-        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html"
+        "label": "ResetCache — AWS Storage Gateway API",
+        "url": "https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_ResetCache.html"
+      },
+      {
+        "label": "Refreshing Amazon S3 bucket object cache (S3 File Gateway)",
+        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/refresh-cache.html"
       }
     ],
     "sourceTermsEn": [
-      "Kinesis Data Streams",
-      "VPC",
-      "private subnets",
-      "NAT gateway",
-      "interface VPC endpoint",
-      "gateway VPC endpoint",
-      "IAM",
-      "VPC endpoint policy",
-      "instance role",
-      "Kinesis"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "Kinesis Data Streams",
-        "meaning": "บริการสตรีมข้อมูลที่รับและประมวลผลเหตุการณ์แบบเรียลไทม์"
-      },
-      {
-        "term": "VPC",
-        "meaning": "เครือข่ายเสมือนที่แยกทรัพยากรบน AWS ออกจากกัน"
-      },
-      {
-        "term": "Private subnet",
-        "meaning": "subnet ที่ไม่มีเส้นทางเข้าจากอินเทอร์เน็ตโดยตรง"
-      },
-      {
-        "term": "NAT gateway",
-        "meaning": "บริการที่ให้ทรัพยากรใน private subnet ออกอินเทอร์เน็ต มีค่าใช้จ่ายตามปริมาณข้อมูล"
-      },
-      {
-        "term": "Interface VPC endpoint",
-        "meaning": "endpoint ที่ใช้ PrivateLink ให้เข้าถึง service ผ่าน private IP"
-      },
-      {
-        "term": "Gateway VPC endpoint",
-        "meaning": "endpoint แบบ route ที่รองรับเฉพาะ S3 และ DynamoDB"
-      },
-      {
-        "term": "IAM",
-        "meaning": "บริการจัดการสิทธิ์ของผู้ใช้และ role ใน AWS"
-      },
-      {
-        "term": "VPC endpoint policy",
-        "meaning": "resource policy ที่แนบกับ endpoint เพื่อควบคุมว่าใครเข้าถึง resource ใดผ่าน endpoint"
-      },
-      {
-        "term": "Instance role",
-        "meaning": "IAM role ที่แนบกับ EC2 instance เพื่อให้แอปเรียก API ได้โดยไม่ต้องใช้ access key"
-      }
+      "Amazon S3 bucket",
+      "AWS Storage Gateway file share",
+      "S3 Versioning",
+      "RefreshCache",
+      "ResetCache",
+      "bucket policy"
     ],
     "format": 2
   },
   "537": {
-    "stemTh": "บริษัทใช้ file gateway ของ AWS Storage Gateway ร่วมกับ S3 bucket ที่เก็บข้อมูลลูกค้า ผู้ใช้อัปโหลดไฟล์เข้า S3 bucket โดยตรง แต่ NFS file share ไม่แสดงไฟล์เหล่านี้ บริษัทต้องการให้ file share แสดงออบเจกต์ปัจจุบันใน bucket วิธีใดแก้ปัญหานี้",
+    "stemTh": "บริษัทบริการทางการเงินมีหลาย AWS account ที่โฮสต์แอปพลิเคชัน IT สำหรับลูกค้ารายย่อยและองค์กร แต่ละ EC2 instance ติดตั้ง CloudWatch Logs agent บริษัทต้องการรวม security event ทั้งหมดไว้ใน AWS account ศูนย์กลางที่ใช้เก็บ log โดยเฉพาะ และทีมปฏิบัติการส่วนกลางต้องรวบรวมและเรียบเรียง event ข้ามหลาย account แบบ near real time\nจะแนะนำโซลูชันใด?",
     "optionsTh": {
-      "A": "อัปเดต **S3 bucket policy** เพื่อให้ **Storage Gateway** รีเฟรช **cache** ได้อัตโนมัติ",
-      "B": "รัน **operation RefreshCache** บน **file share** เพื่อให้ **gateway** รีเฟรช **metadata cache** จาก **bucket**",
-      "C": "ปิด **S3 Versioning** ของ **bucket**",
-      "D": "รัน **operation ResetCache** บน **gateway** เพื่อล้าง **cache disk** ทั้งหมด"
+      "A": "สร้าง **IAM role** ใหม่ในแต่ละ **application account** ที่มีสิทธิ์ดู **CloudWatch Logs** แล้วสร้าง **Lambda function assume role** นี้และ **export** ข้อมูล **CloudWatch Logs** ของแต่ละ **account** ไปยัง **S3 bucket** ใน **logging account** ทุกชั่วโมง",
+      "B": "ตั้ง **CloudWatch Logs stream** ในแต่ละ **application account** เพื่อส่ง **event** ไปยัง **CloudWatch Logs** ใน **logging account** จากนั้นใน **account** ศูนย์กลาง **subscribe Kinesis Data Firehose stream** กับ **Amazon EventBridge events** และเก็บข้อมูลใน **S3**",
+      "C": "ตั้ง **CloudWatch Logs agent** ให้ **publish** ข้อมูลไปยัง **Kinesis Data Firehose stream** ใน **logging account** แล้วสร้าง **Lambda function** อ่านข้อความจาก **stream** และส่งกลับเข้า **Kinesis Data Firehose** แล้วเก็บข้อมูลใน **S3**",
+      "D": "ตั้ง **Kinesis Data Firehose** ใน **logging account** และ **subscribe delivery stream** กับ **CloudWatch Logs stream** ในแต่ละ **application account** ผ่าน **subscription filter** แล้วเก็บข้อมูล **log** ใน **Amazon S3 bucket** ใน **logging account**"
     },
-    "answerTh": "คำตอบ **B** — **file gateway** ไม่ตรวจพบออบเจกต์ที่ถูกเพิ่มเข้า **bucket** โดยตรงโดยอัตโนมัติ ทำให้ **metadata cache** เก่า การรัน **RefreshCache** จะอัปเดต **cache** ของ **file share** จากเนื้อหาใน **bucket**",
+    "answerTh": "คำตอบ **D** — **subscription filter** ของ **CloudWatch Logs** ส่ง **log event** จากแต่ละ **application account** ไปยัง **Kinesis Data Firehose** ใน **logging account** แบบต่อเนื่อง (**near real time**) แล้ว **Firehose** จัดส่งลง **S3** โดยไม่ต้องเขียน **Lambda** หรือ **export** เป็นรอบ จึงตรงทั้งข้อกำหนด **near real time** และ **multi-account** โดยดูแลน้อยที่สุด",
     "distractorsTh": {
-      "A": "**bucket policy** ไม่ได้ทำให้เกิดการรีเฟรช **cache** และการให้สิทธิ์ **S3** ไม่ได้เปลี่ยนพฤติกรรมของ **gateway**",
-      "C": "การปิด **versioning** ไม่เกี่ยวกับการมองเห็นไฟล์ใน **file share** และอาจกระทบการเก็บประวัติของออบเจกต์",
-      "D": "**ResetCache** ล้าง **cache disk** ที่เกิด **error** ไม่ได้รีเฟรช **metadata** ของออบเจกต์จาก **bucket**"
+      "A": "**export** ทุกชั่วโมงไม่ใช่ **near real time** และต้องดูแล **role** กับ **Lambda** ข้ามบัญชีเพิ่ม",
+      "B": "**EventBridge** ไม่ใช่ขั้นกลางสำหรับส่ง **log** จาก **CloudWatch Logs** ไปยัง **Firehose** การส่ง **log** ข้ามบัญชีใช้ **subscription filter** ที่ส่งไปปลายทางโดยตรง",
+      "C": "ให้ **agent** ส่งตรงเข้า **Firehose** แล้วใช้ **Lambda** อ่านกลับไปเขียนเข้า **Firehose** อีกรอบซ้ำซ้อนและเพิ่มส่วนที่ต้องดูแล ทั้งไม่ได้ใช้ **subscription filter** ที่ออกแบบมาสำหรับงานนี้"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **File gateway** ให้ไคลเอนต์เข้าถึง **S3** ผ่าน **NFS** หรือ **SMB**\n• **RefreshCache** อัปเดต **metadata cache** ของ **file share** จาก **S3 bucket**\n• **ResetCache** ล้าง **cache disk** ที่เกิด **error**\n• **S3 Versioning** เก็บหลายเวอร์ชันของออบเจกต์\n• **Metadata cache** ข้อมูลรายการไฟล์ที่ **gateway** เก็บไว้เพื่อการอ่านที่เร็ว",
-    "overviewTh": "สาเหตุคือ cache ไม่รู้ว่ามีออบเจกต์ใหม่ใน bucket:\n1) ผู้ใช้อัปโหลดเข้า S3 โดยตรง ทำให้ gateway ไม่เห็นการเปลี่ยนแปลง\n2) รัน RefreshCache เพื่อให้ cache อ่าน bucket ใหม่\n3) file share จึงแสดงไฟล์ที่อัปโหลดแล้ว",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **CloudWatch Logs subscription filter** → ส่ง **log event** แบบ **real time** ไปยังปลายทาง\n• **Kinesis Data Firehose** → ส่งข้อมูลสตรีมไป **S3** โดยไม่ต้องเขียนโค้ด\n• **Centralized logging account** → **account** เก็บ **log** กลาง\n• **Near real time** → ต่อเนื่อง ไม่ใช่ **batch** รายชั่วโมง\n• ตัวหลอก: **Lambda export** รายชั่วโมง, **EventBridge** เป็นตัวกลาง, **Lambda** วนกลับเข้า **Firehose**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Multiple AWS accounts",
+        "meaning": "การแยกแอปเป็นหลาย account เพื่อการจัดการและความปลอดภัย"
+      },
+      {
+        "term": "CloudWatch Logs agent",
+        "meaning": "agent บน EC2 ที่ส่ง log ไป CloudWatch Logs"
+      },
+      {
+        "term": "Centralized logging account",
+        "meaning": "account เฉพาะที่รวบรวม log จากทุก account"
+      },
+      {
+        "term": "Near real time",
+        "meaning": "การประมวลผลที่ล่าช้าเพียงเล็กน้อย ต่างจาก batch รายชั่วโมง"
+      },
+      {
+        "term": "IAM role + Lambda export",
+        "meaning": "วิธี export log แบบเป็นรอบ ต้องดูแล role และ function เอง (ตัวหลอก A)"
+      },
+      {
+        "term": "CloudWatch Logs subscription filter",
+        "meaning": "กฎที่ส่ง log event ที่ตรงเงื่อนไขไปยังปลายทาง เช่น Kinesis Data Firehose ได้ต่อเนื่อง"
+      },
+      {
+        "term": "Amazon Kinesis Data Firehose",
+        "meaning": "บริการส่งข้อมูลสตรีมไปยัง S3/Redshift/OpenSearch แบบ managed"
+      },
+      {
+        "term": "Amazon S3 bucket",
+        "meaning": "ปลายทางเก็บ log ถาวรใน logging account"
+      },
+      {
+        "term": "Amazon EventBridge",
+        "meaning": "บริการ event bus สำหรับ event ของ AWS ไม่ใช่ช่องส่ง log จาก CloudWatch Logs ไป Firehose (ตัวหลอก B)"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่รันโค้ด ในที่นี้ใช้เป็นตัวกลางที่ไม่จำเป็น"
+      }
+    ],
+    "overviewTh": "ลำดับการรวม log ข้าม account:\n1) CloudWatch Logs agent บน EC2 ในแต่ละ application account ส่ง log เข้า log group\n2) subscription filter ของ log group ส่ง event ที่ตรงเงื่อนไขไปยัง Kinesis Data Firehose ใน logging account\n3) Firehose บัฟเฟอร์และส่งข้อมูลลง S3 bucket ใน logging account\n4) ทีมปฏิบัติการวิเคราะห์ log จากที่เดียวแบบ near real time",
     "overviewFlow": [
-      "ไฟล์ถูกอัปโหลดเข้า S3 โดยตรง",
-      "metadata cache ยังเป็นของเดิม",
-      "RefreshCache อัปเดต cache",
-      "file share แสดงไฟล์ใหม่"
+      "agent ส่ง log เข้า CloudWatch Logs",
+      "subscription filter ส่ง event ไป Firehose (logging account)",
+      "Firehose ส่งลง S3",
+      "ทีมวิเคราะห์จากที่เดียว"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · ผู้ใช้",
+          "label": "ชั้นที่ 1 · Application accounts",
           "tone": "source",
           "groups": [
             {
-              "label": "ผู้ใช้ที่อัปโหลดโดยตรง",
-              "tag": "เข้า S3 โดยตรง",
+              "label": "Application account หลายตัว",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "ผู้อัปโหลด",
-                  "detail": "ส่งไฟล์เข้า bucket"
+                  "title": "EC2 + CloudWatch Logs agent",
+                  "detail": "ส่ง log เข้า log group"
+                },
+                {
+                  "title": "Subscription filter",
+                  "detail": "ส่ง event ออกจาก account",
+                  "via": "log event"
                 }
-              ]
+              ],
+              "tag": "ตามคำตอบ D"
             }
           ]
         },
         {
-          "label": "ชั้นที่ 2 · gateway",
+          "label": "ชั้นที่ 2 · Logging account",
           "tone": "compute",
           "groups": [
             {
-              "label": "File gateway",
-              "tag": "ตามคำตอบ B",
-              "status": "existing",
+              "label": "Logging account",
+              "status": "new",
               "nodes": [
                 {
-                  "title": "NFS file share",
-                  "detail": "แสดงรายการไฟล์"
-                },
-                {
-                  "title": "Metadata cache",
-                  "detail": "ค่าเก่าจนกว่าจะรีเฟรช",
-                  "via": "อ่าน"
+                  "title": "Kinesis Data Firehose",
+                  "detail": "รับ event จากหลาย account",
+                  "via": "log event แบบ near real time"
                 }
-              ]
+              ],
+              "tag": "ตามคำตอบ D"
             }
           ]
         },
@@ -1170,14 +1303,12 @@
           "tone": "storage",
           "groups": [
             {
-              "label": "S3 bucket",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
+              "label": "Logging account",
+              "status": "new",
               "nodes": [
                 {
-                  "title": "S3 bucket",
-                  "detail": "เก็บออบเจกต์ปัจจุบัน",
-                  "via": "ค่าที่ต้องรีเฟรช"
+                  "title": "Amazon S3 bucket",
+                  "detail": "เก็บ log ที่รวมศูนย์"
                 }
               ]
             }
@@ -1185,154 +1316,171 @@
         }
       ],
       "links": [
-        "ผู้ใช้เขียนเข้า S3 โดยตรง",
-        "RefreshCache ดึงรายการใหม่เข้า cache"
+        "subscription filter ส่ง log event ข้าม account ไป Firehose (data path)",
+        "Firehose บัฟเฟอร์แล้วส่งลง S3"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่สร้างใน logging account ตามเฉลย"
     },
-    "memoryTipTh": "ไฟล์ที่เพิ่มเข้า S3 โดยตรงไม่ปรากฏใน file share → RefreshCache (ResetCache ล้าง disk ที่ error ไม่ใช่รีเฟรช)",
+    "memoryTipTh": "รวม CloudWatch Logs ข้าม account แบบ near real time → subscription filter → Kinesis Data Firehose → S3",
+    "sourceCaveatTh": "หมายเหตุ: การส่ง log ข้าม account จริงต้องสร้าง CloudWatch Logs destination (พร้อม access policy) ใน logging account ที่ชี้ไปยัง Firehose และ IAM role ที่ให้ CloudWatch Logs เขียนลง Firehose ได้ ตัวเลือก D เป็นภาพรวมของแนวทางนี้",
     "references": [
       {
-        "label": "Refresh the file share cache (File gateway)",
-        "url": "https://docs.aws.amazon.com/filegateway/latest/files3/refresh-cache.html"
+        "label": "Cross-account cross-Region log data sharing using Firehose",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CrossAccountSubscriptions-Firehose.html"
       },
       {
-        "label": "RefreshCache API reference",
-        "url": "https://docs.aws.amazon.com/storagegateway/latest/APIReference/API_RefreshCache.html"
+        "label": "Real-time processing of log data with subscriptions",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html"
+      },
+      {
+        "label": "What is Amazon Data Firehose?",
+        "url": "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
       }
     ],
     "sourceTermsEn": [
-      "Storage Gateway",
-      "file gateway",
+      "multiple AWS accounts",
+      "CloudWatch Logs agent",
+      "near-real-time",
+      "IAM role",
+      "Lambda function",
       "S3 bucket",
-      "NFS",
-      "RefreshCache",
-      "ResetCache",
-      "S3 Versioning",
-      "bucket policy",
-      "file share"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "Storage Gateway",
-        "meaning": "บริการ hybrid storage ที่เชื่อมระบบ on-premises กับที่เก็บของ AWS"
-      },
-      {
-        "term": "File gateway",
-        "meaning": "ประเภทของ Storage Gateway ที่ให้ NFS หรือ SMB เข้าถึงออบเจกต์ใน S3"
-      },
-      {
-        "term": "S3 bucket",
-        "meaning": "ที่เก็บออบเจกต์ของ Amazon S3"
-      },
-      {
-        "term": "NFS",
-        "meaning": "โปรโตคอลแชร์ไฟล์ในระบบ Linux และ Unix"
-      },
-      {
-        "term": "RefreshCache",
-        "meaning": "operation ที่อัปเดต cache ของ file share จาก S3 bucket"
-      },
-      {
-        "term": "ResetCache",
-        "meaning": "operation ที่ล้าง cache disk ที่เกิด error"
-      },
-      {
-        "term": "S3 Versioning",
-        "meaning": "ฟีเจอร์เก็บหลายเวอร์ชันของออบเจกต์ใน bucket"
-      },
-      {
-        "term": "Bucket policy",
-        "meaning": "resource policy ที่กำหนดสิทธิ์การเข้าถึง bucket"
-      },
-      {
-        "term": "File share",
-        "meaning": "โฟลเดอร์แชร์ที่ผู้ใช้เข้าถึงผ่านโปรโตคอลไฟล์"
-      }
+      "Amazon EventBridge",
+      "Kinesis Data Firehose",
+      "subscription filters"
     ],
     "format": 2
   },
   "538": {
-    "stemTh": "บริษัทรันงานกลางคืนที่คัดลอกไฟล์ภาพจาก NFS server บน on-premises ไปยัง Amazon EFS ผ่าน AWS Direct Connect บริษัทต้องการวิธีที่เหมาะสมและปลอดภัยที่สุดในการคัดลอกไฟล์เข้าสู่ AWS ก่อนเริ่มวันทำงาน โดยไม่ต้องเก็บไฟล์ใน S3 bucket กลาง วิธีใดเหมาะที่สุด",
+    "stemTh": "บริษัทมีแอปพลิเคชันหลักที่อยู่หลัง Application Load Balancer ซึ่งมี target เป็น EC2 Linux instance หลายตัวใน Auto Scaling group ใน private subnet และมี AWS Systems Manager Agent ติดตั้งบนทุก instance บริษัทเพิ่งปล่อยแอปเวอร์ชันใหม่ แต่ตอนนี้บาง EC2 instance ถูกระบุว่า unhealthy และถูก terminate ทำให้แอปทำงานด้วยกำลังลดลง คุณได้รับมอบหมายให้หา root cause จาก Amazon CloudWatch logs ของแอป แต่ log ไม่สรุปผล\nจะเสนอวิธีใดเพื่อเข้าถึง EC2 instance เพื่อแก้ปัญหา?",
     "optionsTh": {
-      "A": "สร้าง **NFS file share** ด้วย **file gateway** ของ **Storage Gateway**, **mount share** บน **Linux client** และคัดลอกไฟล์ไป **EFS**",
-      "B": "รัน **cron job** ที่ใช้คำสั่ง **AWS CLI** `**s3 sync**` คัดลอกไฟล์ไป **S3** แล้วคัดลอกต่อไป **EFS** ด้วย **Lambda**",
-      "C": "ติดตั้ง **AWS DataSync agent** บน **on-premises** เชื่อมผ่าน **public virtual interface** และใช้ **interface VPC endpoint** สำหรับ **DataSync**",
-      "D": "ติดตั้ง **AWS DataSync agent** บน **on-premises** เชื่อมผ่าน **private virtual interface** และใช้ **interface VPC endpoint** สำหรับ **DataSync** เพื่อส่งไฟล์ไปยัง **EFS** ใน **VPC**"
+      "A": "**Suspend Launch process** ของ **Auto Scaling group** แล้วใช้ **Session Manager login** เข้า **instance** ที่ถูกระบุว่า **unhealthy** เพื่อวิเคราะห์ **system logs** หา **root cause**",
+      "B": "**Suspend Terminate process** ของ **Auto Scaling group** แล้วใช้ **Session Manager login** เข้า **instance** ที่ถูกระบุว่า **unhealthy** เพื่อวิเคราะห์ **system logs** หา **root cause**",
+      "C": "**Suspend HealthCheck process** ของ **Auto Scaling group** แล้วใช้ **EC2 Instance Connect login** เข้า **instance** ที่ถูกระบุว่า **unhealthy** เพื่อวิเคราะห์ **system logs** หา **root cause**",
+      "D": "เปิด **EC2 instance termination protection** แล้วใช้ **Session Manager login** เข้า **instance** ที่ถูกระบุว่า **unhealthy** เพื่อวิเคราะห์ **system logs** หา **root cause**"
     },
-    "answerTh": "คำตอบ **D** — **DataSync** ย้ายไฟล์จาก **NFS** บน **on-premises** ไป **EFS** โดยตรง **agent** เข้าถึงบริการได้แบบส่วนตัวผ่าน **private virtual interface** และ **interface VPC endpoint** จึงไม่ต้องใช้อินเทอร์เน็ตสาธารณะหรือพื้นที่พักกลาง",
+    "answerTh": "คำตอบ **B** — ต้องกันไม่ให้ **ASG** ลบ **instance** ที่ **unhealthy** ก่อน จึง **suspend Terminate process** แล้วเข้าเครื่องด้วย **Session Manager** ซึ่งทำงานได้เพราะ **SSM Agent** ติดตั้งอยู่ และไม่ต้องเปิด **SSH** ใน **private subnet** จึงได้ตรวจ **system log** ของ **instance** ที่มีปัญหาจริง",
     "distractorsTh": {
-      "A": "**file gateway** เหมาะกับการเข้าถึงไฟล์แบบต่อเนื่องมากกว่าการย้ายข้อมูลจำนวนมาก และการ **mount** แล้วคัดลอกเองเพิ่มขั้นตอน",
-      "B": "การคัดลอกผ่าน **S3** ก่อนแล้วไป **EFS** ทำให้มีสำเนาข้อมูลเพิ่มและมีขั้นตอนมากกว่าจำเป็น ซึ่งขัดกับเงื่อนไขไม่ให้เก็บใน **S3**",
-      "C": "**public virtual interface** ส่ง **traffic** ผ่านปลายทางสาธารณะของ **AWS** ซึ่งไม่ใช่เส้นทางส่วนตัวที่ต้องการ"
+      "A": "**Suspend Launch** แค่หยุดการสร้าง **instance** ใหม่ทดแทน ไม่ได้หยุดการ **terminate instance** ที่ **unhealthy** จึงยังเสี่ยงที่ **instance** ที่ต้องการตรวจถูกลบ",
+      "C": "การ **suspend HealthCheck** ไม่ได้หยุด **ASG** จากการ **terminate instance** ที่ถูกระบุว่า **unhealthy** ไปแล้ว (**ReplaceUnhealthy** ยังทำงาน) และ **EC2 Instance Connect** ต้องมีเส้นทางเครือข่าย/การตั้งค่าเพิ่มสำหรับ **instance** ใน **private subnet**",
+      "D": "**EC2 termination protection** ป้องกันการ **terminate** ผ่าน **API** เท่านั้น ไม่ได้ป้องกันไม่ให้ **Auto Scaling terminate instance** ที่ไม่ผ่าน **health check**"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS DataSync** ย้ายไฟล์จำนวนมากระหว่างระบบ **on-premises** กับ **AWS**\n• **DataSync agent** ซอฟต์แวร์ที่ติดตั้งบน **on-premises** ทำหน้าที่อ่านและส่งข้อมูล\n• **Private virtual interface** เชื่อม **Direct Connect** เข้า **VPC** ผ่าน **private IP**\n• **Interface VPC endpoint** ให้เข้าถึงบริการโดยไม่ผ่านอินเทอร์เน็ต\n• **Amazon EFS** ระบบไฟล์แบบแชร์ที่ **mount** ได้จากหลาย **instance**\n• **NFS** โปรโตคอลไฟล์ที่ระบบ **on-premises** ใช้",
-    "overviewTh": "ใช้บริการ DataSync และเส้นทางส่วนตัว:\n1) ติดตั้ง DataSync agent บน on-premises ที่เข้าถึง NFS ได้\n2) เชื่อม Direct Connect ด้วย private virtual interface\n3) ให้ agent ใช้ interface VPC endpoint เพื่อคุยกับ DataSync และคัดลอกไป EFS โดยตรง",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **ASG process** → **Launch** / **Terminate** / **HealthCheck** ฯลฯ **suspend** ได้ทีละอย่าง\n• **Session Manager** → เข้า **shell** ผ่าน **SSM Agent** ไม่ต้องเปิด **SSH**\n• **Unhealthy instance** → ถูก **ASG replace**\n• **Termination protection** → ป้องกัน **API terminate** ไม่ใช่ **ASG health replacement**\n• ตัวหลอก: **suspend Launch** / **HealthCheck** หรือใช้ **EC2 Instance Connect**",
+    "sourceGlossaryTh": [
+      {
+        "term": "Application Load Balancer (ALB)",
+        "meaning": "load balancer ระดับ L7 ที่กระจาย request ไปยัง target"
+      },
+      {
+        "term": "Auto Scaling group (ASG)",
+        "meaning": "กลุ่ม EC2 ที่ปรับจำนวนและเปลี่ยนเครื่องที่ไม่ healthy อัตโนมัติ"
+      },
+      {
+        "term": "Private subnet",
+        "meaning": "subnet ที่ไม่มีเส้นทางจาก internet ตรง ๆ"
+      },
+      {
+        "term": "AWS Systems Manager Agent (SSM Agent)",
+        "meaning": "agent บน EC2 ที่ทำให้ Systems Manager และ Session Manager ทำงานได้"
+      },
+      {
+        "term": "Unhealthy instance",
+        "meaning": "instance ที่ไม่ผ่าน health check ของ EC2/ELB และถูก ASG ทดแทน"
+      },
+      {
+        "term": "Amazon CloudWatch logs",
+        "meaning": "log ของแอปที่เก็บไว้ใน CloudWatch"
+      },
+      {
+        "term": "Launch process (suspend)",
+        "meaning": "process ของ ASG ที่สร้าง instance ใหม่ การ suspend ทำให้ไม่สร้างเครื่องทดแทน"
+      },
+      {
+        "term": "Terminate process (suspend)",
+        "meaning": "process ของ ASG ที่ลบ instance การ suspend ทำให้เครื่องไม่ถูกลบ"
+      },
+      {
+        "term": "HealthCheck process",
+        "meaning": "process ที่ตรวจสุขภาพ instance แล้วทำเครื่องหมาย unhealthy"
+      },
+      {
+        "term": "Session Manager",
+        "meaning": "ความสามารถของ Systems Manager ที่เข้า shell โดยไม่ต้องเปิด inbound port หรือ SSH key"
+      },
+      {
+        "term": "EC2 Instance Connect",
+        "meaning": "บริการส่ง SSH public key ชั่วคราวเพื่อเชื่อมต่อ ต้องมีเส้นทางเครือข่ายไปยัง instance"
+      },
+      {
+        "term": "EC2 instance termination protection",
+        "meaning": "ป้องกัน instance ไม่ให้ถูก terminate ผ่านการเรียก API (ไม่ครอบคลุม ASG health replacement)"
+      }
+    ],
+    "overviewTh": "ขั้นตอนตรวจ instance ที่มีปัญหา:\n1) suspend Terminate process ของ ASG เพื่อให้ instance unhealthy ไม่ถูกลบ\n2) ใช้ Session Manager เข้า instance ผ่าน SSM Agent (ไม่ต้องเปิด SSH ใน private subnet)\n3) ตรวจ system logs หา root cause ของการ unhealthy\n4) เมื่อเสร็จ resume process เพื่อให้ ASG กลับมาทำงานปกติ",
     "overviewFlow": [
-      "DataSync agent อ่านไฟล์จาก NFS",
-      "traffic วิ่งผ่าน private virtual interface",
-      "interface endpoint ส่งต่อไป DataSync",
-      "ไฟล์ถูกเขียนลง EFS"
+      "Suspend Terminate ของ ASG",
+      "ASG ไม่ลบ instance ที่ unhealthy",
+      "Session Manager เข้า instance",
+      "วิเคราะห์ system logs"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · on-premises",
+          "label": "ชั้นที่ 1 · ผู้ดูแล",
           "tone": "source",
           "groups": [
             {
-              "label": "ศูนย์ข้อมูล",
-              "tag": "มีอยู่แล้ว",
+              "label": "วิศวกรผู้ตรวจสอบ",
               "status": "existing",
               "nodes": [
                 {
-                  "title": "NFS server",
-                  "detail": "เก็บไฟล์ภาพ"
+                  "title": "Suspend Terminate",
+                  "detail": "ตั้งค่าที่ ASG",
+                  "via": "คำสั่ง suspend process"
                 },
                 {
-                  "title": "DataSync agent",
-                  "detail": "อ่านและส่งไฟล์",
-                  "via": "อ่าน"
+                  "title": "Session Manager",
+                  "detail": "เปิด session",
+                  "via": "การเชื่อมต่อผ่าน SSM"
                 }
-              ]
+              ],
+              "tag": "ตามคำตอบ B"
             }
           ]
         },
         {
-          "label": "ชั้นที่ 2 · เส้นทางส่วนตัว",
+          "label": "ชั้นที่ 2 · Auto Scaling group",
           "tone": "compute",
           "groups": [
             {
-              "label": "Direct Connect",
-              "tag": "ตามคำตอบ D",
-              "status": "new",
+              "label": "Private subnet",
+              "status": "existing",
               "nodes": [
                 {
-                  "title": "Private virtual interface",
-                  "detail": "เส้นทางส่วนตัวเข้า VPC",
-                  "via": "ส่ง traffic"
+                  "title": "EC2 instance ที่ unhealthy",
+                  "detail": "ถูกเก็บไว้ ไม่ถูกลบ",
+                  "via": "ASG หยุด terminate"
                 },
                 {
-                  "title": "Interface VPC endpoint",
-                  "detail": "เข้า DataSync แบบส่วนตัว",
-                  "via": "PrivateLink"
+                  "title": "SSM Agent",
+                  "detail": "รับ session",
+                  "via": "ผู้ดูแลเปิด session ผ่าน SSM"
                 }
-              ]
+              ],
+              "tag": "มีอยู่แล้ว"
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · AWS",
+          "label": "ชั้นที่ 3 · ข้อมูลตรวจสอบ",
           "tone": "storage",
           "groups": [
             {
-              "label": "VPC และ EFS",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
+              "label": "System logs",
+              "status": "new",
               "nodes": [
                 {
-                  "title": "Amazon EFS",
-                  "detail": "ปลายทางที่เก็บไฟล์"
+                  "title": "log ของ instance",
+                  "detail": "ใช้หา root cause"
                 }
               ]
             }
@@ -1340,161 +1488,183 @@
         }
       ],
       "links": [
-        "agent ส่งข้อมูลผ่าน Direct Connect แบบส่วนตัว",
-        "DataSync เขียนไฟล์ลง EFS"
+        "ผู้ดูแลสั่ง ASG ผ่าน control plane ให้หยุด Terminate",
+        "เปิด shell ผ่าน Session Manager เพื่ออ่าน system logs (ไม่ต้องเปิด SSH)"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = สิ่งที่ได้ตรวจตามเฉลย"
     },
-    "memoryTipTh": "ย้ายไฟล์ NFS → EFS ด้วย DataSync และ agent, ต้องเส้นทางส่วนตัว (private VIF + interface endpoint), ไม่ใช้ S3 เป็นทางผ่าน",
+    "memoryTipTh": "ต้องตรวจ instance ที่ ASG กำลังจะลบ → suspend Terminate + Session Manager (private subnet มี SSM Agent ไม่ต้องใช้ SSH)",
+    "sourceCaveatTh": "หมายเหตุ: ทางที่ AWS แนะนำสำหรับการ troubleshoot คือย้าย instance เข้า Standby state แต่คำตอบที่ข้อสอบต้องการคือ suspend Terminate process ตามตัวเลือก B และควร resume process หลังตรวจเสร็จ",
     "references": [
       {
-        "label": "Using AWS DataSync in a VPC",
-        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/datasync-in-vpc.html"
+        "label": "Suspend and resume Amazon EC2 Auto Scaling processes",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-suspend-resume-processes.html"
       },
       {
-        "label": "What is AWS DataSync",
-        "url": "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+        "label": "AWS Systems Manager Session Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+      },
+      {
+        "label": "Health checks for instances in an Auto Scaling group",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html"
       }
     ],
     "sourceTermsEn": [
-      "NFS",
-      "Direct Connect",
-      "Amazon EFS",
-      "DataSync agent",
-      "public virtual interface",
-      "private virtual interface",
-      "interface VPC endpoint",
-      "Amazon S3",
-      "file gateway",
-      "AWS CLI",
-      "Lambda"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "NFS",
-        "meaning": "โปรโตคอลไฟล์แชร์ที่ระบบ Linux และ Unix ใช้กันทั่วไป"
-      },
-      {
-        "term": "AWS Direct Connect",
-        "meaning": "บริการเชื่อมต่อเครือข่ายเฉพาะจากศูนย์ข้อมูลเข้ากับ AWS"
-      },
-      {
-        "term": "Amazon EFS",
-        "meaning": "ระบบไฟล์แชร์แบบจัดการเต็มรูปแบบที่ mount ได้จากหลาย instance"
-      },
-      {
-        "term": "AWS DataSync",
-        "meaning": "บริการย้ายข้อมูลไฟล์ระหว่างระบบ on-premises กับ AWS"
-      },
-      {
-        "term": "DataSync agent",
-        "meaning": "ซอฟต์แวร์บน on-premises ที่อ่านข้อมูลจากระบบไฟล์และส่งให้ DataSync"
-      },
-      {
-        "term": "Public virtual interface",
-        "meaning": "การเชื่อม Direct Connect ไปยังบริการสาธารณะของ AWS"
-      },
-      {
-        "term": "Private virtual interface",
-        "meaning": "การเชื่อม Direct Connect เข้า VPC ผ่าน private IP"
-      },
-      {
-        "term": "Interface VPC endpoint",
-        "meaning": "endpoint ที่ใช้ PrivateLink ให้เข้าถึง service ผ่าน private IP"
-      },
-      {
-        "term": "Amazon S3",
-        "meaning": "บริการจัดเก็บออบเจกต์ของ AWS"
-      },
-      {
-        "term": "File gateway",
-        "meaning": "ประเภทของ Storage Gateway ที่ให้ NFS หรือ SMB เข้าถึง S3"
-      }
+      "Application Load Balancer",
+      "EC2 Linux instances",
+      "Auto Scaling group",
+      "private subnet",
+      "AWS Systems Manager Agent",
+      "Amazon CloudWatch logs",
+      "Session Manager",
+      "EC2 Instance Connect",
+      "Terminate process",
+      "HealthCheck process",
+      "Launch process",
+      "termination protection"
     ],
     "format": 2
   },
   "539": {
-    "stemTh": "บริษัทค้าปลีกกำลังขยายไปหลายหน่วยธุรกิจ ต้องการสภาพแวดล้อม AWS แบบหลาย account ที่แยกบัญชีให้แต่ละหน่วย มี Amazon GuardDuty ตรวจสอบจากจุดเดียวสำหรับทุกบัญชี โดยส่งการแจ้งเตือนไปยังทีมความปลอดภัย และต้องย้ายบัญชีที่ใช้งบเกินไปไปยัง OU ที่จำกัดสิทธิ์ (restricted) ตัวเลือกใดสามารถนำมารวมกันเพื่อสร้างโซลูชันนี้ได้ (เลือกสาม)",
+    "stemTh": "บริษัท e-commerce จัดการแอปพลิเคชันหลักบน EC2 instance fleet ที่อยู่หลัง load balancer ซึ่งทำหน้าที่ทั้งโฮสต์เว็บ ให้บริการ database API และ business logic สถาปัตยกรรมแบบ tightly coupled นี้ทำให้เพิ่มฟีเจอร์ใหม่ได้ยากและ scale ได้น้อย\nตัวเลือกใดช่วย decouple สถาปัตยกรรม เพิ่ม scalability และติดตามคำสั่งซื้อที่ล้มเหลวได้?",
     "optionsTh": {
-      "A": "ใช้ **AWS Organizations** สร้าง **multi-account environment** และจัดบัญชีเข้า **OU** รวมถึง **security OU** และ **restricted OU**",
-      "B": "ตั้งค่า **GuardDuty** ในทุกบัญชีสมาชิกและสร้าง **SNS topic** แยกในแต่ละบัญชีสำหรับการแจ้งเตือน",
-      "C": "กำหนดบัญชีในองค์กรเป็น **GuardDuty delegated administrator** และสร้าง **SNS topic** ในบัญชีนั้นเพื่อส่งการแจ้งเตือนให้ทีมความปลอดภัย",
-      "D": "ใช้ **service control policy** เพียงอย่างเดียวเพื่อจำกัดค่าใช้จ่ายและย้ายบัญชีระหว่าง **OU**",
-      "E": "ตั้งค่า **AWS Budgets action** ที่ย้ายบัญชีไปยัง **restricted OU** เมื่อถึงเกณฑ์งบประมาณ",
-      "F": "ตั้งค่า **AWS Cost Explorer alert** ที่ย้ายบัญชีไปยัง **restricted OU** เมื่อถึงเกณฑ์ค่าใช้จ่าย"
+      "A": "ใช้ **Amazon S3** โฮสต์เว็บแอป ใช้ **AWS AppSync** สำหรับบริการเข้าถึงฐานข้อมูล ใช้ **Amazon Simple Queue Service** (**Amazon SQS**) เป็นคิวคำสั่งซื้อ และ **AWS Lambda** สำหรับ **business logic** ใช้ **Amazon SQS dead-letter queue** เพื่อติดตามและประมวลผลคำสั่งซื้อที่ล้มเหลวซ้ำ",
+      "B": "ใช้ **Amazon CloudFront** โฮสต์เว็บไซต์ และ **Amazon API Gateway** สำหรับ **database API** ใช้ **Amazon SQS** เป็นคิวคำสั่งซื้อ และ **AWS Lambda** สำหรับ **business logic** ใช้ **Amazon SQS long polling** เพื่อเก็บคำสั่งซื้อที่ล้มเหลว",
+      "C": "ใช้ **AWS Elastic Beanstalk** โฮสต์เว็บแอป และ **Amazon API Gateway** สำหรับ **database API** ใช้ **Kinesis Data Streams** เป็นคิวคำสั่งซื้อ และ **AWS Lambda** สำหรับ **business logic** ตั้ง **Amazon S3 bucket** เก็บคำสั่งซื้อที่ล้มเหลวเป็นรายชั่วโมง",
+      "D": "ใช้ **Amazon Lightsail** โฮสต์เว็บ ใช้ **AWS AppSync** สำหรับ **database API** ใช้ **Amazon SQS** เป็นคิวคำสั่งซื้อ และ **Amazon Elastic Container Service** (**Amazon ECS**) สำหรับ **business logic** ใช้ **visibility timeout** ของ **Amazon SQS** เพื่อเก็บคำสั่งซื้อที่ล้มเหลว"
     },
-    "answerTh": "คำตอบ **A**, **C**, **E** — **Organizations** ให้โครงสร้างหลายบัญชีและ **OU**, **delegated administrator** ของ **GuardDuty** รวม **finding** และการแจ้งเตือนจากทุกบัญชีไว้จุดเดียว และ **Budgets action** สามารถย้ายบัญชีไปยัง **OU** ที่จำกัดสิทธิ์ได้",
+    "answerTh": "คำตอบ **A** — แยกแต่ละหน้าที่เป็น **managed/serverless component: S3** โฮสต์ **static web**, **AppSync** ให้ **managed data access API**, **SQS** บัฟเฟอร์คำสั่งซื้อให้แยกจากตัวประมวลผล, **Lambda** ทำ **business logic** และ **scale** เองตามจำนวนข้อความ ส่วน **dead-letter queue** (**DLQ**) เก็บข้อความที่ประมวลผลล้มเหลวเกินจำนวนครั้งที่กำหนด ทำให้ติดตามและ **re-process** คำสั่งซื้อที่ล้มเหลวได้",
     "distractorsTh": {
-      "B": "การตั้ง **GuardDuty** แยกในทุกบัญชีทำให้ดูแลยากและกระจายการแจ้งเตือน ไม่ตรงกับการดูจากจุดเดียว",
-      "D": "**SCP** กำหนดสิทธิ์ที่บัญชีทำได้ แต่ไม่สามารถย้ายบัญชีระหว่าง **OU** หรือบังคับงบประมาณได้เอง",
-      "F": "**Cost Explorer** แสดงรายงานและการคาดการณ์ค่าใช้จ่าย แต่ไม่สามารถรัน **action** ที่ย้ายบัญชีได้"
+      "B": "**SQS long polling** ลดการเรียก **ReceiveMessage** ตอนคิวว่าง ไม่ได้เก็บคำสั่งซื้อที่ล้มเหลว ต้องใช้ **dead-letter queue** และ **CloudFront** เป็น **CDN** ไม่ใช่ที่โฮสต์แอปเอง",
+      "C": "**Elastic Beanstalk** ยังมี **environment/server** ให้ดูแล, **Kinesis Data Streams** เป็นสตรีมข้อมูลไม่ใช่คิวงานของคำสั่งซื้อ และการ **export** ไป **S3** รายชั่วโมงไม่ใช่กลไกติดตามข้อความที่ล้มเหลว",
+      "D": "**Lightsail** และ **ECS** ยังมี **compute** ที่ต้องดูแลมากกว่า **serverless** และ **visibility timeout** เป็นเวลาที่ข้อความถูกซ่อนระหว่างประมวลผล ไม่ใช่ที่เก็บคำสั่งซื้อที่ล้มเหลว"
     },
-    "shortNoteTh": "สรุปศัพท์ (รายละเอียดด้านล่าง):\n• **AWS Organizations** จัดการหลายบัญชีและจัดกลุ่มด้วย **OU**\n• **Organizational unit** (**OU**) กลุ่มบัญชีที่ใช้นำ **policy** ไปใช้ร่วมกัน\n• **GuardDuty delegated administrator** บัญชีที่จัดการ **GuardDuty** ของทั้งองค์กร\n• **AWS Budgets action** คำสั่งอัตโนมัติเมื่อค่าใช้จ่ายถึงเกณฑ์\n• **Service control policy** (**SCP**) กำหนดขอบเขตสิทธิ์สูงสุดของบัญชีใน **OU**\n• **Restricted OU OU** ที่ใช้จำกัดบัญชีที่ใช้งบเกิน",
-    "overviewTh": "โซลูชันประกอบจากสามส่วน:\n1) สร้าง Organizations และจัด OU รวม restricted OU ที่มี SCP จำกัด\n2) กำหนด delegated administrator สำหรับ GuardDuty และส่งการแจ้งเตือนผ่าน SNS ในบัญชีนั้น\n3) ตั้ง Budgets action ให้ย้ายบัญชีที่เกินงบเข้า restricted OU",
+    "shortNoteTh": "สรุปศัพท์ในโจทย์และตัวเลือก (รายละเอียดในรายการศัพท์ด้านล่าง):\n• **Decoupling** → แยกส่วนด้วยคิว\n• **Amazon SQS** → คิวข้อความ **managed**\n• **Dead-letter queue** → คิวเก็บข้อความที่ประมวลผลล้มเหลว\n• **AWS Lambda** / **AppSync** / **S3** → **logic**, **API** ข้อมูล, **static web**\n• **Long polling** / **visibility timeout** → พฤติกรรมรับข้อความ ไม่ใช่ที่เก็บข้อความล้มเหลว\n• ตัวหลอก: **Kinesis** เป็นคิวสั่งซื้อ, **Beanstalk/Lightsail/ECS**, **S3 export** รายชั่วโมง",
+    "sourceGlossaryTh": [
+      {
+        "term": "Tightly coupled architecture",
+        "meaning": "สถาปัตยกรรมที่แต่ละส่วนพึ่งพากันแน่น แก้/scale แยกกันยาก"
+      },
+      {
+        "term": "Decouple",
+        "meaning": "แยกส่วนประกอบให้ทำงานอิสระ มักใช้คิวหรือ event คั่นกลาง"
+      },
+      {
+        "term": "Amazon S3 (static web hosting)",
+        "meaning": "เก็บและโฮสต์ไฟล์เว็บแบบ static"
+      },
+      {
+        "term": "AWS AppSync",
+        "meaning": "บริการ managed GraphQL API สำหรับเข้าถึงข้อมูล"
+      },
+      {
+        "term": "Amazon SQS",
+        "meaning": "บริการคิวข้อความแบบ managed ที่บัฟเฟอร์คำสั่งซื้อ"
+      },
+      {
+        "term": "AWS Lambda",
+        "meaning": "บริการ serverless ที่ประมวลผลข้อความจากคิวและ scale ตามโหลด"
+      },
+      {
+        "term": "SQS dead-letter queue (DLQ)",
+        "meaning": "คิวที่รับข้อความซึ่งประมวลผลล้มเหลวเกินจำนวน receive ที่กำหนด ใช้ตรวจสอบและ redrive"
+      },
+      {
+        "term": "Amazon CloudFront",
+        "meaning": "CDN ที่เร่งการส่งเนื้อหา ไม่ใช่ที่โฮสต์ business logic"
+      },
+      {
+        "term": "Amazon API Gateway",
+        "meaning": "บริการสร้างและเผยแพร่ API"
+      },
+      {
+        "term": "SQS long polling",
+        "meaning": "ตัวเลือกให้ ReceiveMessage รอข้อความ ลดการเรียกที่ว่างเปล่า ไม่เก็บข้อความล้มเหลว"
+      },
+      {
+        "term": "AWS Elastic Beanstalk / Lightsail / ECS",
+        "meaning": "บริการโฮสต์ที่ยังมี environment หรือ container ให้ดูแลมากกว่า serverless"
+      },
+      {
+        "term": "Kinesis Data Streams",
+        "meaning": "บริการสตรีมข้อมูลแบบ real time ไม่ใช่คิวงานแบบข้อความทีละชิ้น"
+      },
+      {
+        "term": "SQS visibility timeout",
+        "meaning": "ช่วงที่ข้อความถูกซ่อนจาก consumer อื่นขณะกำลังประมวลผล ไม่ใช่ที่เก็บข้อความล้มเหลว"
+      }
+    ],
+    "overviewTh": "สถาปัตยกรรมที่ decouple แล้ว:\n1) ผู้ใช้โหลดเว็บ static จาก S3\n2) เว็บเรียก AppSync เพื่อเข้าถึงข้อมูลผ่าน managed API\n3) คำสั่งซื้อเข้า SQS queue เป็นบัฟเฟอร์\n4) Lambda อ่านข้อความและทำ business logic ขยายตามปริมาณคิว\n5) ข้อความที่ประมวลผลล้มเหลวเกินกำหนดย้ายเข้า dead-letter queue เพื่อติดตามและ re-process",
     "overviewFlow": [
-      "Organizations จัดบัญชีเป็น OU",
-      "GuardDuty delegated admin รวม finding",
-      "Budgets action ย้ายบัญชีที่เกินงบไป restricted OU"
+      "เว็บ static จาก S3",
+      "AppSync ให้ข้อมูล",
+      "คำสั่งซื้อเข้า SQS",
+      "Lambda ประมวลผล ที่ล้มเหลวเข้า DLQ"
     ],
     "diagram": {
       "layers": [
         {
-          "label": "ชั้นที่ 1 · องค์กร",
+          "label": "ชั้นที่ 1 · Front end และ API",
           "tone": "source",
           "groups": [
             {
-              "label": "Management account",
-              "tag": "มีอยู่แล้ว",
-              "status": "existing",
+              "label": "เว็บและ API",
+              "status": "new",
               "nodes": [
                 {
-                  "title": "AWS Organizations",
-                  "detail": "จัดการบัญชีและ OU",
-                  "via": "จัด"
+                  "title": "Amazon S3",
+                  "detail": "โฮสต์ static web"
+                },
+                {
+                  "title": "AWS AppSync",
+                  "detail": "API เข้าถึงข้อมูล",
+                  "via": "การเรียก GraphQL"
                 }
-              ]
+              ],
+              "tag": "ตามคำตอบ A"
             }
           ]
         },
         {
-          "label": "ชั้นที่ 2 · OU และการควบคุม",
+          "label": "ชั้นที่ 2 · การประมวลผลคำสั่งซื้อ",
           "tone": "compute",
           "groups": [
             {
-              "label": "Organizational units",
-              "tag": "ตามคำตอบ A และ E",
+              "label": "ตัวบัฟเฟอร์",
               "status": "new",
               "nodes": [
                 {
-                  "title": "Business unit OU",
-                  "detail": "บัญชีของแต่ละหน่วย"
-                },
+                  "title": "Amazon SQS queue",
+                  "detail": "รับคำสั่งซื้อ",
+                  "via": "ข้อความคำสั่งซื้อ"
+                }
+              ]
+            },
+            {
+              "label": "ตัวประมวลผล",
+              "status": "new",
+              "nodes": [
                 {
-                  "title": "Restricted OU",
-                  "detail": "ใช้ SCP จำกัดสิทธิ์",
-                  "via": "ย้ายโดย Budgets"
+                  "title": "AWS Lambda",
+                  "detail": "business logic",
+                  "via": "อ่านข้อความจากคิว"
                 }
               ]
             }
           ]
         },
         {
-          "label": "ชั้นที่ 3 · ตรวจจับและแจ้งเตือน",
+          "label": "ชั้นที่ 3 · คำสั่งซื้อที่ล้มเหลว",
           "tone": "storage",
           "groups": [
             {
-              "label": "GuardDuty และ SNS",
-              "tag": "ตามคำตอบ C",
+              "label": "Failure handling",
               "status": "new",
               "nodes": [
                 {
-                  "title": "GuardDuty delegated admin",
-                  "detail": "รวม finding ของทุกบัญชี"
-                },
-                {
-                  "title": "SNS topic",
-                  "detail": "ส่งการแจ้งเตือนให้ทีมความปลอดภัย",
-                  "via": "แจ้งเตือน"
+                  "title": "SQS dead-letter queue",
+                  "detail": "เก็บข้อความที่ล้มเหลว",
+                  "via": "ข้อความที่ประมวลผลไม่สำเร็จ"
                 }
               ]
             }
@@ -1502,80 +1672,43 @@
         }
       ],
       "links": [
-        "Budgets action ย้ายบัญชีที่เกินงบเข้า restricted OU",
-        "GuardDuty ส่ง finding ให้ SNS ในบัญชี delegated admin"
+        "คำสั่งซื้อส่งเข้า SQS แล้ว Lambda ดึงไปประมวลผล (data path)",
+        "ข้อความที่ล้มเหลวเกินจำนวนครั้งถูกย้ายเข้า DLQ"
       ],
-      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่ตรงกับคำตอบ"
+      "footnote": "ภาพนี้เป็น conceptual ไม่ใช่ค่าจริงของบริษัท · กรอบเขียว = ส่วนที่สร้างใหม่ตามเฉลย"
     },
-    "memoryTipTh": "หลายบัญชี + OU → Organizations, GuardDuty รวมจุดเดียว → delegated administrator, ย้ายบัญชีเมื่อเกินงบ → Budgets action (SCP จำกัดสิทธิ์แต่ไม่ได้ย้ายบัญชี)",
+    "memoryTipTh": "Decouple order processing + ติดตามคำสั่งซื้อที่ fail → SQS + Lambda + dead-letter queue (static web → S3)",
     "references": [
       {
-        "label": "Recommended OUs and accounts",
-        "url": "https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/recommended-ous-and-accounts.html"
+        "label": "Amazon SQS dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
       },
       {
-        "label": "Using AWS Budgets actions to move accounts",
-        "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+        "label": "Using Lambda with Amazon SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
       },
       {
-        "label": "GuardDuty with AWS Organizations",
-        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html"
+        "label": "What is AWS AppSync?",
+        "url": "https://docs.aws.amazon.com/appsync/latest/devguide/what-is-appsync.html"
+      },
+      {
+        "label": "Hosting a static website using Amazon S3",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html"
       }
     ],
     "sourceTermsEn": [
-      "AWS Organizations",
-      "OUs",
-      "GuardDuty",
-      "SNS topic",
-      "AWS Budgets",
-      "service control policies",
-      "Cost Explorer",
-      "delegated administrator",
-      "Exceptions OU",
-      "multi-account environment",
-      "business units"
-    ],
-    "sourceGlossaryTh": [
-      {
-        "term": "AWS Organizations",
-        "meaning": "บริการจัดการหลายบัญชี AWS และจัดกลุ่มเป็น OU"
-      },
-      {
-        "term": "OU (Organizational unit)",
-        "meaning": "กลุ่มบัญชีในองค์กรที่ใช้ policy ร่วมกัน"
-      },
-      {
-        "term": "Amazon GuardDuty",
-        "meaning": "บริการตรวจจับภัยคุกคามที่วิเคราะห์ log และ activity ของบัญชี"
-      },
-      {
-        "term": "GuardDuty delegated administrator",
-        "meaning": "บัญชีที่จัดการ GuardDuty ของทุกบัญชีสมาชิกในองค์กร"
-      },
-      {
-        "term": "Amazon SNS topic",
-        "meaning": "ช่องทางส่งข้อความแจ้งเตือนไปยังผู้ที่ subscribe"
-      },
-      {
-        "term": "AWS Budgets",
-        "meaning": "บริการตั้งงบและการแจ้งเตือนค่าใช้จ่าย รวมถึง action อัตโนมัติ"
-      },
-      {
-        "term": "Service control policy (SCP)",
-        "meaning": "policy ของ Organizations ที่กำหนดสิทธิ์สูงสุดของบัญชีใน OU"
-      },
-      {
-        "term": "Cost Explorer",
-        "meaning": "เครื่องมือดูและวิเคราะห์ค่าใช้จ่ายและการใช้งาน AWS"
-      },
-      {
-        "term": "Exceptions OU",
-        "meaning": "OU ที่ใช้เก็บบัญชีที่ต้องถูกจำกัดสิทธิ์หรือมีข้อยกเว้นพิเศษ"
-      },
-      {
-        "term": "Multi-account environment",
-        "meaning": "การแยกงานเป็นหลายบัญชีเพื่อการควบคุมและความปลอดภัย"
-      }
+      "load-balanced EC2 instance fleet",
+      "tightly coupled architecture",
+      "Amazon S3",
+      "AWS AppSync",
+      "Amazon Simple Queue Service",
+      "AWS Lambda",
+      "dead-letter queue",
+      "long polling",
+      "visibility timeout",
+      "Kinesis Data Streams",
+      "AWS Elastic Beanstalk",
+      "Amazon Lightsail"
     ],
     "format": 2
   }
