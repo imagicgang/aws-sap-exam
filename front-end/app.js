@@ -16,10 +16,12 @@ themeButton.addEventListener("click", () => {
 });
 
 const SESSION_KEY = "sap-c02-practice-session-v1";
-const response = await fetch("/data/questions.json?v=practice-mode-1");
+const response = await fetch("/data/questions.json?v=practice-mode-2");
 if (!response.ok) throw new Error("โหลดคลังข้อสอบไม่สำเร็จ");
 const questions = await response.json();
 const byId = new Map(questions.map((q) => [q.id, q]));
+document.getElementById("nav-total").textContent = questions.length;
+document.querySelector(".sidebar-subtitle").textContent = `ครบ ${questions.length} ข้อ · เลือกทำตามจังหวะของคุณ`;
 const requestedId = Number(new URLSearchParams(location.search).get("q"));
 const deepLinkId = Number.isInteger(requestedId) && requestedId >= 1 && requestedId <= questions.length ? requestedId : null;
 

@@ -101,6 +101,17 @@ def parse_block(number: int, block: str) -> dict:
     }
 
 
+def set_label(number: int) -> str | None:
+    # Practice sets appended after the main 1-529 bank: A (530-559), B (560-634), C (635-709).
+    if number >= 635:
+        return f"C{number - 634}"
+    if number >= 560:
+        return f"B{number - 559}"
+    if number >= 530:
+        return f"A{number - 529}"
+    return None
+
+
 def main() -> None:
     text = SOURCE.read_text(encoding="utf-8")
     study_notes = {}
@@ -115,13 +126,14 @@ def main() -> None:
         questions.append(parse_block(int(match.group(1)), text[match.end() : end]))
 
     ids = [q["id"] for q in questions]
-    if ids != list(range(1, 560)):
-        raise ValueError(f"Expected sequential Q1-Q559, got {len(ids)} records")
+    if ids != list(range(1, 710)):
+        raise ValueError(f"Expected sequential Q1-Q709, got {len(ids)} records")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     for q in questions:
-        if q["id"] >= 530:
-            q["label"] = f"A{q['id'] - 529}"
+        label = set_label(q["id"])
+        if label:
+            q["label"] = label
         note = study_notes.get(str(q["id"]))
         if note:
             q["study"] = note
